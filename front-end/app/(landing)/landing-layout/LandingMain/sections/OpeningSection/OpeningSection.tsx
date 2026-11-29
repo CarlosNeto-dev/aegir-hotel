@@ -305,7 +305,6 @@ export default function OpeningSection() {
                 shard={place.shard}
                 alt=""
                 sizes="(min-width: 900px) 48vw, 92vw"
-                priority={index === 0}
               />
             </span>
           ))}
