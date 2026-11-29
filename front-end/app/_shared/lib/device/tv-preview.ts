@@ -1,22 +1,26 @@
 "use client";
 
-import { PREVIEW_HASH } from "./tv-detect";
+import { PREVIEW_HASH, URL_CHANGE_EVENT } from "./tv-detect";
 
 /*
  * A prévia da TV: o endereço termina em #tv? Sem estado guardado aqui, porque
  * a fonte é o próprio endereço. São as três peças que o
  * useSyncExternalStore pede, para o useTvMode ler o #tv sem useState.
  *
- * Só o hashchange avisa da troca. A 08.5 (#68) trata o replaceState, que não
- * dispara hashchange: ela precisa avisar este subscribe e o tv-script.ts
- * juntos, senão a marca do CSS e o hook se separam.
+ * Os mesmos três avisos que o tv-script.ts escuta, para a marca do CSS e o
+ * hook nunca se separarem: hashchange (link ou digitação), popstate
+ * (voltar/avançar) e o URL_CHANGE_EVENT, que o tv-script.ts dispara quando
+ * alguém chama pushState ou replaceState.
  */
+const URL_EVENTS = ["hashchange", "popstate", URL_CHANGE_EVENT];
 
-/* O subscribe: avisa o React quando o #tv entra ou sai do endereço. */
+/* O subscribe: avisa o React quando o endereço muda, por qualquer caminho. */
 export function subscribeTvPreview(listener: () => void): () => void {
-  window.addEventListener("hashchange", listener);
+  URL_EVENTS.forEach((name) => window.addEventListener(name, listener));
 
-  return () => window.removeEventListener("hashchange", listener);
+  return () => {
+    URL_EVENTS.forEach((name) => window.removeEventListener(name, listener));
+  };
 }
 
 /* O getSnapshot: o endereço de agora termina em #tv? */

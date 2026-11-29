@@ -81,6 +81,33 @@ describe("useTvMode", () => {
     expect(result.current).toBe(false);
   });
 
+  it("acompanha o #tv trocado por replaceState (o aviso do tv-script)", async () => {
+    fakeDevice(DESKTOP_UA);
+    const useTvMode = await loadHook();
+    const { result } = renderHook(() => useTvMode());
+
+    window.history.replaceState(null, "", "#tv");
+    act(() => {
+      window.dispatchEvent(new Event("aegir:urlchange"));
+    });
+
+    expect(result.current).toBe(true);
+  });
+
+  it("acompanha o voltar e o avançar (popstate)", async () => {
+    fakeDevice(DESKTOP_UA);
+    const useTvMode = await loadHook();
+    setHash("#tv", false);
+    const { result } = renderHook(() => useTvMode());
+
+    window.history.replaceState(null, "", "/");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(result.current).toBe(false);
+  });
+
   it("liga numa TV de verdade, mesmo sem #tv", async () => {
     fakeDevice(LG_TV_UA);
     const useTvMode = await loadHook();

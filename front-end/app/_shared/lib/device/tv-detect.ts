@@ -56,6 +56,14 @@ export const TV_USER_AGENT_MARKERS: readonly string[] = [
 export const PREVIEW_HASH = "#tv";
 
 /*
+ * O evento que avisa "o endereço mudou por pushState ou replaceState", que o
+ * navegador não avisa sozinho (o hashchange só vem de navegação de verdade).
+ * O tv-script.ts embrulha o history para disparar este evento; ele e o
+ * tv-preview.ts escutam, para a marca do CSS e o hook não se separarem.
+ */
+export const URL_CHANGE_EVENT = "aegir:urlchange";
+
+/*
  * A pista forte: o próprio aparelho diz o nome no user agent ("Web0S",
  * "Bravia"...). Ela não muda durante a visita.
  */

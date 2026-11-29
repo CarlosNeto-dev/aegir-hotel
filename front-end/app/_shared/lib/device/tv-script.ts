@@ -2,6 +2,7 @@ import {
   keysOnly,
   PREVIEW_HASH,
   TV_USER_AGENT_MARKERS,
+  URL_CHANGE_EVENT,
   userAgentSaysTv,
 } from "./tv-detect";
 
@@ -13,8 +14,17 @@ import {
  * - O aparelho é decidido uma vez, ao carregar, com as mesmas duas pistas do
  *   isTvDevice (pointer-kind.ts, que usa as regras de tv-detect.ts). Igual
  *   ao "remote" travado da store do usePointerKind.
- * - O #tv acompanha o hashchange durante a visita inteira: a navegação do App
- *   Router não recarrega o documento, então o <html> e este ouvinte ficam.
+ * - O #tv acompanha o endereço durante a visita inteira: a navegação do App
+ *   Router não recarrega o documento, então o <html> e estes ouvintes ficam.
+ *   Três avisos: hashchange (link ou digitação), popstate (voltar/avançar) e
+ *   o URL_CHANGE_EVENT, que este script dispara ao embrulhar o pushState e o
+ *   replaceState (o navegador não avisa essas duas trocas).
+ * - O embrulho é feito aqui, antes do Next. O Next embrulha o history depois
+ *   da hidratação e chama o que encontrou, que é o nosso: a corrente fica
+ *   Next -> nosso -> o do navegador, e as navegações do Next também avisam.
+ * - A marca só é escrita quando muda: o section-nav troca o hash a cada
+ *   seção rolada, e reescrever o mesmo atributo faria o navegador recalcular
+ *   o estilo à toa.
  * - O React nunca escreve data-tv: o useTvMode começa em false e apagaria a
  *   marca até hidratar, e a tela piscaria.
  *
@@ -23,7 +33,18 @@ import {
  * TVs velhas entendem. As duas funções chegam por .toString(), como no
  * settingsScript, e por isso também são escritas em JavaScript antigo.
  *
- * A detecção tem o seu próprio try: se o matchMedia falhar, o aparelho conta
- * como não-TV, mas o #tv continua funcionando.
+ * Cada parte tem o seu try: se o matchMedia falhar, o aparelho conta como
+ * não-TV, mas o #tv continua funcionando; se o embrulho falhar, o hashchange
+ * e o popstate continuam.
  */
-export const tvScript = `(function(saysTv,keysOnly,markers,hash){try{var root=document.documentElement;var device=false;try{device=saysTv(navigator.userAgent,markers)||keysOnly(navigator.maxTouchPoints,function(){return window.matchMedia("(pointer: none)").matches})}catch(e){}var sync=function(){if(device||location.hash===hash){root.setAttribute("data-tv","")}else{root.removeAttribute("data-tv")}};sync();window.addEventListener("hashchange",sync)}catch(e){}})(${userAgentSaysTv.toString()},${keysOnly.toString()},${JSON.stringify(TV_USER_AGENT_MARKERS)},${JSON.stringify(PREVIEW_HASH)})`;
+export const tvScript = `(function(saysTv,keysOnly,markers,hash,eventName){try{
+var root=document.documentElement;
+var device=false;
+try{device=saysTv(navigator.userAgent,markers)||keysOnly(navigator.maxTouchPoints,function(){return window.matchMedia("(pointer: none)").matches})}catch(e){}
+var sync=function(){var on=device||location.hash===hash;if(on===root.hasAttribute("data-tv")){return}if(on){root.setAttribute("data-tv","")}else{root.removeAttribute("data-tv")}};
+sync();
+window.addEventListener("hashchange",sync);
+window.addEventListener("popstate",sync);
+window.addEventListener(eventName,sync);
+try{var wrap=function(name){var original=history[name];history[name]=function(){var result=original.apply(this,arguments);try{window.dispatchEvent(new Event(eventName))}catch(e){}return result}};wrap("pushState");wrap("replaceState")}catch(e){}
+}catch(e){}})(${userAgentSaysTv.toString()},${keysOnly.toString()},${JSON.stringify(TV_USER_AGENT_MARKERS)},${JSON.stringify(PREVIEW_HASH)},${JSON.stringify(URL_CHANGE_EVENT)})`;
