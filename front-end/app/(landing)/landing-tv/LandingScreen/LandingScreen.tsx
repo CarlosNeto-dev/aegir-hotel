@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useTvMode } from "@/app/_shared/lib/tv-mode";
+import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 
 /*
  * Decide qual landing aparece. Na TV (controle remoto), a página comprida dá
