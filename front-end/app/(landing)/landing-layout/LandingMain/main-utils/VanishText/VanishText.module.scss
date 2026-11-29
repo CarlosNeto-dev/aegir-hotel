@@ -1,4 +1,11 @@
+@use "tools/mixins" as *;
+
 $spread: 7;
+
+/* A frase inteira para o leitor de tela; as letras animadas ficam escondidas dele. */
+.label {
+  @include visually-hidden;
+}
 
 .root {
   opacity: calc(var(--in, 1) * (1 - var(--out, 0)));

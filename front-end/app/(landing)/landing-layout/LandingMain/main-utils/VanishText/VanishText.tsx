@@ -39,10 +39,11 @@ export default function VanishText({
     <Tag
       id={id}
       className={`${styles.root} ${className}`}
-      aria-label={label}
       data-vanish=""
       style={{ "--n": total } as CSSProperties}
     >
+      {/* aria-label é proibido num <p>: a frase vai como texto escondido só da tela. */}
+      <span className={styles.label}>{label}</span>
       {groups.map((group, groupIndex) => {
         const Wrapper = group.accent ? "em" : "span";
 

@@ -1,6 +1,11 @@
 @use "tools/breakpoints" as *;
 @use "tools/mixins" as *;
 
+/* O valor final para o leitor de tela; a contagem animada fica escondida dele. */
+.srOnly {
+  @include visually-hidden;
+}
+
 .root {
   padding-inline: var(--gutter);
   background: var(--color-white);
