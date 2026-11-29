@@ -63,10 +63,17 @@ export default function FooterFragments() {
       const state = createClosingState();
       let frame: ClosingFrame = measureClosing(message.offsetHeight);
 
+      /*
+       * Desenha um quadro. Primeiro lê todas as medidas, depois escreve todos
+       * os estilos: ler e escrever alternado, fragmento por fragmento, fazia o
+       * navegador recalcular o layout a cada leitura (layout thrashing).
+       */
       const render = () => {
         /* A cena está fixa durante o pin; antes e depois ela rola junto com a página. */
         const shift = scene.getBoundingClientRect().top;
         const contentTop = content.getBoundingClientRect().top;
+        const slotBoxes = slots.map((slot) => slot?.getBoundingClientRect() ?? null);
+
         const travel = clamp((frame.height - contentTop) / (frame.height * 0.85));
         const fade = 1 - clamp(travel * 4);
         message.style.opacity = String(fade);
@@ -80,7 +87,8 @@ export default function FooterFragments() {
 
         fragments.current.forEach((element, order) => {
           const slot = slots[order];
-          if (!element || !slot) return;
+          const box = slotBoxes[order];
+          if (!element || !slot || !box) return;
           const from = helixPose(order, frame, state);
           from.y += shift;
           const amount = ease(clamp(travel * 1.35 - landingDelay(order)));
@@ -89,12 +97,28 @@ export default function FooterFragments() {
           if (landed) slot.dataset.landed = "";
           else delete slot.dataset.landed;
 
-          const pose =
-            amount > 0 ? blend(from, slotPose(slot.getBoundingClientRect()), amount) : from;
+          const pose = amount > 0 ? blend(from, slotPose(box), amount) : from;
           if (amount > 0) pose.opacity = Math.max(pose.opacity, amount);
           applyPose(element, pose, !landed);
         });
       };
+
+      /*
+       * A timeline (onUpdate) e a rolagem (onScrollFrame) só marcam que o
+       * quadro mudou; um único ouvinte no ticker do GSAP desenha uma vez por
+       * quadro, depois que a timeline já atualizou o estado. Antes, as duas
+       * fontes chamavam o render, e ele rodava duas vezes por quadro.
+       */
+      let dirty = true;
+      const requestRender = () => {
+        dirty = true;
+      };
+      const flush = () => {
+        if (!dirty) return;
+        dirty = false;
+        render();
+      };
+      gsap.ticker.add(flush);
 
       const remeasure = () => {
         center.style.paddingTop = "0px";
@@ -109,7 +133,7 @@ export default function FooterFragments() {
       const timeline = gsap.timeline({
         defaults: { ease: "none" },
         paused: true,
-        onUpdate: render,
+        onUpdate: requestRender,
       });
 
       // Os fragmentos se juntam numa dupla hélice, que gira enquanto a pessoa rola.
@@ -156,9 +180,10 @@ export default function FooterFragments() {
       });
 
       remeasure();
-      const stop = onScrollFrame(render);
+      const stop = onScrollFrame(requestRender);
       return () => {
         stop();
+        gsap.ticker.remove(flush);
         slots.forEach((slot) => {
           if (slot) delete slot.dataset.landed;
         });

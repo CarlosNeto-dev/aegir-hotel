@@ -411,8 +411,10 @@
     color: var(--color-grey);
   }
 
-  &:hover {
-    border-color: var(--color-grey);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-grey);
+    }
   }
 
   &:focus {
