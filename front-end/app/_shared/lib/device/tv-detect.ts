@@ -1,6 +1,6 @@
 /*
  * A regra que diz "este aparelho é uma TV", numa fonte só para os dois
- * lugares que precisam dela: o hook usePointerKind (JavaScript, depois da
+ * lugares que precisam dela: a store de pointer-kind.ts (JavaScript, depois da
  * hidratação) e o script do <head> que marca o <html> com data-tv antes da
  * primeira pintura (CSS, ver tv-script.ts).
  *

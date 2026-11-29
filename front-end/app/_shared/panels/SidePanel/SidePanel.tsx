@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { usePanels, type Layer } from "../PanelProvider/PanelProvider";
 import { IconClose } from "../../site-header/header-utils/HeaderIcons/HeaderIcons";
 import { isBackKey, isTyping } from "@/app/_shared/lib/keyboard";
-import { useTvMode } from "@/app/_shared/lib/tv-mode";
+import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import styles from "./SidePanel.module.scss";
 
 const ARROW_LIMIT = 3;

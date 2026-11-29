@@ -62,7 +62,7 @@ front-end/
     │   ├── auth/                        #   AuthProvider/ · GuestAvatar/ (preview guest, no API yet)
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
-    │                                    #   pointer-kind · tv-mode · tv-detect · tv-script
+    │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
     │                                    #   data/ (places, photos, day-moments, hotel-info) · api/ (empty)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
@@ -110,7 +110,7 @@ Some files are still empty on purpose (future work): `_shared/lib/api/**`,
 ## 📺 TV landing
 
 - **When it appears.** `LandingScreen` decides which landing to show. On a TV
-  (detected by `lib/tv-detect.ts` from the user agent, or because only the
+  (detected by `lib/device/tv-detect.ts` from the user agent, or because only the
   arrow keys exist), or with `#tv` at the end of the address, the long page is
   replaced by `TvLanding`, a curved coverflow of the sections.
 - **No visible swap.** The server always renders the normal landing. The swap
@@ -118,7 +118,7 @@ Some files are still empty on purpose (future work): `_shared/lib/api/**`,
   load; after that, only adding or removing `#tv` changes it.
 - **What the TV page does.** It marks `<html data-tv-landing>`, so `_tv.scss`
   locks the page scroll and hides the header.
-- **TV styles on every page.** A small `<head>` script (`lib/tv-script.ts`)
+- **TV styles on every page.** A small `<head>` script (`lib/device/tv-script.ts`)
   marks `<html data-tv>` before the first paint, on a TV or with `#tv`. The
   header and the panels follow that marker, not the screen width, so a 2560 px
   monitor keeps the desktop header. On a TV, their size follows the screen too:

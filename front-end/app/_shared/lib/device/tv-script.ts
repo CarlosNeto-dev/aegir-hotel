@@ -11,7 +11,8 @@ import {
  * todas as páginas, e não só na landing depois da hidratação.
  *
  * - O aparelho é decidido uma vez, ao carregar, com as mesmas duas pistas do
- *   isTvDevice (tv-detect.ts). Igual ao "remote" travado do usePointerKind.
+ *   isTvDevice (pointer-kind.ts, que usa as regras de tv-detect.ts). Igual
+ *   ao "remote" travado da store do usePointerKind.
  * - O #tv acompanha o hashchange durante a visita inteira: a navegação do App
  *   Router não recarrega o documento, então o <html> e este ouvinte ficam.
  * - O React nunca escreve data-tv: o useTvMode começa em false e apagaria a

@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePointerKind } from "./pointer-kind";
-import { PREVIEW_HASH } from "./tv-detect";
+import { useSyncExternalStore } from "react";
+import {
+  getServerTvPreview,
+  getTvPreview,
+  subscribeTvPreview,
+} from "./tv-preview";
+import { usePointerKind } from "./usePointerKind";
 
 /*
  * A landing está no modo TV? Sim quando o aparelho é uma TV (controle remoto)
@@ -11,16 +15,13 @@ import { PREVIEW_HASH } from "./tv-detect";
  * que na TV mostra só o essencial, e a gaveta (SidePanel), que na TV também
  * fecha com três setas para a direita.
  */
-export function useTvMode() {
+export function useTvMode(): boolean {
   const kind = usePointerKind();
-  const [preview, setPreview] = useState(false);
-
-  useEffect(() => {
-    const check = () => setPreview(window.location.hash === PREVIEW_HASH);
-    check();
-    window.addEventListener("hashchange", check);
-    return () => window.removeEventListener("hashchange", check);
-  }, []);
+  const preview = useSyncExternalStore(
+    subscribeTvPreview,
+    getTvPreview,
+    getServerTvPreview,
+  );
 
   return kind === "remote" || preview;
 }
