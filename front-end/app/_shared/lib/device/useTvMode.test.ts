@@ -101,4 +101,25 @@ describe("useTvMode", () => {
     expect(added).toHaveLength(1);
     expect(remove).toHaveBeenCalledWith("hashchange", added[0][1]);
   });
+
+  it("na hidratação começa desligado (como no servidor) e liga com #tv, sem aviso", async () => {
+    fakeDevice(DESKTOP_UA);
+    const useTvMode = await loadHook();
+    setHash("#tv", false);
+    const consoleError = vi.spyOn(console, "error");
+    const seen: boolean[] = [];
+
+    const { result } = renderHook(
+      () => {
+        const onTv = useTvMode();
+        seen.push(onTv);
+        return onTv;
+      },
+      { hydrate: true },
+    );
+
+    expect(seen[0]).toBe(false);
+    expect(result.current).toBe(true);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
 });
