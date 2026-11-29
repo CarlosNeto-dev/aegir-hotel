@@ -19,6 +19,16 @@ function capsuleButtons() {
 }
 
 /*
+ * O foco está num botão da cápsula Tema/Ajustes? Pergunta ao próprio foco, e
+ * não ao estado view.bar: com Tab ou um clique, o foco chega lá sem passar
+ * pelo ▲, e o Enter tem que apertar o botão, e não abrir um capítulo.
+ */
+function focusInCapsule(): boolean {
+  const active = document.activeElement;
+  return active instanceof Element && active.closest("[data-settings-capsule]") !== null;
+}
+
+/*
  * A landing na TV.
  * - Início: as seis seções num arco curvo. ◀ ▶ escolhe, OK (ou ▼) abre.
  * - Seção: a página do lugar escolhido, com as informações da seção comum.
@@ -57,15 +67,18 @@ export default function TvLanding() {
       const back = isBackKey(event);
       let handled = true;
 
-      if (view.bar) {
+      if (view.bar || focusInCapsule()) {
         // Na cápsula: ◀ ▶ troca o botão, OK usa (o clique normal do botão),
-        // ▼ ou Voltar desce de novo para o arco.
+        // ▼ ou Voltar desce de novo para o arco (e o foco sai da cápsula).
+        if (!view.bar) setView((now) => ({ ...now, bar: true }));
         const buttons = capsuleButtons();
         const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
         if (event.key === "ArrowRight") buttons[Math.min(buttons.length - 1, at + 1)]?.focus();
         else if (event.key === "ArrowLeft") buttons[Math.max(0, at - 1)]?.focus();
-        else if (event.key === "ArrowDown" || back) setView((now) => ({ ...now, bar: false }));
-        else handled = false;
+        else if (event.key === "ArrowDown" || back) {
+          (document.activeElement as HTMLElement | null)?.blur();
+          setView((now) => ({ ...now, bar: false }));
+        } else handled = false;
       } else if (event.key === "ArrowRight") move(1);
       else if (event.key === "ArrowLeft") move(-1);
       else if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") open();
@@ -104,7 +117,11 @@ export default function TvLanding() {
           />
         ) : (
           <section className={styles.home} aria-label="Aegir">
-            <div className={styles.copy} aria-live="polite">
+            {/* Uma região fixa anuncia só o título a cada ◀ ▶, e não a caixa inteira. */}
+            <p className={styles.liveTitle} aria-live="polite">
+              {`${current.title} ${current.accent}`}
+            </p>
+            <div className={styles.copy}>
               <p className={styles.kicker}>{current.kicker}</p>
               <h1 className={styles.title}>
                 {current.title} <em>{current.accent}</em>

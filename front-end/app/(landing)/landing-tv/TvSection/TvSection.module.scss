@@ -1,3 +1,5 @@
+@use "tools/mixins" as *;
+
 // A página de uma seção ocupa quase a tela inteira: texto à esquerda, foto
 // grande à direita e a faixa curva dos lugares embaixo. Cores do tema (papel
 // e tinta), medidas em --u (o quadro 16:9) e textos que crescem com --tv-text.
@@ -183,4 +185,10 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   .highlights li:nth-child(n + 3) {
     display: none;
   }
+}
+
+// A região que o leitor de tela anuncia a cada troca: só o título, escondido
+// da tela (o título visível continua na página).
+.liveTitle {
+  @include visually-hidden;
 }
