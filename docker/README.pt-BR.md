@@ -61,9 +61,10 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 
 A configuração compartilhada é definida uma vez como âncoras YAML
 (`x-frontend-build`, `x-frontend-service`, `x-frontend-healthcheck`) e mesclada com
-`<<:`. Hoje existe só um serviço, `website`. Antes existia um serviço `tests`, mas
-ele foi removido: ele ligava uma interface do Vitest que nunca foi instalada, então
-não fazia nada.
+`<<:`. Existe só um serviço, `website`. Os testes rodam dentro dele, com
+`docker compose exec website pnpm test`. Não há um serviço `tests` separado, de
+propósito: ele dividiria o mesmo `node_modules`, e dois installs ao mesmo tempo
+o quebram.
 
 | | `website` |
 |-|-----------|

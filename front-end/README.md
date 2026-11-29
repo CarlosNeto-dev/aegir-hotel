@@ -156,10 +156,15 @@ Scripts (`package.json`):
 | `pnpm dev` | `next dev` | flags are `-p/--port` and `-H/--hostname` — **not** `--host` |
 | `pnpm build` | `next build` | produces `.next/standalone` (`output: "standalone"`) |
 | `pnpm start` | `next start` | serves the build (with standalone, Next recommends `node .next/standalone/server.js`) |
-| `pnpm typecheck` | `tsc --noEmit` | checks types without emitting files |
+| `pnpm typecheck` | `tsc --noEmit` | checks types without emitting files (test files included) |
+| `pnpm test` | `vitest run` | runs every test once and exits |
+| `pnpm test:watch` | `vitest` | reruns the tests on each save |
 
-There is no `lint` or `test` script. ESLint is not installed, and `next lint` is
-deprecated in Next 15.5. No test runner is installed.
+Inside Docker, run them with `docker compose exec website pnpm test`. Each test
+lives next to the file it tests (`foo.ts` + `foo.test.ts`).
+
+There is no `lint` script. ESLint is not installed, and `next lint` is
+deprecated in Next 15.5.
 
 ---
 
@@ -167,7 +172,8 @@ deprecated in Next 15.5. No test runner is installed.
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-11-24 | ✅ |
+| `pnpm typecheck` | 2026-11-29 | ✅ (test files included) |
+| `pnpm test` | 2026-11-29 | ✅ 98 tests in 11 files |
 | `pnpm build` | 2026-11-14 | ✅ routes `/`, `/_not-found`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
@@ -178,10 +184,10 @@ The loading screen appears on **every visit and every reload**. It does not appe
 again when you come back to `/` through an internal link.
 
 **Installed:** Next 15.5, React 19, Sass, TypeScript 5, GSAP 3 + @gsap/react 2
-(ScrollTrigger) and Lenis 1.
+(ScrollTrigger) and Lenis 1. For tests: Vitest 5, jsdom and Testing Library.
 
 **Not installed** (add when needed, ask first): react-three-fiber / three / drei,
-Vitest + Testing Library, ESLint, Prettier, Stylelint.
+ESLint, Prettier, Stylelint.
 
 ---
 

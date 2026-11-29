@@ -53,7 +53,7 @@ Planned for later, and already accounted for in the stack and the container setu
 | Containers | Docker + Compose v2 | multi-stage image |
 | 3D *(future)* | react-three-fiber, three.js, Blender assets | |
 | Pipeline *(future)* | Python (asset/data tooling), a database | not in the containers yet |
-| Tests *(future)* | not installed yet | no runner is wired in; add one when needed |
+| Tests | Vitest `5` + jsdom + Testing Library | `pnpm test` inside the `website` container |
 
 ---
 

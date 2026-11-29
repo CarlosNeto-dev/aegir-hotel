@@ -154,10 +154,15 @@ Scripts (`package.json`):
 | `pnpm dev` | `next dev` | as flags são `-p/--port` e `-H/--hostname` — **não** `--host` |
 | `pnpm build` | `next build` | gera `.next/standalone` (`output: "standalone"`) |
 | `pnpm start` | `next start` | serve o build (com standalone, o Next recomenda `node .next/standalone/server.js`) |
-| `pnpm typecheck` | `tsc --noEmit` | confere os tipos sem gerar arquivos |
+| `pnpm typecheck` | `tsc --noEmit` | confere os tipos sem gerar arquivos (inclusive os testes) |
+| `pnpm test` | `vitest run` | roda todos os testes uma vez e termina |
+| `pnpm test:watch` | `vitest` | roda os testes de novo a cada arquivo salvo |
 
-Não há script de `lint` nem de `test`. O ESLint não está instalado, e o `next lint`
-está obsoleto no Next 15.5. Nenhum runner de testes está instalado.
+No Docker, rode com `docker compose exec website pnpm test`. Cada teste fica ao
+lado do arquivo que ele testa (`foo.ts` + `foo.test.ts`).
+
+Não há script de `lint`. O ESLint não está instalado, e o `next lint` está
+obsoleto no Next 15.5.
 
 ---
 
@@ -165,7 +170,8 @@ está obsoleto no Next 15.5. Nenhum runner de testes está instalado.
 
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
-| `pnpm typecheck` | 2026-11-24 | ✅ |
+| `pnpm typecheck` | 2026-11-29 | ✅ (inclusive os testes) |
+| `pnpm test` | 2026-11-29 | ✅ 98 testes em 11 arquivos |
 | `pnpm build` | 2026-11-14 | ✅ rotas `/`, `/_not-found`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
@@ -176,11 +182,10 @@ A tela de carregamento aparece em **toda visita e em toda atualização**. Ela n
 aparece de novo quando você volta para `/` por um link interno.
 
 **Instalado:** Next 15.5, React 19, Sass, TypeScript 5, GSAP 3 + @gsap/react 2
-(ScrollTrigger) e Lenis 1.
+(ScrollTrigger) e Lenis 1. Para os testes: Vitest 5, jsdom e Testing Library.
 
 **Não instalado** (adicionar quando precisar, perguntando antes):
-react-three-fiber / three / drei, Vitest + Testing Library, ESLint, Prettier,
-Stylelint.
+react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 
 ---
 

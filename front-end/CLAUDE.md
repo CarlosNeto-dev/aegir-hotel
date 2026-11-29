@@ -61,12 +61,39 @@ The last full check of `next build` and the standalone `node server.js` was on
 
 **Installed:** `next 15.5`, `react`/`react-dom` 19, `sass`, `typescript` 5,
 `@types/*`, `gsap 3` + `@gsap/react 2` (ScrollTrigger, `useGSAP`), `lenis 1`.
+Dev only: `vitest 5`, `jsdom`, `@testing-library/react` + `@testing-library/dom`.
 
-**Not installed (ask first):** ESLint, Prettier, Stylelint, Vitest + Testing
-Library, three / react-three-fiber / drei.
+**Not installed (ask first):** ESLint, Prettier, Stylelint, three /
+react-three-fiber / drei, and the component-test extras (`@vitejs/plugin-react`,
+`@testing-library/jest-dom`, `@testing-library/user-event`).
 
-**Scripts:** `dev`, `build`, `start`, `typecheck` (`tsc --noEmit`). There is no
-`lint`, `format:check` or `test` script.
+**Scripts:** `dev`, `build`, `start`, `typecheck` (`tsc --noEmit`), `test`
+(`vitest run`, exits) and `test:watch` (`vitest`). There is no `lint` or
+`format:check` script. Never add a `test:ui` (`@vitest/ui` is not installed).
+
+## Tests (Vitest)
+
+- Config: `vitest.config.mts`. The `@` alias repeats the `tsconfig.json` paths
+  (the Vite side does not read the tsconfig). `css: false`, so
+  `*.module.scss` imports are not compiled. `unstubGlobals: true` undoes every
+  `vi.stubGlobal` after each test. The watcher polls, because the Docker bind
+  mount sends no file events.
+- Each test sits next to the file it tests: `foo.ts` + `foo.test.ts`. Inside
+  `app/` a `*.test.ts` never becomes a route.
+- The default environment is `node`. A test that needs the DOM starts with
+  `// @vitest-environment jsdom`.
+- Import `describe` / `it` / `expect` / `vi` from `"vitest"` (no globals), so
+  `pnpm typecheck` and `next build`, which also type-check the tests, stay clean.
+- Fake the browser inside each test (`vi.stubGlobal("navigator", …)`,
+  `vi.stubGlobal("matchMedia", …)`), never in a global setup file. jsdom has no
+  `matchMedia`, and the tests must say what they depend on.
+- Hooks are tested with `renderHook` from `@testing-library/react`. Call
+  `cleanup()` in an `afterEach`, because without globals it is not automatic.
+- Modules with state of their own (`section-nav.ts`, `scroll-frame.ts`) are
+  imported fresh in each test (`vi.resetModules()` + `import()`).
+- Not unit-tested (check them in the browser): GSAP timelines, ScrollTrigger,
+  the SiteLoader flight, the TV coverflow and anything that needs real layout.
+  jsdom returns zero-sized boxes, so such tests would pass falsely.
 
 ## Layout (`app/`)
 
@@ -264,6 +291,7 @@ into the git-ignored `app/_styles/css/`. The app never reads it.
 
 ```bash
 pnpm typecheck
+pnpm test                      # vitest run; exits (in Docker: docker compose exec website pnpm test)
 pnpm build                     # must list /, /_not-found, /pagamentos, /redefinir-senha
 ```
 
