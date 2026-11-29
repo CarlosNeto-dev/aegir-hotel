@@ -108,12 +108,13 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
 
 ## 📺 Landing da TV
 
-- **Quando aparece.** O `LandingScreen` decide qual landing mostrar. Na TV (tela com
-  pelo menos 2560 px de largura, detectada por `lib/pointer-kind.ts`), ou com `#tv`
-  no fim do endereço, a página comprida dá lugar ao `TvLanding`, um coverflow curvo
-  das seções.
+- **Quando aparece.** O `LandingScreen` decide qual landing mostrar. Na TV
+  (detectada por `lib/pointer-kind.ts` pelo user agent, ou por só existirem as
+  setas do controle), ou com `#tv` no fim do endereço, a página comprida dá
+  lugar ao `TvLanding`, um coverflow curvo das seções.
 - **Sem troca visível.** O servidor sempre desenha a landing normal. A troca
-  acontece por baixo da tela de carregamento, então ninguém a vê.
+  acontece por baixo da tela de carregamento, então ninguém a vê. Ela é
+  decidida uma vez, ao carregar; depois, só pôr ou tirar o `#tv` muda isso.
 - **O que a página da TV faz.** Ela marca `<html data-tv-landing>`, e o `_tv.scss`
   trava a rolagem da página e esconde o header.
 - **O controle.** As setas andam entre as seções, e o "Voltar" funciona com os

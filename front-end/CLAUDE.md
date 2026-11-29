@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-11-24: `tsc --noEmit` passes)
+## State (checked 2026-11-29: `tsc --noEmit` passes)
 
 The last full check of `next build` and the standalone `node server.js` was on
 2026-11-14. Run them again before claiming the build is green.
@@ -172,9 +172,14 @@ Import with the alias and the full path to the component file, e.g.
 
 - **Device kind.** `lib/pointer-kind.ts` (`usePointerKind`) returns `"mouse"`,
   `"touch"` or `"remote"`.
-  - `"remote"` means `(min-width: 2560px)`.
-  - The guess is confirmed by the first real touch or mouse move. Samsung phones
-    with an S Pen report `pointer: fine`, so CSS alone gets them wrong.
+  - `"remote"` comes from `isTvDevice()`: a TV marker in the user agent, or
+    only the arrow keys (no touch and `pointer: none`). Screen width is not
+    used: a TV usually has fewer CSS pixels than a big monitor.
+  - `"remote"` is decided once, on load, and kept for the whole visit
+    (`lockedRemote`), so the landing never swaps mid-use.
+  - For `"mouse"` / `"touch"`, the guess is confirmed by the first real touch or
+    mouse move. Samsung phones with an S Pen report `pointer: fine`, so CSS
+    alone gets them wrong.
   - `settings-utils/usePointerKind.ts` only re-exports it.
 - **TV or not.** `lib/tv-mode.ts` (`useTvMode`) is true for `"remote"` or a `#tv`
   hash.
