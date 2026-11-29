@@ -66,5 +66,29 @@ export default function SmoothScrollProvider({
     [],
   );
 
+  // Os Ajustes de texto, fonte, letras, forma das fotos e rodapé mudam a
+  // altura das seções sem mudar a janela, e o ScrollTrigger só mede de novo
+  // quando a janela muda. Dois quadros depois (o SettingsProvider aplica o
+  // estilo no efeito dele, que roda depois deste), Lenis e ScrollTrigger
+  // medem a página de novo, senão as animações disparam no lugar velho.
+  const { textSize, font, letters, photoShape, footer } = settings;
+
+  useEffect(() => {
+    if (!ready) return;
+
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        lenisRef.current?.resize();
+        ScrollTrigger.refresh();
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [ready, textSize, font, letters, photoShape, footer]);
+
   return children;
 }
