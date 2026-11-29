@@ -168,8 +168,9 @@ git push upstream v1.2.0        # ← the only trigger for GitHub Actions
 [`workflows/release.yml`](workflows/release.yml) runs **only** on a `v*.*.*` tag
 (pre-releases: `v*.*.*-*`). Pipeline: `guard` (a final tag must be on `main`; a
 pre-release tag may also be on `release/*`) → `quality` (read `NODE_VERSION` from
-`docker/.env.example`, `pnpm install`, then typecheck · test · `pnpm audit`
-(advisory, a warning) · build, then the Next.js standalone bundle is zipped) →
+`docker/.env.example`, `pnpm install` (flat, hoisted `node_modules`), then typecheck · test ·
+`pnpm audit` (advisory, a warning) · build, then the Next.js standalone bundle is
+zipped and smoke-tested (unzipped, `server.js` must answer)) →
 `release` (`gh release create` with generated notes and `aegir-hotel-<tag>.zip`
 attached). A failing typecheck, test or build stops the release. There is no lint
 or format step yet. **That Release is the final, deliverable artifact.**

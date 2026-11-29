@@ -168,8 +168,9 @@ git push upstream v1.2.0        # ← único gatilho do GitHub Actions
 [`workflows/release.yml`](workflows/release.yml) roda **apenas** numa tag
 `v*.*.*` (pré-releases: `v*.*.*-*`). Pipeline: `guard` (uma tag final precisa estar
 na `main`; uma tag de pré-release também pode estar em `release/*`) → `quality` (lê
-`NODE_VERSION` de `docker/.env.example`, `pnpm install`, depois typecheck · test ·
-`pnpm audit` (só avisa) · build, e o bundle standalone do Next.js é zipado) →
+`NODE_VERSION` de `docker/.env.example`, `pnpm install` (`node_modules` plano, hoisted),
+depois typecheck · test · `pnpm audit` (só avisa) · build, e o bundle standalone do
+Next.js é zipado e testado (descompactado, o `server.js` precisa responder)) →
 `release` (`gh release create` com notas geradas e o `aegir-hotel-<tag>.zip`
 anexado). Se o typecheck, os testes ou o build falharem, o release não sai. Ainda não
 há passo de lint nem de format. **Esse Release é o artefato final entregável.**

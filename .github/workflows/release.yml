@@ -4,7 +4,7 @@
 #  Runs ONLY when a semver tag is pushed:
 #      git tag v1.2.3   &&   git push origin v1.2.3
 #
-#  Pipeline:  guard → quality (typecheck · test · build · bundle) → release
+#  Pipeline:  guard → quality (typecheck · test · build · bundle · smoke) → release
 #
 #  Nothing runs on branch pushes or PRs — this is the release gate only.
 #  A final tag must point at a commit on `main`; a pre-release tag
@@ -61,6 +61,12 @@ jobs:
     name: Typecheck · Test · Build
     needs: guard
     runs-on: ubuntu-latest
+    # CI only: a hoisted (flat, npm-style) node_modules makes the standalone
+    # bundle symlink-free, so the zip runs on Windows, macOS and Linux. Set for
+    # the whole job because `pnpm run` re-checks node_modules and would
+    # reinstall with the default isolated linker. Dev and Docker stay isolated.
+    env:
+      PNPM_CONFIG_NODE_LINKER: hoisted
     defaults:
       run:
         working-directory: front-end
@@ -119,7 +125,33 @@ jobs:
           mkdir -p ../bundle/.next
           cp -a .next/static ../bundle/.next/static
           cp -a public ../bundle/public
+          # zip would dereference a symlink and break module resolution.
+          if [ -n "$(find ../bundle -type l -print -quit)" ]; then
+            echo "::error::Symlinks found in the standalone bundle:"
+            find ../bundle -type l | head -n 20
+            exit 1
+          fi
           (cd ../bundle && zip -qr "$GITHUB_WORKSPACE/aegir-hotel-${GITHUB_REF_NAME}.zip" .)
+
+      # Runs the zip as a user would: unzip into an empty folder, start
+      # server.js, expect / = 200 and /ambientes-3d = 404 (no page.tsx yet).
+      - name: Smoke test the zipped bundle
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP" && rm -rf smoke && mkdir smoke && cd smoke
+          unzip -q "$GITHUB_WORKSPACE/aegir-hotel-${GITHUB_REF_NAME}.zip"
+          PORT=3999 HOSTNAME=127.0.0.1 node server.js > ../smoke.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            curl -fs -o /dev/null http://127.0.0.1:3999/ && break
+            kill -0 "$pid" 2>/dev/null || { cat ../smoke.log; echo "::error::server.js exited"; exit 1; }
+            sleep 1
+          done
+          code() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3999$1"; }
+          test "$(code /)" = 200 || { cat ../smoke.log; echo "::error::/ did not return 200"; exit 1; }
+          test "$(code /ambientes-3d)" = 404 || { cat ../smoke.log; echo "::error::/ambientes-3d did not return 404"; exit 1; }
+          echo "Smoke test OK"
 
       - name: Upload release bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
