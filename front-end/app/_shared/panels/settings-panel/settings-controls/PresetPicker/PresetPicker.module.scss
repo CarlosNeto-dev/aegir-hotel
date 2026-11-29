@@ -50,7 +50,7 @@
     flex: none;
     width: 1.6rem;
     height: 1.6rem;
-    border: 1px solid var(--color-grey-light);
+    border: 1px solid var(--color-line-strong);
     border-radius: 50%;
     box-shadow: inset 0 0 0 0.3rem var(--color-paper);
     transition:
@@ -91,7 +91,7 @@
 
   @media (hover: hover) {
     .option:hover .card {
-      border-color: var(--color-grey-light);
+      border-color: var(--color-grey);
     }
   }
 
@@ -112,7 +112,7 @@
   .custom {
     display: none;
     margin-top: 1.2rem;
-    color: var(--color-wood);
+    color: var(--color-wood-text);
     font: 500 1.05rem/1.4 var(--font-mono);
     letter-spacing: 0.04em;
 
