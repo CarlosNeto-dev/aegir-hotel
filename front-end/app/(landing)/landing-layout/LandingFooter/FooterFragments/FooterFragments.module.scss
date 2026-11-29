@@ -6,6 +6,7 @@
 
   .scene {
     position: relative;
+    height: 100vh; // navegador sem svh fica com esta
     height: 100svh;
     overflow: hidden;
   }

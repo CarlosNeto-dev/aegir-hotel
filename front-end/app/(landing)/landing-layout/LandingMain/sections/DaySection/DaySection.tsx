@@ -22,6 +22,19 @@ function dayFraction(hour: number) {
   return clamp((hour - DAY_START) / (DAY_END - DAY_START));
 }
 
+/*
+ * O último índice com centro até a linha de leitura (-1 se nenhum). É o que o
+ * findLastIndex faria, num laço: o findLastIndex só existe nos navegadores de
+ * 2022 em diante, e o tsconfig deixa ele passar no tipo sem garantir em TV.
+ */
+function lastIndexAtOrBefore(centers: readonly number[], line: number): number {
+  for (let index = centers.length - 1; index >= 0; index--) {
+    if (centers[index] <= line) return index;
+  }
+
+  return -1;
+}
+
 export default function DaySection() {
   const rootRef = useRef<HTMLElement>(null);
   const cards = useRef<(HTMLLIElement | null)[]>([]);
@@ -39,10 +52,7 @@ export default function DaySection() {
         return box ? box.top + box.height / 2 : 0;
       });
 
-      const first = Math.max(
-        0,
-        centers.findLastIndex((center) => center <= line),
-      );
+      const first = Math.max(0, lastIndexAtOrBefore(centers, line));
       const next = Math.min(centers.length - 1, first + 1);
       const gap = centers[next] - centers[first];
       const amount = gap > 0 ? clamp((line - centers[first]) / gap) : 0;
