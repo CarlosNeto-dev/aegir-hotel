@@ -165,13 +165,14 @@ git tag v1.2.0
 git push upstream v1.2.0        # ← the only trigger for GitHub Actions
 ```
 
-[`workflows/release.yml`](workflows/release.yml) runs **only** on a `v*.*.*` tag.
-Pipeline: `detect` (find `front-end/package.json`, read `NODE_VERSION` from
-`docker/.env.example`) → `quality` (`pnpm install`, then lint · format · typecheck ·
-test · `pnpm audit` · build, each `--if-present`) → `release` (`gh release create`
-with generated notes and the built `dist/` zipped). Until `front-end/package.json`
-exists, `quality` is skipped and the workflow still publishes a Release for the
-tag. **That Release is the final, deliverable artifact.**
+[`workflows/release.yml`](workflows/release.yml) runs **only** on a `v*.*.*` tag
+(pre-releases: `v*.*.*-*`). Pipeline: `guard` (a final tag must be on `main`; a
+pre-release tag may also be on `release/*`) → `quality` (read `NODE_VERSION` from
+`docker/.env.example`, `pnpm install`, then typecheck · test · `pnpm audit`
+(advisory, a warning) · build, then the Next.js standalone bundle is zipped) →
+`release` (`gh release create` with generated notes and `aegir-hotel-<tag>.zip`
+attached). A failing typecheck, test or build stops the release. There is no lint
+or format step yet. **That Release is the final, deliverable artifact.**
 
 ---
 

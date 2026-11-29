@@ -31,6 +31,7 @@ Closes #
 ## ✅ Checklist
 
 - [ ] `pnpm typecheck` passes
+- [ ] `pnpm test` passes
 - [ ] `pnpm build` passes
 - [ ] Docs updated (`README.md` / folder `README.md` / `CLAUDE.md`) — both EN and PT
 - [ ] No secrets, `.env`, `node_modules/` or `.next/` committed
