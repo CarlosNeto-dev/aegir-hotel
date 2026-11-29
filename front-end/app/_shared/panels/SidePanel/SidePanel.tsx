@@ -3,9 +3,9 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { usePanels, type Layer } from "../PanelProvider/PanelProvider";
 import { IconClose } from "../../site-header/header-utils/HeaderIcons/HeaderIcons";
+import { useTvMode } from "@/app/_shared/lib/tv-mode";
 import styles from "./SidePanel.module.scss";
 
-const TV_QUERY = "(min-width: 2560px)";
 const BACK_KEYS = ["Escape", "GoBack", "BrowserBack"];
 const BACK_CODES = [461, 10009];
 const ARROW_LIMIT = 3;
@@ -44,6 +44,7 @@ export default function SidePanel({
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const arrows = useRef({ count: 0, last: 0 });
+  const onTv = useTvMode();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -56,7 +57,6 @@ export default function SidePanel({
 
   useEffect(() => {
     if (!isOpen) return;
-    const tv = window.matchMedia(TV_QUERY);
     arrows.current = { count: 0, last: 0 };
 
     const trapFocus = (event: KeyboardEvent) => {
@@ -91,12 +91,12 @@ export default function SidePanel({
         return;
       }
       if (event.key === "Tab") trapFocus(event);
-      if (tv.matches) countArrows(event);
+      if (onTv) countArrows(event);
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, close]);
+  }, [isOpen, close, onTv]);
 
   return (
     <div className={styles.root} data-open={isOpen ? "" : undefined}>
