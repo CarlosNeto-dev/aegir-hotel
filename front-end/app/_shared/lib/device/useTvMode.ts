@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePointerKind } from "./pointer-kind";
+import { usePointerKind } from "./usePointerKind";
 import { PREVIEW_HASH } from "./tv-detect";
 
 /*

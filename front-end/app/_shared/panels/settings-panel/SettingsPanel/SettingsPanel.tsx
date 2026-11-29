@@ -15,7 +15,7 @@ import {
   getRouteSettings,
   getSectionText,
 } from "../settings-utils/settings-routes";
-import { usePointerKind } from "@/app/_shared/lib/device/pointer-kind";
+import { usePointerKind } from "@/app/_shared/lib/device/usePointerKind";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import styles from "./SettingsPanel.module.scss";
 

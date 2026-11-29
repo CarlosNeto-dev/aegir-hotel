@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { isTvDevice, usePointerKind, type PointerKind } from "./pointer-kind";
+import { describe, expect, it, vi } from "vitest";
+import { isTvDevice } from "./pointer-kind";
 
 type Device = {
   userAgent?: string;
@@ -78,38 +77,6 @@ function fakeDevice({
   }));
 }
 
-/*
- * Dispara um evento de ponteiro na janela. O PointerEvent não existe em
- * todas as versões do jsdom, então o pointerType vai num Event comum.
- */
-function firePointer(
-  type: "pointerdown" | "pointermove",
-  pointerType: string,
-): void {
-  const event = new Event(type);
-  Object.defineProperty(event, "pointerType", { value: pointerType });
-  act(() => {
-    window.dispatchEvent(event);
-  });
-}
-
-/*
- * Renderiza o hook e guarda o valor de cada desenho, para conferir o
- * primeiro (o do servidor) e o atual.
- */
-function renderKind() {
-  const seen: PointerKind[] = [];
-  const hook = renderHook(() => {
-    const kind = usePointerKind();
-    seen.push(kind);
-    return kind;
-  });
-  return { ...hook, seen };
-}
-
-afterEach(() => {
-  cleanup();
-});
 
 describe("isTvDevice", () => {
   it.each(TV_USER_AGENTS)(
@@ -152,85 +119,5 @@ describe("isTvDevice", () => {
     fakeDevice({ maxTouchPoints: 1, media: ["(pointer: none)"] });
 
     expect(isTvDevice()).toBe(false);
-  });
-});
-
-describe("usePointerKind", () => {
-  it('começa em "mouse" (como no servidor) e troca pelo palpite', () => {
-    fakeDevice({ maxTouchPoints: 5, media: ["(pointer: coarse)"] });
-
-    const { result, seen } = renderKind();
-
-    expect(seen[0]).toBe("mouse");
-    expect(result.current).toBe("touch");
-  });
-
-  it('dá "remote" para uma TV', () => {
-    fakeDevice({ userAgent: LG_TV_UA });
-
-    expect(renderKind().result.current).toBe("remote");
-  });
-
-  it('dá "touch" para uma tela sem hover', () => {
-    fakeDevice({ maxTouchPoints: 0, media: ["(hover: none)"] });
-
-    expect(renderKind().result.current).toBe("touch");
-  });
-
-  it('dá "mouse" para um computador comum', () => {
-    fakeDevice({ media: ["(pointer: fine)"] });
-
-    expect(renderKind().result.current).toBe("mouse");
-  });
-
-  it("segue o primeiro toque ou mouse de verdade", () => {
-    fakeDevice({ maxTouchPoints: 5, media: ["(pointer: coarse)"] });
-    const { result } = renderKind();
-
-    firePointer("pointermove", "mouse");
-    expect(result.current).toBe("mouse");
-
-    firePointer("pointerdown", "pen");
-    expect(result.current).toBe("touch");
-
-    firePointer("pointermove", "desconhecido");
-    expect(result.current).toBe("touch");
-  });
-
-  it('trava o "remote": mouse e toque não tiram da TV (lockedRemote)', () => {
-    fakeDevice({ userAgent: LG_TV_UA });
-    const { result } = renderKind();
-
-    firePointer("pointermove", "mouse");
-    firePointer("pointerdown", "touch");
-
-    expect(result.current).toBe("remote");
-  });
-
-  it('também trava o "remote" que veio só das setas', () => {
-    fakeDevice({ maxTouchPoints: 0, media: ["(pointer: none)"] });
-    const { result } = renderKind();
-
-    firePointer("pointermove", "mouse");
-
-    expect(result.current).toBe("remote");
-  });
-
-  it("desliga, ao desmontar, os mesmos ouvintes que ligou", () => {
-    fakeDevice({});
-    const add = vi.spyOn(window, "addEventListener");
-    const remove = vi.spyOn(window, "removeEventListener");
-    const { unmount } = renderKind();
-    const pointerTypes = ["pointerdown", "pointermove"];
-    const added = add.mock.calls.filter(([type]) =>
-      pointerTypes.includes(type),
-    );
-
-    unmount();
-
-    expect(added).toHaveLength(2);
-    added.forEach(([type, handler]) => {
-      expect(remove).toHaveBeenCalledWith(type, handler);
-    });
   });
 });

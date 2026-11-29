@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePointerKind } from "@/app/_shared/lib/device/pointer-kind";
+import { usePointerKind } from "@/app/_shared/lib/device/usePointerKind";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { LOADER_DONE } from "@/app/_shared/overlays/SiteLoader/site-loader-script";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";

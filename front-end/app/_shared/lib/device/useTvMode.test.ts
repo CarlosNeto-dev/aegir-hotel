@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useTvMode } from "./useTvMode";
+import type { useTvMode as UseTvMode } from "./useTvMode";
 
 const DESKTOP_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
@@ -26,6 +26,17 @@ function fakeDevice(userAgent: string): void {
 }
 
 /*
+ * Carrega o hook de novo, com a store do tipo de entrada zerada. Sem isso, o
+ * "mouse" de um teste de computador vazaria para o teste da TV.
+ */
+async function loadHook(): Promise<typeof UseTvMode> {
+  vi.resetModules();
+  const module = await import("./useTvMode");
+
+  return module.useTvMode;
+}
+
+/*
  * Troca o hash sem recarregar. O replaceState não dispara o hashchange
  * sozinho, então o evento vai à mão quando o teste pede.
  */
@@ -43,21 +54,24 @@ afterEach(() => {
 });
 
 describe("useTvMode", () => {
-  it("fica desligado num computador sem #tv", () => {
+  it("fica desligado num computador sem #tv", async () => {
     fakeDevice(DESKTOP_UA);
+    const useTvMode = await loadHook();
 
     expect(renderHook(() => useTvMode()).result.current).toBe(false);
   });
 
-  it("liga com #tv no endereço desde o começo", () => {
+  it("liga com #tv no endereço desde o começo", async () => {
     fakeDevice(DESKTOP_UA);
+    const useTvMode = await loadHook();
     setHash("#tv", false);
 
     expect(renderHook(() => useTvMode()).result.current).toBe(true);
   });
 
-  it("acompanha o #tv que entra e sai depois de montar", () => {
+  it("acompanha o #tv que entra e sai depois de montar", async () => {
     fakeDevice(DESKTOP_UA);
+    const useTvMode = await loadHook();
     const { result } = renderHook(() => useTvMode());
 
     setHash("#tv", true);
@@ -67,14 +81,16 @@ describe("useTvMode", () => {
     expect(result.current).toBe(false);
   });
 
-  it("liga numa TV de verdade, mesmo sem #tv", () => {
+  it("liga numa TV de verdade, mesmo sem #tv", async () => {
     fakeDevice(LG_TV_UA);
+    const useTvMode = await loadHook();
 
     expect(renderHook(() => useTvMode()).result.current).toBe(true);
   });
 
-  it("desliga, ao desmontar, o mesmo ouvinte de hashchange que ligou", () => {
+  it("desliga, ao desmontar, o mesmo ouvinte de hashchange que ligou", async () => {
     fakeDevice(DESKTOP_UA);
+    const useTvMode = await loadHook();
     const add = vi.spyOn(window, "addEventListener");
     const remove = vi.spyOn(window, "removeEventListener");
     const { unmount } = renderHook(() => useTvMode());
