@@ -2,10 +2,15 @@
 @use "tools/mixins" as *;
 
 .root {
-  @include labeled-button;
+  @include labeled-button($tv-only: true);
   gap: 0;
   min-width: 0;
   max-width: 100%;
+
+  /* O espaço entre avatar e nome é o margin-left do .label. O gap da TV do labeled-button tem mais especificidade que o gap: 0 acima e dobraria esse espaço. */
+  @include on-tv {
+    gap: 0;
+  }
 
   .avatar {
     --avatar-size: 2.4rem;

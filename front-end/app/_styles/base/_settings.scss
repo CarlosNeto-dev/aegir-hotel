@@ -1,7 +1,26 @@
 @use "../tools/breakpoints" as *;
 
+/*
+ * O wide-or-tv de _breakpoints usa :global(), que só existe em módulo. Esta
+ * folha é global e já está no :root, então a marca vira &[data-tv] aqui.
+ */
+@mixin wide-or-tv-root {
+  @include from-wide {
+    @content;
+  }
+
+  &[data-tv] {
+    @content;
+  }
+}
+
+/*
+ * A ordem importa: &[data-tv] e &[data-strong-focus] têm a mesma
+ * especificidade, e o que vem depois vence. Com os dois ligados, quem
+ * decide é o [data-strong-focus][data-tv], mais específico.
+ */
 :root {
-  @include from-tv {
+  @include wide-or-tv-root {
     --focus-width: 4px;
     --focus-offset: 6px;
   }
@@ -10,7 +29,7 @@
     --focus-width: 4px;
     --focus-offset: 4px;
 
-    @include from-tv {
+    @include wide-or-tv-root {
       --focus-width: 6px;
       --focus-offset: 8px;
     }
