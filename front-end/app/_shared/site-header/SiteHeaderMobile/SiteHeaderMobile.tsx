@@ -24,6 +24,7 @@ import SectionLink from "../header-utils/SectionLink/SectionLink";
 import { useActiveId } from "../header-hooks/ActiveSectionProvider";
 import { scrollToSection } from "../header-hooks/scroll-to-section";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
+import { isBackKey } from "@/app/_shared/lib/keyboard";
 import styles from "./SiteHeaderMobile.module.scss";
 
 /*
@@ -44,6 +45,16 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
+/*
+ * Os controles que o Tab alcança dentro do menu aberto: os cartões longe do
+ * centro têm tabIndex -1 e ficam de fora, como os desabilitados.
+ */
+function tabbable(container: HTMLElement): HTMLElement[] {
+  return Array.from(
+    container.querySelectorAll<HTMLElement>("button, a[href]"),
+  ).filter((element) => element.tabIndex >= 0 && !element.hasAttribute("disabled"));
+}
+
 export default function SiteHeaderMobile() {
   const menuId = useId();
   const pathname = usePathname();
@@ -59,6 +70,8 @@ export default function SiteHeaderMobile() {
   const [isDragging, setIsDragging] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [hintRun, setHintRun] = useState(0);
+  const toggleRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const hintTimer = useRef<number | null>(null);
   const dragStart = useRef<number | null>(null);
   const didDrag = useRef(false);
@@ -85,6 +98,49 @@ export default function SiteHeaderMobile() {
       if (hintTimer.current) window.clearTimeout(hintTimer.current);
     };
   }, [isOpen, scheduleHint]);
+
+  // Menu aberto: o foco vai para o cartão escolhido; o Voltar (Esc) fecha;
+  // o Tab fica preso entre o botão Menu e o menu. Ao fechar, o foco volta
+  // para o botão, menos quando já saiu do menu (um link levou o foco para a
+  // seção escolhida).
+  useEffect(() => {
+    const container = toggleRef.current;
+    if (!isOpen || !container) return;
+
+    container.querySelector<HTMLElement>("[data-selected]")?.focus();
+
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (isBackKey(event)) {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const items = tabbable(container);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      const active = document.activeElement;
+      if (!active || active === document.body || container.contains(active)) {
+        buttonRef.current?.focus();
+      }
+    };
+  }, [isOpen, close]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -171,8 +227,9 @@ export default function SiteHeaderMobile() {
         <HeaderBrand />
       </div>
 
-      <div className={styles.toggle}>
+      <div ref={toggleRef} className={styles.toggle}>
         <button
+          ref={buttonRef}
           type="button"
           className={styles.button}
           aria-expanded={isOpen}
@@ -216,7 +273,8 @@ export default function SiteHeaderMobile() {
                   type="button"
                   className={styles.card}
                   aria-label={item.label}
-                  aria-current={index === shownIndex}
+                  aria-current={index === activeIndex ? "location" : undefined}
+                  data-selected={index === selected ? "" : undefined}
                   tabIndex={distance < 2.5 ? 0 : -1}
                   style={{
                     backgroundImage: `url(${item.photo})`,
