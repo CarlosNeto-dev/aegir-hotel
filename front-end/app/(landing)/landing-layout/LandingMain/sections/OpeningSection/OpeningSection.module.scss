@@ -127,11 +127,16 @@ $compact: 699px;
     pointer-events: none;
   }
 
+  /* Tamanho inicial (o maior fragW da roda em story-layout.ts, na proporção
+     do FRAGMENT_RATIO) até o JS escrever o real: sem ele a foto carregava
+     numa caixa de 0 px e o next/image avisava no console. */
   .fragment {
     position: absolute;
     top: 0;
     left: 0;
     display: block;
+    width: 11.2rem;
+    aspect-ratio: 1 / 0.78;
     pointer-events: auto;
     visibility: hidden;
 
