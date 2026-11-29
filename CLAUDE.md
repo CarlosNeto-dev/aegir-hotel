@@ -126,6 +126,9 @@ docker compose down
     build script nobody decided on.
   - The decisions live in `front-end/pnpm-workspace.yaml` (`allowBuilds`). Add one
     with `pnpm approve-builds <pkg>`, or `'!<pkg>'` to deny.
+  - The same file holds `overrides`: `next>postcss` is forced to `^8.5.23`,
+    because Next 15.5.29 pins a postcss with 4 advisories. Remove it when
+    Next brings that postcss itself.
   - Never use `npm install` in `front-end/`: it would create a competing
     `package-lock.json`.
   - `front-end/pnpm-lock.yaml` is git-ignored and regenerated on every install.

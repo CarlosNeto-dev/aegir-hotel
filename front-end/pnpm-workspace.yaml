@@ -6,3 +6,11 @@
 allowBuilds:
   '@parcel/watcher': false   # prebuilt binary ships as an optional dep; no source build needed
   sharp: false               # prebuilt binary ships as an optional dep; script is a check only
+
+# Next 15.5.29 pins postcss 8.4.31, which has 4 advisories (2 high, 2 moderate;
+# GHSA-6g55-p6wh-862q, -r28c-9q8g-f849, -qx2v-qp2m-jg93, -fxqj-rqcc-2cmp).
+# Force the patched line under next. Next compiles CSS with its own bundled
+# pipeline, so the build output is unchanged. Remove this when Next brings
+# postcss >= 8.5.23 itself (the Next 16 line does).
+overrides:
+  'next>postcss': '^8.5.23'

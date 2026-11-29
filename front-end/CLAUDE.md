@@ -67,6 +67,10 @@ The last full check of `next build` and the standalone `node server.js` was on
 **Installed:** `next 15.5`, `react`/`react-dom` 19, `sass`, `typescript` 5,
 `@types/*`, `gsap 3` + `@gsap/react 2` (ScrollTrigger, `useGSAP`), `lenis 1`.
 Dev only: `vitest 5`, `jsdom`, `@testing-library/react` + `@testing-library/dom`.
+`pnpm-workspace.yaml` overrides the `postcss` under `next` (`^8.5.23`; Next
+15.5.29 pins one with 4 advisories). The CSS output is the same, because Next
+compiles CSS with its own bundled pipeline. Remove it when Next brings that
+postcss itself.
 
 **Not installed (ask first):** ESLint, Prettier, Stylelint, three /
 react-three-fiber / drei, and the component-test extras (`@vitejs/plugin-react`,
