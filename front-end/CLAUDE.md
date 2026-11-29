@@ -344,6 +344,10 @@ into the git-ignored `app/_styles/css/`. The app never reads it.
   `page.tsx` / `layout.tsx` / `loading.tsx` empty.
 - `:hover` styles go inside `@media (hover: hover)`, so touch screens don't keep a
   "stuck" hover.
+- A scene that starts hidden or stacked in `absolute`, waiting for GSAP, gets
+  a `@include no-js { … }` block (`tools/_mixins.scss`) with a still, readable
+  layout. The theme script in `layout.tsx` sets `data-js` on `<html>` before
+  the first paint, so the block only applies when JavaScript is off.
 - Code comments in this folder are written in Portuguese, explaining the *why*.
   Keep that style. The full rules are in the readability checklist below.
 

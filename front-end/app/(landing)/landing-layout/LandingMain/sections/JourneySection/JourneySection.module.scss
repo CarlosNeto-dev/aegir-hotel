@@ -89,3 +89,24 @@ $compact: 899px;
     display: flex;
   }
 }
+
+// Sem JavaScript (08.10): os lugares do percurso saem do absolute (um em
+// cima do outro, esperando o GSAP) e ficam numa coluna, todos visíveis.
+.root {
+  @include no-js {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 6.4rem;
+    pointer-events: auto;
+  }
+
+  .place {
+    @include no-js {
+      position: static;
+      width: auto;
+      max-width: 62rem;
+      visibility: visible;
+    }
+  }
+}

@@ -111,7 +111,9 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light"){t="light"}document.documentElement.dataset.theme=t}catch(e){}})()`;
+// O tema salvo, e a marca data-js: o JavaScript está rodando. Sem ela (JS
+// desligado ou bloqueado), o mixin no-js mostra as cenas paradas e legíveis.
+const themeScript = `(function(){document.documentElement.setAttribute("data-js","");try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light"){t="light"}document.documentElement.dataset.theme=t}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

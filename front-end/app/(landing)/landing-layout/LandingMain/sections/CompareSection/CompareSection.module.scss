@@ -190,3 +190,12 @@
     }
   }
 }
+
+// Sem JavaScript (08.10): ninguém marca data-in-view, então os blocos
+// aparecem direto, sem esperar a entrada animada.
+.root > * {
+  @include no-js {
+    opacity: 1;
+    transform: none;
+  }
+}

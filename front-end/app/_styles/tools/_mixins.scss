@@ -134,6 +134,16 @@
   }
 }
 
+// Só sem JavaScript. O script do <head> (layout.tsx) marca data-js no <html>
+// antes da primeira pintura; sem a marca, o GSAP nunca vai rodar, então as
+// cenas que esperam a animação (escondidas ou empilhadas em absolute) ganham
+// aqui um layout parado e legível. Use só em arquivo .module.scss.
+@mixin no-js {
+  :global(:root:not([data-js])) & {
+    @content;
+  }
+}
+
 @mixin line-in {
   transform: scaleX(1);
   transform-origin: left;
