@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
 import styles from "./CustomCursor.module.scss";
 
@@ -21,21 +22,13 @@ function place(element: HTMLElement | null, point: Point) {
 export default function CustomCursor() {
   const { settings } = useSettings();
   const shape = settings.cursor;
-  const [finePointer, setFinePointer] = useState(false);
+  const finePointer = useMediaQuery(FINE_POINTER);
   const rootRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLSpanElement>(null);
   const pointerRef = useRef<HTMLSpanElement>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   const active = finePointer && shape !== "system";
-
-  useEffect(() => {
-    const query = window.matchMedia(FINE_POINTER);
-    const sync = () => setFinePointer(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
