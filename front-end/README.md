@@ -110,11 +110,12 @@ Some files are still empty on purpose (future work): `_shared/lib/api/**`,
 ## 📺 TV landing
 
 - **When it appears.** `LandingScreen` decides which landing to show. On a TV
-  (screen at least 2560 px wide, detected by `lib/pointer-kind.ts`), or with `#tv`
-  at the end of the address, the long page is replaced by `TvLanding`, a curved
-  coverflow of the sections.
+  (detected by `lib/pointer-kind.ts` from the user agent, or because only the
+  arrow keys exist), or with `#tv` at the end of the address, the long page is
+  replaced by `TvLanding`, a curved coverflow of the sections.
 - **No visible swap.** The server always renders the normal landing. The swap
-  happens under the loading screen, so nobody sees it.
+  happens under the loading screen, so nobody sees it. It is decided once, on
+  load; after that, only adding or removing `#tv` changes it.
 - **What the TV page does.** It marks `<html data-tv-landing>`, so `_tv.scss`
   locks the page scroll and hides the header.
 - **The remote.** The arrows move between sections, and "Back" works with the
