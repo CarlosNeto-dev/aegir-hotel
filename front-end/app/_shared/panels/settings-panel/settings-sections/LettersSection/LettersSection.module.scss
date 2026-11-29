@@ -6,7 +6,7 @@
   gap: 0.8rem;
   min-width: 0;
 
-  @include from-tv {
+  @include wide-or-tv {
     gap: 1.6rem;
   }
 
@@ -16,7 +16,7 @@
     border: 1px solid var(--color-line);
     border-radius: 1.2rem;
 
-    @include from-tv {
+    @include wide-or-tv {
       border-radius: 2rem;
     }
   }
@@ -25,7 +25,7 @@
 .font {
   padding-top: 2rem;
 
-  @include from-tv {
+  @include wide-or-tv {
     padding-top: 3.2rem;
   }
 }

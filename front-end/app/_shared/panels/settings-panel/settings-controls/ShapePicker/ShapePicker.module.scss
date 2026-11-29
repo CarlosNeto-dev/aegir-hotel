@@ -18,7 +18,7 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
 
-    @include from-tv {
+    @include wide-or-tv {
       margin-bottom: 2rem;
       font-size: 1.8rem;
     }
@@ -29,7 +29,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
 
-    @include from-tv {
+    @include wide-or-tv {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 2rem;
     }
@@ -55,7 +55,7 @@
     border-radius: 1.2rem;
     transition: border-color 0.2s linear;
 
-    @include from-tv {
+    @include wide-or-tv {
       border-radius: 2rem;
     }
   }
@@ -79,7 +79,7 @@
         border-color 0.2s linear;
     }
 
-    @include from-tv {
+    @include wide-or-tv {
       gap: 1rem;
       font-size: 2.2rem;
 

@@ -15,7 +15,7 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
 
-    @include from-tv {
+    @include wide-or-tv {
       margin-bottom: 2rem;
       font-size: 1.8rem;
     }
@@ -30,7 +30,7 @@
     flex-wrap: wrap;
     gap: 1rem;
 
-    @include from-tv {
+    @include wide-or-tv {
       gap: 2rem;
     }
   }
@@ -54,7 +54,7 @@
     box-shadow: 0 0 0 1px var(--color-line);
     transition: box-shadow 0.2s linear;
 
-    @include from-tv {
+    @include wide-or-tv {
       width: 6rem;
       height: 6rem;
       border-width: 0.5rem;

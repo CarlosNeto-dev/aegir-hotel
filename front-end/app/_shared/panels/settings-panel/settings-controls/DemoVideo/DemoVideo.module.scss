@@ -49,7 +49,7 @@
       outline-offset: 0.2rem;
     }
 
-    @include from-tv {
+    @include wide-or-tv {
       width: 4.4rem;
       height: 4.4rem;
 

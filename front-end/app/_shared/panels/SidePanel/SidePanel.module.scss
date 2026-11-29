@@ -20,30 +20,37 @@ $gutter: 2.4rem;
     transition: opacity 0.3s linear;
   }
 
+  /*
+   * Fechado, o painel sai pela direita a distância de --panel-out. Os
+   * tamanhos de tela só mudam essa distância, nunca o transform: o bloco da
+   * TV tem mais especificidade que o [data-open] e, se mexesse no
+   * transform, o painel nunca abriria na TV.
+   */
   .panel {
+    --panel-out: 100%;
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
     background: var(--color-paper);
     color: var(--color-ink);
-    transform: translateX(100%);
+    transform: translateX(var(--panel-out));
     transition: transform 0.45s var(--ease);
 
     @include from-tablet {
+      --panel-out: calc(100% + 2.4rem);
       inset: 1.2rem 1.2rem 1.2rem auto;
       width: min(44rem, calc(100% - 2.4rem));
       border: 1px solid var(--color-line);
       border-radius: 2.4rem;
       box-shadow: 0 2rem 6rem -2rem var(--color-shadow);
-      transform: translateX(calc(100% + 2.4rem));
     }
 
-    @include from-tv {
+    @include wide-or-tv {
+      --panel-out: calc(100% + 9.6rem);
       inset: 4.8rem 4.8rem 4.8rem auto;
       width: 80rem;
       border-radius: 4rem;
-      transform: translateX(calc(100% + 9.6rem));
     }
   }
 
@@ -61,7 +68,7 @@ $gutter: 2.4rem;
       padding: 2.4rem $gutter 2rem;
     }
 
-    @include from-tv {
+    @include wide-or-tv {
       padding: 4.8rem 4.8rem 4rem;
     }
 
@@ -77,7 +84,7 @@ $gutter: 2.4rem;
       letter-spacing: 0.16em;
       text-transform: uppercase;
 
-      @include from-tv {
+      @include wide-or-tv {
         font-size: 2rem;
       }
     }
@@ -86,7 +93,7 @@ $gutter: 2.4rem;
       font: 400 3.2rem/1 var(--font-title);
       text-wrap: balance;
 
-      @include from-tv {
+      @include wide-or-tv {
         font-size: 6.4rem;
       }
     }
@@ -111,7 +118,7 @@ $gutter: 2.4rem;
       padding: 0.8rem $gutter;
     }
 
-    @include from-tv {
+    @include wide-or-tv {
       padding: 1.6rem 4.8rem;
     }
   }
@@ -129,7 +136,7 @@ $gutter: 2.4rem;
       padding: 1.6rem $gutter;
     }
 
-    @include from-tv {
+    @include wide-or-tv {
       padding: 3.2rem 4.8rem;
       font-size: 2rem;
     }
