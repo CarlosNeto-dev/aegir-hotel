@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { keysOnly, TV_USER_AGENT_MARKERS, userAgentSaysTv } from "./tv-detect";
 
 /*
  * Que tipo de entrada a pessoa usa: "mouse" (computador), "touch" (celular
@@ -14,74 +15,20 @@ import { useEffect, useState } from "react";
 export type PointerKind = "mouse" | "touch" | "remote";
 
 /*
- * Pedaços do user agent que só TVs costumam mandar. A comparação é feita em
- * minúsculas (userAgentSaysTv converte o user agent antes), por isso estão
- * todos escritos assim. O "tizen" ficou de fora de propósito: o sistema Tizen
- * também roda nos relógios Galaxy Watch, e a TV Samsung já se identifica por
- * "smart-tv". No Fire TV, o "; " antes de "aft" faz casar só o começo do código
- * do modelo (AFTMM, AFTKA...), e não palavras como "after".
- */
-const TV_USER_AGENT_MARKERS: readonly string[] = [
-  // Genéricos: o padrão HbbTV, o termo "smart tv" e o navegador Opera TV
-  "hbbtv", "smarttv", "smart tv", "opera tv",
-
-  // Samsung: o navegador da TV se apresenta como "SMART-TV"
-  "smart-tv",
-
-  // LG: os sistemas webOS e NetCast
-  "web0s", "netcast",
-
-  // Google: os sistemas Android TV e Google TV
-  "android tv", "googletv",
-
-  // Sony: a linha de TVs Bravia
-  "bravia",
-
-  // Xiaomi: as linhas de aparelhos Mi TV e Mi Box
-  "mitv", "mibox",
-
-  // Amazon Fire TV: o começo do código de modelo (AFTMM, AFTKA...)
-  "; aft",
-
-  // Chromecast: o aparelho se apresenta como "CrKey"
-  "crkey",
-
-  // Firefox OS: o sistema das TVs que rodavam Firefox
-  "tv; rv:",
-];
-
-/*
- * O aparelho é uma TV? Sim se o user agent traz um marcador da lista acima
- * ou se só existe o controle de setas (keysOnly). A largura da tela não
- * entra: a TV costuma ter menos pixels CSS que um monitor grande. Só chame
- * no navegador (useEffect ou evento): no servidor não há aparelho, e a
- * resposta não bateria com a do navegador na hidratação.
+ * O aparelho é uma TV? Sim se o user agent traz um marcador de TV ou se só
+ * existe o controle de setas (as duas pistas de tv-detect.ts, a mesma regra
+ * que o script do <head> usa para o CSS). A largura da tela não entra: a TV
+ * costuma ter menos pixels CSS que um monitor grande. Só chame no navegador
+ * (useEffect ou evento): no servidor não há aparelho, e a resposta não
+ * bateria com a do navegador na hidratação.
  */
 export function isTvDevice(): boolean {
-  return userAgentSaysTv() || keysOnly();
-}
+  const pointerNone = () => window.matchMedia("(pointer: none)").matches;
 
-/*
- * A pista forte: o próprio aparelho diz o nome no user agent ("Web0S",
- * "Bravia"...). Ela não muda durante a visita.
- */
-function userAgentSaysTv(): boolean {
-  const lowerUserAgent = navigator.userAgent.toLowerCase();
-
-  return TV_USER_AGENT_MARKERS.some(
-    (marker) => lowerUserAgent.includes(marker)
+  return (
+    userAgentSaysTv(navigator.userAgent, TV_USER_AGENT_MARKERS) ||
+    keysOnly(navigator.maxTouchPoints, pointerNone)
   );
-}
-
-/*
- * A pista fraca: a tela não aceita toque e não há ponteiro principal, só as
- * setas do controle. O "(pointer: none)" olha só o ponteiro principal, o que o
- * navegador escolhe como entrada primária; o "any-pointer" olharia todos.
- * Limitação conhecida: um PC sem mouse também cai aqui.
- */
-function keysOnly(): boolean {
-  return navigator.maxTouchPoints === 0 &&
-    window.matchMedia("(pointer: none)").matches;
 }
 
 /*

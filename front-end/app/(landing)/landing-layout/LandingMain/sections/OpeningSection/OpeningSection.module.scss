@@ -40,7 +40,7 @@ $compact: 699px;
       translate: none;
     }
 
-    @include from-tv {
+    @include from-wide {
       gap: 4rem;
       max-width: 110rem;
     }
@@ -78,7 +78,7 @@ $compact: 699px;
     flex-wrap: wrap;
     gap: 1rem;
 
-    @include from-tv {
+    @include from-wide {
       gap: 2rem;
     }
 
@@ -179,7 +179,7 @@ $compact: 699px;
       width: min(32rem, 100%);
     }
 
-    @include from-tv {
+    @include from-wide {
       gap: 3rem;
     }
   }

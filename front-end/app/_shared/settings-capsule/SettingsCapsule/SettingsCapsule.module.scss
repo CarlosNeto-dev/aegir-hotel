@@ -32,7 +32,7 @@
       visibility 0s linear 0.25s;
   }
 
-  @include from-tv {
+  @include wide-or-tv {
     right: 4.8rem;
     bottom: 4.8rem;
     transform: scale(1.5);

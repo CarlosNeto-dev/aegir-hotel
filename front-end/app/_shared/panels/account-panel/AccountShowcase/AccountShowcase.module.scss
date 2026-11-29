@@ -14,7 +14,7 @@ $on-photo: #fbf9f5;
   border-radius: 1.6rem;
   background: var(--color-line);
 
-  @include from-tv {
+  @include wide-or-tv {
     min-height: 40rem;
     border-radius: 2.8rem;
   }
@@ -43,7 +43,7 @@ $on-photo: #fbf9f5;
     padding: 2rem;
     color: $on-photo;
 
-    @include from-tv {
+    @include wide-or-tv {
       gap: 1.4rem;
       padding: 3.6rem;
     }
@@ -55,7 +55,7 @@ $on-photo: #fbf9f5;
     text-transform: uppercase;
     opacity: 0.85;
 
-    @include from-tv {
+    @include wide-or-tv {
       font-size: 1.8rem;
     }
   }
@@ -65,7 +65,7 @@ $on-photo: #fbf9f5;
     font: 400 2.4rem/1.1 var(--font-title);
     text-wrap: balance;
 
-    @include from-tv {
+    @include wide-or-tv {
       font-size: 4.4rem;
     }
   }

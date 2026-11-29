@@ -16,7 +16,7 @@
       border-bottom: 0;
     }
 
-    @include from-tv {
+    @include wide-or-tv {
       gap: 2.4rem 3.2rem;
       padding: 4rem 0;
     }
@@ -28,7 +28,7 @@
     font: 500 1.1rem/1 var(--font-mono);
     letter-spacing: 0.12em;
 
-    @include from-tv {
+    @include wide-or-tv {
       font-size: 2rem;
     }
   }
@@ -41,7 +41,7 @@
     h3 {
       font: 600 1.6rem/1.2 var(--font-body);
 
-      @include from-tv {
+      @include wide-or-tv {
         font-size: 3rem;
       }
     }
@@ -51,7 +51,7 @@
       color: var(--color-grey);
       font: 400 1.35rem/1.5 var(--font-body);
 
-      @include from-tv {
+      @include wide-or-tv {
         font-size: 2.4rem;
       }
     }
@@ -62,7 +62,7 @@
     min-width: 0;
     padding-top: 0.8rem;
 
-    @include from-tv {
+    @include wide-or-tv {
       padding-top: 1.6rem;
     }
   }

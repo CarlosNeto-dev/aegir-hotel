@@ -26,7 +26,11 @@ import { scrollToSection } from "../header-hooks/scroll-to-section";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
 import styles from "./SiteHeaderMobile.module.scss";
 
-const TABLET_MIN = 768;
+/*
+ * A largura em que o menu do celular fecha sozinho: o mesmo $tablet do SCSS,
+ * vindo pelo :export do módulo, para o CSS e o JavaScript não divergirem.
+ */
+const TABLET_QUERY = `(min-width: ${styles.tablet})`;
 const CARD_STEP = 74;
 const CARD_ANGLE = 12;
 const HINT_IDLE_MS = 3000;
@@ -84,7 +88,7 @@ export default function SiteHeaderMobile() {
 
   useEffect(() => {
     if (!isOpen) return;
-    const query = window.matchMedia(`(min-width: ${TABLET_MIN}px)`);
+    const query = window.matchMedia(TABLET_QUERY);
     function closeOnTablet(event: MediaQueryListEvent) {
       if (event.matches) close();
     }

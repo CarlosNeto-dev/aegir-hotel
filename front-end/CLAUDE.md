@@ -109,8 +109,8 @@ component folders (`PascalCase`, each with `Name.tsx` + `Name.module.scss`), fil
 functions, props, SCSS classes, and route groups such as `(landing)`.
 
 ```
-layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR">, two inline
-                              <head> scripts (theme + settings), a <noscript> style that hides
+layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR">, three inline
+                              <head> scripts (theme + settings + TV marker), a <noscript> style that hides
                               the loader, every provider, global SCSS
 (landing)/                    landing  ->  /
   page.tsx page.module.scss   SiteLoader + LandingScreen(tv=<TvLanding/>) around
@@ -156,7 +156,7 @@ _shared/
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
-                              pointer-kind.ts tv-mode.ts keyboard.ts
+                              pointer-kind.ts tv-mode.ts tv-detect.ts tv-script.ts keyboard.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
                               api/ core/ endpoints/ (empty, issue #24 / #41)
 _styles/                      GLOBAL SCSS only (see below)
@@ -207,6 +207,10 @@ Import with the alias and the full path to the component file, e.g.
   - `"remote"` comes from `isTvDevice()`: a TV marker in the user agent, or
     only the arrow keys (no touch and `pointer: none`). Screen width is not
     used: a TV usually has fewer CSS pixels than a big monitor.
+  - The rule itself lives in `lib/tv-detect.ts` (`TV_USER_AGENT_MARKERS`,
+    `userAgentSaysTv`, `keysOnly`, `PREVIEW_HASH`). It has no `"use client"`
+    and its functions are pure and written in old JavaScript (`var`, `for`,
+    `indexOf`), because `lib/tv-script.ts` copies them with `.toString()`.
   - `"remote"` is decided once, on load, and kept for the whole visit
     (`lockedRemote`), so the landing never swaps mid-use.
   - For `"mouse"` / `"touch"`, the guess is confirmed by the first real touch or
@@ -215,6 +219,18 @@ Import with the alias and the full path to the component file, e.g.
   - `settings-utils/usePointerKind.ts` only re-exports it.
 - **TV or not.** `lib/tv-mode.ts` (`useTvMode`) is true for `"remote"` or a `#tv`
   hash.
+- **TV styles: `data-tv` on `<html>`.** `lib/tv-script.ts` runs in the `<head>`
+  before the first paint, on every route. It sets `data-tv` on a TV (decided
+  once) or with `#tv` (it follows `hashchange`). React never writes it:
+  `useTvMode` starts as `false` and would make the page flash.
+  - In SCSS (`tools/_breakpoints.scss`): `on-tv` (the marker only),
+    `from-wide` (width only, `$wide: 2560px`, a big monitor, never "TV") and
+    `wide-or-tv` (both, for panels and shared controls).
+  - `:root[data-tv]` adds specificity. When a state (`[data-open]`, `:hover`…)
+    changes the same property, the TV block changes only a CSS variable the
+    base rule reads (see `--panel-out` in `SidePanel.module.scss`).
+  - `data-tv` is not `data-tv-landing`: the first means "this is a TV", the
+    second "the coverflow is on screen".
 - **Swapping the landing.** `LandingScreen` toggles `data-tv-landing` on `<html>`.
   `_styles/base/_tv.scss` then locks the page scroll and hides the header. It also
   defines `--u`, the TV ruler: `min(1vw, 1.7778vh)`, so a 16:9 frame always fits.

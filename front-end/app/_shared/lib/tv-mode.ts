@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePointerKind } from "./pointer-kind";
-
-const PREVIEW_HASH = "#tv";
+import { PREVIEW_HASH } from "./tv-detect";
 
 /*
  * A landing está no modo TV? Sim quando o aparelho é uma TV (controle remoto)

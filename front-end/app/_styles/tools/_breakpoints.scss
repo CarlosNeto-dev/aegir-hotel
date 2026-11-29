@@ -1,6 +1,9 @@
 $tablet: 768px;
 $desktop: 1100px;
-$tv: 2560px;
+
+// Tela larga de computador (monitor 2560). Não quer dizer TV: a TV vem da
+// marca data-tv no <html> (on-tv), porque ela costuma ter menos pixels CSS.
+$wide: 2560px;
 
 @mixin from-tablet {
   @media (min-width: $tablet) {
@@ -14,8 +17,33 @@ $tv: 2560px;
   }
 }
 
-@mixin from-tv {
-  @media (min-width: $tv) {
+// Só pela largura: o monitor grande. A TV não entra aqui.
+@mixin from-wide {
+  @media (min-width: $wide) {
+    @content;
+  }
+}
+
+// Só na TV (ou com #tv no endereço), em qualquer largura. A marca é escrita
+// antes da primeira pintura pelo script do <head> (lib/tv-script.ts). Use só
+// em arquivo .module.scss: numa folha global, escreva :root[data-tv] direto.
+// Cuidado: o :root[data-tv] soma especificidade (0,2,0) e vence um estado
+// (data-open, :hover...) que mude a mesma propriedade. Nesse caso, o bloco
+// da TV muda só uma variável CSS que a regra base usa (ver --panel-out no
+// SidePanel), e o estado continua decidindo.
+@mixin on-tv {
+  :global(:root[data-tv]) & {
+    @content;
+  }
+}
+
+// O que cresce nos dois: no monitor grande e na TV.
+@mixin wide-or-tv {
+  @include from-wide {
+    @content;
+  }
+
+  @include on-tv {
     @content;
   }
 }

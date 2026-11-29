@@ -14,7 +14,7 @@
     flex-wrap: wrap;
     gap: 0.8rem;
 
-    @include from-tv {
+    @include from-wide {
       gap: 1.6rem;
     }
   }

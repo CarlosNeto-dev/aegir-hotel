@@ -62,7 +62,7 @@ front-end/
     │   ├── auth/                        #   AuthProvider/ · GuestAvatar/ (hóspede de prévia, ainda sem API)
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
-    │                                    #   pointer-kind · tv-mode
+    │                                    #   pointer-kind · tv-mode · tv-detect · tv-script
     │                                    #   data/ (places, photos, day-moments, hotel-info) · api/ (vazia)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
@@ -109,7 +109,7 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
 ## 📺 Landing da TV
 
 - **Quando aparece.** O `LandingScreen` decide qual landing mostrar. Na TV
-  (detectada por `lib/pointer-kind.ts` pelo user agent, ou por só existirem as
+  (detectada por `lib/tv-detect.ts` pelo user agent, ou por só existirem as
   setas do controle), ou com `#tv` no fim do endereço, a página comprida dá
   lugar ao `TvLanding`, um coverflow curvo das seções.
 - **Sem troca visível.** O servidor sempre desenha a landing normal. A troca
@@ -117,6 +117,10 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
   decidida uma vez, ao carregar; depois, só pôr ou tirar o `#tv` muda isso.
 - **O que a página da TV faz.** Ela marca `<html data-tv-landing>`, e o `_tv.scss`
   trava a rolagem da página e esconde o header.
+- **Estilo de TV em toda página.** Um script pequeno no `<head>`
+  (`lib/tv-script.ts`) marca `<html data-tv>` antes da primeira pintura, na TV
+  ou com `#tv`. O header e os painéis seguem essa marca, e não a largura da
+  tela, então um monitor de 2560 px continua com o header de computador.
 - **O controle.** As setas andam entre as seções, e o "Voltar" funciona com os
   controles da Samsung e da LG.
 

@@ -18,7 +18,7 @@
   pointer-events: none;
   clip-path: inset(100% 0 0 0);
 
-  @include from-tv {
+  @include from-wide {
     gap: 3rem;
   }
 

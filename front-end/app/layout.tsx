@@ -11,6 +11,7 @@ import {
 } from "next/font/google";
 import type { ReactNode } from "react";
 import AuthProvider from "./_shared/auth/AuthProvider/AuthProvider";
+import { tvScript } from "./_shared/lib/tv-script";
 import CustomCursor from "./_shared/overlays/CustomCursor/CustomCursor";
 import SectionCurtain from "./_shared/overlays/SectionCurtain/SectionCurtain";
 import { loaderNoScript } from "./_shared/overlays/SiteLoader/site-loader-script";
@@ -122,6 +123,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: settingsScript }} />
+        <script dangerouslySetInnerHTML={{ __html: tvScript }} />
         <noscript>
           <style>{loaderNoScript}</style>
         </noscript>

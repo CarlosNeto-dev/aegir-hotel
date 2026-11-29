@@ -20,7 +20,7 @@ $compact: 899px;
     flex-direction: column;
     gap: 1.4rem;
 
-    @include from-tv {
+    @include from-wide {
       gap: 2.8rem;
     }
   }
@@ -82,7 +82,7 @@ $compact: 899px;
     gap: 1rem;
     list-style: none;
 
-    @include from-tv {
+    @include from-wide {
       gap: 2rem;
     }
   }
@@ -112,7 +112,7 @@ $compact: 899px;
       @include focus-ring;
     }
 
-    @include from-tv {
+    @include from-wide {
       width: 8rem;
       height: 3.6rem;
 
@@ -149,7 +149,7 @@ $compact: 899px;
       gap: 1.8rem;
     }
 
-    @include from-tv {
+    @include from-wide {
       gap: 3.2rem;
     }
   }

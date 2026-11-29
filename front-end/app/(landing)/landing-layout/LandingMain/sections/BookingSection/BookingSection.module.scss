@@ -98,7 +98,7 @@
       background: var(--color-paper);
     }
 
-    @include from-tv {
+    @include from-wide {
       gap: 1.4rem;
     }
   }
