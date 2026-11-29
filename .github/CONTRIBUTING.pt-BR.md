@@ -113,8 +113,8 @@ git switch -c feature/1234-cena-lobby
 
 # ...trabalhe, commitando aos poucos...
 
-# dentro do dev-container; ainda não existe script de lint nem de teste
-pnpm typecheck && pnpm build
+# dentro do dev-container; ainda não existe script de lint
+pnpm typecheck && pnpm test && pnpm build
 
 git push -u origin feature/1234-cena-lobby
 # abra o PR no GitHub, base = develop, preencha o template

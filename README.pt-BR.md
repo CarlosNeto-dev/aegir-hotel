@@ -53,7 +53,7 @@ um **banco de dados** e ferramentas em **Python** para o pipeline de assets/dado
 | Containers | Docker + Compose v2 | imagem multi-stage |
 | 3D *(futuro)* | react-three-fiber, three.js, assets do Blender | |
 | Pipeline *(futuro)* | Python (ferramentas de asset/dados), um banco de dados | ainda não está nos containers |
-| Testes *(futuro)* | ainda não instalado | nenhum runner configurado; adicionar quando precisar |
+| Testes | Vitest `5` + jsdom + Testing Library | `pnpm test` dentro do container `website` |
 
 ---
 

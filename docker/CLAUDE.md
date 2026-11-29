@@ -46,11 +46,12 @@ Agent notes for the container setup. Root guidance: [`../CLAUDE.md`](../CLAUDE.m
   - `Dockerfile.frontend`;
   - `.devcontainer/frontend/devcontainer.json`;
   - both root and docker READMEs.
-- **There is only one service, `website`.** A `tests` service existed before. It
-  was removed on 2026-11-13 because it ran `pnpm run test:ui`, a script that never
-  existed (no test runner is installed), so it did nothing. Add it back, with a
-  real test runner, only when asked. The override file still carries a
-  commented-out `tests` block; leave it commented.
+- **There is only one service, `website`.** The tests (Vitest) run inside it:
+  `docker compose exec website pnpm test`. Do not add a `tests` service: it
+  would share the same `front-end/` bind mount, and two `pnpm install` runs at
+  once corrupt `node_modules`. (A `tests` service was removed on 2026-11-13
+  because it ran `pnpm run test:ui`, a script that never existed.) The override
+  file still carries a commented-out `tests` block; leave it commented.
 - **The `x-frontend-service` anchor pins `user: "node"`** (uid 1000). Then the
   bind-mounted `node_modules` written by `docker compose up` and by the
   dev-container (`remoteUser: node`) share one owner. Removing it brings back the

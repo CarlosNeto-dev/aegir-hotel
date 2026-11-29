@@ -60,8 +60,10 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 
 Shared config is defined once as YAML anchors (`x-frontend-build`,
 `x-frontend-service`, `x-frontend-healthcheck`) and merged with `<<:`. There is only
-one service today, `website`. A `tests` service existed before but was removed: it
-wired up a Vitest UI that was never actually installed, so it did nothing.
+one service, `website`. The tests run inside it with
+`docker compose exec website pnpm test`. There is no separate `tests` service on
+purpose: it would share the same `node_modules`, and two installs at once break
+it.
 
 | | `website` |
 |-|-----------|

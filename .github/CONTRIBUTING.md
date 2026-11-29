@@ -113,8 +113,8 @@ git switch -c feature/1234-lobby-scene
 
 # ...work, committing as you go...
 
-# inside the dev-container; there is no lint or test script yet
-pnpm typecheck && pnpm build
+# inside the dev-container; there is no lint script yet
+pnpm typecheck && pnpm test && pnpm build
 
 git push -u origin feature/1234-lobby-scene
 # open the PR on GitHub, base = develop, fill the template

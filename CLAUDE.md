@@ -130,12 +130,15 @@ docker compose down
     `package-lock.json`.
   - `front-end/pnpm-lock.yaml` is git-ignored and regenerated on every install.
 - **Scripts:** `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`
-  (`tsc --noEmit`). There is no `lint`, `format:check` or `test` script.
-  ESLint is not installed, and `next lint` is deprecated in Next 15.5.
-- **No test runner is installed.** A compose `tests` service once existed, wired
-  for Vitest. It was removed on 2026-11-13 because it ran a script
-  (`pnpm run test:ui`) that never existed, so it did nothing. Add a runner (and a
-  service for it) only when asked.
+  (`tsc --noEmit`), `pnpm test` (`vitest run`, exits) and `pnpm test:watch`.
+  There is no `lint` or `format:check` script. ESLint is not installed, and
+  `next lint` is deprecated in Next 15.5.
+- **Tests run with Vitest inside the `website` container:**
+  `docker compose exec website pnpm test`. There is **no compose `tests`
+  service**, on purpose: a second service would share the same `node_modules`
+  bind mount, and two installs at once corrupt it. (An old `tests` service was
+  removed on 2026-11-13 because it ran `pnpm run test:ui`, which never existed.)
+  Conventions live in `front-end/CLAUDE.md`.
 - **The `build` / `production` image targets** ship the Next.js **standalone**
   server (`front-end/next.config.ts` has `output: "standalone"`). There is no nginx
   and no static `dist/`. See `docker/CLAUDE.md`.
@@ -151,7 +154,8 @@ docker compose down
   3. confirm `Ready in …` in the logs;
   4. edit a `.tsx` and a `.scss` and check that the page updates;
   5. run `down`.
-- **App:** `pnpm typecheck` and `pnpm build` (see `front-end/CLAUDE.md`).
+- **App:** `pnpm typecheck`, `pnpm test` and `pnpm build` (see
+  `front-end/CLAUDE.md`).
 - **Docs:** run `bash scripts/check-docs.sh`. It parses every Mermaid block and
   checks local links. Do this whenever you touch a `.md`. It needs Docker (for
   mermaid-cli) and Node.
