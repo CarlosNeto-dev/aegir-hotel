@@ -14,7 +14,7 @@
     display: block;
   }
 
-  @include from-tv {
+  @include from-wide {
     left: 3.2rem;
   }
 
@@ -40,7 +40,7 @@
       }
     }
 
-    @include from-tv {
+    @include from-wide {
       gap: 2.4rem;
       padding-block: 1.4rem;
     }
@@ -58,7 +58,7 @@
       opacity 0.3s linear,
       scale 0.3s var(--ease);
 
-    @include from-tv {
+    @include from-wide {
       width: 1.1rem;
       height: 1.1rem;
     }

@@ -47,7 +47,7 @@ $compact: 899px;
       gap: 2rem;
     }
 
-    @include from-tv {
+    @include from-wide {
       gap: 3.6rem;
     }
   }

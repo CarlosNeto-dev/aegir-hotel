@@ -52,7 +52,7 @@
   .note {
     @include copy;
 
-    @include from-tv {
+    @include from-wide {
       max-width: 60rem;
     }
   }
@@ -94,7 +94,7 @@
       backdrop-filter: none;
     }
 
-    @include from-tv {
+    @include from-wide {
       top: 28rem;
       gap: 6rem;
     }
@@ -201,7 +201,7 @@
       height: 2.8rem;
     }
 
-    @include from-tv {
+    @include from-wide {
       width: 4.4rem;
       height: 4.4rem;
     }

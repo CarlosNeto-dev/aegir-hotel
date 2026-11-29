@@ -239,7 +239,7 @@ $capsule-room-x: 23rem;
     }
   }
 
-  @include from-tv {
+  @include from-wide {
     bottom: 4.8rem;
     zoom: 1.5;
   }

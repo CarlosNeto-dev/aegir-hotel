@@ -10,7 +10,7 @@
   height: 0.3rem;
   pointer-events: none;
 
-  @include from-tv {
+  @include from-wide {
     height: 0.6rem;
   }
 
