@@ -100,6 +100,26 @@ function spreadPolygon(points: number[][], spread: number) {
   return `polygon(${coords.join(", ")})`;
 }
 
+/*
+ * O transform que faz a caixa do hero (box) cobrir a tela inteira, centrada,
+ * com a mesma escala nos dois eixos, para a foto não esticar. Animar desse
+ * transform até o zero leva a foto da tela cheia até o hero sem recalcular o
+ * layout a cada quadro: só muda o transform, nunca top, left, width ou height.
+ * A foto que voa entra com um fade por cima da faixa, e a faixa só some
+ * depois: assim a troca de enquadramento entre as duas não aparece.
+ */
+function coverTransform(box: DOMRect): { x: number; y: number; scale: number } {
+  const scale = Math.max(
+    window.innerWidth / box.width,
+    window.innerHeight / box.height,
+  );
+  return {
+    x: window.innerWidth / 2 - (box.left + box.width / 2),
+    y: window.innerHeight / 2 - (box.top + box.height / 2),
+    scale,
+  };
+}
+
 function stopScroll(event: Event) {
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -194,17 +214,27 @@ export default function SiteLoader() {
         const box = target.getBoundingClientRect();
         const clip = clipOf(target);
         const points = clip ? polygonPoints(clip) : null;
-        gsap.set(fly, { autoAlpha: 1 });
-        gsap.set(strip, { autoAlpha: 0 });
+        gsap.set(fly, {
+          top: box.top,
+          left: box.left,
+          width: box.width,
+          height: box.height,
+          transformOrigin: "50% 50%",
+          autoAlpha: 0,
+        });
+        gsap.to(fly, {
+          autoAlpha: 1,
+          duration: 0.25,
+          onComplete: () => gsap.set(strip, { autoAlpha: 0 }),
+        });
         gsap.to(root, { backgroundColor: "rgba(0,0,0,0)", duration: 0.45 });
         gsap.fromTo(
           fly,
-          { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0 },
+          { ...coverTransform(box), borderRadius: 0 },
           {
-            top: box.top,
-            left: box.left,
-            width: box.width,
-            height: box.height,
+            x: 0,
+            y: 0,
+            scale: 1,
             borderRadius: clip ? 0 : cornerOf(target),
             duration: 0.95,
             ease: "power3.inOut",

@@ -64,6 +64,7 @@ $shadow-on-photo:
     overflow: hidden;
     visibility: hidden;
     opacity: 0;
+    will-change: transform;
   }
 
   .count,
