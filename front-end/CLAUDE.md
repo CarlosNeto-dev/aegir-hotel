@@ -94,8 +94,13 @@ react-three-fiber / drei, and the component-test extras (`@vitejs/plugin-react`,
   `matchMedia`, and the tests must say what they depend on.
 - Hooks are tested with `renderHook` from `@testing-library/react`. Call
   `cleanup()` in an `afterEach`, because without globals it is not automatic.
-- Modules with state of their own (`section-nav.ts`, `scroll-frame.ts`) are
-  imported fresh in each test (`vi.resetModules()` + `import()`).
+- Modules with state of their own (`section-nav.ts`, `scroll-frame.ts`, the
+  `device/pointer-kind.ts` store and the hooks that read it) are imported
+  fresh in each test (`vi.resetModules()` + `import()`).
+- Hooks built on `useSyncExternalStore` also get a `renderHook(…, { hydrate:
+  true })` test: the first value is the server one, and `console.error` is
+  never called (it catches React errors such as an unstable snapshot; the
+  hook renders no HTML, so there is no markup mismatch to warn about).
 - Not unit-tested (check them in the browser): GSAP timelines, ScrollTrigger,
   the SiteLoader flight, the TV coverflow and anything that needs real layout.
   jsdom returns zero-sized boxes, so such tests would pass falsely.
@@ -146,7 +151,7 @@ _shared/
                                                  PresetPicker SegmentedChoice SettingSwitch
                                                  ShapePicker TextSizePicker
                               settings-utils/ settings-options.ts settings-routes.ts
-                                              settings-script.ts usePointerKind.ts (re-export)
+                                              settings-script.ts
     account-panel/            AccountPanel/ AccountField/ AccountShowcase/
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
                               account-utils/ account-fields.ts account-views.ts social-items.ts (empty)
@@ -156,7 +161,9 @@ _shared/
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
-                              pointer-kind.ts tv-mode.ts tv-detect.ts tv-script.ts keyboard.ts
+                              keyboard.ts
+                              device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
+                                      tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
                               api/ core/ endpoints/ (empty, issue #24 / #41)
 _styles/                      GLOBAL SCSS only (see below)
@@ -202,24 +209,34 @@ Import with the alias and the full path to the component file, e.g.
 
 ## TV mode
 
-- **Device kind.** `lib/pointer-kind.ts` (`usePointerKind`) returns `"mouse"`,
-  `"touch"` or `"remote"`.
+- **Device kind.** `lib/device/usePointerKind.ts` (`usePointerKind`) returns
+  `"mouse"`, `"touch"` or `"remote"`.
+  - The value lives in a module store in `lib/device/pointer-kind.ts` (the
+    `PointerKind` type is defined only there): one guess, one lock and one
+    pair of pointer listeners for the whole page. The hook reads it with
+    `useSyncExternalStore`: `"mouse"` on the server and during hydration,
+    then the guess, with no hydration warning.
   - `"remote"` comes from `isTvDevice()`: a TV marker in the user agent, or
     only the arrow keys (no touch and `pointer: none`). Screen width is not
     used: a TV usually has fewer CSS pixels than a big monitor.
-  - The rule itself lives in `lib/tv-detect.ts` (`TV_USER_AGENT_MARKERS`,
-    `userAgentSaysTv`, `keysOnly`, `PREVIEW_HASH`). It has no `"use client"`
-    and its functions are pure and written in old JavaScript (`var`, `for`,
-    `indexOf`), because `lib/tv-script.ts` copies them with `.toString()`.
-  - `"remote"` is decided once, on load, and kept for the whole visit
-    (`lockedRemote`), so the landing never swaps mid-use.
+  - The rule itself lives in `lib/device/tv-detect.ts`
+    (`TV_USER_AGENT_MARKERS`, `userAgentSaysTv`, `keysOnly`, `PREVIEW_HASH`).
+    It has no `"use client"` and its functions are pure and written in old
+    JavaScript (`var`, `for`, `indexOf`), because `lib/device/tv-script.ts`
+    copies them with `.toString()`. Never add `"use client"` to `tv-detect.ts`
+    or `tv-script.ts`: `layout.tsx` (a Server Component) imports the script.
+  - `"remote"` is decided once, on the first read, and kept for the whole
+    visit (`locked` in the store), so the landing never swaps mid-use.
   - For `"mouse"` / `"touch"`, the guess is confirmed by the first real touch or
     mouse move. Samsung phones with an S Pen report `pointer: fine`, so CSS
     alone gets them wrong.
-  - `settings-utils/usePointerKind.ts` only re-exports it.
-- **TV or not.** `lib/tv-mode.ts` (`useTvMode`) is true for `"remote"` or a `#tv`
-  hash.
-- **TV styles: `data-tv` on `<html>`.** `lib/tv-script.ts` runs in the `<head>`
+- **TV or not.** `lib/device/useTvMode.ts` (`useTvMode`) is true for
+  `"remote"` or a `#tv` hash, read through `lib/device/tv-preview.ts`
+  (`useSyncExternalStore` on `hashchange`).
+- **Other media queries.** `lib/device/useMediaQuery.ts` is the generic hook
+  (e.g. the `CustomCursor` asks `(hover: hover) and (pointer: fine)`, a
+  different fact from the pointer kind).
+- **TV styles: `data-tv` on `<html>`.** `lib/device/tv-script.ts` runs in the `<head>`
   before the first paint, on every route. It sets `data-tv` on a TV (decided
   once) or with `#tv` (it follows `hashchange`). React never writes it:
   `useTvMode` starts as `false` and would make the page flash.
@@ -347,7 +364,7 @@ existing files, one file at a time.
   of a function. Never two in a row.
 - **Extract a function** in two cases:
   - two symmetric cases, so each gets its own function, like `userAgentSaysTv()` and
-    `keysOnly()` in [`pointer-kind.ts`](app/_shared/lib/pointer-kind.ts);
+    `keysOnly()` in [`tv-detect.ts`](app/_shared/lib/device/tv-detect.ts);
   - a condition that deserves a name.
 - **Touch each file once:**
   - the readability pass of a file goes in one commit;

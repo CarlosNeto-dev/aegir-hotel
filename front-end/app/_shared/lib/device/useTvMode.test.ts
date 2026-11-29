@@ -102,7 +102,7 @@ describe("useTvMode", () => {
     expect(remove).toHaveBeenCalledWith("hashchange", added[0][1]);
   });
 
-  it("na hidratação começa desligado (como no servidor) e liga com #tv, sem aviso", async () => {
+  it("na hidratação começa desligado (como no servidor) e liga com #tv, sem erro do React", async () => {
     fakeDevice(DESKTOP_UA);
     const useTvMode = await loadHook();
     setHash("#tv", false);

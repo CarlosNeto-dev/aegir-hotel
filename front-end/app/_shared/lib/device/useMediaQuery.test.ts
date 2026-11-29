@@ -61,7 +61,7 @@ describe("useMediaQuery", () => {
     expect(result.current).toBe(false);
   });
 
-  it("na hidratação começa em false (como no servidor), sem aviso", () => {
+  it("na hidratação começa em false (como no servidor), sem erro do React", () => {
     fakeScreen(true);
     const consoleError = vi.spyOn(console, "error");
     const seen: boolean[] = [];

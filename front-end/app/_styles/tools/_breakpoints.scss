@@ -25,8 +25,9 @@ $wide: 2560px;
 }
 
 // Só na TV (ou com #tv no endereço), em qualquer largura. A marca é escrita
-// antes da primeira pintura pelo script do <head> (lib/device/tv-script.ts). Use só
-// em arquivo .module.scss: numa folha global, escreva :root[data-tv] direto.
+// antes da primeira pintura pelo script do <head> (lib/device/tv-script.ts).
+// Use só em arquivo .module.scss: numa folha global, escreva :root[data-tv]
+// direto.
 // Cuidado: o :root[data-tv] soma especificidade (0,2,0) e vence um estado
 // (data-open, :hover...) que mude a mesma propriedade. Nesse caso, o bloco
 // da TV muda só uma variável CSS que a regra base usa (ver --panel-out no

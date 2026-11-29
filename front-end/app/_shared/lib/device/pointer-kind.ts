@@ -98,7 +98,9 @@ function onPointer(event: PointerEvent): void {
  * O subscribe do useSyncExternalStore. Liga os ouvintes de ponteiro quando
  * entra o primeiro leitor e desliga quando sai o último. O kind e a trava
  * não voltam ao início: valem a visita inteira (a navegação do App Router
- * não recarrega o documento).
+ * não recarrega o documento). Enquanto nenhum leitor está montado, os
+ * ouvintes ficam desligados e uma troca de mouse para toque só é notada no
+ * próximo evento depois que alguém voltar a ler.
  */
 export function subscribePointerKind(listener: () => void): () => void {
   read();

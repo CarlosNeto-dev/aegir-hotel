@@ -96,7 +96,7 @@ afterEach(() => {
 });
 
 describe("usePointerKind", () => {
-  it('na hidratação começa em "mouse" (como no servidor) e troca pelo palpite, sem aviso', async () => {
+  it('na hidratação começa em "mouse" (como no servidor) e troca pelo palpite, sem erro do React', async () => {
     fakeDevice({ maxTouchPoints: 5, media: ["(pointer: coarse)"] });
     const usePointerKind = await loadHook();
     const consoleError = vi.spyOn(console, "error");
