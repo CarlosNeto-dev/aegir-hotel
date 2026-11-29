@@ -5,9 +5,6 @@ $desktop: 1100px;
 // marca data-tv no <html> (on-tv), porque ela costuma ter menos pixels CSS.
 $wide: 2560px;
 
-// Apelido antigo, só enquanto a 08.3 troca os usos. Sai no último commit.
-$tv: $wide;
-
 @mixin from-tablet {
   @media (min-width: $tablet) {
     @content;
@@ -30,8 +27,10 @@ $tv: $wide;
 // Só na TV (ou com #tv no endereço), em qualquer largura. A marca é escrita
 // antes da primeira pintura pelo script do <head> (lib/tv-script.ts). Use só
 // em arquivo .module.scss: numa folha global, escreva :root[data-tv] direto.
-// Cuidado: o :root[data-tv] soma especificidade (0,2,0), então um estado
-// (data-open, :hover...) que muda a mesma propriedade precisa se repetir aqui.
+// Cuidado: o :root[data-tv] soma especificidade (0,2,0) e vence um estado
+// (data-open, :hover...) que mude a mesma propriedade. Nesse caso, o bloco
+// da TV muda só uma variável CSS que a regra base usa (ver --panel-out no
+// SidePanel), e o estado continua decidindo.
 @mixin on-tv {
   :global(:root[data-tv]) & {
     @content;
@@ -45,13 +44,6 @@ $tv: $wide;
   }
 
   @include on-tv {
-    @content;
-  }
-}
-
-// Apelido antigo, só enquanto a 08.3 troca os usos. Sai no último commit.
-@mixin from-tv {
-  @include from-wide {
     @content;
   }
 }
