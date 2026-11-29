@@ -13,7 +13,7 @@ export default function MainAside() {
   const activeId = useActiveId();
 
   return (
-    <aside className={styles.root} aria-label="Onde você está na página">
+    <nav className={styles.root} aria-label="Onde você está na página">
       <ol className={styles.list}>
         {NAV_ITEMS.map((item, index) => (
           <li key={item.id}>
@@ -31,6 +31,6 @@ export default function MainAside() {
           </li>
         ))}
       </ol>
-    </aside>
+    </nav>
   );
 }

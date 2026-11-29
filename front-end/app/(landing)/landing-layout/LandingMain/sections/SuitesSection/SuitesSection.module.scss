@@ -29,8 +29,10 @@ $compact: 899px;
     @include kicker;
   }
 
+  // Na tela apertada o título sai da vista, mas continua para o leitor de
+  // tela: visibility: hidden tiraria o h2 da lista de títulos.
   &[data-tight] .heading {
-    visibility: hidden;
+    @include visually-hidden;
   }
 
   .headline {
