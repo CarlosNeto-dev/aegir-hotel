@@ -4,6 +4,11 @@
 
 $narrow: 419px;
 
+/* O componente lê o $tablet daqui (styles.tablet) para fechar o menu ao virar tablet, sem repetir o 768 no JavaScript. */
+:export {
+  tablet: $tablet;
+}
+
 .root {
   display: flex;
   align-items: center;
