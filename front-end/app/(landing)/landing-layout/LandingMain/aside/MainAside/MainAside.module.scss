@@ -90,8 +90,12 @@
     }
   }
 
-  .link:hover .dot {
-    opacity: 0.6;
+  // O :hover só onde existe ponteiro que passa por cima: no toque ele fica
+  // preso depois do primeiro toque.
+  @media (hover: hover) {
+    .link:hover .dot {
+      opacity: 0.6;
+    }
   }
 
   .link[aria-current] .dot {
@@ -99,7 +103,13 @@
     scale: 1.7;
   }
 
-  &:hover .label,
+  @media (hover: hover) {
+    &:hover .label {
+      opacity: 1;
+      translate: 0;
+    }
+  }
+
   .link:focus-visible .label {
     opacity: 1;
     translate: 0;
