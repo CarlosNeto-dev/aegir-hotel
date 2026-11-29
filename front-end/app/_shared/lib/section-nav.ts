@@ -73,11 +73,29 @@ export function jumpTo(y: number) {
   window.dispatchEvent(new Event(JUMP_EVENT));
 }
 
+/*
+ * Leva o foco do teclado para a seção, e não só a tela. Sem isso, quem usa
+ * Tab continua no link do header e precisa atravessar a página toda de
+ * novo. O tabindex -1 deixa a seção receber foco sem entrar na ordem do Tab,
+ * e o preventScroll não briga com a rolagem que já começou.
+ */
+function focusSection(id: string): void {
+  const section = document.getElementById(id);
+  if (!section) return;
+
+  if (!section.hasAttribute("tabindex")) {
+    section.setAttribute("tabindex", "-1");
+    section.setAttribute("data-section-focus", "");
+  }
+  section.focus({ preventScroll: true });
+}
+
 export function goToSection(id: string, label: string) {
   const y = anchorTop(id);
   if (y === null) return false;
 
   setHash(id);
+  focusSection(id);
 
   const far = Math.abs(y - window.scrollY) > window.innerHeight * FAR_SCREENS;
 

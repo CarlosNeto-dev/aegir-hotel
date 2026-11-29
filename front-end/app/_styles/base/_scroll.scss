@@ -1,3 +1,16 @@
+// O header é fixo no topo. Quando o Tab leva o foco a algo perto do topo,
+// o navegador rola deixando este espaço livre, e o header não cobre o foco.
+html {
+  scroll-padding-top: 9.6rem;
+}
+
+// A seção recebe o foco pelo section-nav ao clicar num link do header. Ela
+// é só o ponto de chegada, então não ganha o anel de foco em volta da seção
+// inteira; o próximo Tab já cai no primeiro controle dela.
+[data-section-focus]:focus {
+  outline: none;
+}
+
 html.lenis,
 html.lenis body {
   height: auto;
