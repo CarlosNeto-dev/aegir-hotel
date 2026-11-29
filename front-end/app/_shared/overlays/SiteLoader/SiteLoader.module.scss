@@ -19,7 +19,6 @@ $shadow-on-photo:
   z-index: $z-loader;
   overflow: hidden;
   background: var(--color-paper);
-  animation: bail 0.4s ease 6s forwards;
 
   .status {
     @include visually-hidden;
@@ -65,6 +64,7 @@ $shadow-on-photo:
     overflow: hidden;
     visibility: hidden;
     opacity: 0;
+    will-change: transform;
   }
 
   .count,
@@ -99,6 +99,12 @@ $shadow-on-photo:
     bottom: clamp(3rem, 7vh, 7rem);
     @include kicker;
   }
+}
+
+// Rede de segurança sem JavaScript: só vale enquanto nenhum script assumiu a
+// tela. Quando o SiteLoader assume, ele marca o <html> e esta regra sai.
+:global(:root:not([data-site-loader])) .root {
+  animation: bail 0.4s ease 10s forwards;
 }
 
 :global(:root[data-site-loader="done"]) .root {

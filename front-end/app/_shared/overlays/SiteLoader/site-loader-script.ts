@@ -7,4 +7,10 @@
  */
 export const LOADER_DONE = "done";
 
+/*
+ * Marca do <html> enquanto o JavaScript cuida da tela. Com ela, o CSS de
+ * segurança (que esconde a tela se nenhum script assumir) deixa de valer.
+ */
+export const LOADER_RUNNING = "running";
+
 export const loaderNoScript = "[data-loader-screen]{display:none!important}";

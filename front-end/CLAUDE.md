@@ -41,10 +41,15 @@ The last full check of `next build` and the standalone `node server.js` was on
     navigation back to `/`, without a reload, the loader does not show again.
   - It ends on real signals, with weights: fonts; hero photo decoded; Opening
     `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event.
-  - It lasts 1.8 s minimum and 4 s maximum.
+  - It lasts 1.8 s minimum, on purpose, even on a fast network. On a slow one
+    it follows the real load; 8 s (`MAX_SECONDS`) is only a safety cap for a
+    stuck network.
   - Under reduced motion it only fades.
-  - If no script runs, CSS hides it after 6 s. Under `<noscript>`, the
-    `loaderNoScript` style in `layout.tsx` hides it at once.
+  - While the script runs it, `<html>` has `data-site-loader="running"`
+    (`LOADER_RUNNING`). If no script takes over, CSS hides it after 10 s; a
+    script that arrives after that ends it silently (no scroll lock). Any error
+    on the way also ends it, so the page is never stuck behind it. Under
+    `<noscript>`, the `loaderNoScript` style in `layout.tsx` hides it at once.
   - There is **no `loading.tsx`**: a Suspense fallback never leaves without
     JavaScript.
 - **Empty placeholders kept on purpose (future work):**
