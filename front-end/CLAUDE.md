@@ -292,7 +292,40 @@ into the git-ignored `app/_styles/css/`. The app never reads it.
 - `:hover` styles go inside `@media (hover: hover)`, so touch screens don't keep a
   "stuck" hover.
 - Code comments in this folder are written in Portuguese, explaining the *why*.
-  Keep that style.
+  Keep that style. The full rules are in the readability checklist below.
+
+## Readability checklist
+
+New code follows this list now. The FRONT 09 children (#71) apply it to the
+existing files, one file at a time.
+
+- **Order in a file:** imports, types, constants, helper functions, and the main
+  export last (define before use).
+  - Inside a component: state, refs and context, derived values, effects,
+    handlers, then the JSX.
+- **Types:**
+  - Every top-level function in a `.ts` file has an explicit return type.
+  - Never annotate a local variable that TypeScript already infers.
+  - Annotate only where inference is wrong or too wide:
+    `useState<T | null>(null)`, `useRef<HTMLElement>(null)`, an empty array,
+    `readonly` / `as const`.
+- **Comments:**
+  - One `/* */` block in Portuguese above every function, type and non-obvious
+    constant. It says *why*, not what the next line does. Example:
+    [`keyboard.ts`](app/_shared/lib/keyboard.ts).
+  - Inside a function body, a `//` comment is only for one of two things: a
+    label for a group inside a list, or the reason for a browser-bug
+    workaround. Never repeat what the block above already says.
+- **Blank lines:** one between top-level declarations and one between the steps
+  of a function. Never two in a row.
+- **Extract a function** in two cases:
+  - two symmetric cases, so each gets its own function, like `userAgentSaysTv()` and
+    `keysOnly()` in [`pointer-kind.ts`](app/_shared/lib/pointer-kind.ts);
+  - a condition that deserves a name.
+- **Touch each file once:**
+  - the readability pass of a file goes in one commit;
+  - a behaviour change never rides along: it gets its own commit, or its own
+    issue.
 
 ## Verification
 

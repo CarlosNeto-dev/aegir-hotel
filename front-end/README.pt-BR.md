@@ -198,6 +198,9 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 - **Imports:** use `@/…` para qualquer coisa abaixo da raiz do projeto (`@/app/…`).
 - **Fotos:** sempre passam por `photoSrc()` / `thumbSrc()` de `places.ts`, nunca por
   um caminho escrito à mão.
+- **Legibilidade:** a ordem dentro do arquivo, os tipos, os comentários (em
+  português, um bloco `/* */` acima de cada função) e as linhas em branco seguem
+  o checklist do [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
