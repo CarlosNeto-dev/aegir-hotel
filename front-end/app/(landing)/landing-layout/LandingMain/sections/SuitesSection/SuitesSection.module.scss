@@ -5,6 +5,7 @@ $compact: 899px;
 
 .root {
   position: relative;
+  height: 100vh; // navegador sem svh fica com esta
   height: 100svh;
   padding: 0 var(--gutter);
   overflow: hidden;

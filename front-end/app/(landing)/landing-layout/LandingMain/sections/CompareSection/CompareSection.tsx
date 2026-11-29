@@ -10,26 +10,20 @@ import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/Sect
 import { useInView } from "../../main-hooks/useInView";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
+import { extrasFor } from "./compare-extras";
 import styles from "./CompareSection.module.scss";
 
 type CompareSectionProps = {
   onChoose: (suite: Place) => void;
 };
 
-const EXTRAS: Record<string, { bath: string; outside: string }> = {
-  dune: { bath: "Chuveiro", outside: "Varanda com 2 cadeiras" },
-  tide: { bath: "Sim, de imersão", outside: "Varanda com cama de dossel" },
-  terrace: {
-    bath: "Sim, e piscina no terraço",
-    outside: "Terraço com piscina e pérgola",
-  },
-};
-
 function compareRows(suite: Place): readonly Fact[] {
+  const extras = extrasFor(suite.id);
+
   return [
     ...suite.facts.slice(0, 3),
-    ["Banheira", EXTRAS[suite.id].bath],
-    ["Lá fora", EXTRAS[suite.id].outside],
+    ["Banheira", extras.bath],
+    ["Lá fora", extras.outside],
     ["Onde fica", suite.kicker.toLowerCase()],
     ["Diária desde", formatPrice(suite.price ?? 0)],
   ];

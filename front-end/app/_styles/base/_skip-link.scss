@@ -11,11 +11,17 @@
   font-family: var(--font-body);
   font-size: 1.4rem;
   color: var(--color-ink);
-  translate: 0 -200%;
+  // transform, e não a propriedade translate solta, e :focus para aparecer:
+  // os dois funcionam nos navegadores de TV e celulares antigos. O anel de
+  // foco continua só no :focus-visible.
+  transform: translateY(-200%);
   @include glass;
 
+  &:focus {
+    transform: none;
+  }
+
   &:focus-visible {
-    translate: 0;
     @include focus-ring;
   }
 }
