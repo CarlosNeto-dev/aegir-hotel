@@ -232,14 +232,23 @@ Import with the alias and the full path to the component file, e.g.
     alone gets them wrong.
 - **TV or not.** `lib/device/useTvMode.ts` (`useTvMode`) is true for
   `"remote"` or a `#tv` hash, read through `lib/device/tv-preview.ts`
-  (`useSyncExternalStore` on `hashchange`).
+  (`useSyncExternalStore` on `hashchange`, `popstate` and
+  `URL_CHANGE_EVENT`, see below).
 - **Other media queries.** `lib/device/useMediaQuery.ts` is the generic hook
   (e.g. the `CustomCursor` asks `(hover: hover) and (pointer: fine)`, a
   different fact from the pointer kind).
 - **TV styles: `data-tv` on `<html>`.** `lib/device/tv-script.ts` runs in the `<head>`
   before the first paint, on every route. It sets `data-tv` on a TV (decided
-  once) or with `#tv` (it follows `hashchange`). React never writes it:
-  `useTvMode` starts as `false` and would make the page flash.
+  once) or with `#tv`. React never writes it: `useTvMode` starts as `false`
+  and would make the page flash.
+  - **Address changes.** `pushState` / `replaceState` fire no event, so the
+    script wraps them to dispatch `URL_CHANGE_EVENT` (`"aegir:urlchange"`,
+    from `tv-detect.ts`). It runs before Next, which wraps `history` again
+    after hydration and calls what it found (ours), so Next's own
+    navigations notify too. The script and `tv-preview.ts` both listen to
+    `hashchange`, `popstate` and that event, so the CSS marker and the hook
+    never drift apart. The marker is only rewritten when it changes
+    (`section-nav.ts` replaces the hash on every scrolled section).
   - In SCSS (`tools/_breakpoints.scss`): `on-tv` (the marker only),
     `from-wide` (width only, `$wide: 2560px`, a big monitor, never "TV") and
     `wide-or-tv` (both, for panels and shared controls).

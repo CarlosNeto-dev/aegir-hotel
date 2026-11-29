@@ -17,7 +17,18 @@ const LG_TV_UA =
   "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 " +
   "(KHTML, like Gecko) Chrome/79.0 Safari/537.36 WebAppManager";
 
-const listeners: EventListener[] = [];
+/* Os eventos de endereço que o script escuta. */
+const URL_EVENTS = ["hashchange", "popstate", "aegir:urlchange"];
+
+/*
+ * O history de verdade, guardado antes de qualquer teste: o script embrulha o
+ * pushState e o replaceState, e o afterEach devolve os originais para os
+ * embrulhos não se empilharem de um teste para o outro.
+ */
+const nativePushState = history.pushState;
+const nativeReplaceState = history.replaceState;
+
+const listeners: [string, EventListener][] = [];
 
 /*
  * Monta um aparelho falso, igual ao do pointer-kind.test. O unstubGlobals do
@@ -43,7 +54,7 @@ function breakMatchMedia(): void {
 }
 
 /*
- * Roda o script como o <head> roda e guarda o ouvinte de hashchange que ele
+ * Roda o script como o <head> roda e guarda os ouvintes de endereço que ele
  * deixa, para o afterEach tirar. Sem isso, o ouvinte de um teste mexeria na
  * marca do teste seguinte.
  */
@@ -52,7 +63,9 @@ function runScript(): void {
   new Function(tvScript)();
 
   add.mock.calls.forEach(([type, listener]) => {
-    if (type === "hashchange") listeners.push(listener as EventListener);
+    if (URL_EVENTS.includes(type)) {
+      listeners.push([type, listener as EventListener]);
+    }
   });
   add.mockRestore();
 }
@@ -73,9 +86,11 @@ function marked(): boolean {
 }
 
 afterEach(() => {
-  listeners.splice(0).forEach((listener) => {
-    window.removeEventListener("hashchange", listener);
+  listeners.splice(0).forEach(([type, listener]) => {
+    window.removeEventListener(type, listener);
   });
+  history.pushState = nativePushState;
+  history.replaceState = nativeReplaceState;
   document.documentElement.removeAttribute("data-tv");
   history.replaceState(null, "", "/");
 });
@@ -111,6 +126,64 @@ describe("tvScript", () => {
 
     goTo("");
     expect(marked()).toBe(false);
+  });
+
+  it("acompanha o replaceState e o pushState, sem hashchange", () => {
+    fakeDevice({ media: ["(pointer: fine)"] });
+    runScript();
+
+    history.replaceState(null, "", "/#tv");
+    expect(marked()).toBe(true);
+
+    history.pushState(null, "", "/");
+    expect(marked()).toBe(false);
+  });
+
+  it("acompanha o voltar e o avançar (popstate)", () => {
+    fakeDevice({ media: ["(pointer: fine)"] });
+    runScript();
+
+    nativeReplaceState.call(history, null, "", "/#tv");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+
+    expect(marked()).toBe(true);
+  });
+
+  it("continua avisando quando o Next embrulha o history por cima", () => {
+    fakeDevice({ media: ["(pointer: fine)"] });
+    runScript();
+    const ours = history.replaceState;
+    history.replaceState = function nextReplaceState(...args) {
+      return ours.apply(history, args);
+    };
+
+    history.replaceState(null, "", "/#tv");
+
+    expect(marked()).toBe(true);
+  });
+
+  it("só reescreve a marca quando ela muda", () => {
+    fakeDevice({ media: ["(pointer: fine)"] });
+    history.replaceState(null, "", "/#tv");
+    runScript();
+    const root = document.documentElement;
+    const set = vi.spyOn(root, "setAttribute");
+    const remove = vi.spyOn(root, "removeAttribute");
+
+    history.replaceState(null, "", "/#tv");
+    history.replaceState(null, "", "/#tv");
+
+    expect(set).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("numa TV de verdade, o replaceState sem #tv não tira a marca", () => {
+    fakeDevice({ userAgent: LG_TV_UA, maxTouchPoints: 1 });
+    runScript();
+
+    history.replaceState(null, "", "/#abertura");
+
+    expect(marked()).toBe(true);
   });
 
   it("mantém a marca numa TV de verdade quando o #tv sai", () => {
