@@ -38,7 +38,7 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 | Estágio | A partir de | Contém | Vai para produção? |
 |---------|-------------|--------|--------------------|
 | `base` | `node:24-bookworm-slim` | o runtime do Node + `pnpm` via Corepack + `WORKDIR /app` — o único lugar onde a versão do Node é definida | não |
-| `debugger` | `base` | `base` + `git`, `curl`, `procps`, `serve`, `source-map-explorer` | dev |
+| `debugger` | `base` | `base` + `git`, `curl`, `procps` | dev |
 | `build` | `base` | `pnpm install` + `pnpm run build` → `/app/.next` (saída standalone) | não |
 | `production` | `node:24-bookworm-slim` | **só** o servidor standalone do Next.js (`server.js`) + `.next/static` + `public/`, rodando como `node` na porta `3000` | ✅ |
 
@@ -72,8 +72,8 @@ o quebram.
 | comando | `pnpm install && pnpm run dev -H 0.0.0.0 -p 5173` |
 | roda como | `node` (uid 1000) |
 | volume | `../front-end → /app` **apenas** |
-| portas | `5173`, `4173`, `9229` |
-| healthcheck | `node -e "process.exit(0)"` (está vivo?) |
+| portas | `5173` |
+| healthcheck | `fetch` no servidor de dev (qualquer resposta HTTP = no ar; 120 s para subir) |
 | restart | `unless-stopped` |
 
 - **`pnpm install` no comando.** As dependências são instaladas no `front-end/`

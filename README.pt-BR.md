@@ -110,8 +110,6 @@ docker compose up --build
 | URL | O quê |
 |-----|-------|
 | <http://localhost:5173> | o site (servidor de dev do Next.js, Fast Refresh) |
-| <http://localhost:4173> | reservado para um preview parecido com produção *(sem uso hoje)* |
-| `localhost:9229` | inspetor do Node.js |
 
 ```bash
 docker compose down          # parar
@@ -142,8 +140,6 @@ o dev-container as reutilizam.
 | Variável | Padrão | Finalidade |
 |----------|--------|------------|
 | `WEB_DEV_PORT` | `5173` | servidor de dev do Next.js |
-| `WEB_PREVIEW_PORT` | `4173` | reservado para um preview parecido com produção *(sem uso hoje)* |
-| `NODE_DEBUG_PORT` | `9229` | inspetor do Node.js |
 
 ---
 
