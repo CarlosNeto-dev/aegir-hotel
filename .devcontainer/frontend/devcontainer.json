@@ -59,6 +59,8 @@
         // workspaceFolder is /app), NOT next to each .scss. The app itself never
         // reads this CSS — Next compiles .scss on import. app/_styles/css/ is
         // git-ignored. *.module.scss is excluded: those are Next-only.
+        // The leading `/` is the workspace root (`/app` = `front-end/`), so the
+        // output lands in `front-end/app/_styles/css/`.
         "liveSassCompile.settings.formats": [
           {
             "format": "expanded",

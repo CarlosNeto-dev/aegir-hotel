@@ -53,7 +53,7 @@ As configurações do Live Sass Compiler (`liveSassCompile.settings.*`) geram um
 [`front-end/app/_styles/css/`](../front-end/app/_styles) (o `savePath` é relativo ao workspace,
 e o `workspaceFolder` é `/app`) — não ao lado de cada `.scss`. O `*.module.scss`
 está na `excludeList`: os estilos de componente são compilados só pelo Next. O
-conteúdo da pasta é ignorado pelo git (a pasta em si é mantida por `.gitkeep`) —
+conteúdo da pasta é ignorado pelo git (o Live Sass cria a pasta; não há `.gitkeep`) —
 veja [`../.gitignore`](../.gitignore).
 
 Esse CSS é para inspeção / uso isolado; **o app nunca importa ele**. O Next

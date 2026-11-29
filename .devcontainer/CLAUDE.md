@@ -16,7 +16,8 @@ Agent notes for the dev-container. Root guidance: [`../CLAUDE.md`](../CLAUDE.md)
   `liveSassCompile.settings.*` are the SCSS-standalone path. `savePath` is
   `/app/_styles/css` (workspace-relative; one dedicated folder, not siblings);
   `excludeList` adds `**/*.module.scss` so only global styles get a standalone
-  build. Folder contents git-ignored, `.gitkeep` retained. The app itself does
+  build. Folder contents git-ignored (Live Sass creates the folder; no `.gitkeep`:
+  `.gitignore` ignores the whole folder). The app itself does
   not read this CSS — Next compiles `.scss` on import.
 - `settings."files.autoSave": "onFocusChange"` is load-bearing, not cosmetic.
   The editor default (`off`) leaves edits in the buffer; the bind-mounted file
