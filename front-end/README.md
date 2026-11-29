@@ -200,6 +200,9 @@ ESLint, Prettier, Stylelint.
 - **Imports:** use `@/…` for anything under the project root (`@/app/…`).
 - **Photos:** always go through `photoSrc()` / `thumbSrc()` from `places.ts`, never
   a hand-written path.
+- **Readability:** the order inside a file, the types, the comments (Portuguese,
+  one `/* */` block above each function) and the blank lines follow the
+  checklist in [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
