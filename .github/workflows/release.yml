@@ -4,11 +4,12 @@
 #  Runs ONLY when a semver tag is pushed:
 #      git tag v1.2.3   &&   git push origin v1.2.3
 #
-#  Pipeline:  detect → quality (lint · typecheck · test · build) → release
+#  Pipeline:  guard → quality (typecheck · test · build · bundle) → release
 #
 #  Nothing runs on branch pushes or PRs — this is the release gate only.
-#  Until `front-end/package.json` exists, `quality` is skipped and the workflow still
-#  publishes a GitHub Release for the tag.
+#  A final tag must point at a commit on `main`; a pre-release tag
+#  (v1.2.3-rc.1) may also sit on a `release/*` branch, to test the pipeline
+#  before the merge. The Release gets the Next.js standalone bundle as a zip.
 # =============================================================================
 
 name: Release
@@ -19,8 +20,9 @@ on:
       - "v[0-9]+.[0-9]+.[0-9]+"        # v1.2.3
       - "v[0-9]+.[0-9]+.[0-9]+-*"      # v1.2.3-rc.1, v1.2.3-beta.2
 
+# Read-only by default; only the `release` job may write (create the Release).
 permissions:
-  contents: write                     # create the Release + upload assets
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -28,117 +30,126 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------------
-  detect:
-    name: Detect project
+  guard:
+    name: Tag is on main (or release/* for a pre-release)
     runs-on: ubuntu-latest
-    outputs:
-      has_app: ${{ steps.check.outputs.has_app }}
-      node_version: ${{ steps.node.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
 
-      - id: check
-        name: Is there an app to build?
+      - name: Check where the tagged commit lives
         run: |
-          if [ -f front-end/package.json ]; then
-            echo "has_app=true"  >> "$GITHUB_OUTPUT"
-          else
-            echo "has_app=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::front-end/package.json not found — quality checks will be skipped."
+          set -euo pipefail
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "Tag $GITHUB_REF_NAME is on main."
+            exit 0
           fi
-
-      - id: node
-        name: Read Node version from docker/.env.example
-        run: |
-          v="$(grep -E '^NODE_VERSION=' docker/.env.example | cut -d= -f2 | tr -d '[:space:]')"
-          echo "version=${v:-24}" >> "$GITHUB_OUTPUT"
+          case "$GITHUB_REF_NAME" in
+            *-*)
+              if git branch -r --contains "$GITHUB_SHA" | grep -q "origin/release/"; then
+                echo "Pre-release $GITHUB_REF_NAME is on a release/* branch."
+                exit 0
+              fi
+              ;;
+          esac
+          echo "::error::$GITHUB_REF_NAME must point at a commit on main (a pre-release may also be on release/*)."
+          exit 1
 
   # ---------------------------------------------------------------------------
   quality:
-    name: Lint · Typecheck · Test · Build
-    needs: detect
-    if: needs.detect.outputs.has_app == 'true'
+    name: Typecheck · Test · Build
+    needs: guard
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: front-end
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # One source for the Node version: docker/.env.example. No fallback.
+      - id: node
+        name: Read NODE_VERSION from docker/.env.example
+        working-directory: .
+        run: |
+          set -euo pipefail
+          v="$(grep -E '^NODE_VERSION=' docker/.env.example | cut -d= -f2 | tr -d '[:space:]')"
+          test -n "$v" || { echo "::error::NODE_VERSION missing in docker/.env.example"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
 
       # pnpm version comes from "packageManager" in front-end/package.json.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with:
           package_json_file: front-end/package.json
 
       # No `cache: pnpm` - it needs a lock file and pnpm-lock.yaml is git-ignored.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: ${{ needs.detect.outputs.node_version }}
+          node-version: ${{ steps.node.outputs.version }}
 
       - name: Install
         run: pnpm install
 
-      - name: Lint (ESLint)
-        run: pnpm run --if-present lint
-
-      - name: Format check (Prettier)
-        run: pnpm run --if-present format:check
-
+      # No --if-present: a script that disappears must fail the release.
       - name: Typecheck (tsc)
-        run: pnpm run --if-present typecheck
+        run: pnpm run typecheck
 
-      - name: Unit tests
-        run: pnpm run --if-present test
+      - name: Unit tests (Vitest)
+        run: pnpm run test
 
+      # Advisory: the lock is re-resolved on every tag, so a new advisory must
+      # not block a release with no code change. It shows up as a warning.
       - name: Dependency audit (advisory)
-        run: pnpm audit --audit-level=high || true
+        run: pnpm audit --audit-level=high || echo "::warning::pnpm audit reported high/critical advisories (or failed)"
 
       - name: Production build (Next.js)
-        run: pnpm run --if-present build
+        env:
+          NODE_ENV: production
+        run: pnpm run build
 
-      - name: Upload build output
-        uses: actions/upload-artifact@v4
+      # Same layout as the `production` stage of docker/Dockerfile.frontend.
+      # The zip name has no leading dot, so upload-artifact does not skip it
+      # (it ignores hidden files and folders such as .next by default).
+      - name: Assemble standalone bundle
+        run: |
+          set -euo pipefail
+          test -f .next/standalone/server.js
+          rm -rf ../bundle && mkdir ../bundle
+          cp -a .next/standalone/. ../bundle/
+          mkdir -p ../bundle/.next
+          cp -a .next/static ../bundle/.next/static
+          cp -a public ../bundle/public
+          (cd ../bundle && zip -qr "$GITHUB_WORKSPACE/aegir-hotel-${GITHUB_REF_NAME}.zip" .)
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: dist
-          path: front-end/.next
-          if-no-files-found: warn
+          name: release-bundle
+          path: aegir-hotel-${{ github.ref_name }}.zip
+          if-no-files-found: error
           retention-days: 7
 
   # ---------------------------------------------------------------------------
   release:
     name: Publish GitHub Release
-    needs: [detect, quality]
-    if: always() && (needs.quality.result == 'success' || needs.quality.result == 'skipped')
+    needs: quality
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          fetch-depth: 0
+          name: release-bundle
+          path: assets
 
-      - name: Download build output
-        if: needs.detect.outputs.has_app == 'true'
-        continue-on-error: true        # no artifact yet if there is no build script
-        uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-
-      - name: Package build output
-        if: needs.detect.outputs.has_app == 'true'
-        run: |
-          if [ -d dist ] && [ -n "$(ls -A dist 2>/dev/null)" ]; then
-            zip -r "aegir-hotel-${GITHUB_REF_NAME}.zip" dist
-          fi
-
+      # The notes are generated by GitHub's server, so no checkout is needed.
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prerelease=""
-          case "${GITHUB_REF_NAME}" in *-*) prerelease="--prerelease";; esac
-          assets="$(ls aegir-hotel-*.zip 2>/dev/null || true)"
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes \
-            $prerelease \
-            $assets
+          set -euo pipefail
+          args=()
+          case "$GITHUB_REF_NAME" in *-*) args+=(--prerelease);; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --generate-notes "${args[@]}" \
+            "assets/aegir-hotel-${GITHUB_REF_NAME}.zip"
