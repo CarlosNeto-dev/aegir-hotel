@@ -12,6 +12,36 @@ const ARROW_WINDOW_MS = 900;
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/*
+ * Deixa inerte (sem foco, clique nem leitura) tudo o que está fora do
+ * painel aberto: sobe do painel até o <body> e marca os irmãos de cada
+ * nível. Assim o leitor de tela também fica preso no dialog, e não só o Tab.
+ * Devolve a função que desfaz, tirando a marca só de quem ela pôs.
+ */
+function makeOutsideInert(element: HTMLElement): () => void {
+  const changed: HTMLElement[] = [];
+  let node: HTMLElement = element;
+
+  while (node !== document.body && node.parentElement) {
+    const parent: HTMLElement = node.parentElement;
+
+    for (const sibling of Array.from(parent.children)) {
+      if (sibling === node || !(sibling instanceof HTMLElement)) continue;
+      if (sibling.inert) continue;
+      sibling.inert = true;
+      changed.push(sibling);
+    }
+
+    node = parent;
+  }
+
+  return () => {
+    changed.forEach((sibling) => {
+      sibling.inert = false;
+    });
+  };
+}
+
 type SidePanelProps = {
   layer: Layer;
   id: string;
@@ -32,16 +62,20 @@ export default function SidePanel({
   const titleId = useId();
   const { layer: openLayer, close } = usePanels();
   const isOpen = openLayer === layer;
-  const panelRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const arrows = useRef({ count: 0, last: 0 });
   const onTv = useTvMode();
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !rootRef.current) return;
     const previous = document.activeElement as HTMLElement | null;
+    const restoreOutside = makeOutsideInert(rootRef.current);
     closeRef.current?.focus();
+
     return () => {
+      restoreOutside();
       requestAnimationFrame(() => previous?.focus());
     };
   }, [isOpen]);
@@ -90,10 +124,10 @@ export default function SidePanel({
   }, [isOpen, close, onTv]);
 
   return (
-    <div className={styles.root} data-open={isOpen ? "" : undefined}>
+    <div ref={rootRef} className={styles.root} data-open={isOpen ? "" : undefined}>
       <div className={styles.backdrop} aria-hidden="true" onClick={close} />
 
-      <aside
+      <div
         ref={panelRef}
         id={id}
         className={styles.panel}
@@ -123,7 +157,7 @@ export default function SidePanel({
         <div className={styles.body}>{children}</div>
 
         {foot && <div className={styles.foot}>{foot}</div>}
-      </aside>
+      </div>
     </div>
   );
 }
