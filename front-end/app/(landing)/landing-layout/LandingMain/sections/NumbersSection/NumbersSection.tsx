@@ -15,8 +15,18 @@ const NUMBERS = [
 
 const DURATION_MS = 1400;
 
+/*
+ * A fração do valor final que aparece (de 0 a 1). Começa em 1: o servidor
+ * manda os números certos, e sem JavaScript eles continuam certos. No
+ * navegador, se puder animar, volta a 0 antes da seção aparecer e conta até
+ * o final quando ela entra na tela.
+ */
 function useCountUp(running: boolean) {
-  const [amount, setAmount] = useState(0);
+  const [amount, setAmount] = useState(1);
+
+  useEffect(() => {
+    if (!prefersLessMotion()) setAmount(0);
+  }, []);
 
   useEffect(() => {
     if (!running) return;
@@ -50,9 +60,16 @@ export default function NumbersSection() {
       <ul className={styles.list}>
         {NUMBERS.map((item) => (
           <li key={item.label} className={styles.item}>
-            <b className={styles.value} aria-label={`${item.value}${"suffix" in item ? item.suffix : ""}`}>
-              {Math.round(item.value * amount)}
-              {"suffix" in item ? item.suffix : ""}
+            <b className={styles.value}>
+              {/* aria-label é proibido num <b>: o leitor ouve o valor final, e não a contagem. */}
+              <span aria-hidden="true">
+                {Math.round(item.value * amount)}
+                {"suffix" in item ? item.suffix : ""}
+              </span>
+              <span className={styles.srOnly}>
+                {item.value}
+                {"suffix" in item ? item.suffix : ""}
+              </span>
             </b>
             <span className={styles.label}>{item.label}</span>
           </li>
