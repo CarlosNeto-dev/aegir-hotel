@@ -1,5 +1,6 @@
 import type Lenis from "lenis";
 import { gsap } from "../lib/gsap";
+import { isTyping } from "../lib/keyboard";
 
 /*
  * Rolagem contínua pelas setas do teclado (e pelo controle remoto da TV, que
@@ -21,14 +22,6 @@ const SLOW_DOWN = 8; // quão rápido para ao soltar
 // controle remoto) desliza uns 90px, macio, em vez de quase nada.
 const TAP_SPEED = 720;
 const KEYS: Record<string, 1 | -1> = { ArrowDown: 1, ArrowUp: -1 };
-
-function isTyping(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target.matches("input, textarea, select, [role='slider'], [role='listbox'], [role='radiogroup']")
-  );
-}
 
 export function startKeyboardScroll(getLenis: () => Lenis | null, blocked: () => boolean) {
   let direction = 0; // -1, 0 ou 1: qual seta está apertada agora
