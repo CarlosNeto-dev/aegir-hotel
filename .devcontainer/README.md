@@ -33,8 +33,7 @@ On **Reopen in Container**:
 2. The editor opens an integrated terminal in `/app` for anything else you
    need (git, linting, one-off scripts).
 
-Forwarded ports: `5173` (Next dev), `4173` (preview, unused today), `9229`
-(Node inspector) — matching `docker/.env`.
+Forwarded port: `5173` (Next dev) — matching `docker/.env`.
 
 ---
 

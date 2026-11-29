@@ -27,20 +27,20 @@ Agent notes for the container setup. Root guidance: [`../CLAUDE.md`](../CLAUDE.m
   - Re-declare `ARG` after each `FROM`.
 - **`production` ships the Next.js standalone server** (`front-end/next.config.ts`
   has `output: "standalone"`), not a static site. There is no nginx stage anymore.
-  - `build` must NOT set `NODE_ENV=production` before `pnpm install`. `sass` and
-    `typescript` are devDependencies the build needs, and production mode skips
-    devDependencies.
-  - The build command itself, however, MUST run as
-    `NODE_ENV=production pnpm run build`. Under the inherited "development",
-    `next build` fails prerendering /404 ("<Html> should not be imported outside
-    of pages/_document").
+  - `NODE_ENV` is never set in `base` or Compose (INFRA 01.5). `next dev` and
+    `next build` set it themselves; `production` before `pnpm install` would skip
+    the devDependencies the build needs (`sass`, `typescript`), and a fixed
+    "development" makes `next build` fail prerendering /404 ("<Html> should not
+    be imported outside of pages/_document"). The `build` stage runs a plain
+    `pnpm run build`.
   - `production` copies `.next/standalone`, `.next/static` and `public/`
     separately, because standalone bundles neither of the last two.
   - It runs `node server.js` as the `node` user, on the `PORT`/`HOSTNAME` env vars
     (`WEB_PROD_PORT`, default `3000`).
   - Its HEALTHCHECK `fetch`es `http://127.0.0.1:$PORT`.
-- **Ports flow** from `.env` → compose `args` → Dockerfile `ARG`/`EXPOSE`. Change a
-  port in **all** of these:
+- **Ports flow** from `.env` → compose `args` → Dockerfile `ARG`/`EXPOSE`. Only
+  `WEB_DEV_PORT` (5173) is published; `WEB_PROD_PORT` (3000) is for a manual
+  `--target production` build. Change a port in **all** of these:
   - `.env.example` (and your local `.env`);
   - `docker-compose.yml`;
   - `Dockerfile.frontend`;
@@ -68,8 +68,8 @@ Agent notes for the container setup. Root guidance: [`../CLAUDE.md`](../CLAUDE.m
     dependency build script. The decisions live in `front-end/pnpm-workspace.yaml`
     (`allowBuilds`), so the `build` stage must `COPY` that file with
     `package.json`.
-  - The two global CLIs in `debugger` (`serve`, `source-map-explorer`) still use
-    the image's bundled npm. That npm is intentionally not upgraded.
+  - There are no global npm CLIs in `debugger` anymore (`serve` and
+    `source-map-explorer` came from the Vite era and were unused).
 - **GPU override.** A bare `docker compose …` merges `docker-compose.override.yml`
   automatically when the file exists. It gives `website` every NVIDIA GPU. It
   needs the NVIDIA driver and the NVIDIA Container Toolkit, and on Docker Desktop

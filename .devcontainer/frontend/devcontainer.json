@@ -27,11 +27,9 @@
   "shutdownAction": "stopCompose",
 
   // Keep in sync with docker/docker-compose.yml + docker/.env.
-  "forwardPorts": [5173, 4173, 9229],
+  "forwardPorts": [5173],
   "portsAttributes": {
-    "5173":  { "label": "website · Next dev",     "onAutoForward": "notify" },
-    "4173":  { "label": "website · preview (unused)" },
-    "9229":  { "label": "debug · Node inspector" }
+    "5173":  { "label": "website · Next dev",     "onAutoForward": "notify" }
   },
 
   "remoteUser": "node",

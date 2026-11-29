@@ -32,8 +32,7 @@ Ao usar **Reopen in Container**:
 2. O editor abre um terminal integrado em `/app` pra qualquer outra coisa que
    você precisar (git, lint, scripts avulsos).
 
-Portas encaminhadas: `5173` (Next dev), `4173` (preview, hoje sem uso), `9229`
-(inspetor do Node) — iguais às do `docker/.env`.
+Porta encaminhada: `5173` (Next dev) — igual à do `docker/.env`.
 
 ---
 

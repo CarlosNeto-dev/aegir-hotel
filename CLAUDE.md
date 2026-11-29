@@ -93,9 +93,9 @@ docker compose up --build
 docker compose down
 ```
 
-- Ports (from `docker/.env`): `5173` is the Next dev server and `9229` the Node
-  inspector. `4173` (preview) is defined but **currently unused**: no `next start`
-  service runs there yet.
+- Port (from `docker/.env`): `5173` is the Next dev server, the only one published.
+  `4173` (preview, nothing listened) and `9229` (Node inspector, open to the network
+  with nothing listening) were removed in INFRA 01.4.
 - A bare `docker compose up` also merges `docker-compose.override.yml` when that
   local file exists. It needs an NVIDIA GPU and the NVIDIA Container Toolkit. On
   other machines, use `docker compose -f docker-compose.yml up`.
