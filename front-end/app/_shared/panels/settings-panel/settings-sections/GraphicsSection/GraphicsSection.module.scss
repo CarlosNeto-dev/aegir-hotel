@@ -1,0 +1,17 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+.group {
+  padding-top: 2.4rem;
+}
+
+.group + .group {
+  margin-top: 2.4rem;
+}

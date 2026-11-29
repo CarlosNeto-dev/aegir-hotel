@@ -1,0 +1,116 @@
+@use "../tools/breakpoints" as *;
+
+/*
+ * O wide-or-tv de _breakpoints usa :global(), que só existe em módulo. Esta
+ * folha é global e já está no :root, então a marca vira &[data-tv] aqui.
+ */
+@mixin wide-or-tv-root {
+  @include from-wide {
+    @content;
+  }
+
+  &[data-tv] {
+    @content;
+  }
+}
+
+/*
+ * A ordem importa: &[data-tv] e &[data-strong-focus] têm a mesma
+ * especificidade, e o que vem depois vence. Com os dois ligados, quem
+ * decide é o [data-strong-focus][data-tv], mais específico.
+ */
+:root {
+  @include wide-or-tv-root {
+    --focus-width: 4px;
+    --focus-offset: 6px;
+  }
+
+  &[data-strong-focus] {
+    --focus-width: 4px;
+    --focus-offset: 4px;
+
+    @include wide-or-tv-root {
+      --focus-width: 6px;
+      --focus-offset: 8px;
+    }
+  }
+
+  &[data-font="elegant"] {
+    --font-title: var(--font-elegant-title), Georgia, serif;
+    --font-body: var(--font-elegant-body), system-ui, sans-serif;
+  }
+
+  &[data-font="modern"] {
+    --font-title: var(--font-modern-title), Georgia, serif;
+    --font-body: var(--font-modern-body), system-ui, sans-serif;
+  }
+
+  &[data-font="easy"] {
+    --font-title: var(--font-easy), system-ui, sans-serif;
+    --font-body: var(--font-easy), system-ui, sans-serif;
+  }
+
+  &[data-text-size="large"] {
+    font-size: 68.75%;
+  }
+
+  &[data-text-size="larger"] {
+    font-size: 75%;
+  }
+
+  &[data-high-contrast] {
+    --color-grey: #3d3933;
+    --color-grey-light: #5c564e;
+    --color-line: #8a8278;
+    --color-line-strong: #5c564e;
+    --color-glass: rgba(251, 249, 245, 0.92);
+    --color-glass-edge: #8a8278;
+  }
+
+  &[data-high-contrast][data-theme="dark"] {
+    --color-grey: #d8d1c6;
+    --color-grey-light: #b3ab9f;
+    --color-line: rgba(241, 236, 228, 0.5);
+    --color-line-strong: #a59d92;
+    --color-glass: rgba(18, 17, 15, 0.94);
+    --color-glass-edge: rgba(241, 236, 228, 0.5);
+  }
+
+  &[data-speed="slow"] {
+    --pace: 1.4;
+  }
+
+  &[data-speed="fast"] {
+    --pace: 0.65;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    --move: 0;
+  }
+
+  &[data-reduce-motion] {
+    --move: 0;
+    scroll-behavior: auto;
+
+    *:not([data-keep-motion], [data-keep-motion] *),
+    *:not([data-keep-motion], [data-keep-motion] *)::before,
+    *:not([data-keep-motion], [data-keep-motion] *)::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      /* 0s, não 0.01ms: com duração > 0 todo estilo vira transição (transition-property: all)
+         e medidas feitas logo após mudar um estilo leem o valor antigo. */
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  // O cursor do sistema só some quando o CustomCursor já está desenhando o
+  // dele (data-cursor-drawn). Antes da hidratação, ou sem JavaScript, a
+  // pessoa continua com o cursor normal.
+  @media (hover: hover) and (pointer: fine) {
+    &[data-cursor-drawn]:not([data-cursor="system"]) * {
+      cursor: none !important;
+    }
+  }
+}

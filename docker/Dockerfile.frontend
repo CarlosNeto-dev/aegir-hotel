@@ -15,8 +15,8 @@
 #    base        Only the Node.js runtime + WORKDIR. The single place the
 #                Node version is defined; every other stage builds FROM it.
 #
-#    debugger    base + debuggers and diagnostic tooling.
-#                This is the image used for local development and CI.
+#    debugger    base + diagnostic tooling.
+#                This is the image used for local development (Compose + dev-container).
 #
 #    build       Helper stage. Compiles the Next.js app with output: "standalone"
 #                (see front-end/next.config.ts). Never shipped - only its
@@ -43,13 +43,11 @@ ARG APP_DIR=/app
 #  Network ports - kept in one place so the Dockerfile, docker-compose.yml and
 #  .devcontainer/devcontainer.json all agree on the same numbers:
 #    WEB_DEV_PORT      5173   website  - Next.js dev server (Fast Refresh)
-#    WEB_PREVIEW_PORT  4173   website  - reserved for a production-like preview (unused today)
-#    WEB_PROD_PORT     3000   website  - the standalone Next.js server in the production image
-#    NODE_DEBUG_PORT   9229   debug    - Node.js inspector (chrome://inspect)
+#    WEB_PROD_PORT     3000   website  - the standalone Next.js server in the production
+#                                        image (manual `docker build --target production`
+#                                        only; Compose never builds it)
 ARG WEB_DEV_PORT=5173
-ARG WEB_PREVIEW_PORT=4173
 ARG WEB_PROD_PORT=3000
-ARG NODE_DEBUG_PORT=9229
 
 
 # =============================================================================
@@ -61,9 +59,10 @@ FROM ${NODE_IMAGE} AS base
 ARG APP_DIR
 WORKDIR ${APP_DIR}
 
-# Sane defaults inherited by every downstream stage.
-ENV NODE_ENV=development \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+# Sane defaults inherited by every downstream stage. NODE_ENV is never set
+# here: `next dev` / `next build` set it themselves, and "production" before
+# `pnpm install` would skip the devDependencies the build needs.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
 # pnpm is the package manager. Corepack (bundled with Node 24) provides the
 # `pnpm` shim and fetches the exact version pinned in the "packageManager" field
@@ -73,8 +72,8 @@ RUN corepack enable
 
 # =============================================================================
 #  Stage 2 - debugger
-#  Same base image, plus everything needed to run and debug the app.
-#  Used by docker-compose (the `website` service) and by CI.
+#  Same base image, plus everything needed to run and inspect the app.
+#  Used by docker-compose (the `website` service) and the dev-container.
 # =============================================================================
 FROM base AS debugger
 
@@ -87,32 +86,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# --- Global Node.js helpers on PATH -----------------------------------------
-#  Only truly project-agnostic helpers go here. These two global CLIs are
-#  installed with the `npm` bundled in the Node image (not upgraded on
-#  purpose); everything the app depends on goes through pnpm instead.
-#  Dependency build scripts are decided in front-end/pnpm-workspace.yaml (allowBuilds).
-RUN npm install -g \
-        serve \
-        source-map-explorer
-
-# Re-declare the port args so EXPOSE can see them, and promote the runtime one
-# to ENV so HEALTHCHECK (evaluated when the container runs) can read it too.
+# Re-declare the port arg so EXPOSE can see it.
 ARG WEB_DEV_PORT
-ARG WEB_PREVIEW_PORT
-ARG NODE_DEBUG_PORT
 
-# Documented ports (numbers/purpose listed in the ARG block at the top):
-#   website - Next.js dev server (Fast Refresh)
+# The one documented port: website - Next.js dev server (Fast Refresh).
 EXPOSE ${WEB_DEV_PORT}
-#   website - reserved for a production-like preview (unused today)
-EXPOSE ${WEB_PREVIEW_PORT}
-#   debug   - Node.js inspector, attach from the host
-EXPOSE ${NODE_DEBUG_PORT}
 
-# Container-level liveness probe (docker-compose defines its own as well).
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD node -e "process.exit(0)" || exit 1
+# No HEALTHCHECK here: docker-compose defines the real one (an HTTP probe of
+# the dev server), which would override any check written in this stage.
 
 # Overridden by docker-compose:
 #   pnpm dev -H 0.0.0.0 -p WEB_DEV_PORT          -> website (serves WEB_DEV_PORT)
@@ -122,26 +103,21 @@ CMD ["pnpm", "run", "dev"]
 # =============================================================================
 #  Stage 3 - build (helper, not shipped)
 #  Produces the standalone Next.js output in /app/.next.
-#  Requires front-end/package.json. Until it exists, build only the `debugger`
-#  target above.
 # =============================================================================
 FROM base AS build
 
 # Copy the manifest first so the install layer stays cached until deps change.
 # No lock file is committed (it is regenerated per environment), so this is a
 # resolving `pnpm install`, not `--frozen-lockfile`.
-# NODE_ENV stays "development" (inherited from `base`) for this install: `sass`
-# and `typescript` are devDependencies the build needs to compile .scss/.ts -
-# setting NODE_ENV=production before `pnpm install` would skip them.
+# NODE_ENV is unset, so pnpm also installs devDependencies (sass, typescript),
+# which the build needs to compile .scss/.ts.
 COPY front-end/package.json front-end/pnpm-workspace.yaml ./
 RUN pnpm install
 
-# Then the sources, and compile. NODE_ENV=production only for this command:
-# the stage inherits "development" from `base`, and `next build` under
-# "development" breaks while prerendering /404 and /500 ("<Html> should not be
-# imported outside of pages/_document"). The install above keeps "development".
+# Then the sources, and compile. `next build` sets NODE_ENV=production by
+# itself when it is unset.
 COPY front-end/ ./
-RUN NODE_ENV=production pnpm run build
+RUN pnpm run build
 
 
 # =============================================================================

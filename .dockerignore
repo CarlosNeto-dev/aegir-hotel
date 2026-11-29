@@ -21,26 +21,35 @@ scripts
 .dockerignore
 
 # ---- Environment / secrets -----------------------------------------
+#  No `!**/.env.example` exception: the only one lives in docker/, already
+#  excluded above, and an exception that starts with `**` makes BuildKit walk
+#  into every excluded folder (node_modules too, where pnpm's Linux symlinks
+#  break the build on Windows).
 **/.env
 **/.env.*
-!**/.env.example
 
 # ---- Node --------------------------------------------------------
 **/node_modules
 **/.npm
+#  Lock file is git-ignored and regenerated in-container — never copy a
+#  host-resolved one into the image; the `build` stage runs `pnpm install`.
+front-end/pnpm-lock.yaml
+front-end/package-lock.json
 **/npm-debug.log*
 **/pnpm-debug.log*
 **/.pnpm-store
 **/dist
 **/build
 **/.vite
+#  The dev server's .next (hundreds of MB). The image runs its own `next build`.
+**/.next
 **/coverage
 **/.eslintcache
 **/*.tsbuildinfo
 
 # ---- Live Sass Compiler output (regenerated from .scss) --------------
-**/src/**/*.css
-**/src/**/*.css.map
+front-end/app/**/*.css
+front-end/app/**/*.css.map
 
 # ---- 3D / Blender sources (heavy; only exported .glb/.gltf ship) -----
 **/*.blend

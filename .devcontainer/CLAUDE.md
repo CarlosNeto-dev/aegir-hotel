@@ -11,12 +11,13 @@ Agent notes for the dev-container. Root guidance: [`../CLAUDE.md`](../CLAUDE.md)
   comes up on its own. VS Code still gets an integrated terminal by exec-ing
   into the running container; it doesn't need the main process idle for that.
 - `forwardPorts` / `portsAttributes` must mirror `docker/.env`
-  (`5173 / 4173 / 9229`). No Python/backend ports — front-end only.
+  (`5173` only). No Python/backend ports — front-end only.
 - Extensions list is deliberate; `glenn2223.live-sass` + its
   `liveSassCompile.settings.*` are the SCSS-standalone path. `savePath` is
   `/app/_styles/css` (workspace-relative; one dedicated folder, not siblings);
   `excludeList` adds `**/*.module.scss` so only global styles get a standalone
-  build. Folder contents git-ignored, `.gitkeep` retained. The app itself does
+  build. Folder contents git-ignored (Live Sass creates the folder; no `.gitkeep`:
+  `.gitignore` ignores the whole folder). The app itself does
   not read this CSS — Next compiles `.scss` on import.
 - `settings."files.autoSave": "onFocusChange"` is load-bearing, not cosmetic.
   The editor default (`off`) leaves edits in the buffer; the bind-mounted file

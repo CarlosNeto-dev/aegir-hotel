@@ -1,0 +1,65 @@
+@use "sass:math";
+
+// A landing da TV (LandingScreen escreve data-tv-landing no <html>): a tela
+// inteira é o coverflow, então a página não rola. Sem rolagem, também não
+// precisa guardar o espaço da barra de rolagem (o _reset.scss guarda), que
+// cortava os cartões na beirada da direita.
+:root[data-tv-landing] {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+// --u é a régua da landing da TV: 1% da largura de um quadro 16:9 que cabe
+// inteiro na tela. Numa TV (16:9) é igual a 1vw; numa janela larga e baixa,
+// a altura manda e nada sai para fora.
+:root {
+  --u: min(1vw, 1.7778vh);
+}
+
+// O "Tamanho do texto" dos Ajustes também vale na TV: as medidas de texto da
+// landing da TV são multiplicadas por --tv-text.
+:root {
+  --tv-text: 1;
+}
+
+:root[data-text-size="large"] {
+  --tv-text: 1.12;
+}
+
+:root[data-text-size="larger"] {
+  --tv-text: 1.24;
+}
+
+// O rem da TV segue o mesmo quadro 16:9 do --u. O header, os painéis e a
+// cápsula da TV são medidos em rem para um quadro de 1920x1080 (1rem = 10px);
+// numa TV que informa menos pixels CSS (960x540 é comum), tudo encolhe junto
+// e cabe. O teto é o tamanho de hoje, então TVs de 1920 e 2560 não mudam. A
+// landing da TV usa --u, e não rem, então não muda.
+//
+// Duas linhas de propósito: o navegador sem min() descarta a segunda e fica
+// com a primeira, que segue só a largura. Não use var(--u) aqui: num navegador
+// velho ela vira inválida e o rem voltaria para 16px.
+$tv-frame-width: 1920px;
+$tv-frame-height: 1080px;
+
+@mixin tv-rem($rem-px, $cap) {
+  $by-width: math.div($rem-px, $tv-frame-width) * 100vw;
+  $by-height: math.div($rem-px, $tv-frame-height) * 100vh;
+
+  font-size: $by-width;
+  font-size: min(#{$cap}, #{$by-width}, #{$by-height});
+}
+
+// O Tamanho do texto precisa do [data-tv] junto: sem ele, a regra da TV (que
+// vem depois do _settings) apagaria a escolha da pessoa.
+:root[data-tv] {
+  @include tv-rem(10px, 62.5%);
+}
+
+:root[data-tv][data-text-size="large"] {
+  @include tv-rem(11px, 68.75%);
+}
+
+:root[data-tv][data-text-size="larger"] {
+  @include tv-rem(12px, 75%);
+}

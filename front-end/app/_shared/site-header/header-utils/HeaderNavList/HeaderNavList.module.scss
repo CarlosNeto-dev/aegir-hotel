@@ -1,0 +1,80 @@
+@use "tools/breakpoints" as *;
+@use "tools/variables" as *;
+@use "tools/mixins" as *;
+
+.root {
+  position: relative;
+
+  @include on-tv {
+    width: 100%;
+  }
+
+  .list {
+    display: flex;
+    gap: 0.2rem;
+
+    @include on-tv {
+      justify-content: space-evenly;
+    }
+  }
+
+  .link {
+    position: relative;
+    z-index: 1;
+    display: block;
+    padding: 0.7rem clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem);
+    border-radius: $pill;
+    color: var(--color-grey);
+    font-family: var(--font-body);
+    font-size: clamp(1.15rem, 0.8643rem + 0.372vw, 1.4rem);
+    line-height: 1.4;
+    white-space: nowrap;
+    transition: color 0.25s;
+    @include hover-line(clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem), 0.2rem);
+
+    @include on-tv {
+      padding: 1.4rem 2.8rem;
+      font-size: 2.2rem;
+
+      &::after {
+        right: 2.8rem;
+        bottom: 0.6rem;
+        left: 2.8rem;
+        height: 0.3rem;
+      }
+    }
+
+    &:focus-visible,
+    &[aria-current="location"] {
+      color: var(--color-ink);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-ink);
+      }
+    }
+
+    &:focus-visible {
+      background: var(--color-glass-hover);
+      @include focus-ring;
+    }
+  }
+
+  /* A pílula que desliza até o link da seção atual. */
+  .indicator {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--ind-w, 0);
+    opacity: var(--ind-o, 0);
+    transform: translateX(var(--ind-x, 0));
+    border-radius: $pill;
+    background: var(--color-glass-hover);
+    box-shadow: 0 1px 6px rgba(var(--color-shadow-rgb), 0.08);
+    transition:
+      transform 0.55s var(--ease),
+      width 0.55s var(--ease),
+      opacity 0.3s linear;
+    pointer-events: none;
+  }
+}

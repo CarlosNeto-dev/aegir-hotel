@@ -34,8 +34,6 @@ x-frontend-build: &frontend-build
     NODE_VERSION: ${NODE_VERSION:-24}
     APP_DIR: ${APP_DIR:-/app}
     WEB_DEV_PORT: ${WEB_DEV_PORT:-5173}
-    WEB_PREVIEW_PORT: ${WEB_PREVIEW_PORT:-4173}
-    NODE_DEBUG_PORT: ${NODE_DEBUG_PORT:-9229}
 
 x-frontend-service: &frontend-service
   build: *frontend-build
@@ -49,12 +47,13 @@ x-frontend-service: &frontend-service
   restart: unless-stopped
 
 x-frontend-healthcheck: &frontend-healthcheck
-  # "Is the container alive?" — cheap liveness probe, no HTTP dependency.
-  test: ["CMD", "node", "-e", "process.exit(0)"]
+  # "Is the dev server answering?" — any HTTP response counts (the server
+  # listens). The long start_period covers `pnpm install` + the first compile.
+  test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${WEB_DEV_PORT:-5173}').then(()=>process.exit(0),()=>process.exit(1))"]
   interval: 30s
-  timeout: 5s
+  timeout: 10s
   retries: 3
-  start_period: 20s
+  start_period: 120s
 
 # -----------------------------------------------------------------------------
 #  Services
@@ -67,17 +66,16 @@ services:
     <<: *frontend-service
     container_name: aegir-website
     environment:
-      NODE_ENV: development
+      # No NODE_ENV here: `next dev` sets "development" by itself, and a fixed
+      # value would break `next build` (it needs "production").
       # Next.js file watching needs polling on Docker bind mounts (Windows/WSL2/macOS).
       WATCHPACK_POLLING: "true"
     # Install deps into the mounted volume, then start the dev server.
     command: sh -c "pnpm install && pnpm run dev -H 0.0.0.0 -p ${WEB_DEV_PORT:-5173}"
     ports:
-      # website — Next.js dev server (Fast Refresh)
+      # website — Next.js dev server (Fast Refresh). The only published port:
+      # nothing listened on 4173 (preview) or 9229 (an inspector open to the
+      # network is a security risk), so both were removed.
       - "${WEB_DEV_PORT:-5173}:${WEB_DEV_PORT:-5173}"
-      # website — reserved for a production-like preview (unused today)
-      - "${WEB_PREVIEW_PORT:-4173}:${WEB_PREVIEW_PORT:-4173}"
-      # debug — Node.js inspector
-      - "${NODE_DEBUG_PORT:-9229}:${NODE_DEBUG_PORT:-9229}"
     healthcheck:
       <<: *frontend-healthcheck

@@ -32,8 +32,7 @@ Ao usar **Reopen in Container**:
 2. O editor abre um terminal integrado em `/app` pra qualquer outra coisa que
    você precisar (git, lint, scripts avulsos).
 
-Portas encaminhadas: `5173` (Next dev), `4173` (preview, hoje sem uso), `9229`
-(inspetor do Node) — iguais às do `docker/.env`.
+Porta encaminhada: `5173` (Next dev) — igual à do `docker/.env`.
 
 ---
 
@@ -53,7 +52,7 @@ As configurações do Live Sass Compiler (`liveSassCompile.settings.*`) geram um
 [`front-end/app/_styles/css/`](../front-end/app/_styles) (o `savePath` é relativo ao workspace,
 e o `workspaceFolder` é `/app`) — não ao lado de cada `.scss`. O `*.module.scss`
 está na `excludeList`: os estilos de componente são compilados só pelo Next. O
-conteúdo da pasta é ignorado pelo git (a pasta em si é mantida por `.gitkeep`) —
+conteúdo da pasta é ignorado pelo git (o Live Sass cria a pasta; não há `.gitkeep`) —
 veja [`../.gitignore`](../.gitignore).
 
 Esse CSS é para inspeção / uso isolado; **o app nunca importa ele**. O Next

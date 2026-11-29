@@ -1,0 +1,94 @@
+"use client";
+
+import Lenis from "lenis";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { gsap, ScrollTrigger } from "../../lib/gsap";
+import { setLenis } from "../../lib/section-nav";
+import { usePanels } from "../../panels/PanelProvider/PanelProvider";
+import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
+import { startKeyboardScroll } from "../keyboard-scroll";
+
+const NO_SMOOTH_QUERY = "(prefers-reduced-motion: reduce), (hover: none)";
+
+export default function SmoothScrollProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { settings, ready } = useSettings();
+  const { layer } = usePanels();
+  const [lenis, setInstance] = useState<Lenis | null>(null);
+  const enabled = ready && settings.smoothScroll && !settings.reduceMotion;
+
+  useEffect(() => {
+    if (!enabled || window.matchMedia(NO_SMOOTH_QUERY).matches) return;
+
+    const instance = new Lenis({ lerp: 0.1, allowNestedScroll: true });
+    const tick = (time: number) => instance.raf(time * 1000);
+
+    instance.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    setLenis(instance);
+    setInstance(instance);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      gsap.ticker.lagSmoothing(500, 33);
+      instance.destroy();
+      setLenis(null);
+      setInstance(null);
+    };
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!lenis) return;
+    if (layer) lenis.stop();
+    else lenis.start();
+  }, [lenis, layer]);
+
+  // As setas do teclado rolam de forma contínua, com ou sem a rolagem suave.
+  // Os refs deixam o ouvinte ler sempre o valor atual sem ser recriado.
+  const lenisRef = useRef(lenis);
+  const layerRef = useRef(layer);
+
+  useEffect(() => {
+    lenisRef.current = lenis;
+    layerRef.current = layer;
+  }, [lenis, layer]);
+
+  useEffect(
+    () =>
+      startKeyboardScroll(
+        () => lenisRef.current,
+        () => Boolean(layerRef.current),
+      ),
+    [],
+  );
+
+  // Os Ajustes de texto, fonte, letras, forma das fotos e rodapé mudam a
+  // altura das seções sem mudar a janela, e o ScrollTrigger só mede de novo
+  // quando a janela muda. Dois quadros depois (o SettingsProvider aplica o
+  // estilo no efeito dele, que roda depois deste), Lenis e ScrollTrigger
+  // medem a página de novo, senão as animações disparam no lugar velho.
+  const { textSize, font, letters, photoShape, footer } = settings;
+
+  useEffect(() => {
+    if (!ready) return;
+
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        lenisRef.current?.resize();
+        ScrollTrigger.refresh();
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [ready, textSize, font, letters, photoShape, footer]);
+
+  return children;
+}

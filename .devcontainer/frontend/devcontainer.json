@@ -27,11 +27,9 @@
   "shutdownAction": "stopCompose",
 
   // Keep in sync with docker/docker-compose.yml + docker/.env.
-  "forwardPorts": [5173, 4173, 9229],
+  "forwardPorts": [5173],
   "portsAttributes": {
-    "5173":  { "label": "website · Next dev",     "onAutoForward": "notify" },
-    "4173":  { "label": "website · preview (unused)" },
-    "9229":  { "label": "debug · Node inspector" }
+    "5173":  { "label": "website · Next dev",     "onAutoForward": "notify" }
   },
 
   "remoteUser": "node",
@@ -59,6 +57,8 @@
         // workspaceFolder is /app), NOT next to each .scss. The app itself never
         // reads this CSS — Next compiles .scss on import. app/_styles/css/ is
         // git-ignored. *.module.scss is excluded: those are Next-only.
+        // The leading `/` is the workspace root (`/app` = `front-end/`), so the
+        // output lands in `front-end/app/_styles/css/`.
         "liveSassCompile.settings.formats": [
           {
             "format": "expanded",
