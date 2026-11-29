@@ -1,4 +1,4 @@
-export type PointerKind = "mouse" | "touch" | "remote";
+import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
 
 export type SettingsSectionId =
   | "presets"

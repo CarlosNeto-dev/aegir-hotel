@@ -8,7 +8,7 @@ import {
   FOCUS_OPTIONS,
   TOUCH_OPTIONS,
 } from "../../settings-utils/settings-options";
-import type { PointerKind } from "../../settings-utils/settings-routes";
+import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
 import styles from "./PointerSection.module.scss";
 
 type PointerSectionProps = {

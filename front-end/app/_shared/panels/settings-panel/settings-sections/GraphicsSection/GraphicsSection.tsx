@@ -9,7 +9,7 @@ import {
   GRAPHICS_SWITCHES,
   PHOTO_SHAPE_OPTIONS,
 } from "../../settings-utils/settings-options";
-import type { PointerKind } from "../../settings-utils/settings-routes";
+import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
 import styles from "./GraphicsSection.module.scss";
 
 const MOUSE_ONLY = new Set<string>(["smoothScroll"]);
