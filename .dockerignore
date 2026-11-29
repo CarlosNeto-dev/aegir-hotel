@@ -21,9 +21,12 @@ scripts
 .dockerignore
 
 # ---- Environment / secrets -----------------------------------------
+#  No `!**/.env.example` exception: the only one lives in docker/, already
+#  excluded above, and an exception that starts with `**` makes BuildKit walk
+#  into every excluded folder (node_modules too, where pnpm's Linux symlinks
+#  break the build on Windows).
 **/.env
 **/.env.*
-!**/.env.example
 
 # ---- Node --------------------------------------------------------
 **/node_modules
@@ -38,6 +41,8 @@ front-end/package-lock.json
 **/dist
 **/build
 **/.vite
+#  The dev server's .next (hundreds of MB). The image runs its own `next build`.
+**/.next
 **/coverage
 **/.eslintcache
 **/*.tsbuildinfo
