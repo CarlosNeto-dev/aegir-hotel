@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { getPlace, HOTEL, photoSrc, type PlaceId } from "@/app/_shared/lib/data/places";
 import { gsap } from "@/app/_shared/lib/gsap";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
-import { LOADER_DONE } from "./site-loader-script";
+import { LOADER_DONE, LOADER_RUNNING } from "./site-loader-script";
 import styles from "./SiteLoader.module.scss";
 
 const SLICE_PLACES: readonly PlaceId[] = [
@@ -21,8 +21,15 @@ const SLICE_PLACES: readonly PlaceId[] = [
 
 const SLICES = SLICE_PLACES.map((id) => getPlace(id));
 
+/*
+ * A tela dura no mínimo MIN_SECONDS, de propósito, mesmo com a rede rápida.
+ * Com a rede lenta, ela acompanha a carga real. MAX_SECONDS é só uma rede de
+ * segurança para uma rede travada, e EXIT_GUARD_SECONDS fecha a tela se a
+ * saída (o voo ou o fade, que levam cerca de 2 s) não terminar.
+ */
 const MIN_SECONDS = 1.8;
-const MAX_SECONDS = 4;
+const MAX_SECONDS = 8;
+const EXIT_GUARD_SECONDS = 3;
 const ENTER_STEP = 0.06;
 const TURN = 0.55;
 const TURN_SPAN = 0.3;
@@ -115,6 +122,14 @@ function lockScroll(on: boolean) {
   document.documentElement.style.overflow = on ? "hidden" : "";
 }
 
+/*
+ * A tela de carregamento da landing. O <html> guarda o estado dela em
+ * data-site-loader: "running" enquanto o JavaScript cuida da tela e "done"
+ * quando ela sai, uma vez só. Se o CSS de segurança já a escondeu (o script
+ * chegou tarde), ela termina em silêncio, sem travar a rolagem. Qualquer erro
+ * no caminho também termina em finish, para a página nunca ficar presa atrás
+ * dela.
+ */
 export default function SiteLoader() {
   const rootRef = useRef<HTMLDivElement>(null);
   const slicesRef = useRef<HTMLDivElement>(null);
@@ -137,7 +152,12 @@ export default function SiteLoader() {
       return;
     }
 
-    root.style.animation = "none";
+    if (getComputedStyle(root).visibility === "hidden") {
+      html.dataset.siteLoader = LOADER_DONE;
+      setGone(true);
+      return;
+    }
+
     const calm = prefersLessMotion();
     const slices = gsap.utils.toArray<HTMLElement>("[data-slice]", strip);
     const hotels = gsap.utils.toArray<HTMLElement>("[data-slice-hotel]", strip);
@@ -148,55 +168,68 @@ export default function SiteLoader() {
     let heroAsked = false;
     let leaving = false;
     let alive = true;
+    let done = false;
+    let flyCall: ReturnType<typeof gsap.delayedCall> | undefined;
+    let exitGuard: ReturnType<typeof gsap.delayedCall> | undefined;
 
     const finish = () => {
-      if (!alive) return;
+      if (!alive || done) return;
+      done = true;
+      gsap.ticker.remove(tick);
       lockScroll(false);
       html.dataset.siteLoader = LOADER_DONE;
       setGone(true);
     };
 
     const fadeAway = () => {
+      if (!alive) return;
       gsap.to(root, { autoAlpha: 0, duration: 0.3, onComplete: finish });
     };
 
     const flyToHero = () => {
-      const target = heroPhoto();
-      if (!target) return fadeAway();
-      const box = target.getBoundingClientRect();
-      const clip = clipOf(target);
-      const points = clip ? polygonPoints(clip) : null;
-      gsap.set(fly, { autoAlpha: 1 });
-      gsap.set(strip, { autoAlpha: 0 });
-      gsap.to(root, { backgroundColor: "rgba(0,0,0,0)", duration: 0.45 });
-      gsap.fromTo(
-        fly,
-        { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0 },
-        {
-          top: box.top,
-          left: box.left,
-          width: box.width,
-          height: box.height,
-          borderRadius: clip ? 0 : cornerOf(target),
-          duration: 0.95,
-          ease: "power3.inOut",
-          onUpdate() {
-            if (points) fly.style.clipPath = spreadPolygon(points, 1 + 2 * (1 - this.ratio));
+      if (!alive) return;
+      try {
+        const target = heroPhoto();
+        if (!target) return fadeAway();
+        const box = target.getBoundingClientRect();
+        const clip = clipOf(target);
+        const points = clip ? polygonPoints(clip) : null;
+        gsap.set(fly, { autoAlpha: 1 });
+        gsap.set(strip, { autoAlpha: 0 });
+        gsap.to(root, { backgroundColor: "rgba(0,0,0,0)", duration: 0.45 });
+        gsap.fromTo(
+          fly,
+          { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0 },
+          {
+            top: box.top,
+            left: box.left,
+            width: box.width,
+            height: box.height,
+            borderRadius: clip ? 0 : cornerOf(target),
+            duration: 0.95,
+            ease: "power3.inOut",
+            onUpdate() {
+              if (points) fly.style.clipPath = spreadPolygon(points, 1 + 2 * (1 - this.ratio));
+            },
+            onComplete: () => {
+              if (clip) fly.style.clipPath = clip;
+              gsap.to(fly, { autoAlpha: 0, duration: 0.25, onComplete: finish });
+            },
           },
-          onComplete: () => {
-            if (clip) fly.style.clipPath = clip;
-            gsap.to(fly, { autoAlpha: 0, duration: 0.25, onComplete: finish });
-          },
-        },
-      );
+        );
+      } catch {
+        finish();
+      }
     };
 
     const leave = () => {
+      if (!alive) return;
+      exitGuard = gsap.delayedCall(EXIT_GUARD_SECONDS, finish);
       if (calm) return fadeAway();
       gsap.to(slices, { x: 0, xPercent: 0, duration: 0.5, ease: "power2.out" });
       gsap.to(hotels, { opacity: 1, duration: 0.5 });
       gsap.to([count, caption], { autoAlpha: 0, duration: 0.35, delay: 0.55 });
-      gsap.delayedCall(0.9, flyToHero);
+      flyCall = gsap.delayedCall(0.9, flyToHero);
     };
 
     const paint = (progress: number) => {
@@ -234,41 +267,56 @@ export default function SiteLoader() {
 
     const tick = () => {
       if (leaving) return;
-      const seconds = (performance.now() - start) / 1000;
-      // Na TV não existe a Abertura: o coverflow já está pronto quando aparece.
-      const tvReady = html.hasAttribute("data-tv-landing");
-      if (!got.has("opening") && (tvReady || document.querySelector("#abertura [data-ready]"))) got.add("opening");
-      if (!heroAsked && !got.has("hero")) askHero();
+      try {
+        const seconds = (performance.now() - start) / 1000;
+        // Na TV não existe a Abertura: o coverflow já está pronto quando aparece.
+        const tvReady = html.hasAttribute("data-tv-landing");
+        const openingReady =
+          tvReady || document.querySelector("#abertura [data-ready]") !== null;
+        if (!got.has("opening") && openingReady) got.add("opening");
+        if (!heroAsked && !got.has("hero")) askHero();
 
-      let real = 0;
-      got.forEach((signal) => {
-        real += WEIGHTS[signal];
-      });
-      if (seconds >= MAX_SECONDS) real = 1;
-      real = Math.min(real, seconds / MIN_SECONDS);
+        let real = 0;
+        got.forEach((signal) => {
+          real += WEIGHTS[signal];
+        });
+        if (seconds >= MAX_SECONDS) real = 1;
+        real = Math.min(real, seconds / MIN_SECONDS);
 
-      shown += (real - shown) * (calm ? 1 : 0.07);
-      if (real >= 0.999 && shown > 0.996) shown = 1;
-      paint(shown);
+        shown += (real - shown) * (calm ? 1 : 0.07);
+        if (real >= 0.999 && shown > 0.996) shown = 1;
+        paint(shown);
 
-      if (shown === 1 && seconds >= MIN_SECONDS) {
-        leaving = true;
-        leave();
+        if (shown === 1 && seconds >= MIN_SECONDS) {
+          leaving = true;
+          leave();
+        }
+      } catch {
+        finish();
       }
     };
 
     const onLoad = () => got.add("page");
 
-    gsap.set(slices, { x: 0, xPercent: (index: number) => (calm ? 0 : index % 2 ? 105 : -105) });
-    lockScroll(true);
-    if (!window.location.hash) window.scrollTo(0, 0);
-    document.fonts.ready.then(() => got.add("fonts"));
-    if (document.readyState === "complete") onLoad();
-    else window.addEventListener("load", onLoad, { once: true });
-    gsap.ticker.add(tick);
+    try {
+      html.dataset.siteLoader = LOADER_RUNNING;
+      gsap.set(slices, { x: 0, xPercent: (index: number) => (calm ? 0 : index % 2 ? 105 : -105) });
+      lockScroll(true);
+      if (!window.location.hash) window.scrollTo(0, 0);
+      Promise.resolve(document.fonts?.ready)
+        .catch(() => undefined)
+        .finally(() => got.add("fonts"));
+      if (document.readyState === "complete") onLoad();
+      else window.addEventListener("load", onLoad, { once: true });
+      gsap.ticker.add(tick);
+    } catch {
+      finish();
+    }
 
     return () => {
       alive = false;
+      flyCall?.kill();
+      exitGuard?.kill();
       gsap.ticker.remove(tick);
       window.removeEventListener("load", onLoad);
       gsap.killTweensOf([root, fly, strip, count, caption, ...slices, ...hotels]);
