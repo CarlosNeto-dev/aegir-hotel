@@ -23,6 +23,11 @@
     display: none;
   }
 
+  /* No monitor largo, o mesmo header fica 1,5x maior, como a cápsula, para combinar com o resto da página. É zoom, e não transform: o zoom muda o espaço ocupado, então a pílula do SiteHeaderLayout cresce junto e o header-bottom.ts mede a altura certa. */
+  @include from-wide {
+    zoom: 1.5;
+  }
+
   .brand {
     @include row-center;
     margin-right: 0.8rem;
