@@ -1,3 +1,5 @@
+@use "tools/mixins" as *;
+
 // A landing da TV usa as cores do tema (papel e tinta): o botão de tema claro
 // e escuro vale aqui também. Os textos crescem com --tv-text (Tamanho do texto).
 .root {
@@ -89,4 +91,10 @@
   right: calc(4 * var(--u));
   bottom: auto;
   left: auto;
+}
+
+// A região que o leitor de tela anuncia a cada troca: só o título, escondido
+// da tela (o título visível continua na página).
+.liveTitle {
+  @include visually-hidden;
 }

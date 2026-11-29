@@ -23,8 +23,13 @@ export default function TvSection({ chapter, number, index, onChoose }: TvSectio
 
   return (
     <section className={styles.root} aria-label={chapter.label}>
+      {/* Fica fora da página com key (que é recriada a cada troca): uma região
+          aria-live recém-criada costuma ser ignorada pelo leitor de tela. */}
+      <p className={styles.liveTitle} aria-live="polite">
+        {item.label}
+      </p>
       <div className={styles.page} key={item.id}>
-        <div className={styles.info} aria-live="polite">
+        <div className={styles.info}>
           <p className={styles.kicker}>{item.kicker}</p>
           <h2 className={styles.title}>{item.label}</h2>
           {item.text && <p className={styles.text}>{item.text}</p>}
