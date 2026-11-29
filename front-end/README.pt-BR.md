@@ -120,7 +120,9 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
 - **Estilo de TV em toda página.** Um script pequeno no `<head>`
   (`lib/tv-script.ts`) marca `<html data-tv>` antes da primeira pintura, na TV
   ou com `#tv`. O header e os painéis seguem essa marca, e não a largura da
-  tela, então um monitor de 2560 px continua com o header de computador.
+  tela, então um monitor de 2560 px continua com o header de computador. Na TV,
+  o tamanho deles também segue a tela: uma TV que informa 960 px mostra o
+  mesmo header de uma de 1920 px, na metade do tamanho.
 - **O controle.** As setas andam entre as seções, e o "Voltar" funciona com os
   controles da Samsung e da LG.
 

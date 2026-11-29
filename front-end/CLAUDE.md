@@ -231,6 +231,17 @@ Import with the alias and the full path to the component file, e.g.
     base rule reads (see `--panel-out` in `SidePanel.module.scss`).
   - `data-tv` is not `data-tv-landing`: the first means "this is a TV", the
     second "the coverflow is on screen".
+  - **The rem follows the TV screen.** The TV header, panels and capsule are
+    sized in `rem` for a 1920x1080 frame (1rem = 10px). With `data-tv`,
+    `_styles/base/_tv.scss` sets the `<html>` font size from the 16:9 frame
+    (`tv-rem` mixin), capped at today's 62.5%. A TV that reports 960x540 gets
+    1rem = 5px, and everything fits; 1920 and 2560 TVs are unchanged. The text
+    size options keep working (`[data-tv][data-text-size]`). The coverflow uses
+    `--u`, not `rem`, so it does not change.
+  - On a wide desktop monitor (`from-wide`, no TV), the desktop header keeps
+    its look at 1.5x with `zoom` (like the settings capsule). `zoom`, not
+    `transform`, so the header pill grows too and `header-bottom.ts` measures
+    the real height.
 - **Swapping the landing.** `LandingScreen` toggles `data-tv-landing` on `<html>`.
   `_styles/base/_tv.scss` then locks the page scroll and hides the header. It also
   defines `--u`, the TV ruler: `min(1vw, 1.7778vh)`, so a 16:9 frame always fits.

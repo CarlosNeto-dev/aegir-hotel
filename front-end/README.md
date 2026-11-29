@@ -121,7 +121,9 @@ Some files are still empty on purpose (future work): `_shared/lib/api/**`,
 - **TV styles on every page.** A small `<head>` script (`lib/tv-script.ts`)
   marks `<html data-tv>` before the first paint, on a TV or with `#tv`. The
   header and the panels follow that marker, not the screen width, so a 2560 px
-  monitor keeps the desktop header.
+  monitor keeps the desktop header. On a TV, their size follows the screen too:
+  a TV that reports 960 px shows the same header as a 1920 px one, at half the
+  size.
 - **The remote.** The arrows move between sections, and "Back" works with the
   Samsung and LG remotes.
 
