@@ -23,6 +23,11 @@ $narrow: 419px;
     }
   }
 
+  /* Na TV fica só o header da TV, em qualquer largura. Vem depois da regra do texto Grande para vencer o empate de especificidade. */
+  @include on-tv {
+    display: none;
+  }
+
   .brand {
     flex: none;
     margin-right: clamp(0.2rem, 2.4vw, 1.2rem);

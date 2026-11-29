@@ -33,7 +33,7 @@
       backdrop-filter: blur($blur) saturate(1.2);
     }
 
-    @include from-tv {
+    @include on-tv {
       box-shadow: none;
 
       &::before {
