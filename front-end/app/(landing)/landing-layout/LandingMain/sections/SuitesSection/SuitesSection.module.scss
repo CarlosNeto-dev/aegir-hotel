@@ -217,3 +217,36 @@ $compact: 899px;
     width: auto;
   }
 }
+
+// Sem JavaScript (08.10): o prisma 3D não gira, então a seção solta a
+// altura de uma tela e mostra o título e as três suítes numa coluna. As
+// fotos do prisma ficam de fora (o desenho completo é da FRONT 11).
+.root {
+  @include no-js {
+    display: flex;
+    flex-direction: column;
+    gap: 6.4rem;
+    height: auto;
+    padding-block: 12rem 8rem;
+    overflow: visible;
+  }
+
+  .heading {
+    @include no-js {
+      position: static;
+    }
+  }
+
+  .scene {
+    @include no-js {
+      display: none;
+    }
+  }
+
+  .suite {
+    @include no-js {
+      position: static;
+      visibility: visible;
+    }
+  }
+}
