@@ -407,3 +407,9 @@
     }
   }
 }
+
+// O texto que só o leitor de tela ouve (de quem é o GitHub e que abre outra
+// aba); na tela o link continua "GitHub ↗".
+.srOnly {
+  @include visually-hidden;
+}

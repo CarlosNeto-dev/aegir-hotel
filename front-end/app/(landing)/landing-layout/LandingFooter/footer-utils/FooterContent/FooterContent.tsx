@@ -90,7 +90,7 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
 
       <div className={styles.info}>
         {INFO.map((block) => (
-          <section key={block.title} className={styles.block} aria-label={block.title}>
+          <section key={block.title} className={styles.block}>
             <h3 className={styles.blockTitle}>{block.title}</h3>
             <dl className={styles.rows}>
               {block.rows.map(([label, value]) => (
@@ -118,7 +118,12 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  GitHub ↗
+                  GitHub
+                  <span aria-hidden="true"> ↗</span>
+                  {/* Sem isto, a lista de links do leitor tem vários "GitHub" iguais. */}
+                  <span className={styles.srOnly}>
+                    {` de ${member.name}, abre em outra aba`}
+                  </span>
                 </a>
               ) : (
                 <span className={styles.missing}>GitHub a confirmar</span>
@@ -132,7 +137,7 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
        * As seções em cartões, como o menu do celular: foto, número e nome.
        * São os mesmos links do header (cortina "Indo para" e # na URL).
        */}
-      <nav className={styles.nav} aria-label="Seções da página">
+      <nav className={styles.nav} aria-label="Seções da página, rodapé">
         <span className={styles.kicker}>Volte a qualquer parte</span>
         <ul className={styles.cards}>
           {NAV_ITEMS.map((item, index) => (

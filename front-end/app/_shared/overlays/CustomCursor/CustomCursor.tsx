@@ -90,8 +90,11 @@ export default function CustomCursor() {
     window.addEventListener("blur", hide);
     document.documentElement.addEventListener("mouseleave", hide);
     frame = requestAnimationFrame(tick);
+    // Só agora o _settings.scss esconde o cursor do sistema.
+    document.documentElement.setAttribute("data-cursor-drawn", "");
 
     return () => {
+      document.documentElement.removeAttribute("data-cursor-drawn");
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerdown", press);

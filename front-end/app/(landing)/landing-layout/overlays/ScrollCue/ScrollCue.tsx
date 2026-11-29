@@ -51,6 +51,9 @@ export default function ScrollCue() {
     const wake = (event: Event) => {
       // Apertar o próprio botão não conta como "a pessoa mexeu".
       if (buttonRef.current?.contains(event.target as Node)) return;
+      // O Tab só anda o foco: se escondesse o botão, o teclado nunca o
+      // alcançaria (ele fica inert enquanto escondido).
+      if (event instanceof KeyboardEvent && event.key === "Tab") return;
       setVisible(false);
       arm();
     };

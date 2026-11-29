@@ -105,8 +105,11 @@
     }
   }
 
+  // O cursor do sistema só some quando o CustomCursor já está desenhando o
+  // dele (data-cursor-drawn). Antes da hidratação, ou sem JavaScript, a
+  // pessoa continua com o cursor normal.
   @media (hover: hover) and (pointer: fine) {
-    &[data-cursor]:not([data-cursor="system"]) * {
+    &[data-cursor-drawn]:not([data-cursor="system"]) * {
       cursor: none !important;
     }
   }
