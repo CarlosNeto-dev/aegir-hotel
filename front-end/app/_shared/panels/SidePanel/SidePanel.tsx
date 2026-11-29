@@ -3,11 +3,10 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { usePanels, type Layer } from "../PanelProvider/PanelProvider";
 import { IconClose } from "../../site-header/header-utils/HeaderIcons/HeaderIcons";
+import { isBackKey, isTyping } from "@/app/_shared/lib/keyboard";
 import { useTvMode } from "@/app/_shared/lib/tv-mode";
 import styles from "./SidePanel.module.scss";
 
-const BACK_KEYS = ["Escape", "GoBack", "BrowserBack"];
-const BACK_CODES = [461, 10009];
 const ARROW_LIMIT = 3;
 const ARROW_WINDOW_MS = 900;
 const FOCUSABLE =
@@ -21,14 +20,6 @@ type SidePanelProps = {
   foot?: ReactNode;
   children: ReactNode;
 };
-
-function isTyping(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    (target.matches("input, select, textarea") ||
-      target.getAttribute("role") === "slider")
-  );
-}
 
 export default function SidePanel({
   layer,
@@ -85,7 +76,7 @@ export default function SidePanel({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (BACK_KEYS.includes(event.key) || BACK_CODES.includes(event.keyCode)) {
+      if (isBackKey(event)) {
         event.preventDefault();
         close();
         return;

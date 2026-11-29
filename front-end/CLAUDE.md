@@ -156,7 +156,7 @@ _shared/
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
-                              pointer-kind.ts tv-mode.ts
+                              pointer-kind.ts tv-mode.ts keyboard.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
                               api/ core/ endpoints/ (empty, issue #24 / #41)
 _styles/                      GLOBAL SCSS only (see below)
@@ -222,7 +222,9 @@ Import with the alias and the full path to the component file, e.g.
 - **`TvLanding`** handles the remote:
   - the remote moves through the coverflow and opens a section page;
   - "Back" arrives as `Escape` / `Backspace` / `BrowserBack` / `GoBack`, or as key
-    code `10009` (Samsung) / `461` (LG);
+    code `10009` (Samsung) / `461` (LG). One source for it: `isBackKey` in
+    `lib/keyboard.ts`, also used by `SidePanel` (with `isTyping`, which
+    `keyboard-scroll.ts` shares). `Backspace` never counts inside a text field;
   - focus can climb to the Theme/Settings capsule
     (`[data-settings-capsule] button`).
 - On the TV, the Settings panel shows only the essentials.

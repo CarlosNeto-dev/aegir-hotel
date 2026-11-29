@@ -1,16 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import TvArc from "../TvArc/TvArc";
 import TvSection from "../TvSection/TvSection";
 import { TV_CHAPTERS } from "../tv-chapters";
 import styles from "./TvLanding.module.scss";
-
-// O "Voltar" do controle chega de jeitos diferentes: Escape/Backspace no
-// navegador, 10009 nas TVs Samsung e 461 nas LG.
-const BACK_KEYS = new Set(["Escape", "Backspace", "BrowserBack", "GoBack"]);
-const BACK_CODES = new Set([10009, 461]);
 
 // chapter = null: o coverflow das seções. chapter = n: a página da seção n.
 // bar = true: o foco subiu para a cápsula Tema/Ajustes (canto de baixo).
@@ -58,7 +54,7 @@ export default function TvLanding() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (layer || event.altKey || event.ctrlKey || event.metaKey) return;
-      const back = BACK_KEYS.has(event.key) || BACK_CODES.has(event.keyCode);
+      const back = isBackKey(event);
       let handled = true;
 
       if (view.bar) {
