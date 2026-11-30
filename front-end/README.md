@@ -63,13 +63,13 @@ front-end/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info) · api/ (empty)
+    │                                    #   data/ (places, photos, day-moments, hotel-info) · api/ (client.ts, schema.d.ts)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
-Some files are still empty on purpose (future work): `_shared/lib/api/**`,
-`account-utils/social-items.ts`, and the components of `ambientes-3d`,
-`pagamentos` and `redefinir-senha`.
+Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
+`_shared/lib/api/endpoints/*`, `account-utils/social-items.ts`, and the components of
+`ambientes-3d`, `pagamentos` and `redefinir-senha`.
 
 ### 📐 Structure rules
 
@@ -94,8 +94,8 @@ Some files are still empty on purpose (future work): `_shared/lib/api/**`,
    - Address, contact, hours and policies: `hotel-info.ts`.
    - Menu items: `header-items.ts`.
    - The TV landing reads the same data.
-5. **`_shared/lib/api/` will be the only place that talks to the backend** (issues
-   #24 and #41). Components never call `fetch` directly.
+5. **`_shared/lib/api/` is the only place that talks to the backend.** Use the
+   `client` from `core/client.ts`; components never call `fetch` directly.
 6. **`_styles/` is global-only and small.** It holds the reset, the `:root`
    variables, typography, Settings (`_settings.scss`), the TV landing (`_tv.scss`)
    and `tools/` (variables, mixins, breakpoints).
@@ -171,9 +171,16 @@ Scripts (`package.json`):
 | `pnpm typecheck` | `tsc --noEmit` | checks types without emitting files (test files included) |
 | `pnpm test` | `vitest run` | runs every test once and exits |
 | `pnpm test:watch` | `vitest` | reruns the tests on each save |
+| `pnpm api:types` | `openapi-typescript http://localhost:5173/api/openapi.json -o app/_shared/lib/api/core/schema.d.ts` | regenerates the API types; needs the backend and `pnpm dev` running |
 
 Inside Docker, run them with `docker compose exec website pnpm test`. Each test
 lives next to the file it tests (`foo.ts` + `foo.test.ts`).
+
+The API types (`schema.d.ts`) are generated from the backend's OpenAPI and committed.
+After the backend contract changes, start both servers and run
+`docker compose exec website pnpm api:types` (or `pnpm api:types` in `front-end/`
+without Docker), then commit the file. How to call the API: `front-end/CLAUDE.md`,
+section "API client".
 
 There is no `lint` script. ESLint is not installed, and `next lint` is
 deprecated in Next 15.5.
@@ -197,7 +204,8 @@ The loading screen appears on **every visit and every reload**. It does not appe
 again when you come back to `/` through an internal link.
 
 **Installed:** Next 15.5, React 19, Sass, TypeScript 5, GSAP 3 + @gsap/react 2
-(ScrollTrigger) and Lenis 1. For tests: Vitest 5, jsdom and Testing Library.
+(ScrollTrigger), Lenis 1 and openapi-fetch 0.17 (the API client). For development:
+openapi-typescript 7 (API types), Vitest 5, jsdom and Testing Library.
 
 **Not installed** (add when needed, ask first): react-three-fiber / three / drei,
 ESLint, Prettier, Stylelint.

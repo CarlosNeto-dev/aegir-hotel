@@ -53,8 +53,8 @@ The last full check of `next build` and the standalone `node server.js` was on
   - There is **no `loading.tsx`**: a Suspense fallback never leaves without
     JavaScript.
 - **Empty placeholders kept on purpose (future work):**
-  - `_shared/lib/api/**` (`core/client.ts`, `core/types.ts`,
-    `endpoints/{auth,bookings,chat,payments}.ts`);
+  - `_shared/lib/api/core/types.ts` and
+    `_shared/lib/api/endpoints/{auth,bookings,chat,payments}.ts`;
   - `account-utils/social-items.ts`;
   - the `ambientes-3d` components and SCSS;
   - the `PaymentsMain` and `ResetPasswordMain` components, and the `page.module.scss`
@@ -65,8 +65,10 @@ The last full check of `next build` and the standalone `node server.js` was on
   `ThemeToggle` live in `_shared/settings-capsule/`.
 
 **Installed:** `next 15.5`, `react`/`react-dom` 19, `sass`, `typescript` 5,
-`@types/*`, `gsap 3` + `@gsap/react 2` (ScrollTrigger, `useGSAP`), `lenis 1`.
-Dev only: `vitest 5`, `jsdom`, `@testing-library/react` + `@testing-library/dom`.
+`@types/*`, `gsap 3` + `@gsap/react 2` (ScrollTrigger, `useGSAP`), `lenis 1`,
+`openapi-fetch 0.17` (the API client).
+Dev only: `openapi-typescript 7` (generates the API types), `vitest 5`, `jsdom`,
+`@testing-library/react` + `@testing-library/dom`.
 `pnpm-workspace.yaml` overrides the `postcss` under `next` (`^8.5.23`; Next
 15.5.29 pins one with 4 advisories). The CSS output is the same, because Next
 compiles CSS with its own bundled pipeline. Remove it when Next brings that
@@ -77,7 +79,8 @@ react-three-fiber / drei, and the component-test extras (`@vitejs/plugin-react`,
 `@testing-library/jest-dom`, `@testing-library/user-event`).
 
 **Scripts:** `dev`, `build`, `start`, `typecheck` (`tsc --noEmit`), `test`
-(`vitest run`, exits) and `test:watch` (`vitest`). There is no `lint` or
+(`vitest run`, exits), `test:watch` (`vitest`) and `api:types` (regenerates
+`schema.d.ts`, see [API client](#api-client-_sharedlibapi)). There is no `lint` or
 `format:check` script. Never add a `test:ui` (`@vitest/ui` is not installed).
 
 ## Tests (Vitest)
@@ -169,7 +172,8 @@ _shared/
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
-                              api/ core/ endpoints/ (empty, issue #24 / #41)
+                              api/ core/ client.ts schema.d.ts (generated) types.ts (empty)
+                                   endpoints/ auth bookings chat payments (empty, issue #24)
 _styles/                      GLOBAL SCSS only (see below)
 ```
 
@@ -195,13 +199,41 @@ Import with the alias and the full path to the component file, e.g.
 - Order: backend on `:8000` first, then the website. Check
   `http://localhost:5173/api/health`. Without the backend, `/api/*` answers 500
   (`ECONNREFUSED`).
-- Call the API with the relative `/api/...` path, never the backend's origin.
+- Call the API through `client` (see [API client](#api-client-_sharedlibapi)),
+  with the relative `/api/...` path, never the backend's origin.
 - The backend's `AUTH_ORIGIN` must be the website origin
   (`http://localhost:5173`), so the reset-password link opens `/redefinir-senha`.
 - `next build` emits no rewrites; production (standalone) is unchanged, and
   forwarding `/api` there is the deployment's job.
 - Editing `next.config.ts` restarts the dev server by itself. A new `API_URL` in
   compose needs the container to be recreated (`docker compose up -d`).
+
+## API client (`_shared/lib/api/`)
+
+- **One door.** Import `client` from `@/app/_shared/lib/api/core/client`. It is
+  `openapi-fetch` typed with `paths` from `core/schema.d.ts`. Never call `fetch`
+  for the backend.
+- **Use:**
+  - `const { data, error, response } = await client.GET("/api/auth/me")`;
+  - `client.POST("/api/auth/login", { body: { email, senha } })`.
+  - A wrong path or a missing required field is a TypeScript error.
+- **Errors.** It does not throw on an HTTP error: check `error` or
+  `response.status`. It throws only when the network fails.
+- **Browser only.** There is no `baseUrl`; the path is relative (`/api/...`, same
+  origin, see "Backend proxy"). A relative URL does not work during SSR, so call
+  it from client components (effects, handlers). The HttpOnly session cookies go
+  by themselves.
+- **Types.** `core/schema.d.ts` is generated ("Do not make direct changes") and
+  committed, so nobody needs the backend just to type-check. When the backend
+  contract changes, start the backend and `pnpm dev`, then run `pnpm api:types`
+  (Docker: `docker compose exec website pnpm api:types` from `docker/`). It reads
+  `http://localhost:5173/api/openapi.json` through the dev proxy. Commit the new
+  file.
+- **New endpoint.** Add a typed wrapper in `endpoints/<area>.ts` only when a
+  screen needs one; the empty files are the places kept for that.
+- **IntelliSense.** pnpm's symlinks are made inside the Linux container, so VS Code
+  on the Windows host may not show these types. Use the dev-container; the
+  container's `pnpm typecheck` checks them either way.
 
 ## Data flow worth knowing
 
