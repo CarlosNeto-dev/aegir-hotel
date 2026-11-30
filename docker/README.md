@@ -74,6 +74,7 @@ it.
 | ports | `5173` |
 | healthcheck | `fetch` of the dev server (any HTTP answer = up; 120 s start period) |
 | restart | `unless-stopped` |
+| backend (dev) | `API_URL` = `${API_URL:-http://host.docker.internal:8000}`: where `/api/*` is forwarded (the backend runs on the host, from its own repo; `localhost` here would be the container). `extra_hosts` maps `host.docker.internal`, which Linux Docker Engine does not define by itself |
 
 - **`pnpm install` in the command.** Dependencies install into the bind-mounted
   `front-end/` on every start. No lock file is committed
@@ -151,6 +152,7 @@ Check it inside the container with `nvidia-smi`. On a machine without these, use
 | `ERR_PNPM_IGNORED_BUILDS` | a dependency has an undecided build script — `pnpm approve-builds <pkg>` (or `!<pkg>` to deny) writes it to `front-end/pnpm-workspace.yaml` |
 | Stale `node_modules` after changing deps | `docker compose run --rm website rm -rf node_modules`, then `up` (it reinstalls) |
 | `docker/.env` mentions Vite or `TEST_UI_PORT` | the local `.env` is older than `.env.example` — run `cp .env.example .env` again |
+| `/api/*` answers 500 (`ECONNREFUSED`) | the backend is not running on port `8000` of the host — start it first (its own repo). On Linux, the backend must also listen beyond `127.0.0.1` to be reached through `host-gateway` (not verified) |
 | `could not select device driver "nvidia"` | the GPU override is being merged on a machine without the NVIDIA toolkit — use `docker compose -f docker-compose.yml up` |
 
 ---

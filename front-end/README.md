@@ -155,6 +155,12 @@ cd ../docker
 docker compose up --build
 ```
 
+To use the real API in development, start the backend on port `8000` first, then
+the website. Next forwards `/api/*` to `API_URL` (default `http://localhost:8000`;
+in Docker, `http://host.docker.internal:8000`). This only happens in `pnpm dev`,
+never in the production build. The backend's `AUTH_ORIGIN` must be
+`http://localhost:5173`.
+
 Scripts (`package.json`):
 
 | Script | Command | Note |
@@ -183,6 +189,7 @@ deprecated in Next 15.5.
 | `pnpm build` | 2026-11-14 | ✅ routes `/`, `/_not-found`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
+| `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |
 | Loading screen: no hydration error, reduced motion, no JavaScript | 2026-11-15 | ✅ |
 | Landing on phone, tablet, desktop and TV, light/dark, text Normal/Large/Larger | 2026-11-14 | ✅ no horizontal page scroll (the suite comparison scrolls inside itself on phones, on purpose) |
 

@@ -118,6 +118,23 @@ docker compose down          # stop
 The container internals, the multi-stage build, the hot-reload walkthrough and the
 optional GPU override live in [`docker/README.md`](docker/README.md).
 
+### 🔌 Talking to the backend (optional, development only)
+
+The backend is a separate project (FastAPI, another repo), and this repo does not
+start it. In development, Next forwards `/api/*` to it, so the browser stays on one
+origin (the backend has no CORS).
+
+1. Start the backend on port `8000` (follow its own CONTRIBUTING).
+2. Start the website: `docker compose up --build` (or `pnpm dev` without Docker).
+3. Open <http://localhost:5173/api/health>. It should answer `{"status":"ok"}`.
+
+`API_URL` is the backend address. Its default is `http://localhost:8000`. In Docker,
+Compose sets it to `http://host.docker.internal:8000`, because `localhost` inside the
+container is the container itself. The production build has no forwarding.
+
+In the backend's `.env`, set `AUTH_ORIGIN=http://localhost:5173` (the website, not
+the backend), so the password-reset link opens `/redefinir-senha`.
+
 ---
 
 ## 💻 Local development without Docker (optional)
@@ -128,7 +145,8 @@ This needs Node `24.x` and Corepack on the host.
 cd front-end && corepack enable && pnpm install && pnpm dev
 ```
 
-The Docker path is the supported one.
+The Docker path is the supported one. Without Docker, `API_URL` is not needed: the
+default `http://localhost:8000` already points to the backend on the host.
 
 ---
 
@@ -140,6 +158,7 @@ dev-container reuse them.
 | Var | Default | Purpose |
 |-----|---------|---------|
 | `WEB_DEV_PORT` | `5173` | Next.js dev server |
+| `API_URL` | `http://host.docker.internal:8000` | backend that `/api/*` is forwarded to (development only) |
 
 ---
 

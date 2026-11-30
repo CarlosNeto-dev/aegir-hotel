@@ -75,6 +75,7 @@ o quebram.
 | portas | `5173` |
 | healthcheck | `fetch` no servidor de dev (qualquer resposta HTTP = no ar; 120 s para subir) |
 | restart | `unless-stopped` |
+| backend (dev) | `API_URL` = `${API_URL:-http://host.docker.internal:8000}`: para onde `/api/*` é encaminhado (o backend roda na máquina, pelo repositório dele; `localhost` aqui seria o próprio contêiner). O `extra_hosts` mapeia o `host.docker.internal`, que o Docker Engine do Linux não define sozinho |
 
 - **`pnpm install` no comando.** As dependências são instaladas no `front-end/`
   montado a cada início. Nenhum lock é commitado (`front-end/pnpm-lock.yaml` é
@@ -152,6 +153,7 @@ Confira dentro do container com `nvidia-smi`. Numa máquina sem isso, use
 | `ERR_PNPM_IGNORED_BUILDS` | uma dependência tem um script de build sem decisão — `pnpm approve-builds <pkg>` (ou `!<pkg>` para negar) grava isso em `front-end/pnpm-workspace.yaml` |
 | `node_modules` desatualizado depois de mudar dependências | `docker compose run --rm website rm -rf node_modules`, depois `up` (ele reinstala) |
 | O `docker/.env` fala de Vite ou de `TEST_UI_PORT` | o `.env` local é mais velho que o `.env.example` — rode `cp .env.example .env` de novo |
+| `/api/*` responde 500 (`ECONNREFUSED`) | o backend não está rodando na porta `8000` da máquina — suba ele primeiro (pelo repositório dele). No Linux, o backend também precisa escutar além de `127.0.0.1` para ser alcançado pelo `host-gateway` (não verificado) |
 | `could not select device driver "nvidia"` | o override de GPU está sendo mesclado numa máquina sem o toolkit da NVIDIA — use `docker compose -f docker-compose.yml up` |
 
 ---
