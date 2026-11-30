@@ -46,6 +46,13 @@ Agent notes for the container setup. Root guidance: [`../CLAUDE.md`](../CLAUDE.m
   - `Dockerfile.frontend`;
   - `.devcontainer/frontend/devcontainer.json`;
   - both root and docker READMEs.
+- **`API_URL` (dev rewrite target).** `website` sets
+  `API_URL: ${API_URL:-http://host.docker.internal:8000}` for the dev-only
+  `/api/*` rewrite in `front-end/next.config.ts` (inside the container `localhost`
+  is the container). `.env.example` carries it commented. The anchor adds
+  `extra_hosts: host.docker.internal:host-gateway` for Linux Docker Engine (Docker
+  Desktop defines the name itself). No backend service is added: the backend runs
+  from its own repo, published on the host at 8000.
 - **There is only one service, `website`.** The tests (Vitest) run inside it:
   `docker compose exec website pnpm test`. Do not add a `tests` service: it
   would share the same `front-end/` bind mount, and two `pnpm install` runs at

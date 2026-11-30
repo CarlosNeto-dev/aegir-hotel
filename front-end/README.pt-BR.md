@@ -153,6 +153,12 @@ cd ../docker
 docker compose up --build
 ```
 
+Para usar a API real em desenvolvimento, suba primeiro o backend na porta `8000` e
+depois o site. O Next encaminha `/api/*` para `API_URL` (padrão
+`http://localhost:8000`; no Docker, `http://host.docker.internal:8000`). Isso
+acontece só no `pnpm dev`, nunca no build de produção. O `AUTH_ORIGIN` do backend
+deve ser `http://localhost:5173`.
+
 Scripts (`package.json`):
 
 | Script | Comando | Observação |
@@ -181,6 +187,7 @@ obsoleto no Next 15.5.
 | `pnpm build` | 2026-11-14 | ✅ rotas `/`, `/_not-found`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
+| Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |
 | Tela de carregamento: sem erro de hidratação, movimento reduzido, sem JavaScript | 2026-11-15 | ✅ |
 | Landing no celular, tablet, computador e TV, claro/escuro, texto Normal/Grande/Maior | 2026-11-14 | ✅ sem rolagem horizontal da página (a comparação de suítes rola dentro de si no celular, de propósito) |
 

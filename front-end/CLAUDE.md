@@ -182,6 +182,27 @@ Import with the alias and the full path to the component file, e.g.
 - `videos/settings/`: the Settings demos (`.webm` + `.mp4`);
 - `scenes/`: reserved for the 3D `.glb` files, empty for now.
 
+## Backend proxy (development only)
+
+- The backend is a separate repo (FastAPI). It serves everything under `/api` and
+  has no CORS, so the browser must stay on the website's origin.
+- `next.config.ts` has `async rewrites()`. It returns `[]` unless `NODE_ENV` is
+  `"development"`. In development it forwards `/api/:path*` to
+  `${API_URL}/api/:path*`, keeping the `/api` prefix (the backend's ADR 0020).
+- `API_URL` defaults to `http://localhost:8000` (the backend on the host, for
+  `pnpm dev` without Docker). Compose sets `http://host.docker.internal:8000`,
+  because inside the container `localhost` is the container.
+- Order: backend on `:8000` first, then the website. Check
+  `http://localhost:5173/api/health`. Without the backend, `/api/*` answers 500
+  (`ECONNREFUSED`).
+- Call the API with the relative `/api/...` path, never the backend's origin.
+- The backend's `AUTH_ORIGIN` must be the website origin
+  (`http://localhost:5173`), so the reset-password link opens `/redefinir-senha`.
+- `next build` emits no rewrites; production (standalone) is unchanged, and
+  forwarding `/api` there is the deployment's job.
+- Editing `next.config.ts` restarts the dev server by itself. A new `API_URL` in
+  compose needs the container to be recreated (`docker compose up -d`).
+
 ## Data flow worth knowing
 
 - **One source per fact.**

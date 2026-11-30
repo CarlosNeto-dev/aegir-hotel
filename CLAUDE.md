@@ -12,7 +12,8 @@ runs entirely through Docker.
 These are future and not present yet: react-three-fiber / three.js, Blender assets,
 a database, and **Python** pipeline tooling. The stack list *documents* Python as
 future, but it is **not** in the containers. Do not add a backend or Python service
-unless asked.
+unless asked. The real backend is a separate repo (FastAPI). In development only,
+Next forwards `/api/*` to it (`API_URL`); it is not a service here.
 
 Current state (checked 2026-11-24):
 
@@ -96,6 +97,10 @@ docker compose down
 - Port (from `docker/.env`): `5173` is the Next dev server, the only one published.
   `4173` (preview, nothing listened) and `9229` (Node inspector, open to the network
   with nothing listening) were removed in INFRA 01.4.
+- Backend (optional): start it on `:8000` of the host first (its own repo), then
+  the website. Compose sets `API_URL=${API_URL:-http://host.docker.internal:8000}`
+  and maps `host.docker.internal` (`extra_hosts`, needed on Linux). The backend's
+  `AUTH_ORIGIN` must be `http://localhost:5173`.
 - A bare `docker compose up` also merges `docker-compose.override.yml` when that
   local file exists. It needs an NVIDIA GPU and the NVIDIA Container Toolkit. On
   other machines, use `docker compose -f docker-compose.yml up`.
@@ -145,6 +150,11 @@ docker compose down
 - **The `build` / `production` image targets** ship the Next.js **standalone**
   server (`front-end/next.config.ts` has `output: "standalone"`). There is no nginx
   and no static `dist/`. See `docker/CLAUDE.md`.
+- **`/api` is proxied only in development.** `next.config.ts` rewrites
+  `/api/:path*` to `${API_URL}/api/:path*` when `NODE_ENV` is `"development"`
+  (default `http://localhost:8000`); `next build` emits no rewrites. The backend has
+  no CORS, so the front end always calls the relative `/api/...`. Without the
+  backend running, `/api/*` answers 500 (`ECONNREFUSED`).
 - **`docker/.env` is never refreshed automatically.** After `.env.example`
   changes, copy it again. A `.env` that still mentions Vite or `TEST_UI_PORT` is
   stale.

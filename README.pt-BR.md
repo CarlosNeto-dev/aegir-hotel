@@ -118,6 +118,23 @@ docker compose down          # parar
 Os detalhes dos containers, o build multi-stage, o passo a passo de hot-reload e o
 override opcional de GPU estão em [`docker/README.pt-BR.md`](docker/README.pt-BR.md).
 
+### 🔌 Conversando com o backend (opcional, só em desenvolvimento)
+
+O backend é outro projeto (FastAPI, outro repositório), e este repositório não o
+inicia. Em desenvolvimento, o Next encaminha `/api/*` para ele, e o navegador fica em
+uma só origem (o backend não tem CORS).
+
+1. Suba o backend na porta `8000` (siga o CONTRIBUTING dele).
+2. Suba o site: `docker compose up --build` (ou `pnpm dev` sem Docker).
+3. Abra <http://localhost:5173/api/health>. Deve responder `{"status":"ok"}`.
+
+`API_URL` é o endereço do backend. O padrão é `http://localhost:8000`. No Docker, o
+Compose define `http://host.docker.internal:8000`, porque `localhost` dentro do
+contêiner é o próprio contêiner. O build de produção não encaminha nada.
+
+No `.env` do backend, use `AUTH_ORIGIN=http://localhost:5173` (o site, não o backend),
+para o link de redefinição de senha abrir `/redefinir-senha`.
+
 ---
 
 ## 💻 Desenvolvimento local sem Docker (opcional)
@@ -128,7 +145,8 @@ Precisa de Node `24.x` e Corepack na máquina.
 cd front-end && corepack enable && pnpm install && pnpm dev
 ```
 
-O caminho com Docker é o oficialmente suportado.
+O caminho com Docker é o oficialmente suportado. Sem Docker, não precisa definir
+`API_URL`: o padrão `http://localhost:8000` já aponta para o backend na máquina.
 
 ---
 
@@ -140,6 +158,7 @@ o dev-container as reutilizam.
 | Variável | Padrão | Finalidade |
 |----------|--------|------------|
 | `WEB_DEV_PORT` | `5173` | servidor de dev do Next.js |
+| `API_URL` | `http://host.docker.internal:8000` | backend para onde `/api/*` é encaminhado (só em desenvolvimento) |
 
 ---
 
