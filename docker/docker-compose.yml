@@ -45,6 +45,10 @@ x-frontend-service: &frontend-service
   volumes:
     - ../front-end:${APP_DIR:-/app}
   restart: unless-stopped
+  # Docker Desktop defines host.docker.internal by itself; Linux Docker Engine
+  # needs this mapping to reach the backend on the host (see API_URL).
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
 
 x-frontend-healthcheck: &frontend-healthcheck
   # "Is the dev server answering?" — any HTTP response counts (the server
@@ -70,6 +74,10 @@ services:
       # value would break `next build` (it needs "production").
       # Next.js file watching needs polling on Docker bind mounts (Windows/WSL2/macOS).
       WATCHPACK_POLLING: "true"
+      # Dev-only rewrite target of /api/* (front-end/next.config.ts): the
+      # backend runs from its own repo, published on the HOST at 8000.
+      # `localhost` here would be this container.
+      API_URL: ${API_URL:-http://host.docker.internal:8000}
     # Install deps into the mounted volume, then start the dev server.
     command: sh -c "pnpm install && pnpm run dev -H 0.0.0.0 -p ${WEB_DEV_PORT:-5173}"
     ports:
