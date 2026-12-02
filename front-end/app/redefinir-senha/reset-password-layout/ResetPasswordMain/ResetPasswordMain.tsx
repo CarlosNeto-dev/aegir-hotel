@@ -142,8 +142,9 @@ export default function ResetPasswordMain() {
             onSubmit={handleSubmit}
           >
             <p className={styles.message}>
-              Escolha uma senha de 8 a 128 caracteres, com uma letra maiúscula,
-              uma minúscula, um número e um símbolo.
+              Sua senha precisa ter no mínimo 8 caracteres,{" "}
+              <strong>incluindo</strong> uma letra maiúscula, uma minúscula, um
+              número e um caractere especial.
             </p>
 
             <AccountField
