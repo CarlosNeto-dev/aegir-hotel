@@ -18,12 +18,13 @@ here is what runs.
 > - a header for phone, tablet/desktop and TV;
 > - main: seven sections, a side index and a progress bar;
 > - a footer, Simple or Fragments, chosen in Settings;
-> - the Settings and Account panels. Account is visual only; the API arrives with
->   issues #23–#29 and #41.
+> - the Settings and Account panels. Account is mostly visual; password recovery
+>   and reset are connected to the API (issues #41 and #60).
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
-> coverflow driven by the remote. `/pagamentos` and `/redefinir-senha` are
-> placeholders, and `/ambientes-3d` is switched off until the 3D scenes exist. See
+> coverflow driven by the remote. `/pagamentos` is a placeholder,
+> `/redefinir-senha` is connected to the password-recovery API, and
+> `/ambientes-3d` is switched off until the 3D scenes exist. See
 > [Current status](#-current-status).
 
 ---
@@ -53,7 +54,7 @@ front-end/
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
     ├── pagamentos/                      # /pagamentos (placeholder)
-    ├── redefinir-senha/                 # /redefinir-senha (placeholder)
+    ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ Desktop/ TV/ · header-hooks/ · header-utils/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
@@ -68,8 +69,9 @@ front-end/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
-`_shared/lib/api/endpoints/*`, `account-utils/social-items.ts`, and the components of
-`ambientes-3d`, `pagamentos` and `redefinir-senha`.
+`_shared/lib/api/endpoints/{payments,bookings,chat}.ts`,
+`account-utils/social-items.ts`, and the components of `ambientes-3d` and
+`pagamentos`.
 
 ### 📐 Structure rules
 

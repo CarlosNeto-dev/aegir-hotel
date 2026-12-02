@@ -18,12 +18,14 @@ você faz aqui é o que roda.
 > - um header para celular, tablet/computador e TV;
 > - main: sete seções, um índice lateral e uma barra de progresso;
 > - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
-> - os painéis de Ajustes e de Conta. A Conta é só visual; a API chega com as
->   issues #23–#29 e #41.
+> - os painéis de Ajustes e de Conta. A Conta é majoritariamente visual; os
+>   fluxos de recuperação e redefinição de senha estão conectados à API (issues
+>   #41 e #60).
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
-> pelo controle. `/pagamentos` e `/redefinir-senha` são placeholders, e
-> `/ambientes-3d` está desligada até as cenas 3D existirem. Veja
+> pelo controle. `/pagamentos` é um placeholder, `/redefinir-senha` está
+> conectada à API de recuperação de senha e `/ambientes-3d` está desligada até
+> as cenas 3D existirem. Veja
 > [Estado atual](#-estado-atual).
 
 ---
@@ -53,7 +55,7 @@ front-end/
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
     ├── pagamentos/                      # /pagamentos (placeholder)
-    ├── redefinir-senha/                 # /redefinir-senha (placeholder)
+    ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
     ├── _shared/                         # compartilhado por todas as rotas
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ Desktop/ TV/ · header-hooks/ · header-utils/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
@@ -68,9 +70,8 @@ front-end/
 ```
 
 Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
-`_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/*`,
-`account-utils/social-items.ts` e os componentes de `ambientes-3d`, `pagamentos` e
-`redefinir-senha`.
+`_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/{payments,bookings,chat}.ts`,
+`account-utils/social-items.ts` e os componentes de `ambientes-3d` e `pagamentos`.
 
 ### 📐 Regras de estrutura
 
