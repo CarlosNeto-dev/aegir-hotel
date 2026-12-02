@@ -12,6 +12,7 @@ export default function AccountField({
   inputMode,
   placeholder,
   help,
+  required,
 }: AccountFieldConfig) {
   const inputId = useId();
   const helpId = `${inputId}-help`;
@@ -33,6 +34,7 @@ export default function AccountField({
           autoComplete={autoComplete}
           inputMode={inputMode}
           placeholder={placeholder}
+          required={required}
           aria-describedby={help ? helpId : undefined}
         />
 
