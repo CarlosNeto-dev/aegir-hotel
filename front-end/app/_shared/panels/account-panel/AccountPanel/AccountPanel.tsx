@@ -21,19 +21,32 @@ import styles from "./AccountPanel.module.scss";
 type GuestView = Exclude<AccountView, "signedIn">;
 
 export default function AccountPanel() {
-  const { layer } = usePanels();
+  const { layer, requestedAccountView, consumeAccountView } = usePanels();
   const { guest, signIn, signOut } = useAuth();
   const isOpen = layer === "account";
   const [guestView, setGuestView] = useState<GuestView>("signIn");
+  const [requestedGuestView, setRequestedGuestView] =
+    useState<GuestView | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const navigated = useRef(false);
-  const view: AccountView = guest ? "signedIn" : guestView;
+  const view: AccountView =
+    requestedGuestView ?? (guest ? "signedIn" : guestView);
 
   useEffect(() => {
-    if (isOpen) return;
-    navigated.current = false;
-    setGuestView("signIn");
-  }, [isOpen]);
+    if (!isOpen) {
+      navigated.current = false;
+      setGuestView("signIn");
+      setRequestedGuestView(null);
+      consumeAccountView();
+      return;
+    }
+
+    if (requestedAccountView) {
+      navigated.current = true;
+      setRequestedGuestView(requestedAccountView);
+      consumeAccountView();
+    }
+  }, [isOpen, requestedAccountView, consumeAccountView]);
 
   useEffect(() => {
     if (!navigated.current) return;
@@ -42,6 +55,7 @@ export default function AccountPanel() {
 
   function navigate(next: AccountView) {
     navigated.current = true;
+    setRequestedGuestView(null);
     if (next === "signedIn") {
       signIn();
       return;
@@ -50,9 +64,10 @@ export default function AccountPanel() {
     setGuestView(next);
   }
 
-  const title = guest
-    ? `Olá, ${firstName(guest.name)}`
-    : ACCOUNT_VIEWS[view].title;
+  const title =
+    view === "signedIn"
+      ? `Olá, ${firstName(guest?.name ?? "")}`
+      : ACCOUNT_VIEWS[view].title;
 
   return (
     <SidePanel

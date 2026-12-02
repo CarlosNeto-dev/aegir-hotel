@@ -12,12 +12,22 @@ export default function AccountField({
   inputMode,
   placeholder,
   help,
+  error,
   required,
+  minLength,
+  maxLength,
 }: AccountFieldConfig) {
   const inputId = useId();
   const helpId = `${inputId}-help`;
+  const errorId = `${inputId}-error`;
   const isPassword = type === "password";
   const [visible, setVisible] = useState(false);
+  const describedBy = [
+    help ? helpId : null,
+    error ? errorId : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className={styles.root}>
@@ -35,7 +45,10 @@ export default function AccountField({
           inputMode={inputMode}
           placeholder={placeholder}
           required={required}
-          aria-describedby={help ? helpId : undefined}
+          minLength={minLength}
+          maxLength={maxLength}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy || undefined}
         />
 
         {isPassword && (
@@ -53,6 +66,12 @@ export default function AccountField({
       {help && (
         <p id={helpId} className={styles.help}>
           {help}
+        </p>
+      )}
+
+      {error && (
+        <p id={errorId} className={styles.error} role="alert">
+          {error}
         </p>
       )}
     </div>

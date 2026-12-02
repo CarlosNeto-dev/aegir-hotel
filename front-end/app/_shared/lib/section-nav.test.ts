@@ -97,6 +97,15 @@ describe("setHash", () => {
 
     expect(window.location.hash).toBe("");
   });
+
+  it("preserva o token de recuperação ao sincronizar uma seção", async () => {
+    window.history.replaceState(null, "", "/redefinir-senha#token=segredo");
+    const { setHash } = await freshModule();
+
+    setHash("suites");
+
+    expect(window.location.hash).toBe("#token=segredo");
+  });
 });
 
 describe("goToSection", () => {

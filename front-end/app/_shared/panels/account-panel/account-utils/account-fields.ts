@@ -8,7 +8,10 @@ export type AccountFieldConfig = {
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
   placeholder?: string;
   help?: string;
+  error?: string;
   required?: boolean;
+  minLength?: number;
+  maxLength?: number;
 };
 
 export const SIGN_IN_FIELDS = [
