@@ -1,5 +1,23 @@
+@use "tools/breakpoints" as *;
+
 .root {
   display: flex;
   flex: 1;
   flex-direction: column;
+
+  // O aviso de sessão encerrada, no mesmo desenho do erro do Entrar.
+  .notice {
+    margin-bottom: 2.4rem;
+    padding-left: 1.2rem;
+    border-left: 2px solid var(--color-line-strong);
+    color: var(--color-ink);
+    font: 500 1.4rem/1.5 var(--font-body);
+
+    @include wide-or-tv {
+      margin-bottom: 3.2rem;
+      padding-left: 2rem;
+      border-left-width: 3px;
+      font-size: 2.4rem;
+    }
+  }
 }

@@ -19,7 +19,8 @@ here is what runs.
 > - main: seven sections, a side index and a progress bar;
 > - a footer, Simple or Fragments, chosen in Settings;
 > - the Settings and Account panels. Sign-in, the session on reload and sign-out
->   use the API (#58); sign-up and token refresh arrive with #59 and #57.
+>   use the API (#58), and an expired session is renewed by itself (#57);
+>   sign-up arrives with #59.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
 > coverflow driven by the remote. `/pagamentos` and `/redefinir-senha` are

@@ -20,11 +20,14 @@ import styles from "./AccountPanel.module.scss";
 
 type GuestView = Exclude<AccountView, "signedIn">;
 
+const SESSION_ENDED = "Sua sessão terminou. Entre de novo para continuar.";
+
 export default function AccountPanel() {
-  const { layer } = usePanels();
-  const { guest, signOut } = useAuth();
+  const { layer, open } = usePanels();
+  const { guest, signOut, sessionEndings } = useAuth();
   const isOpen = layer === "account";
   const [guestView, setGuestView] = useState<GuestView>("signIn");
+  const [sessionEnded, setSessionEnded] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const navigated = useRef(false);
   const view: AccountView = guest ? "signedIn" : guestView;
@@ -33,7 +36,18 @@ export default function AccountPanel() {
     if (isOpen) return;
     navigated.current = false;
     setGuestView("signIn");
+    setSessionEnded(false);
   }, [isOpen]);
+
+  // A sessão de quem estava logado terminou (o AuthProvider conta): abre o
+  // Entrar com o aviso. O AuthProvider fica fora do PanelProvider, por isso a
+  // ponte é aqui.
+  useEffect(() => {
+    if (sessionEndings === 0) return;
+    setGuestView("signIn");
+    setSessionEnded(true);
+    open("account");
+  }, [sessionEndings, open]);
 
   useEffect(() => {
     if (!navigated.current) return;
@@ -46,6 +60,7 @@ export default function AccountPanel() {
    */
   function navigate(next: AccountView) {
     navigated.current = true;
+    setSessionEnded(false);
     if (next === "signedIn") return;
     if (guest) void signOut();
     setGuestView(next);
@@ -63,6 +78,11 @@ export default function AccountPanel() {
       title={title}
     >
       <div ref={rootRef} className={styles.root}>
+        {sessionEnded && view === "signIn" && (
+          <p className={styles.notice} role="status">
+            {SESSION_ENDED}
+          </p>
+        )}
         {view === "signIn" && <SignIn onNavigate={navigate} />}
         {view === "signUp" && <SignUp onNavigate={navigate} />}
         {view === "forgotPassword" && <ForgotPassword onNavigate={navigate} />}

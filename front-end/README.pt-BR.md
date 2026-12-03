@@ -19,7 +19,8 @@ você faz aqui é o que roda.
 > - main: sete seções, um índice lateral e uma barra de progresso;
 > - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
 > - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
->   API (#58); Criar conta e a renovação do token chegam com a #59 e a #57.
+>   API (#58), e a sessão vencida se renova sozinha (#57); Criar conta chega com
+>   a #59.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
 > pelo controle. `/pagamentos` e `/redefinir-senha` são placeholders, e
