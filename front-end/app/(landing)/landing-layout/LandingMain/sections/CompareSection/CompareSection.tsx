@@ -1,38 +1,38 @@
 "use client";
 
-import {
-  SUITES,
-  formatPrice,
-  type Fact,
-  type Place,
-} from "@/app/_shared/lib/data/places";
+import Link from "next/link";
+import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import { useInView } from "../../main-hooks/useInView";
+import { shardFor } from "../../main-utils/catalog-shards";
+import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
-import { extrasFor } from "./compare-extras";
+import { compareRows, YES, type CompareRow } from "./compare-rows";
 import styles from "./CompareSection.module.scss";
 
 type CompareSectionProps = {
-  onChoose: (suite: Place) => void;
+  catalog: AccommodationTypesResult;
+  /* Recebe o código do tipo de acomodação escolhido. */
+  onChoose: (code: string) => void;
 };
 
-function compareRows(suite: Place): readonly Fact[] {
-  const extras = extrasFor(suite.id);
+/* Um valor da comparação. O ✓ e o — ganham uma palavra para o leitor de tela. */
+function CompareValue({ row, value }: { row: CompareRow; value: string }) {
+  if (row.kind !== "check") return value;
 
-  return [
-    ...suite.facts.slice(0, 3),
-    ["Banheira", extras.bath],
-    ["Lá fora", extras.outside],
-    ["Onde fica", suite.kicker.toLowerCase()],
-    ["Diária desde", formatPrice(suite.price ?? 0)],
-  ];
+  return (
+    <>
+      <span aria-hidden="true">{value}</span>
+      <span className={styles.sr}>{value === YES ? "sim" : "não"}</span>
+    </>
+  );
 }
 
-const LABELS = compareRows(SUITES[0]).map(([label]) => label);
-
-export default function CompareSection({ onChoose }: CompareSectionProps) {
+export default function CompareSection({ catalog, onChoose }: CompareSectionProps) {
   const { ref, inView } = useInView<HTMLElement>(0.15);
+  const types = catalog.data ?? [];
+  const rows = compareRows(types);
 
   return (
     <section
@@ -48,87 +48,107 @@ export default function CompareSection({ onChoose }: CompareSectionProps) {
         note="Valores por noite, para duas pessoas, com café da manhã e taxas incluídos."
       />
 
-      <div className={styles.wide}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <td />
-              {SUITES.map((suite) => (
-                <th key={suite.id} scope="col">
-                  <span className={styles.thumb}>
-                    <PhotoFragment
-                      className={styles.photo}
-                      photo={suite.photo}
-                      shard={suite.shard}
-                      alt=""
-                      sizes="24vw"
-                    />
-                  </span>
-                  <span className={styles.name}>{suite.title}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {LABELS.map((label, rowIndex) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
-                {SUITES.map((suite) => (
-                  <td key={suite.id}>{compareRows(suite)[rowIndex][1]}</td>
+      {types.length === 0 ? (
+        <CatalogStatus catalog={catalog} />
+      ) : (
+        <>
+          <div className={styles.wide}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <td />
+                  {types.map((type, index) => (
+                    <th key={type.code} scope="col">
+                      <span className={styles.thumb}>
+                        <PhotoFragment
+                          className={styles.photo}
+                          src={type.photoUrl}
+                          shard={shardFor(index)}
+                          alt=""
+                          sizes="24vw"
+                        />
+                      </span>
+                      <span className={styles.name}>{type.name}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.label} data-kind={row.kind}>
+                    <th scope="row">{row.label}</th>
+                    {row.kind === "shared" ? (
+                      <td colSpan={types.length}>{row.values[0]}</td>
+                    ) : (
+                      row.values.map((value, index) => (
+                        <td key={types[index].code}>
+                          <CompareValue row={row} value={value} />
+                        </td>
+                      ))
+                    )}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td />
-              {SUITES.map((suite) => (
-                <td key={suite.id}>
-                  <SectionLink
-                    href="#reserva"
-                    className={styles.book}
-                    onNavigate={() => onChoose(suite)}
-                  >
-                    Reservar
-                  </SectionLink>
-                </td>
-              ))}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td />
+                  {types.map((type) => (
+                    <td key={type.code}>
+                      <SectionLink
+                        href="#reserva"
+                        className={styles.book}
+                        onNavigate={() => onChoose(type.code)}
+                      >
+                        Reservar
+                      </SectionLink>
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
 
-      <ul className={styles.cards}>
-        {SUITES.map((suite) => (
-          <li key={suite.id} className={styles.card}>
-            <span className={styles.thumb}>
-              <PhotoFragment
-                className={styles.photo}
-                photo={suite.photo}
-                shard={suite.shard}
-                alt=""
-                sizes="80vw"
-              />
-            </span>
-            <h3 className={styles.name}>{suite.title}</h3>
-            <dl className={styles.list}>
-              {compareRows(suite).map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <SectionLink
-              href="#reserva"
-              className={styles.book}
-              onNavigate={() => onChoose(suite)}
-            >
-              Reservar
-            </SectionLink>
-          </li>
-        ))}
-      </ul>
+          <ul className={styles.cards}>
+            {types.map((type, index) => (
+              <li key={type.code} className={styles.card}>
+                <span className={styles.thumb}>
+                  <PhotoFragment
+                    className={styles.photo}
+                    src={type.photoUrl}
+                    shard={shardFor(index)}
+                    alt=""
+                    sizes="80vw"
+                  />
+                </span>
+                <h3 className={styles.name}>{type.name}</h3>
+                <dl className={styles.list}>
+                  {rows.map((row) => (
+                    <div key={row.label}>
+                      <dt>{row.label}</dt>
+                      <dd>
+                        <CompareValue row={row} value={row.values[index]} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <SectionLink
+                  href="#reserva"
+                  className={styles.book}
+                  onNavigate={() => onChoose(type.code)}
+                >
+                  Reservar
+                </SectionLink>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <p>
+        <Link href="/acomodacoes" className={styles.all}>
+          Ver todas as acomodações
+        </Link>
+      </p>
     </section>
   );
 }

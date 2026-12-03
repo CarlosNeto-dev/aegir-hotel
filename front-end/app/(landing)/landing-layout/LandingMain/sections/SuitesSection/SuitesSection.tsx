@@ -1,11 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import {
-  SUITES,
-  formatPrice,
-  type Place,
-} from "@/app/_shared/lib/data/places";
+import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
+import { formatPrice } from "@/app/_shared/lib/data/places";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { headerBottom as measureHeader } from "@/app/_shared/lib/header-bottom";
 import { savedPace, scrollPace } from "@/app/_shared/lib/motion";
@@ -13,8 +11,9 @@ import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
+import { shardFor } from "../../main-utils/catalog-shards";
+import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
-import FactList from "../../main-utils/FactList/FactList";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import VanishText from "../../main-utils/VanishText/VanishText";
 import styles from "./SuitesSection.module.scss";
@@ -28,10 +27,25 @@ const CAPSULE_ROOM = 96;
 const STEP = 1.6;
 const MIN_SCENE = 70;
 const GOOD_SCENE = 160;
+/* O raio do prisma é sceneW / (2 · tan(π / faces)): com 2 faces, tan(π/2) não existe. */
+const MIN_FACES = 3;
 
 type SuitesSectionProps = {
-  onChoose: (suite: Place) => void;
+  catalog: AccommodationTypesResult;
+  /* Recebe o código do tipo de acomodação escolhido. */
+  onChoose: (code: string) => void;
 };
+
+/*
+ * O pin desta seção nasce depois do pin do rodapé (espera o catálogo), e o
+ * ScrollTrigger recalcula na ordem em que os pins foram criados. Sem o
+ * sort(), o rodapé seria medido antes do espaço deste pin existir e
+ * começaria cedo demais, por cima da Galeria.
+ */
+function refreshInPageOrder() {
+  ScrollTrigger.sort();
+  ScrollTrigger.refresh();
+}
 
 function px(value: number) {
   return `${value.toFixed(1)}px`;
@@ -141,10 +155,12 @@ function layout(
   set("--text-top", textTop);
   root.style.setProperty("--depth", px(1800 * unit));
 
-  return { compact, radius: sceneW / (2 * Math.tan(Math.PI / SUITES.length)) };
+  return { compact, radius: sceneW / (2 * Math.tan(Math.PI / articles.length)) };
 }
 
-export default function SuitesSection({ onChoose }: SuitesSectionProps) {
+export default function SuitesSection({ catalog, onChoose }: SuitesSectionProps) {
+  const types = catalog.data ?? [];
+  const prism = types.length >= MIN_FACES;
   const rootRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
   const prismRef = useRef<HTMLDivElement>(null);
@@ -166,13 +182,26 @@ export default function SuitesSection({ onChoose }: SuitesSectionProps) {
     () => {
       const root = rootRef.current;
       const heading = headingRef.current;
+      if (!root || !heading) return;
+
+      /*
+       * A altura da seção mudou (o catálogo chegou, falhou ou o prisma saiu):
+       * as seções de baixo precisam medir de novo onde começam.
+       */
       const prism = prismRef.current;
-      if (!root || !heading || !prism) return;
+      if (!prism) {
+        delete root.dataset.tight;
+        refreshInPageOrder();
+        return;
+      }
       paceRef.current = savedPace(paceRef.current);
 
       const articles = gsap.utils.toArray<HTMLElement>("[data-suite]", root);
+      faces.current.length = articles.length;
+      bars.current.length = articles.length;
+      setActive(0);
       const turn = { p: 0 };
-      const angle = 360 / SUITES.length;
+      const angle = 360 / articles.length;
       let geometry = layout(root, heading, articles);
       let shown = 0;
 
@@ -257,96 +286,130 @@ export default function SuitesSection({ onChoose }: SuitesSectionProps) {
       };
 
       remeasure();
+      refreshInPageOrder();
     },
-    { scope: rootRef },
+    /* Remonta tudo quando o catálogo muda (chegou, falhou, "Tentar novamente"). */
+    { scope: rootRef, dependencies: [catalog.data, catalog.error], revertOnUpdate: true },
   );
 
   return (
-    <section ref={rootRef} id="suites" className={styles.root} aria-labelledby="suites-title">
+    <section
+      ref={rootRef}
+      id="suites"
+      className={styles.root}
+      data-cards={prism ? undefined : ""}
+      aria-labelledby="suites-title"
+    >
       <div ref={headingRef} className={styles.heading}>
         <span className={styles.kicker}>Suítes</span>
         <h2 id="suites-title" className={styles.headline}>
-          Três jeitos de dormir <em>de frente para o mar.</em>
+          Onde dormir, <em>de frente para o mar.</em>
         </h2>
       </div>
 
-      <div className={styles.scene} aria-hidden="true">
-        <div ref={prismRef} className={styles.prism}>
-          {SUITES.map((suite, index) => (
-            <span
-              key={suite.id}
-              ref={(element) => {
-                faces.current[index] = element;
-              }}
-              className={styles.face}
-            >
+      {types.length === 0 && <CatalogStatus catalog={catalog} className={styles.wide} />}
+
+      {prism && (
+        <>
+          <div className={styles.scene} aria-hidden="true">
+            <div ref={prismRef} className={styles.prism}>
+              {types.map((type, index) => (
+                <span
+                  key={type.code}
+                  ref={(element) => {
+                    faces.current[index] = element;
+                  }}
+                  className={styles.face}
+                >
+                  <PhotoFragment
+                    className={styles.photo}
+                    src={type.photoUrl}
+                    shard={shardFor(index)}
+                    alt=""
+                    sizes="(min-width: 900px) 46vw, 92vw"
+                  />
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <ol className={styles.dashes}>
+            {types.map((type, index) => (
+              <li key={type.code}>
+                <button
+                  type="button"
+                  className={styles.dash}
+                  aria-label={type.name}
+                  aria-current={index === active ? "step" : undefined}
+                  onClick={() => goToRef.current(index)}
+                >
+                  <span
+                    ref={(element) => {
+                      bars.current[index] = element;
+                    }}
+                  />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+
+      {types.map((type, index) => (
+        <article key={type.code} className={styles.suite} data-suite aria-label={type.name}>
+          <div className={styles.content}>
+            {!prism && (
               <PhotoFragment
-                className={styles.photo}
-                photo={suite.photo}
-                shard={suite.shard}
+                className={styles.cardPhoto}
+                src={type.photoUrl}
+                shard={shardFor(index)}
                 alt=""
                 sizes="(min-width: 900px) 46vw, 92vw"
               />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <ol className={styles.dashes}>
-        {SUITES.map((suite, index) => (
-          <li key={suite.id}>
-            <button
-              type="button"
-              className={styles.dash}
-              aria-label={suite.title}
-              aria-current={index === active ? "step" : undefined}
-              onClick={() => goToRef.current(index)}
-            >
-              <span
-                ref={(element) => {
-                  bars.current[index] = element;
-                }}
-              />
-            </button>
-          </li>
-        ))}
-      </ol>
-
-      {SUITES.map((suite) => (
-        <article key={suite.id} className={styles.suite} data-suite aria-label={suite.title}>
-          <div className={styles.content}>
-            <span className={styles.kicker} data-reveal>
-              {suite.kicker}
-            </span>
-            <VanishText as="h3" className={styles.title} parts={[suite.title]} />
-            {suite.price && (
-              <p className={styles.price} data-reveal>
-                <span>desde</span>
-                <b>{formatPrice(suite.price)}</b>
-                <span>por noite</span>
-              </p>
             )}
-            <p className={styles.summary} data-reveal>
-              {suite.summary}
+            <VanishText as="h3" className={styles.title} parts={[type.name]} />
+            <p className={styles.price} data-reveal>
+              <b>{formatPrice(type.nightlyRate)}</b>
+              <span>por noite</span>
             </p>
             <p className={styles.description} data-reveal>
-              {suite.description}
+              {type.description}
             </p>
             <div className={styles.facts} data-reveal>
-              <FactList facts={suite.facts} />
+              <p className={styles.capacity}>Até {type.capacity} hóspedes</p>
+              {type.amenities.length > 0 && (
+                <ul className={styles.amenities} aria-label={`Amenidades de ${type.name}`}>
+                  {type.amenities.map((amenity) => (
+                    <li key={amenity.code}>{amenity.name}</li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div className={styles.actions} data-reveal>
               <SectionLink
                 href="#reserva"
                 className={styles.book}
-                onNavigate={() => onChoose(suite)}
+                onNavigate={() => onChoose(type.code)}
               >
                 Reservar
               </SectionLink>
+              {prism && (
+                <Link href="/acomodacoes" className={styles.all}>
+                  Ver todas as acomodações
+                </Link>
+              )}
             </div>
           </div>
         </article>
       ))}
+
+      {!prism && (
+        <p className={styles.wide}>
+          <Link href="/acomodacoes" className={styles.all}>
+            Ver todas as acomodações
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

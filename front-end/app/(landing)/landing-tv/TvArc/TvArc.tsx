@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { photoSrc } from "@/app/_shared/lib/data/places";
 import type { TvItem } from "../tv-chapters";
 import styles from "./TvArc.module.scss";
 
@@ -57,7 +56,7 @@ export default function TvArc({ items, index, onChoose, size = "large", active, 
                 tabIndex={active && offset === 0 ? 0 : -1}
                 onClick={() => onChoose(position)}
                 aria-label={labelFor(item)}
-                style={{ backgroundImage: `url(${photoSrc(item.photo)})` }}
+                style={{ backgroundImage: `url("${item.src}")` }}
               >
                 <span className={styles.cardText}>
                   <small>{pad(position)}</small>

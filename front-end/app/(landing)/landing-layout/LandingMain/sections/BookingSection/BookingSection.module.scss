@@ -150,6 +150,12 @@
   .submit {
     @include pill-button;
     width: auto;
+
+    // Sem tipo de acomodação para escolher (carregando, erro ou vazio).
+    &:disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
   }
 
   .status {

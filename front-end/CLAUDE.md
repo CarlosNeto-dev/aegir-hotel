@@ -47,7 +47,15 @@ The last full check of `next build` and the standalone `node server.js` was on
     `site-loader-script.ts`). `ScrollCue` waits for that mark. On an internal
     navigation back to `/`, without a reload, the loader does not show again.
   - It ends on real signals, with weights: fonts; hero photo decoded; Opening
-    `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event.
+    `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event; the
+    accommodation catalogue (`[data-catalog="ready"]`, set by `LandingMain` and
+    `TvLanding` when the fetch ends, with data or an error).
+    - Suites, Compare and Booking depend on that catalogue, and the Suites pin
+      only exists after it. `useHashScroll(ready)` also waits for it before
+      jumping to `/#anchor`.
+    - The Suites pin is created after the footer's pin, so Suites calls
+      `ScrollTrigger.sort()` before `refresh()`. Otherwise the footer is
+      measured first and starts too early, on top of the Gallery.
   - It lasts 1.8 s minimum, on purpose, even on a fast network. On a slow one
     it follows the real load; 8 s (`MAX_SECONDS`) is only a safety cap for a
     stuck network.
@@ -272,7 +280,9 @@ Import with the alias and the full path to the component file, e.g.
 ## Data flow worth knowing
 
 - **One source per fact.**
-  - Places, photos and prices: `lib/data/places.ts`.
+  - Places and photos: `lib/data/places.ts`. The `dune` / `tide` / `terrace`
+    entries stay only as photo places (Gallery, "Sol a sol", loader, footer);
+    they have no price.
   - Gallery photos: `photos.ts`.
   - "Sol a sol" moments: `day-moments.ts`.
   - Address, contact, hours and policies: `hotel-info.ts`.
@@ -281,8 +291,16 @@ Import with the alias and the full path to the component file, e.g.
     copy it.
   - Accommodation types (name, capacity, nightly rate, amenities, photo): the
     API, through `endpoints/accommodations.ts` and `useAccommodationTypes()`.
+    - The landing (#63) fetches once in `LandingMain` and passes the result to
+      Suites, Compare and Booking, so one error and one "Tentar novamente"
+      cover all three. The TV fetches its own in `TvLanding` and builds its
+      chapters with `tvChapters(catalog)`.
+    - The count comes from the API, never from the text. Suites shows a prism
+      with 3 or more types and plain cards with fewer (the prism radius needs
+      3 faces). Compare rows come from `compare-rows.ts`.
   - Photo URLs always go through `photoSrc()` / `thumbSrc()`. The one exception
-    is the API's `foto_url`, which is used as it comes.
+    is the API's `foto_url` (`/acomodacoes`, the landing and the TV), which is
+    used as it comes (`PhotoFragment src`, `TvItem.src`).
 - **Settings** live in `settings-options.ts` (options, defaults, presets).
   - `settings-script.ts` applies them as `data-*` attributes on `<html>`: once
     inline in `<head>` (no flash), and again by `SettingsProvider` on every change.

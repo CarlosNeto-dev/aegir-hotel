@@ -7,8 +7,13 @@ import {
 } from "@/app/_shared/lib/data/places";
 import styles from "./PhotoFragment.module.scss";
 
-type PhotoFragmentProps = {
-  photo: string;
+/*
+ * De onde vem a foto: um nome de public/photos (`photo`) ou um endereço
+ * pronto (`src`, como o foto_url do catálogo). Um dos dois, nunca ambos.
+ */
+type PhotoSource = { photo: string; src?: never } | { src: string; photo?: never };
+
+type PhotoFragmentProps = PhotoSource & {
   shard: Shard;
   alt: string;
   sizes: string;
@@ -16,14 +21,20 @@ type PhotoFragmentProps = {
   className?: string;
 };
 
+/* Um endereço de outro site não passa pelo otimizador do Next (precisaria de remotePatterns). */
+const EXTERNAL = /^https?:\/\//;
+
 export default function PhotoFragment({
   photo,
+  src,
   shard,
   alt,
   sizes,
   priority = false,
   className = "",
 }: PhotoFragmentProps) {
+  const url = photo === undefined ? src : photoSrc(photo);
+
   return (
     <span
       className={`${styles.root} ${className}`}
@@ -31,11 +42,12 @@ export default function PhotoFragment({
     >
       <Image
         className={styles.image}
-        src={photoSrc(photo)}
+        src={url}
         alt={alt}
         fill
         sizes={sizes}
         priority={priority}
+        unoptimized={EXTERNAL.test(url)}
       />
     </span>
   );

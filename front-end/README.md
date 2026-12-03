@@ -92,11 +92,14 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    - `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
    - plain `.ts` modules.
 4. **One place per fact.**
-   - Places, photos and prices: `lib/data/places.ts`.
+   - Places and photos: `lib/data/places.ts`.
    - Gallery: `photos.ts`.
    - "Sol a sol": `day-moments.ts`.
    - Address, contact, hours and policies: `hotel-info.ts`.
    - Menu items: `header-items.ts`.
+   - Accommodation types and nightly rates: the API catalogue
+     (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites,
+     Compare and Booking sections, and on the TV.
    - The TV landing reads the same data.
 5. **`_shared/lib/api/` is the only place that talks to the backend.** Use the
    `client` from `core/client.ts`; components never call `fetch` directly.
@@ -224,8 +227,8 @@ ESLint, Prettier, Stylelint.
 - **Styles:** `Thing.module.scss` beside the component; globals only in `app/_styles/`.
 - **Imports:** use `@/…` for anything under the project root (`@/app/…`).
 - **Photos:** always go through `photoSrc()` / `thumbSrc()` from `places.ts`, never
-  a hand-written path. The one exception is the API's `foto_url` on `/acomodacoes`,
-  which is used as it comes.
+  a hand-written path. The one exception is the API's `foto_url` (on `/acomodacoes`,
+  the landing and the TV), which is used as it comes.
 - **Readability:** the order inside a file, the types, the comments (Portuguese,
   one `/* */` block above each function) and the blank lines follow the
   checklist in [`CLAUDE.md`](CLAUDE.md).

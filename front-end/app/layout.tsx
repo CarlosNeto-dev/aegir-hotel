@@ -104,7 +104,7 @@ const FONT_VARIABLES = [
 export const metadata: Metadata = {
   title: { default: "Aegir", template: "%s · Aegir" },
   description:
-    "Aegir, hotel no litoral norte da Bahia: um U aberto para o mar, com três suítes, o Restaurante Sal pé na areia, o Spa Água e piscina de borda infinita.",
+    "Aegir, hotel no litoral norte da Bahia: um U aberto para o mar, com suítes, o Restaurante Sal pé na areia, o Spa Água e piscina de borda infinita.",
 };
 
 export const viewport: Viewport = {
