@@ -18,8 +18,8 @@ here is what runs.
 > - a header for phone, tablet/desktop and TV;
 > - main: seven sections, a side index and a progress bar;
 > - a footer, Simple or Fragments, chosen in Settings;
-> - the Settings and Account panels. Account is visual only; the API arrives with
->   issues #23–#29 and #41.
+> - the Settings and Account panels. Sign-in, the session on reload and sign-out
+>   use the API (#58); sign-up and token refresh arrive with #59 and #57.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
 > coverflow driven by the remote. `/acomodacoes` lists the accommodation types
@@ -61,7 +61,7 @@ front-end/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
     │   ├── settings-capsule/            #   fixed Theme + Settings capsule
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
-    │   ├── auth/                        #   AuthProvider/ · GuestAvatar/ (preview guest, no API yet)
+    │   ├── auth/                        #   AuthProvider/ (session from the API) · GuestAvatar/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
@@ -71,7 +71,7 @@ front-end/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
-`_shared/lib/api/endpoints/{auth,bookings,chat,payments}.ts`, `account-utils/social-items.ts`, and the components of
+`_shared/lib/api/endpoints/{bookings,chat,payments}.ts`, `account-utils/social-items.ts`, and the components of
 `ambientes-3d`, `pagamentos` and `redefinir-senha`.
 
 ### 📐 Structure rules

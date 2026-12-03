@@ -22,7 +22,7 @@ type GuestView = Exclude<AccountView, "signedIn">;
 
 export default function AccountPanel() {
   const { layer } = usePanels();
-  const { guest, signIn, signOut } = useAuth();
+  const { guest, signOut } = useAuth();
   const isOpen = layer === "account";
   const [guestView, setGuestView] = useState<GuestView>("signIn");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -40,13 +40,14 @@ export default function AccountPanel() {
     rootRef.current?.querySelector<HTMLElement>("input, button")?.focus();
   }, [view]);
 
+  /*
+   * A tela "signedIn" não é escolhida aqui: ela aparece sozinha quando o
+   * AuthProvider recebe o usuário da API. Sair de lá (Sair) encerra a sessão.
+   */
   function navigate(next: AccountView) {
     navigated.current = true;
-    if (next === "signedIn") {
-      signIn();
-      return;
-    }
-    if (guest) signOut();
+    if (next === "signedIn") return;
+    if (guest) void signOut();
     setGuestView(next);
   }
 

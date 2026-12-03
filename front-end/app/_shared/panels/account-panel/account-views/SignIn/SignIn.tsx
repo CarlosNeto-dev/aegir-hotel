@@ -1,6 +1,7 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import AccountField from "../../AccountField/AccountField";
 import AccountShowcase from "../../AccountShowcase/AccountShowcase";
 import { SIGN_IN_FIELDS } from "../../account-utils/account-fields";
@@ -9,9 +10,49 @@ import styles from "./SignIn.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
+const EMPTY_FIELDS = "Preencha o e-mail e a senha.";
+
+/*
+ * Lê os campos pelo name do formulário (sem estado por campo): o login só
+ * precisa dos valores no momento do envio.
+ */
+function readCredentials(form: HTMLFormElement): { email: string; password: string } {
+  const data = new FormData(form);
+  return {
+    email: String(data.get("email") ?? "").trim(),
+    password: String(data.get("password") ?? ""),
+  };
+}
+
 export default function SignIn({ onNavigate }: ViewProps) {
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const { signIn } = useAuth();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /*
+   * Enquanto a API responde, o botão fica travado por aria-disabled (e não
+   * por disabled, que tiraria o foco do botão). Um segundo envio é ignorado.
+   */
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
+
+    const { email, password } = readCredentials(event.currentTarget);
+    if (!email || !password) {
+      setError(EMPTY_FIELDS);
+      return;
+    }
+
+    setError(null);
+    setPending(true);
+    const message = await signIn(email, password);
+
+    if (message) {
+      setPending(false);
+      setError(message);
+      return;
+    }
+
     onNavigate("signedIn");
   }
 
@@ -21,6 +62,12 @@ export default function SignIn({ onNavigate }: ViewProps) {
         {SIGN_IN_FIELDS.map((field) => (
           <AccountField key={field.name} {...field} />
         ))}
+
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
 
         <div className={styles.forgot}>
           <button
@@ -32,8 +79,12 @@ export default function SignIn({ onNavigate }: ViewProps) {
           </button>
         </div>
 
-        <button type="submit" className={styles.submit}>
-          Entrar
+        <button
+          type="submit"
+          className={styles.submit}
+          aria-disabled={pending}
+        >
+          {pending ? "Entrando…" : "Entrar"}
         </button>
       </form>
 

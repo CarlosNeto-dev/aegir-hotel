@@ -15,7 +15,9 @@ The last full check of `next build` and the standalone `node server.js` was on
   - main: 7 sections, plus the aside and the progress bar;
   - a footer, simple or "Fragmentos" (chosen in Settings);
   - the Settings panel;
-  - the Account panel, which is visual only (the API arrives with issues #23-#29 / #41);
+  - the Account panel. Sign-in, the session on reload and sign-out use the API
+    (#58, `AuthProvider` + `endpoints/auth.ts`); sign-up (#59) and token refresh
+    (#57) are still to come;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the sections, when either is true:
@@ -58,7 +60,7 @@ The last full check of `next build` and the standalone `node server.js` was on
     JavaScript.
 - **Empty placeholders kept on purpose (future work):**
   - `_shared/lib/api/core/types.ts` and
-    `_shared/lib/api/endpoints/{auth,bookings,chat,payments}.ts`;
+    `_shared/lib/api/endpoints/{bookings,chat,payments}.ts`;
   - `account-utils/social-items.ts`;
   - the `ambientes-3d` components and SCSS;
   - the `PaymentsMain` and `ResetPasswordMain` components, and the `page.module.scss`
@@ -169,7 +171,8 @@ _shared/
                               account-utils/ account-fields.ts account-views.ts social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
-  auth/                       AuthProvider/ GuestAvatar/ auth-utils.ts (preview guest, no API yet)
+  auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
+                              GuestAvatar/ auth-utils.ts (Guest + toGuest)
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
@@ -178,8 +181,8 @@ _shared/
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
                               api/ core/ client.ts schema.d.ts (generated) types.ts (empty)
-                                   endpoints/ accommodations.ts (catalogue)
-                                              auth bookings chat payments (empty, issue #24)
+                                   endpoints/ accommodations.ts (catalogue) auth (login, me, logout)
+                                              bookings chat payments (empty)
                                    hooks/ useAccommodationTypes.ts
 _styles/                      GLOBAL SCSS only (see below)
 ```
