@@ -6,9 +6,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { onSessionExpired } from "@/app/_shared/lib/api/core/session-refresh";
 import {
   fetchSessionUser,
   login,
@@ -25,11 +27,14 @@ type AuthStatus = "loading" | "ready";
 
 /*
  * signIn devolve a frase de erro para a tela mostrar, ou null quando deu
- * certo. Assim a tela não precisa conhecer status HTTP.
+ * certo. Assim a tela não precisa conhecer status HTTP. sessionEndings conta
+ * quantas vezes a sessão de alguém logado terminou sozinha (o refresh foi
+ * recusado); o painel da conta observa esse número para abrir o Entrar.
  */
 type AuthContextValue = {
   guest: Guest | null;
   status: AuthStatus;
+  sessionEndings: number;
   signIn: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
@@ -46,6 +51,25 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [guest, setGuest] = useState<Guest | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
+  const [sessionEndings, setSessionEndings] = useState(0);
+  const guestRef = useRef<Guest | null>(null);
+
+  useEffect(() => {
+    guestRef.current = guest;
+  }, [guest]);
+
+  // Um visitante também recebe 401 no /me ao abrir o site; só conta como
+  // sessão encerrada quando havia alguém logado.
+  useEffect(
+    () =>
+      onSessionExpired(() => {
+        if (!guestRef.current) return;
+        guestRef.current = null;
+        setGuest(null);
+        setSessionEndings((count) => count + 1);
+      }),
+    [],
+  );
 
   useEffect(() => {
     let active = true;
@@ -72,14 +96,17 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   }, []);
 
+  // Quem pediu para sair não deve ver "Sua sessão terminou" se o logout
+  // precisar renovar a sessão e ela já tiver acabado.
   const signOut = useCallback(async () => {
+    guestRef.current = null;
     await logout();
     setGuest(null);
   }, []);
 
   const value = useMemo(
-    () => ({ guest, status, signIn, signOut }),
-    [guest, status, signIn, signOut],
+    () => ({ guest, status, sessionEndings, signIn, signOut }),
+    [guest, status, sessionEndings, signIn, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

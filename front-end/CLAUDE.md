@@ -16,8 +16,9 @@ The last full check of `next build` and the standalone `node server.js` was on
   - a footer, simple or "Fragmentos" (chosen in Settings);
   - the Settings panel;
   - the Account panel. Sign-in, the session on reload and sign-out use the API
-    (#58, `AuthProvider` + `endpoints/auth.ts`); sign-up (#59) and token refresh
-    (#57) are still to come;
+    (#58, `AuthProvider` + `endpoints/auth.ts`), and an expired access token is
+    renewed by itself (#57, `core/session-refresh.ts`); sign-up (#59) is still
+    to come;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the sections, when either is true:
@@ -180,7 +181,8 @@ _shared/
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
-                              api/ core/ client.ts schema.d.ts (generated) types.ts (empty)
+                              api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
+                                         types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, me, logout)
                                               bookings chat payments (empty)
                                    hooks/ useAccommodationTypes.ts
@@ -229,6 +231,22 @@ Import with the alias and the full path to the component file, e.g.
   - A wrong path or a missing required field is a TypeScript error.
 - **Errors.** It does not throw on an HTTP error: check `error` or
   `response.status`. It throws only when the network fails.
+- **Session refresh (#57).** The access cookie lasts 5 minutes. A middleware
+  (`core/session-refresh.ts`, registered in `client.ts`) turns a `401` into one
+  `POST /api/auth/refresh` and repeats the original request, so screens never
+  handle an expired token.
+  - Not for `401`s from `/api/auth/login` (wrong password) or the refresh itself.
+  - Concurrent `401`s share one refresh (a single promise).
+  - The request is cloned in `onRequest`, because after `fetch` a POST body is
+    already read. Refresh and retry use the plain `options.fetch`, which skips
+    the middleware (no loop).
+  - When the refresh answers `401`, `onSessionExpired` listeners run. The
+    `AuthProvider` clears the guest only if someone was signed in, and the
+    `AccountPanel` opens Entrar with "Sua sessão terminou…". A visitor's `401`
+    on `/me` also tries one refresh; that is expected.
+  - No token is ever read or stored in JavaScript.
+  - Tests build their own client with an absolute `baseUrl` and a fake `fetch`
+    (Node's `Request` rejects relative URLs).
 - **Browser only.** There is no `baseUrl`; the path is relative (`/api/...`, same
   origin, see "Backend proxy"). A relative URL does not work during SSR, so call
   it from client components (effects, handlers). The HttpOnly session cookies go
