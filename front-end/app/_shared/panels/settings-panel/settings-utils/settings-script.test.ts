@@ -88,6 +88,34 @@ describe("loadSettings com Ajustes salvos", () => {
 
     expect(loadSettings()).toEqual({ ...DEFAULT_SETTINGS, ...PRESETS.medium });
   });
+
+  it("devolve ao padrão as cores que saíram (Madeira, Areia e Terracota)", () => {
+    save({ cursorColor: "wood", touchColor: "sand", focusColor: "clay" });
+
+    const settings = loadSettings();
+
+    expect(settings.cursorColor).toBe(DEFAULT_SETTINGS.cursorColor);
+    expect(settings.touchColor).toBe(DEFAULT_SETTINGS.touchColor);
+    expect(settings.focusColor).toBe(DEFAULT_SETTINGS.focusColor);
+  });
+
+  it("mantém uma cor que continua existindo", () => {
+    save({ cursorColor: "moss", focusColor: "sea" });
+
+    const settings = loadSettings();
+
+    expect(settings.cursorColor).toBe("moss");
+    expect(settings.focusColor).toBe("sea");
+  });
+
+  it('apaga o antigo "reduceMotion", que agora vem só do sistema', () => {
+    save({ reduceMotion: true, font: "easy" });
+
+    const settings = loadSettings();
+
+    expect(settings).not.toHaveProperty("reduceMotion");
+    expect(settings.font).toBe("easy");
+  });
 });
 
 describe("applySettings", () => {
@@ -95,9 +123,8 @@ describe("applySettings", () => {
     ...DEFAULT_SETTINGS,
     cursor: "ring",
     progressBar: false,
-    reduceMotion: true,
     cursorColor: "moss",
-    focusColor: "clay",
+    focusColor: "sea",
   };
 
   it("escreve cada Ajuste no <html>", () => {
@@ -107,26 +134,24 @@ describe("applySettings", () => {
     expect(root.dataset.cursor).toBe("ring");
     expect(root.dataset.progressBar).toBe("off");
     expect(root.dataset.font).toBe("classic");
-    expect(root.hasAttribute("data-reduce-motion")).toBe(true);
     expect(root.hasAttribute("data-high-contrast")).toBe(false);
     const style = root.style;
     expect(style.getPropertyValue("--cursor-color")).toBe("var(--color-moss)");
-    expect(style.getPropertyValue("--color-focus")).toBe("var(--color-clay)");
+    expect(style.getPropertyValue("--color-focus")).toBe("var(--color-sea)");
   });
 
   it('remove a cor de foco própria quando ela volta a ser "Tinta"', () => {
     applySettings(custom);
-    applySettings({ ...custom, focusColor: "ink", reduceMotion: false });
+    applySettings({ ...custom, focusColor: "ink" });
     const root = document.documentElement;
 
     expect(root.style.getPropertyValue("--color-focus")).toBe("");
-    expect(root.hasAttribute("data-reduce-motion")).toBe(false);
   });
 });
 
 describe("settingsScript", () => {
   it("roda sozinho, como o script do <head> antes da primeira pintura", () => {
-    save({ font: "modern", speed: "fast", reduceMotion: true });
+    save({ font: "modern", speed: "fast" });
 
     new Function(settingsScript)();
     const root = document.documentElement;
@@ -134,6 +159,15 @@ describe("settingsScript", () => {
     expect(root.dataset.font).toBe("modern");
     expect(root.dataset.speed).toBe("fast");
     expect(root.dataset.progressBar).toBe("on");
-    expect(root.hasAttribute("data-reduce-motion")).toBe(true);
+  });
+
+  it("migra Ajustes antigos sem depender de nenhum import", () => {
+    save({ cursorColor: "wood", reduceMotion: true });
+
+    new Function(settingsScript)();
+    const root = document.documentElement;
+
+    expect(root.style.getPropertyValue("--cursor-color")).toBe("var(--color-ink)");
+    expect(root.hasAttribute("data-reduce-motion")).toBe(false);
   });
 });

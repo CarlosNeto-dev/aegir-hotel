@@ -63,7 +63,7 @@ export default function GallerySection() {
                   />
                   {photo.sunset && (
                     <span className={styles.badges}>
-                      <span className={`${styles.badge} ${styles.sunset}`}>Pôr do sol</span>
+                      <span className={styles.badge}>Pôr do sol</span>
                     </span>
                   )}
                 </span>

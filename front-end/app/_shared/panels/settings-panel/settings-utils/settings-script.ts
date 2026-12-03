@@ -1,4 +1,5 @@
 import {
+  COLOR_OPTIONS,
   DEFAULT_SETTINGS,
   PRESETS,
   SETTINGS_KEY,
@@ -13,10 +14,17 @@ const DEVICE_PRESETS: DevicePresets = {
   strong: PRESETS.heavy,
 };
 
+/*
+ * As cores que existem hoje. Vão para o readSettings como argumento, porque
+ * ele roda como texto no <head> e não enxerga os imports deste arquivo.
+ */
+const COLOR_IDS: readonly string[] = COLOR_OPTIONS.map((color) => color.id);
+
 function readSettings(
   key: string,
   defaults: Settings,
   presets: DevicePresets,
+  colors: readonly string[],
 ): Settings {
   let saved = null;
 
@@ -28,6 +36,14 @@ function readSettings(
     // Quem salvou antes, quando o recorte era só liga/desliga, continua igual.
     if (!saved.photoShape && saved.photoCut) saved.photoShape = "fragment";
     delete saved.photoCut;
+    // "Reduzir movimento" saiu dos Ajustes: o pedido vem só do sistema.
+    delete saved.reduceMotion;
+    // Madeira, Areia e Terracota saíram: a cor salva volta para o padrão.
+    const colorKeys = ["cursorColor", "touchColor", "focusColor"];
+    for (let i = 0; i < colorKeys.length; i++) {
+      const name = colorKeys[i];
+      if (saved[name] && colors.indexOf(saved[name]) === -1) delete saved[name];
+    }
     return Object.assign({}, defaults, saved);
   }
 
@@ -43,7 +59,6 @@ export function applySettings(settings: Settings) {
   const root = document.documentElement;
   const flags = [
     ["letters", settings.letters],
-    ["reduce-motion", settings.reduceMotion],
     ["high-contrast", settings.highContrast],
     ["strong-focus", settings.strongFocus],
   ] as const;
@@ -71,7 +86,7 @@ export function applySettings(settings: Settings) {
 }
 
 export function loadSettings() {
-  return readSettings(SETTINGS_KEY, DEFAULT_SETTINGS, DEVICE_PRESETS);
+  return readSettings(SETTINGS_KEY, DEFAULT_SETTINGS, DEVICE_PRESETS, COLOR_IDS);
 }
 
-export const settingsScript = `(function(read,apply){try{apply(read(${JSON.stringify(SETTINGS_KEY)},${JSON.stringify(DEFAULT_SETTINGS)},${JSON.stringify(DEVICE_PRESETS)}))}catch(e){}})(${readSettings.toString()},${applySettings.toString()})`;
+export const settingsScript = `(function(read,apply){try{apply(read(${JSON.stringify(SETTINGS_KEY)},${JSON.stringify(DEFAULT_SETTINGS)},${JSON.stringify(DEVICE_PRESETS)},${JSON.stringify(COLOR_IDS)}))}catch(e){}})(${readSettings.toString()},${applySettings.toString()})`;

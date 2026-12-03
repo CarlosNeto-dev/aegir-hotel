@@ -245,15 +245,6 @@ $capsule-room-x: 23rem;
   }
 }
 
-:global(:root[data-reduce-motion]) .root[data-shown] {
-  .line::after,
-  .mouseBody::after,
-  .press,
-  .pressFill {
-    animation: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .root[data-shown] {
     .line::after,

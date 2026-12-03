@@ -135,10 +135,6 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     @include fluid(font-size, 0.8rem, 0.9rem, 1.5rem);
-
-    &.sunset {
-      background: var(--color-wood);
-    }
   }
 
   .meta {

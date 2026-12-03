@@ -18,7 +18,7 @@ export default function SmoothScrollProvider({
   const { settings, ready } = useSettings();
   const { layer } = usePanels();
   const [lenis, setInstance] = useState<Lenis | null>(null);
-  const enabled = ready && settings.smoothScroll && !settings.reduceMotion;
+  const enabled = ready && settings.smoothScroll;
 
   useEffect(() => {
     if (!enabled || window.matchMedia(NO_SMOOTH_QUERY).matches) return;

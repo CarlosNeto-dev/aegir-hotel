@@ -1,8 +1,5 @@
 export function prefersLessMotion() {
-  return (
-    document.documentElement.hasAttribute("data-reduce-motion") ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 const PACE = { slow: 1.4, normal: 1, fast: 0.65 } as const;

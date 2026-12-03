@@ -149,17 +149,6 @@
   }
 }
 
-:global(:root[data-reduce-motion]) {
-  .arc {
-    animation: none;
-  }
-
-  .slot,
-  .card {
-    transition-duration: 0s;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .arc {
     animation: none;

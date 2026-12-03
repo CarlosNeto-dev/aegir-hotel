@@ -162,10 +162,6 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   }
 }
 
-:global(:root[data-reduce-motion]) .page {
-  animation: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .page {
     animation: none;

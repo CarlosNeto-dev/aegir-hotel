@@ -14,26 +14,17 @@ function fakeSystemMotion(reduce: boolean): void {
 }
 
 afterEach(() => {
-  const root = document.documentElement;
-  root.removeAttribute("data-reduce-motion");
-  delete root.dataset.speed;
+  delete document.documentElement.dataset.speed;
 });
 
 describe("prefersLessMotion", () => {
-  it("vale quando os Ajustes ligam o reduzir movimento", () => {
-    fakeSystemMotion(false);
-    document.documentElement.setAttribute("data-reduce-motion", "");
-
-    expect(prefersLessMotion()).toBe(true);
-  });
-
   it("vale quando o sistema pede menos movimento", () => {
     fakeSystemMotion(true);
 
     expect(prefersLessMotion()).toBe(true);
   });
 
-  it("não vale sem nenhum dos dois", () => {
+  it("não vale quando o sistema não pede", () => {
     fakeSystemMotion(false);
 
     expect(prefersLessMotion()).toBe(false);

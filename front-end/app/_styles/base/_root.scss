@@ -15,12 +15,8 @@
   // Bordas de campos e controles: 3:1 contra o fundo (WCAG 1.4.11). O
   // --color-line continua fraco de propósito, só para divisores decorativos.
   --color-line-strong: #8a8278;
-  --color-wood: #9c6438;
-  // Hover do botão cheio: 4,5:1 com o texto. O --color-wood não muda, porque
-  // também é a cor "Madeira" dos Ajustes e o fundo do pôr do sol.
-  --color-wood-hover: #8a5630;
-  // Texto na cor madeira: 4,5:1 contra o fundo (o --color-wood dá 4,31:1).
-  --color-wood-text: #8a5630;
+  // Hover do botão cheio: a tinta um tom acima, com o texto ainda em 4,5:1.
+  --color-cta-hover: #3a3732;
   --color-black: rgba(0, 0, 0, 1);
   --color-progress-bar: var(--color-ink);
   --color-dusk: #c3cfdf;
@@ -62,9 +58,7 @@
   --color-grey-light: #6f685f;
   --color-line: rgba(241, 236, 228, 0.13);
   --color-line-strong: #7a7268;
-  --color-wood: #c88a55;
-  --color-wood-hover: #8f5a30;
-  --color-wood-text: #c88a55;
+  --color-cta-hover: #3a3632;
   --color-dusk: #142036;
   --color-sun-day: #f5c84a;
   --color-sun-late: #f08a45;

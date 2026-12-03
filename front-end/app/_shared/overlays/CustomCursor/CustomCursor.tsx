@@ -39,6 +39,7 @@ export default function CustomCursor() {
     const history: Point[] = Array.from({ length: TRAIL_LENGTH }, () => ({
       ...target,
     }));
+    const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
 
     const handleMove = (event: PointerEvent) => {
@@ -68,8 +69,7 @@ export default function CustomCursor() {
     };
 
     const tick = () => {
-      const still = document.documentElement.hasAttribute("data-reduce-motion");
-      const ease = still ? 1 : EASE;
+      const ease = lessMotion.matches ? 1 : EASE;
       follow.x += (target.x - follow.x) * ease;
       follow.y += (target.y - follow.y) * ease;
       history.pop();

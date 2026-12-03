@@ -1,10 +1,7 @@
 export const COLOR_OPTIONS = [
   { id: "ink", label: "Tinta" },
-  { id: "wood", label: "Madeira" },
   { id: "moss", label: "Musgo" },
   { id: "sea", label: "Mar" },
-  { id: "sand", label: "Areia" },
-  { id: "clay", label: "Terracota" },
 ] as const;
 
 export const CURSOR_OPTIONS = [
@@ -40,11 +37,6 @@ export const TEXT_SIZE_OPTIONS = [
 ] as const;
 
 export const ACCESSIBILITY_SWITCHES = [
-  {
-    id: "reduceMotion",
-    label: "Reduzir movimento",
-    summary: "Corta as animações e as transições da página.",
-  },
   {
     id: "highContrast",
     label: "Alto contraste",
@@ -210,7 +202,6 @@ export const DEFAULT_SETTINGS: Settings = {
   textSize: "normal",
   footer: "simple",
   font: "classic",
-  reduceMotion: false,
   highContrast: false,
   strongFocus: false,
 };
