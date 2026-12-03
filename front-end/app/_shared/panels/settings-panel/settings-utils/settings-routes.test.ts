@@ -21,6 +21,7 @@ describe("getRouteSettings", () => {
   it("reconhece as outras rotas pelo começo do endereço", () => {
     expect(getRouteSettings("/pagamentos/cartao").label).toBe("Pagamento");
     expect(getRouteSettings("/redefinir-senha").label).toBe("Redefinir senha");
+    expect(getRouteSettings("/acomodacoes").label).toBe("Acomodações");
   });
 
   it("volta à página inicial numa rota desconhecida", () => {

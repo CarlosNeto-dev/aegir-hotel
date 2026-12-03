@@ -23,7 +23,8 @@ você faz aqui é o que roda.
 >   a #59.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
-> pelo controle. `/pagamentos` e `/redefinir-senha` são placeholders, e
+> pelo controle. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
+> `/pagamentos` e `/redefinir-senha` são placeholders, e
 > `/ambientes-3d` está desligada até as cenas 3D existirem. Veja
 > [Estado atual](#-estado-atual).
 
@@ -53,6 +54,7 @@ front-end/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
+    ├── acomodacoes/                     # /acomodacoes (o catálogo da API, em cartões)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (placeholder)
     ├── _shared/                         # compartilhado por todas as rotas
@@ -64,7 +66,8 @@ front-end/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info) · api/ (client.ts, schema.d.ts)
+    │                                    #   data/ (places, photos, day-moments, hotel-info)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
 
@@ -221,7 +224,8 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 - **Estilos:** `Coisa.module.scss` ao lado do componente; globais só em `app/_styles/`.
 - **Imports:** use `@/…` para qualquer coisa abaixo da raiz do projeto (`@/app/…`).
 - **Fotos:** sempre passam por `photoSrc()` / `thumbSrc()` de `places.ts`, nunca por
-  um caminho escrito à mão.
+  um caminho escrito à mão. A única exceção é o `foto_url` da API em `/acomodacoes`,
+  que é usado como vem.
 - **Legibilidade:** a ordem dentro do arquivo, os tipos, os comentários (em
   português, um bloco `/* */` acima de cada função) e as linhas em branco seguem
   o checklist do [`CLAUDE.md`](CLAUDE.md).

@@ -27,6 +27,10 @@ The last full check of `next build` and the standalone `node server.js` was on
 
   The server always renders the normal landing; the swap happens under the
   loading screen. See [TV mode](#tv-mode).
+- **`/acomodacoes`:** the accommodation types from the API catalogue
+  (`GET /api/catalogo/tipos-acomodacao`), as cards with photo, nightly rate,
+  description, capacity and amenities (issue #62). It has loading, empty and
+  error states (with "Tentar novamente"); without the backend it shows the error.
 - **`/pagamentos`, `/redefinir-senha`:** one-line placeholder pages (issues #30-#40).
 - **`/ambientes-3d`:** switched off. The folders exist but there is **no
   `page.tsx`**, so Next answers 404. Re-add `page.tsx` when the 3D scenes exist.
@@ -146,6 +150,7 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
 ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D route:
                               [ambiente]/ _r3f/SceneCanvas/ ambients-layout/AmbientsMain/
                               (SceneControls SceneInfo SceneLayout SceneTopBar), all empty
+acomodacoes/                  /acomodacoes           (accommodations-layout/AccommodationsMain/)
 pagamentos/                   /pagamentos            (payments-layout/PaymentsMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
 _shared/
@@ -178,7 +183,9 @@ _shared/
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
-                                   endpoints/ auth (login, me, logout) bookings chat payments (empty)
+                                   endpoints/ accommodations.ts (catalogue) auth (login, me, logout)
+                                              bookings chat payments (empty)
+                                   hooks/ useAccommodationTypes.ts
 _styles/                      GLOBAL SCSS only (see below)
 ```
 
@@ -252,6 +259,12 @@ Import with the alias and the full path to the component file, e.g.
   file.
 - **New endpoint.** Add a typed wrapper in `endpoints/<area>.ts` only when a
   screen needs one; the empty files are the places kept for that.
+  - The wrapper also translates the API's Portuguese fields into the English
+    names the screens use (e.g. `toAccommodationType()`), so a screen never reads
+    `schema.d.ts` names directly.
+  - A screen that reads it gets a hook in `api/hooks/` (`useThing.ts`) with
+    `{ data, error, loading, retry }`. It is a small hook on `useEffect`, not a
+    data library (no React Query), to keep the dependencies as they are.
 - **IntelliSense.** pnpm's symlinks are made inside the Linux container, so VS Code
   on the Windows host may not show these types. Use the dev-container; the
   container's `pnpm typecheck` checks them either way.
@@ -266,7 +279,10 @@ Import with the alias and the full path to the component file, e.g.
   - Nav items: `site-header/header-utils/header-items.ts`.
   - The TV chapters (`landing-tv/tv-chapters.ts`) read the same data; they never
     copy it.
-  - Photo URLs always go through `photoSrc()` / `thumbSrc()`.
+  - Accommodation types (name, capacity, nightly rate, amenities, photo): the
+    API, through `endpoints/accommodations.ts` and `useAccommodationTypes()`.
+  - Photo URLs always go through `photoSrc()` / `thumbSrc()`. The one exception
+    is the API's `foto_url`, which is used as it comes.
 - **Settings** live in `settings-options.ts` (options, defaults, presets).
   - `settings-script.ts` applies them as `data-*` attributes on `<html>`: once
     inline in `<head>` (no flash), and again by `SettingsProvider` on every change.
@@ -467,7 +483,7 @@ existing files, one file at a time.
 ```bash
 pnpm typecheck
 pnpm test                      # vitest run; exits (in Docker: docker compose exec website pnpm test)
-pnpm build                     # must list /, /_not-found, /pagamentos, /redefinir-senha
+pnpm build                     # must list /, /_not-found, /acomodacoes, /pagamentos, /redefinir-senha
 ```
 
 To test the Docker `production` image (`output: "standalone"`):

@@ -76,6 +76,11 @@ const ROUTES = [
     label: "Redefinir senha",
     sections: ["pointer"],
   },
+  {
+    match: (pathname: string) => pathname.startsWith("/acomodacoes"),
+    label: "Acomodações",
+    sections: ["pointer", "accessibility"],
+  },
 ] as const satisfies readonly {
   match: (pathname: string) => boolean;
   label: string;
