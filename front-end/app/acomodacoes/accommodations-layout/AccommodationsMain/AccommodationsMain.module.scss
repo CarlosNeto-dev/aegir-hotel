@@ -1,0 +1,133 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2rem;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-inline: var(--gutter);
+  @include fluid(padding-top, 12rem, 16rem, 24rem);
+  @include fluid(padding-bottom, 7.2rem, 12rem, 18rem);
+
+  @include wide-or-tv {
+    gap: 5.6rem;
+  }
+
+  .title {
+    @include display(4rem, 7.2rem, 12rem);
+    color: var(--color-ink);
+  }
+
+  .status {
+    @include copy;
+
+    &[data-empty] {
+      display: none;
+    }
+  }
+
+  .error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.6rem;
+
+    p {
+      @include copy;
+      color: var(--color-ink);
+    }
+  }
+
+  // O pill-button ocupa a largura toda (serve aos painéis); aqui fica do tamanho do texto.
+  .retry {
+    @include pill-button(outline);
+    width: auto;
+  }
+
+  // Uma coluna no celular; os cartões se repartem quando cabem.
+  .list {
+    display: grid;
+    gap: 3.2rem;
+
+    @include from-tablet {
+      grid-template-columns: repeat(auto-fill, minmax(32rem, 1fr));
+    }
+
+    @include wide-or-tv {
+      grid-template-columns: repeat(auto-fill, minmax(56rem, 1fr));
+      gap: 5.6rem;
+    }
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 2.4rem;
+    background: var(--color-white);
+  }
+
+  .photo {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    padding: 2.4rem;
+
+    @include wide-or-tv {
+      gap: 2rem;
+      padding: 4rem;
+    }
+  }
+
+  .name {
+    @include display(2.6rem, 3rem, 5rem);
+    color: var(--color-ink);
+  }
+
+  .price {
+    color: var(--color-ink);
+    font: 500 1.5rem/1.4 var(--font-body);
+
+    @include wide-or-tv {
+      font-size: 2.6rem;
+    }
+  }
+
+  .description {
+    @include copy;
+  }
+
+  .capacity {
+    @include kicker;
+  }
+
+  .amenities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 0.4rem;
+
+    li {
+      padding: 0.6rem 1.2rem;
+      border: 1px solid var(--color-line-strong);
+      border-radius: 99rem;
+      color: var(--color-grey);
+      font: 400 1.3rem/1.2 var(--font-body);
+
+      @include wide-or-tv {
+        padding: 1rem 2rem;
+        font-size: 2.2rem;
+      }
+    }
+  }
+}

@@ -22,7 +22,8 @@ here is what runs.
 >   issues #23–#29 and #41.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
-> coverflow driven by the remote. `/pagamentos` and `/redefinir-senha` are
+> coverflow driven by the remote. `/acomodacoes` lists the accommodation types
+> from the API catalogue. `/pagamentos` and `/redefinir-senha` are
 > placeholders, and `/ambientes-3d` is switched off until the 3D scenes exist. See
 > [Current status](#-current-status).
 
@@ -52,6 +53,7 @@ front-end/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
+    ├── acomodacoes/                     # /acomodacoes (the API catalogue, as cards)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (placeholder)
     ├── _shared/                         # shared by every route
@@ -63,12 +65,13 @@ front-end/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info) · api/ (client.ts, schema.d.ts)
+    │                                    #   data/ (places, photos, day-moments, hotel-info)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
-`_shared/lib/api/endpoints/*`, `account-utils/social-items.ts`, and the components of
+`_shared/lib/api/endpoints/{auth,bookings,chat,payments}.ts`, `account-utils/social-items.ts`, and the components of
 `ambientes-3d`, `pagamentos` and `redefinir-senha`.
 
 ### 📐 Structure rules
@@ -220,7 +223,8 @@ ESLint, Prettier, Stylelint.
 - **Styles:** `Thing.module.scss` beside the component; globals only in `app/_styles/`.
 - **Imports:** use `@/…` for anything under the project root (`@/app/…`).
 - **Photos:** always go through `photoSrc()` / `thumbSrc()` from `places.ts`, never
-  a hand-written path.
+  a hand-written path. The one exception is the API's `foto_url` on `/acomodacoes`,
+  which is used as it comes.
 - **Readability:** the order inside a file, the types, the comments (Portuguese,
   one `/* */` block above each function) and the blank lines follow the
   checklist in [`CLAUDE.md`](CLAUDE.md).
