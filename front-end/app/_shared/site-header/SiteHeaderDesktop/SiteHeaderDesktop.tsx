@@ -1,4 +1,3 @@
-import HeaderAccount from "../header-utils/HeaderAccount/HeaderAccount";
 import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
 import HeaderCta from "../header-utils/HeaderCta/HeaderCta";
 import HeaderNavList from "../header-utils/HeaderNavList/HeaderNavList";
@@ -18,7 +17,6 @@ export default function SiteHeaderDesktop() {
       </div>
 
       <div className={styles.actions}>
-        <HeaderAccount />
         <HeaderCta />
       </div>
     </div>
