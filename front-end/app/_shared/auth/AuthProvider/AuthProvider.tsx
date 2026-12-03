@@ -4,30 +4,82 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { PREVIEW_GUEST, type Guest } from "../auth-utils";
+import {
+  fetchSessionUser,
+  login,
+  logout,
+} from "@/app/_shared/lib/api/endpoints/auth";
+import { toGuest, type Guest } from "../auth-utils";
 
+/*
+ * "loading" enquanto a primeira pergunta à API ("quem está logado?") não
+ * volta. Quem desenha visitante ou logado espera "ready", para o header não
+ * piscar de um estado para o outro na abertura.
+ */
+type AuthStatus = "loading" | "ready";
+
+/*
+ * signIn devolve a frase de erro para a tela mostrar, ou null quando deu
+ * certo. Assim a tela não precisa conhecer status HTTP.
+ */
 type AuthContextValue = {
   guest: Guest | null;
-  signIn: () => void;
-  signOut: () => void;
+  status: AuthStatus;
+  signIn: (email: string, password: string) => Promise<string | null>;
+  signOut: () => Promise<void>;
 };
+
+const SESSION_LOST = "Não foi possível abrir a sua sessão. Tente de novo.";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/*
+ * A sessão do site inteiro. Os cookies HttpOnly guardam o login, e o
+ * JavaScript não consegue lê-los: por isso, ao abrir o site, a única forma de
+ * saber quem está logado é perguntar à API (GET /api/auth/me).
+ */
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [guest, setGuest] = useState<Guest | null>(null);
+  const [status, setStatus] = useState<AuthStatus>("loading");
 
-  const signIn = useCallback(() => setGuest(PREVIEW_GUEST), []);
+  useEffect(() => {
+    let active = true;
 
-  const signOut = useCallback(() => setGuest(null), []);
+    fetchSessionUser().then((user) => {
+      if (!active) return;
+      setGuest(user ? toGuest(user) : null);
+      setStatus("ready");
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const result = await login(email, password);
+    if (!result.ok) return result.message;
+
+    const user = await fetchSessionUser();
+    if (!user) return SESSION_LOST;
+
+    setGuest(toGuest(user));
+    return null;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await logout();
+    setGuest(null);
+  }, []);
 
   const value = useMemo(
-    () => ({ guest, signIn, signOut }),
-    [guest, signIn, signOut],
+    () => ({ guest, status, signIn, signOut }),
+    [guest, status, signIn, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

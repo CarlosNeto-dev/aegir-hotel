@@ -18,8 +18,8 @@ você faz aqui é o que roda.
 > - um header para celular, tablet/computador e TV;
 > - main: sete seções, um índice lateral e uma barra de progresso;
 > - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
-> - os painéis de Ajustes e de Conta. A Conta é só visual; a API chega com as
->   issues #23–#29 e #41.
+> - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
+>   API (#58); Criar conta e a renovação do token chegam com a #59 e a #57.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
 > pelo controle. `/pagamentos` e `/redefinir-senha` são placeholders, e
@@ -59,7 +59,7 @@ front-end/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
     │   ├── settings-capsule/            #   cápsula fixa de Tema + Ajustes
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
-    │   ├── auth/                        #   AuthProvider/ · GuestAvatar/ (hóspede de prévia, ainda sem API)
+    │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
@@ -68,7 +68,7 @@ front-end/
 ```
 
 Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
-`_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/*`,
+`_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/{bookings,chat,payments}.ts`,
 `account-utils/social-items.ts` e os componentes de `ambientes-3d`, `pagamentos` e
 `redefinir-senha`.
 
