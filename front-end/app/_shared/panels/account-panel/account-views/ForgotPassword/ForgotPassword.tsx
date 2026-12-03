@@ -43,7 +43,7 @@ export default function ForgotPassword({ onNavigate }: ViewProps) {
       </div>
 
       <AccountShowcase
-        photo="garden-spa"
+        photo="thermal-spa"
         eyebrow="Recuperar acesso"
         title="Suas reservas continuam guardadas."
       />

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
@@ -20,7 +21,6 @@ import {
   IconMenu,
 } from "../header-utils/HeaderIcons/HeaderIcons";
 import LequeHint from "../header-utils/LequeHint/LequeHint";
-import SectionLink from "../header-utils/SectionLink/SectionLink";
 import { useActiveId } from "../header-hooks/ActiveSectionProvider";
 import { scrollToSection } from "../header-hooks/scroll-to-section";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
@@ -320,13 +320,9 @@ export default function SiteHeaderMobile() {
           </nav>
 
           <div className={styles.foot}>
-            <SectionLink
-              href={CTA.href}
-              className={styles.cta}
-              onNavigate={close}
-            >
+            <Link href={CTA.href} className={styles.cta} onClick={close}>
               {CTA.label}
-            </SectionLink>
+            </Link>
           </div>
         </div>
       </div>

@@ -16,7 +16,7 @@ here is what runs.
 
 > ✅ **The landing page (`/`) is built.** It has:
 > - a header for phone, tablet/desktop and TV;
-> - main: seven sections, a side index and a progress bar;
+> - main: five sections, a side index and a progress bar;
 > - a footer, Simple or Fragments, chosen in Settings;
 > - the Settings and Account panels. Sign-in, the session on reload and sign-out
 >   use the API (#58), and an expired session is renewed by itself (#57);
@@ -49,7 +49,7 @@ front-end/
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (normal or TV landing)
     │   ├── landing-layout/
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
-    │   │   │                            #   Gallery, Numbers, Booking) · main-utils/ · main-hooks/ · aside/
+    │   │   │                            #   Gallery) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (DNA helix) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
@@ -66,7 +66,7 @@ front-end/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info)
+    │                                    #   data/ (places, suite-details, photos, day-moments, hotel-info, hotel-counts, island…)
     │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
@@ -93,13 +93,19 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    - plain `.ts` modules.
 4. **One place per fact.**
    - Places and photos: `lib/data/places.ts`.
+   - What the API does not send about each accommodation type (extra photos,
+     plan, units): `suite-details.ts`, by the API `codigo`. The API always wins.
+   - Hotel totals (keys, categories): `hotel-counts.ts`, from the catalogue,
+     never hard-coded.
    - Gallery: `photos.ts`.
    - "Sol a sol": `day-moments.ts`.
    - Address, contact, hours and policies: `hotel-info.ts`.
+   - "A ilha" (Milos): `island.ts`.
    - Menu items: `header-items.ts`.
    - Accommodation types and nightly rates: the API catalogue
-     (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites,
-     Compare and Booking sections, and on the TV.
+     (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites
+     and Compare sections, and on the TV. Every "Reservar" goes to
+     `/acomodacoes` (`CTA` in `header-items.ts`).
    - The TV landing reads the same data.
 5. **`_shared/lib/api/` is the only place that talks to the backend.** Use the
    `client` from `core/client.ts`; components never call `fetch` directly.

@@ -10,7 +10,7 @@ import { savedPace, scrollPace } from "@/app/_shared/lib/motion";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
-import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
+import { CTA } from "@/app/_shared/site-header/header-utils/header-items";
 import { shardFor } from "../../main-utils/catalog-shards";
 import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
@@ -32,8 +32,6 @@ const MIN_FACES = 3;
 
 type SuitesSectionProps = {
   catalog: AccommodationTypesResult;
-  /* Recebe o código do tipo de acomodação escolhido. */
-  onChoose: (code: string) => void;
 };
 
 /*
@@ -158,7 +156,7 @@ function layout(
   return { compact, radius: sceneW / (2 * Math.tan(Math.PI / articles.length)) };
 }
 
-export default function SuitesSection({ catalog, onChoose }: SuitesSectionProps) {
+export default function SuitesSection({ catalog }: SuitesSectionProps) {
   const types = catalog.data ?? [];
   const prism = types.length >= MIN_FACES;
   const rootRef = useRef<HTMLElement>(null);
@@ -386,13 +384,9 @@ export default function SuitesSection({ catalog, onChoose }: SuitesSectionProps)
               )}
             </div>
             <div className={styles.actions} data-reveal>
-              <SectionLink
-                href="#reserva"
-                className={styles.book}
-                onNavigate={() => onChoose(type.code)}
-              >
-                Reservar
-              </SectionLink>
+              <Link href={CTA.href} className={styles.book}>
+                {CTA.label}
+              </Link>
               {prism && (
                 <Link href="/acomodacoes" className={styles.all}>
                   Ver todas as acomodações

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
-import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
+import { CTA } from "@/app/_shared/site-header/header-utils/header-items";
 import { useInView } from "../../main-hooks/useInView";
 import { shardFor } from "../../main-utils/catalog-shards";
 import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
@@ -13,8 +13,6 @@ import styles from "./CompareSection.module.scss";
 
 type CompareSectionProps = {
   catalog: AccommodationTypesResult;
-  /* Recebe o código do tipo de acomodação escolhido. */
-  onChoose: (code: string) => void;
 };
 
 /* Um valor da comparação. O ✓ e o — ganham uma palavra para o leitor de tela. */
@@ -29,7 +27,7 @@ function CompareValue({ row, value }: { row: CompareRow; value: string }) {
   );
 }
 
-export default function CompareSection({ catalog, onChoose }: CompareSectionProps) {
+export default function CompareSection({ catalog }: CompareSectionProps) {
   const { ref, inView } = useInView<HTMLElement>(0.15);
   const types = catalog.data ?? [];
   const rows = compareRows(types);
@@ -94,13 +92,9 @@ export default function CompareSection({ catalog, onChoose }: CompareSectionProp
                   <td />
                   {types.map((type) => (
                     <td key={type.code}>
-                      <SectionLink
-                        href="#reserva"
-                        className={styles.book}
-                        onNavigate={() => onChoose(type.code)}
-                      >
-                        Reservar
-                      </SectionLink>
+                      <Link href={CTA.href} className={styles.book}>
+                        {CTA.label}
+                      </Link>
                     </td>
                   ))}
                 </tr>
@@ -131,13 +125,9 @@ export default function CompareSection({ catalog, onChoose }: CompareSectionProp
                     </div>
                   ))}
                 </dl>
-                <SectionLink
-                  href="#reserva"
-                  className={styles.book}
-                  onNavigate={() => onChoose(type.code)}
-                >
-                  Reservar
-                </SectionLink>
+                <Link href={CTA.href} className={styles.book}>
+                  {CTA.label}
+                </Link>
               </li>
             ))}
           </ul>

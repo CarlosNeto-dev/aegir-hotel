@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { HOTEL, RING_PLACES } from "@/app/_shared/lib/data/places";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { savedPace, scrollPace } from "@/app/_shared/lib/motion";
 import { setAnchor } from "@/app/_shared/lib/section-nav";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
+import { CTA } from "@/app/_shared/site-header/header-utils/header-items";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
@@ -278,9 +280,9 @@ export default function OpeningSection() {
             {HERO_TEXT.lead}
           </p>
           <div className={styles.actions} data-hero-rest>
-            <SectionLink href="#reserva" className={styles.book}>
-              Reservar
-            </SectionLink>
+            <Link href={CTA.href} className={styles.book}>
+              {CTA.label}
+            </Link>
             <SectionLink href="#percurso" className={styles.discover}>
               Descobrir
             </SectionLink>

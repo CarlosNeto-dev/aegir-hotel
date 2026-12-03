@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { PHOTO_FILTERS, PHOTOS, type PhotoFilterId } from "@/app/_shared/lib/data/photos";
 import { PLACE_NOTES } from "@/app/_shared/lib/data/hotel-info";
+import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { getPlace } from "@/app/_shared/lib/data/places";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
@@ -27,8 +28,8 @@ export default function GallerySection() {
       <SectionHeading
         id="gallery-title"
         kicker="Galeria"
-        title={["Dezesseis fotos, ", "um hotel inteiro."]}
-        note="Do pátio às suítes: o que cada lugar é, onde fica e quando abre."
+        title={[`${capitalize(numberWords(PHOTOS.length, true))} fotos, `, "um hotel inteiro."]}
+        note="Da falésia à areia: o que cada lugar é, onde fica e quando abre."
       />
 
       <div className={styles.filters} role="group" aria-label="Filtrar fotos">

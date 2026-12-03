@@ -12,7 +12,8 @@ The last full check of `next build` and the standalone `node server.js` was on
 
 - **Landing `/` is built.** It has:
   - a header for mobile, desktop and TV;
-  - main: 7 sections, plus the aside and the progress bar;
+  - main: 5 sections (Opening with Journey inside, Suites, Compare, Day,
+    Gallery), plus the aside and the progress bar;
   - a footer, simple or "Fragmentos" (chosen in Settings);
   - the Settings panel;
   - the Account panel. Sign-in, the session on reload and sign-out use the API
@@ -50,7 +51,7 @@ The last full check of `next build` and the standalone `node server.js` was on
     `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event; the
     accommodation catalogue (`[data-catalog="ready"]`, set by `LandingMain` and
     `TvLanding` when the fetch ends, with data or an error).
-    - Suites, Compare and Booking depend on that catalogue, and the Suites pin
+    - Suites and Compare depend on that catalogue, and the Suites pin
       only exists after it. `useHashScroll(ready)` also waits for it before
       jumping to `/#anchor`.
     - The Suites pin is created after the footer's pin, so Suites calls
@@ -145,7 +146,7 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
   landing-layout/
     LandingMain/              sections/ Opening (renders Journey inside it;
                                         + story-layout.ts, opening-timeline.ts)
-                                        Suites Compare Day Gallery Numbers Booking
+                                        Suites Compare Day Gallery
                               main-utils/ PhotoFragment VanishText FactList
                                           SectionHeading fit-text.ts
                               main-hooks/ useHashScroll useInView
@@ -189,6 +190,8 @@ _shared/
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
+                                    suite-details.ts hotel-counts.ts island.ts
+                                    number-words.ts photo-paths.ts
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, me, logout)
@@ -280,20 +283,36 @@ Import with the alias and the full path to the component file, e.g.
 ## Data flow worth knowing
 
 - **One source per fact.**
-  - Places and photos: `lib/data/places.ts`. The `dune` / `tide` / `terrace`
-    entries stay only as photo places (Gallery, "Sol a sol", loader, footer);
-    they have no price.
+  - Places: `lib/data/places.ts` (the hotel, the journey, one place per
+    accommodation type in `suite-details.ts`, and the extras). Photo paths:
+    `photoSrc()` / `thumbSrc()` (`photo-paths.ts`, re-exported by `places.ts`).
+  - What the API does not send about a type (extra photos, plan, tech,
+    units): `suite-details.ts`, keyed by the API `codigo`. `withDetails(type)`
+    merges them; the API always wins (name, rate, capacity, main photo,
+    description, amenities). A code with no details (the old `duna` / `mare` /
+    `terraco`) shows only the API fields. No price lives in the front.
+  - Hotel totals (keys, categories, staff): `hotelCounts(types)` in
+    `hotel-counts.ts`. It returns `null` unless every type of the catalogue has
+    details, so the text never shows a wrong count. Never hard-code a total.
   - Gallery photos: `photos.ts`.
-  - "Sol a sol" moments: `day-moments.ts`.
-  - Address, contact, hours and policies: `hotel-info.ts`.
-  - Nav items: `site-header/header-utils/header-items.ts`.
+  - "Sol a sol" moments: `day-moments.ts` (`DAY_START` / `DAY_END` come from
+    the first and last moment).
+  - Address, contact, hours, policies and the hotel constants (season,
+    check-in, drive times): `hotel-info.ts`.
+  - "A ilha" (Milos spots, routes, map frame): `island.ts`.
+  - Counts written in words ("seis lugares"): `numberWords()` in
+    `number-words.ts`, always from the data length.
+  - Nav items: `site-header/header-utils/header-items.ts`. The same file
+    holds `CTA`: every "Reservar" (header, hero, Suites, Compare, footer)
+    goes to `/acomodacoes` through `next/link`, never `SectionLink`, which
+    only scrolls to a section.
   - The TV chapters (`landing-tv/tv-chapters.ts`) read the same data; they never
     copy it.
   - Accommodation types (name, capacity, nightly rate, amenities, photo): the
     API, through `endpoints/accommodations.ts` and `useAccommodationTypes()`.
     - The landing (#63) fetches once in `LandingMain` and passes the result to
-      Suites, Compare and Booking, so one error and one "Tentar novamente"
-      cover all three. The TV fetches its own in `TvLanding` and builds its
+      Suites and Compare, so one error and one "Tentar novamente" cover
+      both. The TV fetches its own in `TvLanding` and builds its
       chapters with `tvChapters(catalog)`.
     - The count comes from the API, never from the text. Suites shows a prism
       with 3 or more types and plain cards with fewer (the prism radius needs

@@ -5,7 +5,7 @@ import { anchorTop, jumpTo, lockHash } from "@/app/_shared/lib/section-nav";
 const SETTLE_MS = 400;
 
 /*
- * Abre a página na âncora do endereço (/#reserva, por exemplo). `ready` diz
+ * Abre a página na âncora do endereço (/#galeria, por exemplo). `ready` diz
  * quando o layout parou de mudar: o pin da Suítes só nasce depois que o
  * catálogo chega, e pular antes deixaria a página milhares de pixels acima
  * da âncora. Até lá, o endereço fica travado (lockHash), para a seção que

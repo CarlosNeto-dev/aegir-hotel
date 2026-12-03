@@ -9,8 +9,8 @@ import styles from "./SignedIn.module.scss";
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
 const NEXT_STAY = {
-  photo: "suite-dune",
-  suite: "Suíte Duna",
+  photo: "suite-cliff",
+  suite: "Suíte Falésia",
   dates: "12 a 15 de dezembro",
   guests: "2 hóspedes",
   status: "Pagamento confirmado",

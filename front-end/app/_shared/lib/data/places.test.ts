@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DAY_END, DAY_MOMENTS, DAY_START, formatHour } from "./day-moments";
+import { PLACE_NOTES } from "./hotel-info";
+import { ISLAND } from "./island";
 import { PHOTOS } from "./photos";
 import {
   HOTEL,
@@ -15,6 +17,7 @@ import {
   thumbSrc,
   type PlaceId,
 } from "./places";
+import { SUITE_DETAILS } from "./suite-details";
 
 const PUBLIC_DIR = fileURLToPath(
   new URL("../../../../public", import.meta.url),
@@ -29,8 +32,14 @@ const USED_PHOTOS = [
     ...PLACES.map(({ photo }) => photo),
     ...PHOTOS.map(({ file }) => file),
     ...DAY_MOMENTS.map(({ photo }) => photo),
+    ...SUITE_DETAILS.flatMap(({ photos }) => photos.map(({ img }) => img)),
+    ISLAND.map.light,
+    ISLAND.map.dark,
   ]),
 ];
+
+/* O que o site nunca pode dizer: o hotel antigo e a moeda antiga. */
+const FORBIDDEN = /Bahia|Salvador|Restaurante Sal|Spa Água|fictíci|€|EUR\b/;
 
 describe("caminhos e formatos", () => {
   it("monta o endereço da foto e da miniatura", () => {
@@ -46,9 +55,10 @@ describe("caminhos e formatos", () => {
     expect(formatPrice(1280)).toBe("R$ 1.280");
   });
 
-  it("escreve a hora com dois dígitos", () => {
+  it("escreve a hora com dois dígitos, e os minutos quando há", () => {
     expect(formatHour(8)).toBe("08h");
-    expect(formatHour(20)).toBe("20h");
+    expect(formatHour(21)).toBe("21h");
+    expect(formatHour(19.5)).toBe("19h30");
   });
 });
 
@@ -65,7 +75,23 @@ describe("os lugares", () => {
 
   it("separam a jornada e o anel", () => {
     expect(JOURNEY_PLACES.map(({ id }) => id)).not.toContain("hotel");
-    expect(RING_PLACES.map(({ id }) => id)).toContain("hotel");
+    expect(RING_PLACES.map(({ id }) => id)).toEqual(["hotel", ...JOURNEY_PLACES.map(({ id }) => id)]);
+  });
+
+  it("incluem um lugar por tipo de acomodação com detalhes, na mesma ordem", () => {
+    const suites = PLACES.filter(({ group }) => group === "suite").map(({ id }) => id);
+
+    expect(suites).toEqual(SUITE_DETAILS.map(({ code }) => code));
+  });
+
+  it("têm uma linha prática cada um", () => {
+    PLACES.forEach(({ id }) => expect(PLACE_NOTES[id], id).toBeTruthy());
+  });
+
+  it("não falam do hotel antigo nem de euro", () => {
+    const text = JSON.stringify([PLACES, PHOTOS, DAY_MOMENTS, PLACE_NOTES]);
+
+    expect(text).not.toMatch(FORBIDDEN);
   });
 });
 
@@ -76,11 +102,22 @@ describe("os momentos do dia", () => {
     DAY_MOMENTS.forEach(({ placeId }) => expect(ids).toContain(placeId));
   });
 
-  it("ficam entre o começo e o fim do dia", () => {
-    DAY_MOMENTS.forEach(({ hour }) => {
-      expect(hour).toBeGreaterThanOrEqual(DAY_START);
-      expect(hour).toBeLessThanOrEqual(DAY_END);
-    });
+  it("vão em ordem, do começo ao fim do dia", () => {
+    const hours = DAY_MOMENTS.map(({ hour }) => hour);
+
+    expect(hours).toEqual([...hours].sort((a, b) => a - b));
+    expect(hours[0]).toBe(DAY_START);
+    expect(hours.at(-1)).toBe(DAY_END);
+  });
+});
+
+describe("a galeria", () => {
+  it("mostra cada foto uma vez, sempre de um lugar que existe", () => {
+    const files = PHOTOS.map(({ file }) => file);
+    const ids = PLACES.map(({ id }) => id as string);
+
+    expect(new Set(files).size).toBe(files.length);
+    PHOTOS.forEach(({ placeId }) => expect(ids).toContain(placeId));
   });
 });
 

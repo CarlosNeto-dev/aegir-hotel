@@ -1,19 +1,22 @@
 import type { AccommodationType } from "@/app/_shared/lib/api/endpoints/accommodations";
 import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
-import { DAY_MOMENTS, formatHour } from "@/app/_shared/lib/data/day-moments";
+import { DAY_END, DAY_MOMENTS, DAY_START, formatHour } from "@/app/_shared/lib/data/day-moments";
 import {
   ARRIVAL,
   CONTACT,
   HOURS,
+  PLACE_LINE,
   PLACE_NOTES,
   POLICIES,
   STAY,
   type InfoRow,
 } from "@/app/_shared/lib/data/hotel-info";
+import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { PHOTOS } from "@/app/_shared/lib/data/photos";
 import {
   formatPrice,
   getPlace,
+  HOTEL,
   JOURNEY_PLACES,
   photoSrc,
   type Place,
@@ -89,16 +92,16 @@ function catalogItems({ data, error, loading }: TvCatalog): readonly TvItem[] {
   if (data && data.length > 0) return data.map(fromType);
 
   const text = loading ? CATALOG_TEXT.loading : error ? CATALOG_TEXT.error : CATALOG_TEXT.empty;
-  return [{ id: "catalogo", label: "Acomodações", kicker: "Onde dormir", text, src: photoSrc("suite-dune") }];
+  return [{ id: "catalogo", label: "Acomodações", kicker: "Onde dormir", text, src: photoSrc("suite-cliff") }];
 }
 
 const placeItems = (ids: readonly PlaceId[]) => ids.map((id) => fromPlace(getPlace(id)));
 
 const stayItems: readonly TvItem[] = [
-  { id: "estadia", label: "Check-in e café", kicker: "Sua estadia", photo: "suite-terrace", facts: STAY },
-  { id: "chegada", label: "Como chegar", kicker: "Chegada", photo: "street-entrance", facts: ARRIVAL },
+  { id: "estadia", label: "Check-in e café", kicker: "Sua estadia", photo: "suite-cliff", facts: STAY },
+  { id: "chegada", label: "Como chegar", kicker: "Chegada", photo: "arrival-pavilion", facts: ARRIVAL },
   { id: "horarios", label: "Horários", kicker: "O dia no hotel", photo: "lobby", facts: HOURS },
-  { id: "regras", label: "Combinados", kicker: "Políticas", photo: "pool-courtyard", facts: POLICIES },
+  { id: "regras", label: "Combinados", kicker: "Políticas", photo: "main-pool", facts: POLICIES },
 ].map(({ photo, ...item }) => ({
   ...item,
   src: photoSrc(photo),
@@ -106,7 +109,7 @@ const stayItems: readonly TvItem[] = [
   note: `${CONTACT.email} · ${CONTACT.phone}`,
 }));
 
-/* Os seis capítulos. "Onde dormir" e "Sua estadia" mudam com o catálogo. */
+/* Os seis capítulos. "Onde dormir" muda com o catálogo. */
 export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
   const typeItems = catalogItems(catalog);
 
@@ -114,21 +117,21 @@ export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
     {
       id: "abertura",
       label: "Abertura",
-      kicker: "Hotel · litoral norte da Bahia",
-      title: "Um U aberto",
-      accent: "para o mar.",
-      text: "A 50 minutos do aeroporto de Salvador: suítes de frente para o mar, o Restaurante Sal pé na areia e o Spa Água.",
-      src: photoSrc("aerial-sunset"),
-      items: placeItems(["hotel", "entrance", "facade", "wing", "plan"]),
+      kicker: PLACE_LINE,
+      title: HOTEL.headline[0].trim(),
+      accent: HOTEL.headline[1],
+      text: "Suítes e vilas em terraços sobre uma enseada, o Spa Termal encaixado na rocha e o sol se pondo no mar.",
+      src: photoSrc(HOTEL.photo),
+      items: placeItems(["hotel", "aerial", "terraces", "beach-club", "cellar"]),
     },
     {
       id: "percurso",
       label: "Percurso",
-      kicker: "Seis lugares",
+      kicker: `${capitalize(numberWords(JOURNEY_PLACES.length))} lugares`,
       title: "Um lugar",
       accent: "de cada vez.",
-      text: "Do lobby ao mirante, o caminho que um hóspede faz no primeiro dia.",
-      src: photoSrc("pool-courtyard"),
+      text: "Do pátio da chegada, no alto da falésia, ao mirante do pôr do sol: o caminho do primeiro dia.",
+      src: photoSrc("arrival-pavilion"),
       items: JOURNEY_PLACES.map((place) => fromPlace(place)),
     },
     {
@@ -138,17 +141,17 @@ export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
       title: "De frente",
       accent: "para o mar.",
       text: "Cada tipo de acomodação, com a diária, quantos hóspedes cabem e o que ele tem.",
-      src: photoSrc("suite-dune"),
+      src: photoSrc("suite-cliff"),
       items: typeItems,
     },
     {
       id: "dia",
       label: "Sol a sol",
-      kicker: "Das 8h às 20h",
+      kicker: `Das ${formatHour(DAY_START)} às ${formatHour(DAY_END)}`,
       title: "Um dia",
       accent: "no hotel.",
-      text: "Café debaixo da palhinha, mergulho na borda infinita, massagem e o jantar pé na areia.",
-      src: photoSrc("beach-restaurant"),
+      text: "Café debaixo da pérgola, a água morna dentro da rocha, o sol entrando no mar e o jantar à luz de velas.",
+      src: photoSrc("all-day-terrace"),
       items: DAY_MOMENTS.map((moment) => {
         const place = getPlace(moment.placeId);
         return {
@@ -166,11 +169,11 @@ export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
     {
       id: "galeria",
       label: "Galeria",
-      kicker: "Dezesseis fotos",
+      kicker: `${capitalize(numberWords(PHOTOS.length, true))} fotos`,
       title: "Um hotel",
       accent: "inteiro.",
-      text: "Do pátio às suítes: o que cada lugar é, onde fica e quando abre.",
-      src: photoSrc("white-model"),
+      text: "Da falésia à areia, foto por foto: o que cada lugar é, onde fica e quando abre.",
+      src: photoSrc("main-pool"),
       items: PHOTOS.map((photo) => ({
         id: `foto-${photo.file}`,
         label: photo.title,
@@ -181,15 +184,16 @@ export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
         note: PLACE_NOTES[photo.placeId],
       })),
     },
+    /* Só informação prática: o rodapé fica escondido na TV, e reservar não se faz pelo controle remoto. */
     {
-      id: "reserva",
-      label: "Sua estadia",
+      id: "info",
+      label: "Informações",
       kicker: "Fim do percurso",
-      title: "Sua estadia",
-      accent: "começa aqui.",
-      text: "Check-in, como chegar, horários e combinados. A reserva se faz pelo celular ou pelo computador.",
-      src: photoSrc("suite-terrace"),
-      items: [...stayItems, ...(catalog.data?.length ? typeItems : [])],
+      title: "Antes",
+      accent: "de vir.",
+      text: "Check-in e check-out, como chegar a Milos, os horários do hotel e os combinados. A reserva se faz pelo celular ou pelo computador.",
+      src: photoSrc("arrival-pavilion"),
+      items: stayItems,
     },
   ];
 }

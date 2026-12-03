@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Ref } from "react";
 import {
   ADDRESS,
@@ -9,7 +10,7 @@ import {
   type InfoRow,
 } from "@/app/_shared/lib/data/hotel-info";
 import { PLACES } from "@/app/_shared/lib/data/places";
-import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
+import { CTA, NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import PhotoFragment from "../../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
 import { TEAM } from "../credits";
@@ -60,9 +61,9 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
             antes e a recepção aberta 24 horas para o que precisar.
           </p>
           <div className={styles.actions}>
-            <SectionLink href="#reserva" className={styles.book}>
-              Reservar
-            </SectionLink>
+            <Link href={CTA.href} className={styles.book}>
+              {CTA.label}
+            </Link>
             <a className={styles.mail} href={`mailto:${CONTACT.email}`}>
               {CONTACT.email}
             </a>

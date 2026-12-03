@@ -11,12 +11,13 @@ import { getPlace } from "@/app/_shared/lib/data/places";
 import { clamp, lerp, onScrollFrame, range } from "@/app/_shared/lib/scroll-frame";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import { PLACE_NOTES } from "@/app/_shared/lib/data/hotel-info";
+import { numberWords } from "@/app/_shared/lib/data/number-words";
 import styles from "./DaySection.module.scss";
 
 const READING_LINE = 0.55;
-const SUNSET_HOUR = 18;
-const DUSK_RANGE = [15.5, 19.5] as const;
-const NIGHT_RANGE = [18.5, 20] as const;
+/* O céu escurece em volta do pôr do sol (19h30) e chega à noite no último momento. */
+const DUSK_RANGE = [16.5, 20] as const;
+const NIGHT_RANGE = [19.5, 21] as const;
 
 function dayFraction(hour: number) {
   return clamp((hour - DAY_START) / (DAY_END - DAY_START));
@@ -75,10 +76,10 @@ export default function DaySection() {
       <div className={styles.heading}>
         <span className={styles.kicker}>Um dia no Aegir</span>
         <h2 id="day-title" className={styles.headline}>
-          Do café ao jantar, <em>em sete momentos.</em>
+          Do café ao jantar, <em>em {numberWords(DAY_MOMENTS.length)} momentos.</em>
         </h2>
         <p className={styles.note}>
-          Role para o dia passar: do café no lobby ao jantar no Restaurante Sal,
+          Role para o dia passar: do café no terraço ao jantar à luz de velas,
           com o que abre em cada hora.
         </p>
       </div>
@@ -87,7 +88,7 @@ export default function DaySection() {
         <aside className={styles.clock} aria-hidden="true">
           {/*
            * Todas as leituras ficam empilhadas no mesmo lugar e só a atual aparece.
-           * Assim a caixa já tem a largura da maior ("20h · Restaurante Sal") e o
+           * Assim a caixa já tem a largura da maior ("21h · Restaurante de assinatura") e o
            * arco do lado não encolhe nem estica quando a hora muda.
            */}
           <div className={styles.reading}>
@@ -157,7 +158,7 @@ export default function DaySection() {
               <div className={styles.text}>
                 <span className={styles.meta}>
                   {formatHour(item.hour)} · {item.where}
-                  {item.hour >= SUNSET_HOUR && (
+                  {item.sunset && (
                     <span className={styles.sunset}>Pôr do sol</span>
                   )}
                 </span>

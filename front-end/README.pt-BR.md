@@ -16,7 +16,7 @@ você faz aqui é o que roda.
 
 > ✅ **A landing (`/`) está pronta.** Ela tem:
 > - um header para celular, tablet/computador e TV;
-> - main: sete seções, um índice lateral e uma barra de progresso;
+> - main: cinco seções, um índice lateral e uma barra de progresso;
 > - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
 > - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
 >   API (#58), e a sessão vencida se renova sozinha (#57); Criar conta chega com
@@ -49,7 +49,7 @@ front-end/
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (landing normal ou da TV)
     │   ├── landing-layout/
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
-    │   │   │                            #   Gallery, Numbers, Booking) · main-utils/ · main-hooks/ · aside/
+    │   │   │                            #   Gallery) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (hélice de DNA) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
@@ -66,7 +66,7 @@ front-end/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info)
+    │                                    #   data/ (places, suite-details, photos, day-moments, hotel-info, hotel-counts, island…)
     │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
@@ -93,13 +93,19 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
    - os módulos `.ts` simples.
 4. **Um lugar para cada fato.**
    - Lugares e fotos: `lib/data/places.ts`.
+   - O que a API não manda de cada tipo de acomodação (fotos extras, planta,
+     unidades): `suite-details.ts`, pelo `codigo` da API. A API sempre vence.
+   - Totais do hotel (chaves, categorias): `hotel-counts.ts`, a partir do
+     catálogo, nunca fixos no texto.
    - Galeria: `photos.ts`.
    - "Sol a sol": `day-moments.ts`.
    - Endereço, contato, horários e políticas: `hotel-info.ts`.
+   - "A ilha" (Milos): `island.ts`.
    - Itens do menu: `header-items.ts`.
    - Tipos de acomodação e diárias: o catálogo da API
-     (`useAccommodationTypes()`), em `/acomodacoes`, nas seções Suítes,
-     Comparação e Reserva da landing, e na TV.
+     (`useAccommodationTypes()`), em `/acomodacoes`, nas seções Suítes e
+     Comparação da landing, e na TV. Todo "Reservar" leva a `/acomodacoes`
+     (`CTA` em `header-items.ts`).
    - A landing da TV lê esses mesmos dados.
 5. **`_shared/lib/api/` é o único lugar que conversa com o backend.** Use o
    `client` de `core/client.ts`; componentes nunca chamam `fetch` direto.

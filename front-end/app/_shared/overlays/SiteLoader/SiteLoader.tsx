@@ -14,9 +14,9 @@ const SLICE_PLACES: readonly PlaceId[] = [
   "restaurant",
   "spa",
   "lookout",
-  "dune",
-  "tide",
-  "terrace",
+  "suite-falesia",
+  "suite-falesia-piscina",
+  "villa-enseada",
 ];
 
 const SLICES = SLICE_PLACES.map((id) => getPlace(id));
@@ -37,7 +37,7 @@ const TURN_STEP = 0.03;
 
 /*
  * Quanto cada sinal vale na contagem (somam 1). "catalog" é o catálogo de
- * acomodações da API: as seções Suítes, Comparação e Reserva (e a TV)
+ * acomodações da API: as seções Suítes e Comparação (e a TV)
  * dependem dele, então a tela só sai depois que ele chega ou falha.
  */
 const WEIGHTS = { fonts: 0.2, hero: 0.3, opening: 0.2, page: 0.1, catalog: 0.2 } as const;

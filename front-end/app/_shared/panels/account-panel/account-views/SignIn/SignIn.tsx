@@ -101,7 +101,7 @@ export default function SignIn({ onNavigate }: ViewProps) {
 
       <AccountShowcase
         photo="pergola-lookout"
-        eyebrow="Litoral Norte da Bahia"
+        eyebrow="Costa sudoeste de Milos"
         title="Sua estadia começa aqui."
       >
         <ul className={styles.details}>

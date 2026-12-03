@@ -53,7 +53,7 @@ export default function EmailSent({ onNavigate }: ViewProps) {
       </div>
 
       <AccountShowcase
-        photo="pool-courtyard"
+        photo="main-pool"
         eyebrow="Quase lá"
         title="Com a senha nova, é só entrar."
       />
