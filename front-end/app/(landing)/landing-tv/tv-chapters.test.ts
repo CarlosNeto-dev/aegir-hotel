@@ -1,37 +1,71 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { TV_CHAPTERS } from "./tv-chapters";
+import type { AccommodationType } from "@/app/_shared/lib/api/endpoints/accommodations";
+import { tvChapters, type TvCatalog } from "./tv-chapters";
 
-const PHOTOS_DIR = fileURLToPath(
-  new URL("../../../public/photos", import.meta.url),
-);
+const PUBLIC_DIR = fileURLToPath(new URL("../../../public", import.meta.url));
 
-describe("TV_CHAPTERS", () => {
-  it("tem capítulos com ids únicos", () => {
-    const ids = TV_CHAPTERS.map(({ id }) => id);
+const TYPES: AccommodationType[] = ["a", "b", "c", "d"].map((code, index) => ({
+  id: code,
+  code,
+  name: `Tipo ${code}`,
+  description: "",
+  capacity: index + 2,
+  nightlyRate: 1000 * (index + 1),
+  photoUrl: `https://fotos.example/${code}.webp`,
+  amenities: ["wifi", "varanda", "banheira", "sala", "terraco"].map((amenity) => ({
+    code: amenity,
+    name: amenity,
+  })),
+}));
 
-    expect(ids.length).toBeGreaterThan(0);
+const LOADING: TvCatalog = { data: null, error: false, loading: true };
+const READY: TvCatalog = { data: TYPES, error: false, loading: false };
+const FAILED: TvCatalog = { data: null, error: true, loading: false };
+
+const chapter = (catalog: TvCatalog, id: string) =>
+  tvChapters(catalog).find((item) => item.id === id);
+
+describe("tvChapters", () => {
+  it.each([LOADING, READY, FAILED])("tem ids únicos, e cada capítulo tem itens", (catalog) => {
+    const chapters = tvChapters(catalog);
+    const ids = chapters.map(({ id }) => id);
+
     expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("dá a cada capítulo itens com ids únicos", () => {
-    TV_CHAPTERS.forEach((chapter) => {
-      const ids = chapter.items.map(({ id }) => id);
-
-      expect(chapter.items.length).toBeGreaterThan(0);
-      expect(new Set(ids).size).toBe(ids.length);
+    chapters.forEach(({ items }) => {
+      const itemIds = items.map(({ id }) => id);
+      expect(items.length).toBeGreaterThan(0);
+      expect(new Set(itemIds).size).toBe(itemIds.length);
     });
   });
 
-  it("só usa fotos que existem em public/photos", () => {
-    const photos = TV_CHAPTERS.flatMap((chapter) => [
-      chapter.photo,
-      ...chapter.items.map(({ photo }) => photo),
-    ]);
+  it("mostra um item por tipo de acomodação, na ordem da API", () => {
+    const items = chapter(READY, "suites")?.items ?? [];
 
-    photos.forEach((photo) => {
-      expect(existsSync(`${PHOTOS_DIR}/${photo}.webp`), photo).toBe(true);
+    expect(items.map(({ id }) => id)).toEqual(["a", "b", "c", "d"]);
+    expect(items[0]).toMatchObject({
+      kicker: "R$ 1.000 por noite",
+      src: "https://fotos.example/a.webp",
+      facts: [["Hóspedes", "2"]],
+    });
+    expect(items[0].highlights).toHaveLength(4);
+    expect(chapter(READY, "reserva")?.items.map(({ id }) => id)).toContain("d");
+  });
+
+  it("sem tipos, mostra um aviso em Onde dormir e só a estadia em Sua estadia", () => {
+    expect(chapter(LOADING, "suites")?.items[0].text).toMatch(/Carregando/);
+    expect(chapter(FAILED, "suites")?.items[0].text).toMatch(/Não foi possível/);
+    expect(chapter(FAILED, "reserva")?.items.map(({ id }) => id)).not.toContain("catalogo");
+  });
+
+  it("só usa fotos locais que existem em public/photos", () => {
+    const local = tvChapters(LOADING)
+      .flatMap((item) => [item.src, ...item.items.map(({ src }) => src)])
+      .filter((src) => src.startsWith("/"));
+
+    local.forEach((src) => {
+      expect(existsSync(`${PUBLIC_DIR}${src}`), src).toBe(true);
     });
   });
 });

@@ -8,7 +8,6 @@ import {
   JOURNEY_PLACES,
   PLACES,
   RING_PLACES,
-  SUITES,
   formatPrice,
   getPlace,
   photoSrc,
@@ -64,11 +63,9 @@ describe("os lugares", () => {
     expect(getPlace("nenhum" as PlaceId)).toBe(HOTEL);
   });
 
-  it("separam a jornada, o anel e as suítes", () => {
+  it("separam a jornada e o anel", () => {
     expect(JOURNEY_PLACES.map(({ id }) => id)).not.toContain("hotel");
     expect(RING_PLACES.map(({ id }) => id)).toContain("hotel");
-    expect(SUITES.length).toBeGreaterThan(0);
-    SUITES.forEach((suite) => expect(suite.group).toBe("suite"));
   });
 });
 

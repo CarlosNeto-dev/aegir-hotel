@@ -92,11 +92,14 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
    - `LandingScreen`, `HeaderIcons`, `SectionLink` e `SceneCanvas`;
    - os módulos `.ts` simples.
 4. **Um lugar para cada fato.**
-   - Lugares, fotos e preços: `lib/data/places.ts`.
+   - Lugares e fotos: `lib/data/places.ts`.
    - Galeria: `photos.ts`.
    - "Sol a sol": `day-moments.ts`.
    - Endereço, contato, horários e políticas: `hotel-info.ts`.
    - Itens do menu: `header-items.ts`.
+   - Tipos de acomodação e diárias: o catálogo da API
+     (`useAccommodationTypes()`), em `/acomodacoes`, nas seções Suítes,
+     Comparação e Reserva da landing, e na TV.
    - A landing da TV lê esses mesmos dados.
 5. **`_shared/lib/api/` é o único lugar que conversa com o backend.** Use o
    `client` de `core/client.ts`; componentes nunca chamam `fetch` direto.
@@ -224,8 +227,8 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 - **Estilos:** `Coisa.module.scss` ao lado do componente; globais só em `app/_styles/`.
 - **Imports:** use `@/…` para qualquer coisa abaixo da raiz do projeto (`@/app/…`).
 - **Fotos:** sempre passam por `photoSrc()` / `thumbSrc()` de `places.ts`, nunca por
-  um caminho escrito à mão. A única exceção é o `foto_url` da API em `/acomodacoes`,
-  que é usado como vem.
+  um caminho escrito à mão. A única exceção é o `foto_url` da API (em `/acomodacoes`,
+  na landing e na TV), que é usado como vem.
 - **Legibilidade:** a ordem dentro do arquivo, os tipos, os comentários (em
   português, um bloco `/* */` acima de cada função) e as linhas em branco seguem
   o checklist do [`CLAUDE.md`](CLAUDE.md).

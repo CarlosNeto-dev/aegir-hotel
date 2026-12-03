@@ -35,7 +35,12 @@ const TURN = 0.55;
 const TURN_SPAN = 0.3;
 const TURN_STEP = 0.03;
 
-const WEIGHTS = { fonts: 0.25, hero: 0.35, opening: 0.25, page: 0.15 } as const;
+/*
+ * Quanto cada sinal vale na contagem (somam 1). "catalog" é o catálogo de
+ * acomodações da API: as seções Suítes, Comparação e Reserva (e a TV)
+ * dependem dele, então a tela só sai depois que ele chega ou falha.
+ */
+const WEIGHTS = { fonts: 0.2, hero: 0.3, opening: 0.2, page: 0.1, catalog: 0.2 } as const;
 type Signal = keyof typeof WEIGHTS;
 
 const COUNT_SLICES = [SLICES.length / 2 - 1, SLICES.length / 2];
@@ -304,6 +309,8 @@ export default function SiteLoader() {
         const openingReady =
           tvReady || document.querySelector("#abertura [data-ready]") !== null;
         if (!got.has("opening") && openingReady) got.add("opening");
+        // LandingMain e TvLanding marcam data-catalog="ready" quando a busca termina (com dados ou erro).
+        if (!got.has("catalog") && document.querySelector('[data-catalog="ready"]')) got.add("catalog");
         if (!heroAsked && !got.has("hero")) askHero();
 
         let real = 0;

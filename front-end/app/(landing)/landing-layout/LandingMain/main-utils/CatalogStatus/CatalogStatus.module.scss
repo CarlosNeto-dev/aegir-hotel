@@ -1,0 +1,25 @@
+@use "tools/mixins" as *;
+
+.root {
+  .text {
+    @include copy;
+  }
+
+  .error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.6rem;
+
+    p {
+      @include copy;
+      color: var(--color-ink);
+    }
+  }
+
+  // O pill-button ocupa a largura toda (serve aos painéis); aqui fica do tamanho do texto.
+  .retry {
+    @include pill-button(outline);
+    width: auto;
+  }
+}
