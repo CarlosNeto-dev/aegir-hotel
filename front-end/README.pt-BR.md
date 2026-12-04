@@ -19,13 +19,15 @@ você faz aqui é o que roda.
 > - main: cinco seções, um índice lateral e uma barra de progresso;
 > - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
 > - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
->   API (#58), e a sessão vencida se renova sozinha (#57); Criar conta chega com
->   a #59.
+>   API (#58), e a sessão vencida se renova sozinha (#57). Recuperação e
+>   redefinição de senha também usam a API (#60). Criar conta usa a API (#59)
+>   e depois abre o Entrar com o e-mail preenchido.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
 > pelo controle. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
-> `/pagamentos` e `/redefinir-senha` são placeholders, e
-> `/ambientes-3d` está desligada até as cenas 3D existirem. Veja
+> `/pagamentos` é um placeholder, `/redefinir-senha` está conectada à API de
+> recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
+> Veja
 > [Estado atual](#-estado-atual).
 
 ---
@@ -57,7 +59,7 @@ front-end/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
     ├── acomodacoes/                     # /acomodacoes (o catálogo da API, em cartões)
     ├── pagamentos/                      # /pagamentos (placeholder)
-    ├── redefinir-senha/                 # /redefinir-senha (placeholder)
+    ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
     ├── _shared/                         # compartilhado por todas as rotas
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ Desktop/ TV/ · header-hooks/ · header-utils/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
@@ -75,8 +77,7 @@ front-end/
 
 Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
 `_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/{bookings,chat,payments}.ts`,
-`account-utils/social-items.ts` e os componentes de `ambientes-3d`, `pagamentos` e
-`redefinir-senha`.
+`account-utils/social-items.ts` e os componentes de `ambientes-3d` e `pagamentos`.
 
 ### 📐 Regras de estrutura
 
@@ -213,9 +214,9 @@ obsoleto no Next 15.5.
 
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
-| `pnpm typecheck` | 2026-12-03 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-03 | ✅ 260 testes em 28 arquivos |
-| `pnpm build` | 2026-12-03 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-04 | ✅ (inclusive os testes) |
+| `pnpm test` | 2026-12-04 | ✅ 301 testes em 32 arquivos |
+| `pnpm build` | 2026-12-04 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
 | Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |

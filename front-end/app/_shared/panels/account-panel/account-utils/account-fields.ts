@@ -1,4 +1,6 @@
 import type { HTMLAttributes, HTMLInputTypeAttribute } from "react";
+import type { FormField } from "@/app/_shared/lib/api/endpoints/auth";
+import { PASSWORD_RULE } from "./account-rules";
 
 export type AccountFieldConfig = {
   name: string;
@@ -8,6 +10,10 @@ export type AccountFieldConfig = {
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
   placeholder?: string;
   help?: string;
+  error?: string;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
 };
 
 export const SIGN_IN_FIELDS = [
@@ -26,20 +32,16 @@ export const SIGN_IN_FIELDS = [
   },
 ] as const satisfies readonly AccountFieldConfig[];
 
+/*
+ * Só o que a API recebe (nome, email, senha). Cada name é um FormField,
+ * para o erro da API e o da checagem local caírem no mesmo campo.
+ */
 export const SIGN_UP_FIELDS = [
   {
     name: "name",
     label: "Nome completo",
     type: "text",
     autoComplete: "name",
-  },
-  {
-    name: "cpf",
-    label: "CPF",
-    type: "text",
-    autoComplete: "off",
-    inputMode: "numeric",
-    placeholder: "000.000.000-00",
   },
   {
     name: "email",
@@ -53,16 +55,9 @@ export const SIGN_UP_FIELDS = [
     label: "Senha",
     type: "password",
     autoComplete: "new-password",
-    help: "Pelo menos 8 caracteres.",
+    help: PASSWORD_RULE,
   },
-  {
-    name: "phone",
-    label: "Telefone",
-    type: "tel",
-    autoComplete: "tel",
-    placeholder: "(00) 00000-0000",
-  },
-] as const satisfies readonly AccountFieldConfig[];
+] as const satisfies readonly (AccountFieldConfig & { name: FormField })[];
 
 export const FORGOT_PASSWORD_FIELDS = [
   {
@@ -71,5 +66,6 @@ export const FORGOT_PASSWORD_FIELDS = [
     type: "email",
     autoComplete: "email",
     placeholder: "voce@email.com",
+    required: true,
   },
 ] as const satisfies readonly AccountFieldConfig[];

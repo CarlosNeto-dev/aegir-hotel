@@ -6,7 +6,14 @@ vi.mock("../core/client", () => ({
   client: { GET: get, POST: post },
 }));
 
-import { fetchSessionUser, login, logout } from "./auth";
+import {
+  fetchSessionUser,
+  login,
+  logout,
+  register,
+  requestPasswordReset,
+  resetPassword,
+} from "./auth";
 
 const USER = {
   id: "0b6f6f0e-0000-4000-8000-000000000001",
@@ -20,6 +27,81 @@ const USER = {
 afterEach(() => {
   get.mockReset();
   post.mockReset();
+});
+
+describe("requestPasswordReset", () => {
+  it("envia o e-mail sem espaços nas extremidades e dá certo com 204", async () => {
+    post.mockResolvedValue({ response: { status: 204 } });
+
+    expect(await requestPasswordReset(" teste@example.com ")).toEqual({ ok: true });
+    expect(post).toHaveBeenCalledWith("/api/auth/forgot-password", {
+      body: { email: "teste@example.com" },
+    });
+  });
+
+  it("mostra as mensagens do 422", async () => {
+    post.mockResolvedValue({
+      response: { status: 422 },
+      error: { detail: [{ loc: ["body", "email"], type: "value_error", msg: "E-mail inválido." }] },
+    });
+
+    expect(await requestPasswordReset("ana")).toEqual({ ok: false, message: "E-mail inválido." });
+  });
+
+  it("usa uma frase própria em outros erros", async () => {
+    post.mockResolvedValue({ response: { status: 500 }, error: { detail: "Erro interno." } });
+
+    expect(await requestPasswordReset("ana@exemplo.com")).toEqual({
+      ok: false,
+      message: "Não foi possível pedir o link agora. Tente de novo.",
+    });
+  });
+
+  it("avisa quando a rede falha", async () => {
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    expect(await requestPasswordReset("ana@exemplo.com")).toEqual({
+      ok: false,
+      message: "Sem conexão com o servidor. Tente de novo.",
+    });
+  });
+});
+
+describe("resetPassword", () => {
+  it("envia token e senha e dá certo com 204", async () => {
+    post.mockResolvedValue({ response: { status: 204 } });
+
+    expect(await resetPassword("token-teste", "SenhaForte1!")).toEqual({ ok: true });
+    expect(post).toHaveBeenCalledWith("/api/auth/reset-password", {
+      body: { token: "token-teste", senha: "SenhaForte1!" },
+    });
+  });
+
+  it("marca o token recusado no 400", async () => {
+    post.mockResolvedValue({ response: { status: 400 }, error: { detail: "Token inválido." } });
+
+    expect(await resetPassword("velho", "SenhaForte1!")).toEqual({ ok: false, tokenRejected: true });
+  });
+
+  it("põe o 422 no campo da senha, mesmo quando vem em texto", async () => {
+    post.mockResolvedValue({ response: { status: 422 }, error: { detail: "Senha fraca." } });
+
+    expect(await resetPassword("token-teste", "senha")).toEqual({
+      ok: false,
+      tokenRejected: false,
+      errors: { password: "Senha fraca." },
+    });
+  });
+
+  it("avisa quando a rede falha", async () => {
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    expect(await resetPassword("token-teste", "SenhaForte1!")).toEqual({
+      ok: false,
+      tokenRejected: false,
+      errors: { form: "Sem conexão com o servidor. Tente de novo." },
+    });
+  });
 });
 
 describe("login", () => {
@@ -69,6 +151,80 @@ describe("login", () => {
     expect(await login("ana@exemplo.com", "Senha#123")).toEqual({
       ok: false,
       message: "Sem conexão com o servidor. Tente de novo.",
+    });
+  });
+});
+
+describe("register", () => {
+  it("envia nome e e-mail sem espaços nas pontas e a senha como está", async () => {
+    post.mockResolvedValue({ data: USER, response: { status: 201 } });
+
+    await register("  Ana Lima ", " ana@exemplo.com ", " Senha#123");
+
+    expect(post).toHaveBeenCalledWith("/api/auth/register", {
+      body: { nome: "Ana Lima", email: "ana@exemplo.com", senha: " Senha#123" },
+    });
+  });
+
+  it("dá certo com 201", async () => {
+    post.mockResolvedValue({ data: USER, response: { status: 201 } });
+
+    expect(await register("Ana Lima", "ana@exemplo.com", "Senha#123")).toEqual({ ok: true });
+  });
+
+  it("põe o 409 no campo E-mail", async () => {
+    post.mockResolvedValue({
+      response: { status: 409 },
+      error: { detail: "Email already registered" },
+    });
+
+    expect(await register("Ana Lima", "ana@exemplo.com", "Senha#123")).toEqual({
+      ok: false,
+      errors: { email: "E-mail já cadastrado." },
+    });
+  });
+
+  it("põe cada msg do 422 no campo do último item de loc", async () => {
+    post.mockResolvedValue({
+      response: { status: 422 },
+      error: {
+        detail: [
+          { loc: ["body", "senha"], type: "value_error", msg: "Falta um símbolo." },
+          { loc: ["body", "senha"], type: "value_error", msg: "Falta um número." },
+          { loc: ["body", "nome"], type: "string_too_short", msg: "Nome curto." },
+          { loc: ["body"], type: "missing", msg: "Corpo inválido." },
+        ],
+      },
+    });
+
+    expect(await register("An", "ana@exemplo.com", "senha")).toEqual({
+      ok: false,
+      errors: {
+        password: "Falta um símbolo. Falta um número.",
+        name: "Nome curto.",
+        form: "Corpo inválido.",
+      },
+    });
+  });
+
+  it("usa uma frase própria em outros erros", async () => {
+    post.mockResolvedValue({
+      response: { status: 500 },
+      error: { detail: "Erro interno." },
+    });
+
+    expect(await register("Ana Lima", "ana@exemplo.com", "Senha#123")).toEqual({
+      ok: false,
+      errors: { form: "Não foi possível criar a conta agora. Tente de novo." },
+    });
+  });
+
+  it("avisa quando a rede falha", async () => {
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    expect(await register("Ana Lima", "ana@exemplo.com", "Senha#123")).toEqual({
+      ok: false,
+      errors: { form: "Sem conexão com o servidor. Tente de novo." },
     });
   });
 });

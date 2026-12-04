@@ -32,7 +32,8 @@ um **banco de dados** e ferramentas em **Python** para o pipeline de assets/dado
 >   Ajustes e de Conta.
 > - Na TV (ou com `#tv` no fim do endereço), a landing vira um coverflow curvo, e
 >   ninguém precisa rolar uma página comprida com o controle.
-> - `/pagamentos` e `/redefinir-senha` ainda são placeholders.
+> - `/pagamentos` ainda é um placeholder. A rota `/redefinir-senha` faz a
+>   redefinição de senha pela API de recuperação.
 > - `/ambientes-3d` está desligada até as cenas 3D existirem.
 >
 > Detalhes em [`front-end/README.pt-BR.md`](front-end/README.pt-BR.md).

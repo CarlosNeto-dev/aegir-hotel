@@ -19,13 +19,15 @@ here is what runs.
 > - main: five sections, a side index and a progress bar;
 > - a footer, Simple or Fragments, chosen in Settings;
 > - the Settings and Account panels. Sign-in, the session on reload and sign-out
->   use the API (#58), and an expired session is renewed by itself (#57);
->   sign-up arrives with #59.
+>   use the API (#58), and an expired session is renewed by itself (#57).
+>   Password recovery and reset are connected (#60). Sign-up also uses the API
+>   (#59) and then opens Sign-in with the e-mail filled in.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
 > coverflow driven by the remote. `/acomodacoes` lists the accommodation types
-> from the API catalogue. `/pagamentos` and `/redefinir-senha` are
-> placeholders, and `/ambientes-3d` is switched off until the 3D scenes exist. See
+> from the API catalogue. `/pagamentos` is a placeholder,
+> `/redefinir-senha` is connected to the password-recovery API, and
+> `/ambientes-3d` is switched off until the 3D scenes exist. See
 > [Current status](#-current-status).
 
 ---
@@ -57,7 +59,7 @@ front-end/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
     ├── acomodacoes/                     # /acomodacoes (the API catalogue, as cards)
     ├── pagamentos/                      # /pagamentos (placeholder)
-    ├── redefinir-senha/                 # /redefinir-senha (placeholder)
+    ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ Desktop/ TV/ · header-hooks/ · header-utils/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
@@ -74,8 +76,9 @@ front-end/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
-`_shared/lib/api/endpoints/{bookings,chat,payments}.ts`, `account-utils/social-items.ts`, and the components of
-`ambientes-3d`, `pagamentos` and `redefinir-senha`.
+`_shared/lib/api/endpoints/{bookings,chat,payments}.ts`,
+`account-utils/social-items.ts`, and the components of `ambientes-3d` and
+`pagamentos`.
 
 ### 📐 Structure rules
 
@@ -214,9 +217,9 @@ deprecated in Next 15.5.
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-12-03 | ✅ (test files included) |
-| `pnpm test` | 2026-12-03 | ✅ 260 tests in 28 files |
-| `pnpm build` | 2026-12-03 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
+| `pnpm test` | 2026-12-04 | ✅ 301 tests in 32 files |
+| `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
 | `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |
