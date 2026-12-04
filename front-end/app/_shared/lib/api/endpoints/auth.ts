@@ -7,15 +7,22 @@ import type { components } from "../core/schema";
  */
 export type SessionUser = components["schemas"]["Usuario"];
 
-/*
- * O resultado do login já interpretado: a tela só precisa saber se entrou e,
- * se não, qual frase mostrar. O status HTTP fica aqui dentro.
- */
 export type LoginResult = { ok: true } | { ok: false; message: string };
 
 const LOGIN_FALLBACK = "Não foi possível entrar agora. Tente de novo.";
-
 const OFFLINE_MESSAGE = "Sem conexão com o servidor. Tente de novo.";
+
+export function requestPasswordReset(email: string) {
+  return client.POST("/api/auth/forgot-password", {
+    body: { email: email.trim() },
+  });
+}
+
+export function resetPassword(token: string, senha: string) {
+  return client.POST("/api/auth/reset-password", {
+    body: { token, senha },
+  });
+}
 
 /*
  * Entrar. A API responde 204 sem corpo e grava a sessão nos cookies HttpOnly,

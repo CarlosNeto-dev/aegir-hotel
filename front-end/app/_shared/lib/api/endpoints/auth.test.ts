@@ -6,7 +6,13 @@ vi.mock("../core/client", () => ({
   client: { GET: get, POST: post },
 }));
 
-import { fetchSessionUser, login, logout } from "./auth";
+import {
+  fetchSessionUser,
+  login,
+  logout,
+  requestPasswordReset,
+  resetPassword,
+} from "./auth";
 
 const USER = {
   id: "0b6f6f0e-0000-4000-8000-000000000001",
@@ -20,6 +26,33 @@ const USER = {
 afterEach(() => {
   get.mockReset();
   post.mockReset();
+});
+
+describe("requestPasswordReset", () => {
+  it("envia o e-mail sem espaços nas extremidades", async () => {
+    post.mockResolvedValue(undefined);
+
+    await requestPasswordReset(" teste@example.com ");
+
+    expect(post).toHaveBeenCalledOnce();
+    expect(post).toHaveBeenCalledWith("/api/auth/forgot-password", {
+      body: { email: "teste@example.com" },
+    });
+  });
+
+});
+
+describe("resetPassword", () => {
+  it("envia token e senha para redefinição", async () => {
+    post.mockResolvedValue(undefined);
+
+    await resetPassword("token-teste", "SenhaForte1!");
+
+    expect(post).toHaveBeenCalledOnce();
+    expect(post).toHaveBeenCalledWith("/api/auth/reset-password", {
+      body: { token: "token-teste", senha: "SenhaForte1!" },
+    });
+  });
 });
 
 describe("login", () => {

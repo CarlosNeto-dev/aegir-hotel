@@ -1,6 +1,7 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { requestPasswordReset } from "@/app/_shared/lib/api/endpoints/auth";
 import AccountField from "../../AccountField/AccountField";
 import AccountShowcase from "../../AccountShowcase/AccountShowcase";
 import { FORGOT_PASSWORD_FIELDS } from "../../account-utils/account-fields";
@@ -10,14 +11,54 @@ import styles from "./ForgotPassword.module.scss";
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
 export default function ForgotPassword({ onNavigate }: ViewProps) {
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onNavigate("emailSent");
+    if (isSubmitting) return;
+
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "").trim();
+    setError(null);
+    setIsSubmitting(true);
+
+    let result: Awaited<ReturnType<typeof requestPasswordReset>>;
+    try {
+      result = await requestPasswordReset(email);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? "Não foi possível conectar à API. Tente novamente."
+          : "Não foi possível solicitar o link. Tente novamente.",
+      );
+      setIsSubmitting(false);
+      return;
+    }
+
+    setIsSubmitting(false);
+    if (result.response.status === 204) {
+      onNavigate("emailSent");
+      return;
+    }
+
+    const apiError = result.error;
+    if (!apiError) {
+      setError("Não foi possível solicitar o link. Tente novamente.");
+      return;
+    }
+
+    const detail = apiError.detail;
+    const message =
+      typeof detail === "string"
+        ? detail
+        : detail.map((item) => item.msg).join(" ");
+    setError(message || "Não foi possível solicitar o link. Tente novamente.");
   }
 
   return (
     <div className={styles.root}>
-      <form className={styles.form} noValidate onSubmit={handleSubmit}>
+      <form className={styles.form} onSubmit={handleSubmit}>
         <p className={styles.intro}>
           Digite o e-mail da sua conta. Vamos mandar um link para você criar
           uma senha nova.
@@ -27,8 +68,18 @@ export default function ForgotPassword({ onNavigate }: ViewProps) {
           <AccountField key={field.name} {...field} />
         ))}
 
-        <button type="submit" className={styles.submit}>
-          Enviar link
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          className={styles.submit}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Enviando..." : "Enviar link"}
         </button>
       </form>
 

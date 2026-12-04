@@ -8,6 +8,10 @@ export type AccountFieldConfig = {
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
   placeholder?: string;
   help?: string;
+  error?: string;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
 };
 
 export const SIGN_IN_FIELDS = [
@@ -71,5 +75,6 @@ export const FORGOT_PASSWORD_FIELDS = [
     type: "email",
     autoComplete: "email",
     placeholder: "voce@email.com",
+    required: true,
   },
 ] as const satisfies readonly AccountFieldConfig[];

@@ -97,6 +97,7 @@ describe("setHash", () => {
 
     expect(window.location.hash).toBe("");
   });
+
 });
 
 describe("goToSection", () => {

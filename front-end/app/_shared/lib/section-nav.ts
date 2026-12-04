@@ -38,7 +38,9 @@ export function setAnchor(id: string, anchor: Anchor) {
 }
 
 export function setHash(id: string) {
-  if (hashLocked || window.location.hash === `#${id}`) return;
+  if (hashLocked || window.location.hash === `#${id}`) {
+    return;
+  }
   window.history.replaceState(window.history.state, "", `#${id}`);
 }
 

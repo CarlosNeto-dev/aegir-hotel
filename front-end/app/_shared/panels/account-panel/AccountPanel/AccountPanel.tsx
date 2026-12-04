@@ -23,31 +23,47 @@ type GuestView = Exclude<AccountView, "signedIn">;
 const SESSION_ENDED = "Sua sessão terminou. Entre de novo para continuar.";
 
 export default function AccountPanel() {
-  const { layer, open } = usePanels();
+  const { layer, requestedAccountView, consumeAccountView, open } = usePanels();
   const { guest, signOut, sessionEndings } = useAuth();
   const isOpen = layer === "account";
   const [guestView, setGuestView] = useState<GuestView>("signIn");
+  const [requestedGuestView, setRequestedGuestView] =
+    useState<GuestView | null>(null);
   const [sessionEnded, setSessionEnded] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const navigated = useRef(false);
-  const view: AccountView = guest ? "signedIn" : guestView;
+  const view: AccountView =
+    requestedGuestView ?? (guest ? "signedIn" : guestView);
 
   useEffect(() => {
-    if (isOpen) return;
-    navigated.current = false;
-    setGuestView("signIn");
-    setSessionEnded(false);
-  }, [isOpen]);
+    if (!isOpen) {
+      navigated.current = false;
+      setGuestView("signIn");
+      setRequestedGuestView(null);
+      setSessionEnded(false);
+      consumeAccountView();
+      return;
+    }
+
+    if (requestedAccountView) {
+      navigated.current = true;
+      setRequestedGuestView(requestedAccountView);
+      consumeAccountView();
+    }
+  }, [isOpen, requestedAccountView, consumeAccountView]);
 
   // A sessão de quem estava logado terminou (o AuthProvider conta): abre o
   // Entrar com o aviso. O AuthProvider fica fora do PanelProvider, por isso a
   // ponte é aqui.
   useEffect(() => {
     if (sessionEndings === 0) return;
+    navigated.current = true;
     setGuestView("signIn");
+    setRequestedGuestView(null);
     setSessionEnded(true);
+    consumeAccountView();
     open("account");
-  }, [sessionEndings, open]);
+  }, [sessionEndings, consumeAccountView, open]);
 
   useEffect(() => {
     if (!navigated.current) return;
@@ -61,14 +77,16 @@ export default function AccountPanel() {
   function navigate(next: AccountView) {
     navigated.current = true;
     setSessionEnded(false);
+    setRequestedGuestView(null);
     if (next === "signedIn") return;
     if (guest) void signOut();
     setGuestView(next);
   }
 
-  const title = guest
-    ? `Olá, ${firstName(guest.name)}`
-    : ACCOUNT_VIEWS[view].title;
+  const title =
+    view === "signedIn"
+      ? `Olá, ${firstName(guest?.name ?? "")}`
+      : ACCOUNT_VIEWS[view].title;
 
   return (
     <SidePanel

@@ -14,6 +14,9 @@ import { defineConfig } from "vitest/config";
  * não avisa quando um arquivo muda.
  */
 export default defineConfig({
+  oxc: {
+    jsx: "react-jsx",
+  },
   resolve: {
     alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
   },

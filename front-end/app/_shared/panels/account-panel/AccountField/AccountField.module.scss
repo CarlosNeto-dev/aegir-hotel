@@ -59,4 +59,13 @@
       font-size: 2rem;
     }
   }
+
+  .error {
+    color: var(--color-error);
+    font: 400 1.2rem/1.4 var(--font-body);
+
+    @include wide-or-tv {
+      font-size: 2rem;
+    }
+  }
 }
