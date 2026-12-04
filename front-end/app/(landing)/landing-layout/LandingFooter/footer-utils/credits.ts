@@ -9,9 +9,8 @@ export type Member = {
 export const TEAM: readonly Member[] = [
   { name: "Carlos Neto", role: "Líder · front-end e 3D", github: "CarlosNeto-dev" },
   { name: "Vinícius Gonçalves", role: "Back-end", github: "vinicius507" },
-  { name: "Pedro Brunet", role: "Back-end", github: null },
+  { name: "Pedro Brunet", role: "Back-end", github: "pedrobrunet" },
   { name: "Jacques Nethow", role: "Back-end", github: "JacquesNethow" },
-  { name: "Ian Fontanive", role: "Back-end", github: "IanFontanive" },
 ];
 
 export type ClosingMessage = { kicker: string; parts: readonly TextPart[] };

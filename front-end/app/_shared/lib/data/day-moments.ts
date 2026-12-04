@@ -1,77 +1,85 @@
 import type { PlaceId } from "./places";
 
 export type DayMoment = {
+  /* Em horas, com fração para os minutos: 19.5 é 19h30. */
   hour: number;
   placeId: PlaceId;
   photo: string;
   where: string;
   title: string;
   text: string;
+  /* O momento em que o sol entra no mar: ganha o selo "Pôr do sol". */
+  sunset?: boolean;
 };
-
-export const DAY_START = 8;
-
-export const DAY_END = 20;
 
 export const DAY_MOMENTS: readonly DayMoment[] = [
   {
     hour: 8,
-    placeId: "lobby",
-    photo: "lobby",
-    where: "Lobby",
-    title: "Bom dia debaixo da palhinha",
-    text: "O sol entra pelo cobogó e desenha bolinhas de luz no travertino.",
+    placeId: "all-day",
+    photo: "all-day-terrace",
+    where: "Restaurante do dia",
+    title: "Café debaixo da pérgola",
+    text: "Pão da casa, figos, iogurte e mel no balcão de pedra, com a enseada ao fundo.",
   },
   {
     hour: 10,
     placeId: "pool",
-    photo: "pool-courtyard",
-    where: "Pátio e piscina",
-    title: "A água que parece cair no mar",
-    text: "Uma espreguiçadeira debaixo do guarda-sol, um mergulho na borda infinita.",
+    photo: "main-pool",
+    where: "Piscina principal",
+    title: "A água que termina no mar",
+    text: "Um mergulho na borda infinita, lá no alto, antes de descer para a enseada.",
   },
   {
-    hour: 14,
+    hour: 12,
+    placeId: "beach-club",
+    photo: "beach-club",
+    where: "Beach Club da Enseada",
+    title: "Almoço com o pé na areia",
+    text: "Peixe do dia na grelha, debaixo da pérgola, e um mergulho entre um prato e outro.",
+  },
+  {
+    hour: 15,
     placeId: "spa",
-    photo: "garden-spa",
-    where: "Spa: o jardim",
-    title: "Massagem na cabana de voal",
-    text: "Os pisantes de pedra atravessam o espelho d’água até a cabana.",
+    photo: "thermal-spa",
+    where: "Spa Termal",
+    title: "Água morna dentro da rocha",
+    text: "A hora mais quente do dia passa na piscina termal, com o mar na abertura da pedra.",
   },
   {
-    hour: 16,
-    placeId: "spa",
-    photo: "spa-room",
-    where: "Spa: a sala",
-    title: "Duas macas e uma parede de cobogó",
-    text: "Velas, uma bacia de pedra com flores e o jardim do outro lado dos furos.",
+    hour: 17,
+    placeId: "casa-do-mar",
+    photo: "casa-do-mar",
+    where: "Casa do Mar",
+    title: "O fundo da enseada, atrás do vidro",
+    text: "A bióloga mostra a pradaria de posidônia e os cardumes que passam pela janela.",
   },
   {
-    hour: 18,
-    placeId: "terrace",
-    photo: "suite-terrace",
-    where: "Suíte Terraço",
-    title: "O céu fica mais escuro",
-    text: "A piscina privativa do terraço reflete o pôr do sol, degrau por degrau.",
-  },
-  {
-    hour: 19,
+    hour: 19.5,
     placeId: "lookout",
     photo: "pergola-lookout",
     where: "Mirante",
-    title: "Um drink na cobertura",
-    text: "O bar de travertino debaixo da pérgola, com o mar inteiro na frente.",
+    title: "O sol entra no mar",
+    text: "Um drink no Bar do Pôr do Sol, enquanto os terraços acendem na encosta.",
+    sunset: true,
   },
   {
-    hour: 20,
+    hour: 21,
     placeId: "restaurant",
-    photo: "beach-restaurant",
-    where: "Restaurante Sal",
-    title: "Jantar com o pé na areia",
-    text: "Toalhas brancas, luminárias de palhinha acesas e o barulho do mar.",
+    photo: "signature-restaurant",
+    where: "Restaurante de assinatura",
+    title: "Jantar à luz de velas",
+    text: "Toalha de linho, cozinha egeia e o último brilho do céu sobre a água.",
   },
 ];
 
+/* O dia vai do primeiro ao último momento: trocar um momento muda a régua junto. */
+export const DAY_START = DAY_MOMENTS[0].hour;
+
+export const DAY_END = DAY_MOMENTS[DAY_MOMENTS.length - 1].hour;
+
+/* 8 → "08h"; 19.5 → "19h30". */
 export function formatHour(hour: number) {
-  return `${String(hour).padStart(2, "0")}h`;
+  const whole = Math.floor(hour);
+  const minutes = Math.round((hour - whole) * 60);
+  return `${String(whole).padStart(2, "0")}h${minutes ? String(minutes).padStart(2, "0") : ""}`;
 }

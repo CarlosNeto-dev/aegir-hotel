@@ -1,9 +1,11 @@
+import { PLACE_LINE } from "@/app/_shared/lib/data/hotel-info";
+import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
+import { JOURNEY_PLACES } from "@/app/_shared/lib/data/places";
 import type { TextPart } from "../../main-utils/VanishText/VanishText";
 
 export const HERO_TEXT = {
-  kicker: "Hotel · Litoral Norte da Bahia",
-  lead: "No litoral norte da Bahia, a 50 minutos do aeroporto de Salvador. Suítes de frente para o mar, o Restaurante Sal pé na areia, o Spa Água e uma piscina de borda infinita entre as alas.",
-  facts: "8 andares · alas em degraus até a praia · pátio de 54 × 32 m com piscina de borda infinita",
+  kicker: PLACE_LINE,
+  lead: "Numa falésia voltada para o oeste, as suítes e vilas descem em terraços até uma enseada de areia clara, com o Spa Termal encaixado na rocha e o sol se pondo no mar.",
 } as const;
 
 export type OpeningMessage = {
@@ -25,14 +27,14 @@ export const MESSAGES: readonly OpeningMessage[] = [
     leave: 2.0,
   },
   {
-    kicker: "Do lobby à areia",
-    parts: ["Tudo a ", { accent: "poucos passos" }, " do mar."],
+    kicker: "Do alto da falésia à enseada",
+    parts: ["Cada terraço fica ", { accent: "um degrau" }, " mais perto da água."],
     at: 2.35,
     leave: 3.0,
   },
   {
-    kicker: "Seis lugares",
-    parts: ["Um percurso ", { accent: "do portão à praia." }],
+    kicker: `${capitalize(numberWords(JOURNEY_PLACES.length))} lugares`,
+    parts: ["Um percurso ", { accent: "da chegada ao pôr do sol." }],
     at: 3.65,
     leave: 4.7,
   },

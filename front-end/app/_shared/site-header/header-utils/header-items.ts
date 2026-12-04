@@ -1,4 +1,8 @@
-import { thumbSrc } from "@/app/_shared/lib/data/places";
+import { DAY_END, DAY_START, formatHour } from "@/app/_shared/lib/data/day-moments";
+import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
+import { PHOTOS } from "@/app/_shared/lib/data/photos";
+import { SPOTS } from "@/app/_shared/lib/data/island";
+import { JOURNEY_PLACES, thumbSrc } from "@/app/_shared/lib/data/places";
 
 export type NavItem = {
   id: string;
@@ -19,37 +23,39 @@ export const NAV_ITEMS = [
   {
     id: "percurso",
     label: "Percurso",
-    summary: "Seis lugares, um de cada vez",
-    photo: thumbSrc("pool-courtyard"),
+    summary: `${capitalize(numberWords(JOURNEY_PLACES.length))} lugares, um de cada vez`,
+    photo: thumbSrc("arrival-pavilion"),
     href: "#percurso",
   },
   {
     id: "suites",
     label: "Onde dormir",
-    summary: "Suítes de frente para o mar",
-    photo: thumbSrc("suite-dune"),
+    summary: "Suítes e vilas de frente para o mar",
+    photo: thumbSrc("suite-cliff"),
     href: "#suites",
   },
   {
     id: "dia",
     label: "Sol a sol",
-    summary: "Um dia no hotel, das 8h às 20h",
-    photo: thumbSrc("beach-restaurant"),
+    summary: `Um dia no hotel, das ${formatHour(DAY_START)} às ${formatHour(DAY_END)}`,
+    photo: thumbSrc("all-day-terrace"),
     href: "#dia",
+  },
+  {
+    id: "ilha",
+    label: "A ilha",
+    summary: `Milos em ${numberWords(SPOTS.length)} lugares`,
+    // Uma foto de verdade da ilha (Kleftiko), no tom das outras: o mapa em
+    // miniatura destoava dos cartões ao lado.
+    photo: thumbSrc("spot-kleftiko"),
+    href: "#ilha",
   },
   {
     id: "galeria",
     label: "Galeria",
-    summary: "O hotel em dezesseis fotos",
-    photo: thumbSrc("white-model"),
+    summary: `O hotel em ${numberWords(PHOTOS.length, true)} fotos`,
+    photo: thumbSrc("main-pool"),
     href: "#galeria",
-  },
-  {
-    id: "reserva",
-    label: "Sua estadia",
-    summary: "Datas, suíte e o valor",
-    photo: thumbSrc("suite-terrace"),
-    href: "#reserva",
   },
 ] as const satisfies readonly NavItem[];
 
@@ -57,13 +63,14 @@ export type SectionId = (typeof NAV_ITEMS)[number]["id"];
 
 export const BRAND = { label: "Aegir", href: "#abertura" } as const;
 
-export const CTA = { label: "Reservar", href: "#reserva" } as const;
-
 export const ACTIONS = {
   account: { label: "Entrar", controls: "painel-conta" },
   settings: { label: "Ajustes", controls: "painel-ajustes" },
 } as const;
 
-export const NAV_LEFT = NAV_ITEMS.slice(0, 3);
+/* O header da TV divide o menu em dois lados da marca; com número ímpar, a esquerda leva um a mais. */
+const TV_SPLIT = Math.ceil(NAV_ITEMS.length / 2);
 
-export const NAV_RIGHT = NAV_ITEMS.slice(3);
+export const NAV_LEFT = NAV_ITEMS.slice(0, TV_SPLIT);
+
+export const NAV_RIGHT = NAV_ITEMS.slice(TV_SPLIT);

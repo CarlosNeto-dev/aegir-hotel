@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
@@ -10,9 +11,9 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { CTA, NAV_ITEMS } from "../header-utils/header-items";
+import { CTA } from "@/app/_shared/lib/pages";
+import { NAV_ITEMS } from "../header-utils/header-items";
 import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
-import HeaderAccount from "../header-utils/HeaderAccount/HeaderAccount";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -20,7 +21,6 @@ import {
   IconMenu,
 } from "../header-utils/HeaderIcons/HeaderIcons";
 import LequeHint from "../header-utils/LequeHint/LequeHint";
-import SectionLink from "../header-utils/SectionLink/SectionLink";
 import { useActiveId } from "../header-hooks/ActiveSectionProvider";
 import { scrollToSection } from "../header-hooks/scroll-to-section";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
@@ -28,10 +28,11 @@ import { isBackKey } from "@/app/_shared/lib/keyboard";
 import styles from "./SiteHeaderMobile.module.scss";
 
 /*
- * A largura em que o menu do celular fecha sozinho: o mesmo $tablet do SCSS,
- * vindo pelo :export do módulo, para o CSS e o JavaScript não divergirem.
+ * A largura em que o menu do celular fecha sozinho: o mesmo $header-desktop
+ * do SCSS, vindo pelo :export do módulo, para o CSS e o JavaScript não
+ * divergirem.
  */
-const TABLET_QUERY = `(min-width: ${styles.tablet})`;
+const DESKTOP_HEADER_QUERY = `(min-width: ${styles.headerDesktop})`;
 const CARD_STEP = 74;
 const CARD_ANGLE = 12;
 const HINT_IDLE_MS = 3000;
@@ -144,12 +145,12 @@ export default function SiteHeaderMobile() {
 
   useEffect(() => {
     if (!isOpen) return;
-    const query = window.matchMedia(TABLET_QUERY);
-    function closeOnTablet(event: MediaQueryListEvent) {
+    const query = window.matchMedia(DESKTOP_HEADER_QUERY);
+    function closeOnDesktop(event: MediaQueryListEvent) {
       if (event.matches) close();
     }
-    query.addEventListener("change", closeOnTablet);
-    return () => query.removeEventListener("change", closeOnTablet);
+    query.addEventListener("change", closeOnDesktop);
+    return () => query.removeEventListener("change", closeOnDesktop);
   }, [isOpen, close]);
 
   function toggleMenu() {
@@ -320,19 +321,11 @@ export default function SiteHeaderMobile() {
           </nav>
 
           <div className={styles.foot}>
-            <SectionLink
-              href={CTA.href}
-              className={styles.cta}
-              onNavigate={close}
-            >
+            <Link href={CTA.href} className={styles.cta} onClick={close}>
               {CTA.label}
-            </SectionLink>
+            </Link>
           </div>
         </div>
-      </div>
-
-      <div className={styles.actions}>
-        <HeaderAccount />
       </div>
     </div>
   );

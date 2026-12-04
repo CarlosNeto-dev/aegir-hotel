@@ -1,26 +1,14 @@
 import type { PlaceId } from "./places";
 
-export type PhotoCategory = "outside" | "common" | "suites";
-
 export type Photo = {
   file: string;
   placeId: PlaceId;
   title: string;
   kicker: string;
   caption: string;
-  category: PhotoCategory;
-  sunset?: boolean;
 };
 
-export const PHOTO_FILTERS = [
-  { id: "all", label: "Todas" },
-  { id: "outside", label: "Exterior" },
-  { id: "common", label: "Áreas comuns" },
-  { id: "suites", label: "Suítes" },
-] as const;
-
-export type PhotoFilterId = (typeof PHOTO_FILTERS)[number]["id"];
-
+/* Toda foto do hotel, uma vez cada. A legenda diz o que a foto mostra. */
 export const PHOTOS: readonly Photo[] = [
   {
     file: "aerial-sunset",
@@ -28,147 +16,235 @@ export const PHOTOS: readonly Photo[] = [
     title: "O hotel ao pôr do sol",
     kicker: "O hotel",
     caption:
-      "O hotel inteiro visto do alto, do lado da praia, com a luz do fim de tarde batendo nas alas e o bloco dos fundos já na sombra.",
-    category: "outside",
-    sunset: true,
-  },
-  {
-    file: "front-facade",
-    placeId: "facade",
-    title: "Fachada para o mar",
-    kicker: "Fachada e praia",
-    caption:
-      "A fachada vista de dentro do mar, bem no eixo: a areia com os guarda-sóis, o calçadão, as duas alas descendo em degraus e, no fundo, o bloco de oito andares.",
-    category: "outside",
+      "O hotel inteiro visto do alto, com o sol descendo no mar: os terraços das vilas e as suas piscinas, a enseada com o Beach Club e o píer, e o edifício principal no topo da falésia.",
   },
   {
     file: "aerial-view",
-    placeId: "plan",
-    title: "Vista de cima",
-    kicker: "A planta do térreo",
+    placeId: "aerial",
+    title: "A enseada de cima",
+    kicker: "De cima",
     caption:
-      "O hotel visto de cima, sem telhado: cortado a 2,9 metros do chão, ele mostra o térreo inteiro, do lobby no fundo ao restaurante de frente para a praia.",
-    category: "outside",
+      "De cima, em pleno dia: a piscina principal no alto, as vilas com piscina, o trilho do funicular descendo a falésia e a enseada de água clara.",
   },
   {
-    file: "white-model",
-    placeId: "model",
-    title: "A maquete",
-    kicker: "Ateliê",
+    file: "cliff-terraces",
+    placeId: "terraces",
+    title: "Os terraços, do mar",
+    kicker: "Do mar",
     caption:
-      "A maquete de papel e balsa vista de perto, na mesa do ateliê: os degraus das alas, os terraços de balsa e a piscina azul no meio do U.",
-    category: "outside",
+      "O hotel visto da água, no fim da tarde: os volumes de cal subindo a falésia em degraus e, na areia, os guarda-sóis do Beach Club.",
   },
   {
-    file: "side-steps",
-    placeId: "wing",
-    title: "As alas em degraus",
-    kicker: "Lateral",
+    file: "night-cliff",
+    placeId: "terraces",
+    title: "Os terraços à noite",
+    kicker: "Da enseada",
     caption:
-      "A ala vista da praia, de lado: os quatro degraus descendo de cinco andares até um, e no telhado de cada degrau o terraço de uma suíte.",
-    category: "outside",
+      "O hotel à noite, visto da enseada: as suítes acesas com luz baixa, as piscinas iluminadas, o céu estrelado e o reflexo na água parada.",
   },
   {
-    file: "street-entrance",
-    placeId: "entrance",
-    title: "A entrada",
-    kicker: "Rua",
+    file: "arrival-pavilion",
+    placeId: "arrival",
+    title: "A chegada",
+    kicker: "Alto da falésia",
     caption:
-      "A chegada pela rua ao entardecer: a marquise de madeira sobre o desembarque, o canteiro de coqueiros e o lobby aceso atrás do vidro.",
-    category: "outside",
-    sunset: true,
+      "O pátio de cascalho entre oliveiras e o pavilhão de chegada, com a primeira faixa de mar aparecendo no vão do meio.",
+  },
+  {
+    file: "funicular",
+    placeId: "aerial",
+    title: "O funicular",
+    kicker: "Do topo à praia",
+    caption:
+      "A cabine de vidro e bronze descendo a falésia entre oliveiras, com a enseada lá embaixo: o píer, o barco e os guarda-sóis do Beach Club.",
+  },
+  {
+    file: "materials-detail",
+    placeId: "terraces",
+    title: "Cal, pedra e carvalho",
+    kicker: "De perto",
+    caption:
+      "De perto: a cal alisada à mão encontrando a pedra vulcânica, a porta de carvalho e a maçaneta de bronze escovado, na luz rasante da tarde.",
   },
   {
     file: "lobby",
     placeId: "lobby",
     title: "Lobby",
-    kicker: "Térreo",
+    kicker: "Edifício principal",
     caption:
-      "O lobby visto de quem entra pelo pátio: o balcão de travertino sobre madeira ripada, as luminárias de palhinha e as salas de estar à direita.",
-    category: "common",
+      "O lobby de pé-direito duplo: o bloco de pedra dos anfitriões à esquerda, os sofás de linho à direita e o vão aberto para o espelho d’água e o mar.",
   },
   {
-    file: "pool-courtyard",
+    file: "main-pool",
     placeId: "pool",
-    title: "Pátio e piscina",
-    kicker: "Pátio",
+    title: "Piscina principal",
+    kicker: "Terraço da piscina",
     caption:
-      "Do canto do pátio, junto do lobby: a piscina de borda infinita apontando para o mar, as espreguiçadeiras, os coqueiros e a ala de cobogó.",
-    category: "common",
+      "A borda infinita da piscina principal com o sol tocando o horizonte, e as espreguiçadeiras com toalhas enroladas ao longo do deck.",
   },
   {
-    file: "beach-restaurant",
+    file: "all-day-terrace",
+    placeId: "all-day",
+    title: "Café da manhã no terraço",
+    kicker: "Restaurante do dia",
+    caption:
+      "O balcão de pedra do café da manhã, com pão, figos, tomates e iogurte, debaixo da pérgola de junco e de frente para a enseada.",
+  },
+  {
+    file: "beach-club",
+    placeId: "beach-club",
+    title: "Beach Club da Enseada",
+    kicker: "Enseada",
+    caption:
+      "A areia da enseada em pleno dia: espreguiçadeiras debaixo dos guarda-sóis de lona, a pérgola do almoço e gente nadando na água clara.",
+  },
+  {
+    file: "electric-boat-kleftiko",
+    placeId: "beach-club",
+    title: "O barco em Kleftiko",
+    kicker: "Barco do hotel",
+    caption:
+      "O barco elétrico do hotel ancorado em Kleftiko, entre os arcos de rocha branca, com dois hóspedes nadando na água turquesa.",
+  },
+  {
+    file: "signature-restaurant",
     placeId: "restaurant",
-    title: "Restaurante Sal",
-    kicker: "Pé na areia",
+    title: "Restaurante de assinatura",
+    kicker: "Jantar",
     caption:
-      "A varanda do restaurante ao anoitecer: as mesas de toalha branca debaixo da marquise e as luminárias de palhinha acesas.",
-    category: "common",
-    sunset: true,
+      "O terraço do restaurante ao anoitecer: mesas redondas com toalha de linho e velas, a oliveira iluminada e o último brilho do céu sobre o mar.",
   },
   {
-    file: "garden-spa",
-    placeId: "spa",
-    title: "Spa: o jardim",
-    kicker: "Spa Água",
+    file: "wine-cellar",
+    placeId: "cellar",
+    title: "Adega",
+    kicker: "Na rocha",
     caption:
-      "Da beira do espelho d’água: os pisantes de travertino atravessando a água até a cabana de voal, com o jardim tropical em volta.",
-    category: "common",
+      "A sala escavada na rocha: a mesa de carvalho posta à luz de velas, as estantes de bronze com os vinhos e a escada de pedra ao fundo.",
+  },
+  {
+    file: "thermal-spa",
+    placeId: "spa",
+    title: "Spa Termal: a piscina",
+    kicker: "Spa Termal",
+    caption:
+      "A piscina termal dentro da rocha, com o vapor sobre a água, as espreguiçadeiras com toalhas dobradas e a abertura para o mar.",
   },
   {
     file: "spa-room",
     placeId: "spa",
-    title: "Spa: a sala de massagem",
-    kicker: "Spa Água",
+    title: "Spa Termal: sala de casal",
+    kicker: "Spa Termal",
     caption:
-      "A sala de massagem de 9 por 7 metros: duas macas, uma bacia de pedra com água, velas e a parede de cobogó que deixa o jardim aparecer.",
-    category: "common",
+      "Uma das salas de casal: duas macas cobertas de linho e o vidro aberto para um pátio murado, com uma oliveira.",
+  },
+  {
+    file: "casa-do-mar",
+    placeId: "casa-do-mar",
+    title: "Casa do Mar",
+    kicker: "Ciência do mar",
+    caption:
+      "A sala de observação: a bióloga diante da janela submersa, com a pradaria de posidônia e os cardumes do outro lado do vidro, e os microscópios na mesa.",
   },
   {
     file: "pergola-lookout",
     placeId: "lookout",
     title: "Mirante",
-    kicker: "Cobertura",
+    kicker: "Bar do Pôr do Sol",
     caption:
-      "Ao longo da pérgola, no fim da tarde: as salas ao ar livre debaixo das ripas de madeira e o mar inteiro do lado direito.",
-    category: "common",
-    sunset: true,
+      "O bar debaixo da pérgola com o sol entrando no mar, os sofás baixos e, na encosta, os terraços das suítes acendendo.",
   },
   {
-    file: "suite-dune",
-    placeId: "dune",
-    title: "Suíte Duna",
-    kicker: "Bloco central",
+    file: "suite-cliff",
+    placeId: "suite-falesia",
+    title: "Suíte Falésia",
+    kicker: "Terraços altos",
     caption:
-      "De dentro da Suíte Duna: a cama de linho, o banco aos pés dela e a porta de vidro abrindo para a varanda de cobogó.",
-    category: "suites",
+      "Vista da cama: o vidro aberto, o terraço de pedra com duas espreguiçadeiras e o mar, com a TV que mostra arte na parede lateral.",
   },
   {
-    file: "suite-tide",
-    placeId: "tide",
-    title: "Suíte Maré",
-    kicker: "Alas",
+    file: "suite-bathroom",
+    placeId: "suite-falesia",
+    title: "Banho da Suíte Falésia",
+    kicker: "Suíte Falésia",
     caption:
-      "A cama da Suíte Maré, com a luz em bolinhas da tela de cobogó entrando pelo lado da varanda.",
-    category: "suites",
+      "A banheira de pedra junto da janela, o chuveiro de teto atrás do vidro canelado, as duas cubas e a porta de carvalho da cabine do vaso.",
   },
   {
-    file: "bathroom",
-    placeId: "tide",
-    title: "Banheiro da Maré",
-    kicker: "Suíte Maré",
+    file: "suite-cliff-pool",
+    placeId: "suite-falesia-piscina",
+    title: "Suíte Falésia com Piscina",
+    kicker: "Terraços do meio",
     caption:
-      "A banheira de imersão junto da tela de cobogó, e atrás da cabeceira o banheiro com bancada dupla e dois espelhos redondos.",
-    category: "suites",
+      "O terraço ao pôr do sol: a piscina de imersão no piso de pedra, as duas espreguiçadeiras de carvalho, o muro baixo com alecrim e o mar.",
   },
   {
-    file: "suite-terrace",
-    placeId: "terrace",
-    title: "Suíte Terraço",
-    kicker: "Degraus das alas",
+    file: "suite-cliff-pool-interior",
+    placeId: "suite-falesia-piscina",
+    title: "O quarto da Suíte com Piscina",
+    kicker: "Suíte Falésia com Piscina",
+    caption: "A cama king com o banco aos pés, a poltrona junto ao vidro e, lá fora, as espreguiçadeiras e a piscina.",
+  },
+  {
+    file: "villa-cove",
+    placeId: "villa-enseada",
+    title: "Villa Enseada",
+    kicker: "Sobre a enseada",
     caption:
-      "Do canto do terraço ao pôr do sol: a piscina privativa de pedra escura, as espreguiçadeiras debaixo da pérgola e o quarto ao fundo.",
-    category: "suites",
-    sunset: true,
+      "O deck ao pôr do sol: a piscina infinita, a mesa debaixo da pérgola, o sofá à sombra da oliveira e o quarto aceso.",
+  },
+  {
+    file: "villa-living",
+    placeId: "villa-enseada",
+    title: "A sala da Villa Enseada",
+    kicker: "Villa Enseada",
+    caption:
+      "A sala com a parede de vidro recolhida: o sofá de linho, a mesa baixa de pedra e a piscina no mesmo nível do piso.",
+  },
+  {
+    file: "villa-family",
+    placeId: "villa-familia",
+    title: "Villa Família",
+    kicker: "Jardins da encosta",
+    caption:
+      "A vila vista do jardim: os dois volumes de cal, a pérgola com a mesa de jantar e o sofá entre eles, a piscina, a lavanda e a falésia ao fundo.",
+  },
+  {
+    file: "villa-family-bedroom",
+    placeId: "villa-familia",
+    title: "O segundo quarto da Villa Família",
+    kicker: "Villa Família",
+    caption:
+      "Duas camas de solteiro de frente para a janela, a oliveira e o mar; à direita, a porta do banho próprio do quarto.",
+  },
+  {
+    file: "beach-pavilion",
+    placeId: "pavilhao-praia",
+    title: "Pavilhão da Praia",
+    kicker: "Na areia",
+    caption: "O pavilhão visto da água: o quarto aberto para o deck, a piscina com borda de pedra e a falésia atrás.",
+  },
+  {
+    file: "beach-pavilion-interior",
+    placeId: "pavilhao-praia",
+    title: "O quarto do Pavilhão da Praia",
+    kicker: "Pavilhão da Praia",
+    caption: "Da cama: o vidro aberto inteiro para a areia e a água clara da enseada, com a cortina de linho de lado.",
+  },
+  {
+    file: "residence-aegir",
+    placeId: "residencia-aegir",
+    title: "Residência Aegir",
+    kicker: "Ponta da falésia",
+    caption:
+      "O terraço ao pôr do sol: a piscina de 18 metros na borda da falésia, a mesa longa debaixo da pérgola e o sofá de pedra.",
+  },
+  {
+    file: "residence-living",
+    placeId: "residencia-aegir",
+    title: "A sala da Residência Aegir",
+    kicker: "Residência Aegir",
+    caption:
+      "A sala e a cozinha de chef: a ilha de pedra vulcânica, a mesa de carvalho e o vidro aberto para a piscina e o mar.",
   },
 ];

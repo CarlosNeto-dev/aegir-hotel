@@ -12,7 +12,7 @@
   flex-direction: column;
   padding-inline: var(--gutter);
   // Em cima e embaixo a cor volta a ser o papel: a seção se emenda com a de
-  // cima (Comparar) e a de baixo (Galeria) sem uma linha de corte.
+  // cima (Comparar) e a de baixo sem uma linha de corte.
   background: linear-gradient(
     to bottom,
     var(--color-paper) 0,
@@ -23,38 +23,9 @@
   @include fluid(gap, 3.2rem, 6.4rem, 11rem);
   @include fluid(padding-block, 7.2rem, 12rem, 22rem);
 
-  .heading {
-    display: flex;
-    flex-direction: column;
-    gap: 1.8rem;
-
-    @include from-desktop {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) minmax(0, 32rem);
-      align-items: end;
-      gap: 4.8rem;
-    }
-  }
-
-  .kicker {
-    @include kicker;
-
-    @include from-desktop {
-      align-self: center;
-    }
-  }
-
   .headline {
     max-width: 16ch;
     @include display(3.4rem, 5.2rem, 9.2rem);
-  }
-
-  .note {
-    @include copy;
-
-    @include from-wide {
-      max-width: 60rem;
-    }
   }
 
   .grid {
@@ -292,7 +263,7 @@
   .sunset {
     padding: 0.4rem 0.8rem;
     border-radius: 999px;
-    background: var(--color-wood);
+    background: var(--color-ink);
     color: var(--color-paper);
     font-size: 0.9em;
     letter-spacing: 0.12em;
@@ -312,7 +283,7 @@
 
   .hours {
     margin: 0;
-    color: var(--color-sand);
+    color: var(--color-grey);
     font-family: var(--font-mono);
     letter-spacing: 0.08em;
     @include fluid(font-size, 1.05rem, 1.15rem, 2rem);

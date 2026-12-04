@@ -1,10 +1,7 @@
 export const COLOR_OPTIONS = [
   { id: "ink", label: "Tinta" },
-  { id: "wood", label: "Madeira" },
   { id: "moss", label: "Musgo" },
   { id: "sea", label: "Mar" },
-  { id: "sand", label: "Areia" },
-  { id: "clay", label: "Terracota" },
 ] as const;
 
 export const CURSOR_OPTIONS = [
@@ -41,11 +38,6 @@ export const TEXT_SIZE_OPTIONS = [
 
 export const ACCESSIBILITY_SWITCHES = [
   {
-    id: "reduceMotion",
-    label: "Reduzir movimento",
-    summary: "Corta as animações e as transições da página.",
-  },
-  {
     id: "highContrast",
     label: "Alto contraste",
     summary: "Textos secundários e bordas mais fortes.",
@@ -66,12 +58,12 @@ export const PRESET_OPTIONS = [
   {
     id: "medium",
     label: "Médio",
-    summary: "Barra de progresso e rolagem suave, sem o efeito das letras.",
+    summary: "Rolagem suave, sem o efeito das letras.",
   },
   {
     id: "heavy",
     label: "Pesado",
-    summary: "Barra de progresso, rolagem suave e o efeito das letras.",
+    summary: "Rolagem suave e o efeito das letras.",
   },
 ] as const;
 
@@ -113,9 +105,11 @@ export const FONT_OPTIONS = [
   },
 ] as const;
 
+/* "fragments" é a hélice (DNA): o id antigo fica, para quem já tinha escolhido. */
 export const FOOTER_OPTIONS = [
   { id: "simple", label: "Simples" },
-  { id: "fragments", label: "Fragmentos" },
+  { id: "fragments", label: "Hélice" },
+  { id: "shell", label: "Concha" },
 ] as const;
 
 /* O formato das fotos do site inteiro (PhotoFragment), escolhido nos Ajustes. */
@@ -127,11 +121,6 @@ export const PHOTO_SHAPE_OPTIONS = [
 ] as const;
 
 export const GRAPHICS_SWITCHES = [
-  {
-    id: "progressBar",
-    label: "Barra de progresso",
-    summary: "A linha no topo da página. Sem ela, fica só o índice lateral.",
-  },
   {
     id: "smoothScroll",
     label: "Rolagem suave",
@@ -170,7 +159,7 @@ export type Settings = {
 
 export type PresetValues = Pick<
   Settings,
-  "cursor" | "letters" | "photoShape" | "progressBar" | "smoothScroll" | "speed"
+  "cursor" | "letters" | "photoShape" | "smoothScroll" | "speed"
 >;
 
 export const PRESETS: Record<PresetId, PresetValues> = {
@@ -178,7 +167,6 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     cursor: "system",
     letters: false,
     photoShape: "rounded",
-    progressBar: false,
     smoothScroll: false,
     speed: "fast",
   },
@@ -186,7 +174,6 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     cursor: "system",
     letters: false,
     photoShape: "rounded",
-    progressBar: true,
     smoothScroll: true,
     speed: "normal",
   },
@@ -194,7 +181,6 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     cursor: "system",
     letters: true,
     photoShape: "rounded",
-    progressBar: true,
     smoothScroll: true,
     speed: "normal",
   },
@@ -210,7 +196,6 @@ export const DEFAULT_SETTINGS: Settings = {
   textSize: "normal",
   footer: "simple",
   font: "classic",
-  reduceMotion: false,
   highContrast: false,
   strongFocus: false,
 };

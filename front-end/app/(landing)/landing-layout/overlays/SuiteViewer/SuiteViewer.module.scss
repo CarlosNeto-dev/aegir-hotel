@@ -1,0 +1,749 @@
+@use "tools/breakpoints" as *;
+@use "tools/variables" as *;
+@use "tools/mixins" as *;
+
+$gutter: 2.4rem;
+$tablet: 768px;
+$desktop: 1100px;
+$breeze: cubic-bezier(0.16, 1, 0.3, 1);
+
+/*
+ * O visualizador da suíte. A pele é a do SidePanel (papel, fio, raio de
+ * 2.4rem, sombra longa, cabeçalho com eyebrow + título + "Fechar"); as abas
+ * dos ambientes são os filtros da Galeria; as abas de detalhe, o
+ * SegmentedChoice dos Ajustes; a navegação das fotos, a cápsula de vidro.
+ * Abrir: o painel sobe um degrau e para. Trocar de foto: luz na cal.
+ */
+.root {
+  --sv-side: clamp(36rem, 34vw, 44rem);
+  --sv-exit: calc(0.224s * var(--pace));
+  position: fixed;
+  inset: 0;
+  z-index: $z-panel;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear var(--sv-exit);
+
+  @include from-wide {
+    --sv-side: 80rem;
+  }
+
+  &[data-open] {
+    visibility: visible;
+    pointer-events: auto;
+    transition: none;
+  }
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(var(--color-shadow-rgb), 0.28);
+  opacity: 0;
+  transition: opacity 0.3s linear;
+
+  .root[data-open] & {
+    opacity: 1;
+  }
+
+  // No escuro, a sombra some sobre o papel quase preto: o véu vira papel e vidro.
+  :global(:root[data-theme="dark"]) & {
+    background: rgba(var(--color-paper-rgb), 0.72);
+    @include backdrop(blur($blur));
+  }
+}
+
+.panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  opacity: 0;
+  transform: translateY(calc(2.4rem * var(--move)));
+  transition:
+    transform var(--sv-exit) cubic-bezier(0.4, 0, 1, 1),
+    opacity var(--sv-exit) linear;
+
+  .root[data-open] & {
+    opacity: 1;
+    transform: none;
+    transition:
+      transform calc(0.6s * var(--pace)) $breeze,
+      opacity calc(0.32s * var(--pace)) linear;
+  }
+
+  @media (min-width: $tablet) {
+    inset: 1.2rem;
+    width: min(76rem, calc(100% - 2.4rem));
+    margin-inline: auto;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 2.4rem;
+    box-shadow: 0 2rem 6rem -2rem var(--color-shadow);
+  }
+
+  // Computador: fotos à esquerda e o painel à direita; a altura segue a foto 3:2.
+  @media (min-width: $desktop) {
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) var(--sv-side);
+    width: min(144rem, calc(100% - 2.4rem));
+    height: min(
+      calc(100% - 2.4rem),
+      max(58rem, calc((min(144rem, 100vw - 4rem) - var(--sv-side) - 4.8rem) * 2 / 3 + 17rem))
+    );
+    margin: auto;
+  }
+
+  @include from-wide {
+    width: min(248rem, calc(100% - 9.6rem));
+    height: min(
+      calc(100% - 9.6rem),
+      calc((min(248rem, 100vw - 9.6rem) - var(--sv-side) - 9.6rem) * 2 / 3 + 30rem)
+    );
+    border-radius: 4rem;
+  }
+}
+
+// ---- cabeçalho (o do SidePanel + o kicker da suíte)
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.6rem;
+  padding: calc(2.4rem + env(safe-area-inset-top, 0px)) max($gutter, env(safe-area-inset-right, 0px)) 2rem
+    max($gutter, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--color-line);
+
+  @media (min-width: $tablet) {
+    padding: 2.4rem $gutter 2rem;
+  }
+
+  @media (min-width: $desktop) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  @include from-wide {
+    padding: 4.8rem 4.8rem 4rem;
+  }
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.eyebrow,
+.kicker {
+  color: var(--color-grey);
+  font: 500 1.1rem/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+
+  @include from-wide {
+    font-size: 2rem;
+  }
+}
+
+.kicker {
+  margin-top: 0.2rem;
+}
+
+.title {
+  font: 400 3.2rem/1.06 var(--font-title);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+
+  @include from-wide {
+    font-size: 6.4rem;
+  }
+}
+
+.close {
+  @include labeled-button;
+  flex: none;
+  border: 1px solid var(--color-line);
+}
+
+// ---- rolagem: no celular e no tablet, fotos e detalhes rolam juntos
+
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+
+  @media (min-width: $desktop) {
+    display: contents;
+  }
+}
+
+// ---- palco das fotos
+
+.stage {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1.6rem;
+  padding: 2rem max($gutter, env(safe-area-inset-right, 0px)) 0 max($gutter, env(safe-area-inset-left, 0px));
+
+  @media (min-width: $tablet) {
+    padding: 2.4rem 2.4rem 0;
+  }
+
+  @media (min-width: $desktop) {
+    grid-row: 1 / 4;
+    grid-column: 1;
+    min-height: 0;
+    padding: 2.4rem;
+    border-right: 1px solid var(--color-line);
+  }
+
+  @include from-wide {
+    gap: 2.8rem;
+    padding: 4.8rem;
+  }
+}
+
+.rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+
+  @include from-wide {
+    gap: 1.6rem;
+  }
+}
+
+.room {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: $pill;
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+  font: 400 1.25rem/1 var(--font-body);
+  transition:
+    background 0.25s linear,
+    border-color 0.25s linear,
+    color 0.25s linear;
+
+  span[aria-hidden] {
+    font-family: var(--font-mono);
+    font-size: 0.75em;
+    opacity: 0.7;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-ink);
+      color: var(--color-ink);
+    }
+  }
+
+  &[aria-selected="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include from-wide {
+    padding: 2rem 3.2rem;
+    font-size: 2.3rem;
+  }
+}
+
+.view,
+.figure {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  @media (min-width: $desktop) {
+    flex: 1;
+  }
+}
+
+.figure {
+  gap: 1.8rem;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  // Em tela baixa (tablet deitado) a foto não empurra as abas para fora.
+  max-height: 58vh;
+  max-height: 58svh;
+
+  @media (min-width: $desktop) {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+// A foto nova ainda baixando: escondida, com a anterior à vista por baixo.
+.waiting {
+  visibility: hidden;
+}
+
+// Luz na cal: a foto nova entra por uma faixa inclinada, da esquerda para a direita.
+.light {
+  @include motion-ok {
+    animation: light calc(0.7s * var(--pace)) $breeze both;
+  }
+}
+
+@keyframes light {
+  from {
+    clip-path: polygon(0 0, 0 0, -14% 100%, 0 100%);
+  }
+
+  to {
+    clip-path: polygon(0 0, 114% 0, 100% 100%, 0 100%);
+  }
+}
+
+// O selo do ambiente, pendurado na borda da foto (o badge da Galeria).
+.badge {
+  position: absolute;
+  bottom: -0.6rem;
+  left: 0.8rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: $pill;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 400 0.85rem/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+
+  @include from-wide {
+    font-size: 1.5rem;
+  }
+}
+
+.capsule {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.4rem;
+  border-radius: $pill;
+  background: rgba(var(--color-paper-rgb), 0.78);
+  @include backdrop(blur($blur));
+
+  @media (min-width: $tablet) {
+    right: 1.2rem;
+    bottom: 1.2rem;
+  }
+
+  @include from-wide {
+    right: 2.4rem;
+    bottom: 2.4rem;
+    padding: 0.6rem;
+  }
+}
+
+.arrow {
+  @include hover-line(1.4rem, 0.6rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.4rem;
+  height: 4.4rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: $pill;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+
+  svg {
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include from-wide {
+    min-width: 8rem;
+    height: 8rem;
+
+    svg {
+      width: 3rem;
+      height: 3rem;
+    }
+  }
+}
+
+.count,
+.order {
+  color: var(--color-ink);
+  font: 500 1.1rem/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-align: center;
+  white-space: nowrap;
+
+  @include from-wide {
+    font-size: 2rem;
+  }
+}
+
+.count {
+  min-width: 4.8rem;
+
+  @include from-wide {
+    min-width: 8.8rem;
+  }
+}
+
+.caption {
+  color: var(--color-grey);
+  font: 400 1.35rem/1.5 var(--font-body);
+  text-wrap: pretty;
+
+  @media (min-width: $desktop) {
+    flex: none;
+    max-width: 78ch;
+    min-height: 3em;
+  }
+
+  @include from-wide {
+    font-size: 2.3rem;
+  }
+}
+
+// ---- detalhes
+
+.body {
+  // A barra de rolagem tem lugar guardado: trocar para uma aba curta (sem
+  // barra) não alarga o texto.
+  scrollbar-gutter: stable;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2.4rem;
+  padding: 2.4rem max($gutter, env(safe-area-inset-right, 0px)) 3.2rem max($gutter, env(safe-area-inset-left, 0px));
+
+  @media (min-width: $tablet) {
+    padding: 2.4rem 2.4rem 3.2rem;
+  }
+
+  @media (min-width: $desktop) {
+    grid-row: 2;
+    grid-column: 2;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  @include from-wide {
+    gap: 4rem;
+    padding: 4rem 4.8rem 5.6rem;
+  }
+}
+
+.tabs {
+  display: flex;
+  flex: none;
+  padding: 0.4rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: $pill;
+
+  @include from-wide {
+    padding: 0.6rem;
+  }
+}
+
+.tab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 4rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: $pill;
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+  font: 500 1.3rem/1 var(--font-body);
+  white-space: nowrap;
+  transition:
+    background 0.25s linear,
+    color 0.25s linear;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  &[aria-selected="true"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include from-wide {
+    min-height: 7rem;
+    font-size: 2.2rem;
+  }
+}
+
+// Uma aba de detalhe: troca na hora (sem esmaecer, que piscava em cliques rápidos).
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 2.8rem;
+
+  &:focus-visible {
+    @include focus-ring;
+    border-radius: 0.8rem;
+  }
+
+  @include from-wide {
+    gap: 4.8rem;
+  }
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+
+  @include from-wide {
+    gap: 2rem;
+  }
+}
+
+.legend {
+  color: var(--color-grey);
+  font: 500 1.05rem/1.3 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  @include from-wide {
+    font-size: 1.8rem;
+  }
+}
+
+.text {
+  max-width: 46ch;
+  color: var(--color-grey);
+  font: 400 1.4rem/1.55 var(--font-body);
+
+  @include from-wide {
+    font-size: 2.4rem;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-top: 0.4rem;
+  list-style: none;
+  font: 400 1.4rem/1.45 var(--font-body);
+
+  li {
+    display: flex;
+    gap: 1rem;
+
+    &::before {
+      content: "";
+      flex: none;
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-top: 0.75rem;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+
+  @include from-wide {
+    font-size: 2.4rem;
+
+    li::before {
+      width: 0.8rem;
+      height: 0.8rem;
+      margin-top: 1.3rem;
+    }
+  }
+}
+
+// A ordem dos ambientes, da porta até o mar.
+.sequence {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.6rem;
+  margin-top: 0.4rem;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+
+    &:not(:last-child)::after {
+      content: "";
+      flex: none;
+      width: 1.2rem;
+      height: 1px;
+      background: var(--color-line-strong);
+    }
+  }
+
+  span {
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: $pill;
+    font: 500 1rem/1 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+
+    @include from-wide {
+      padding: 1rem 1.6rem;
+      font-size: 1.7rem;
+    }
+  }
+}
+
+// O preço (o único lugar do visualizador com ele) e o "Reservar esta suíte".
+.stay {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.4rem;
+  padding-bottom: 2.8rem;
+  border-bottom: 1px solid var(--color-line);
+
+  @include from-wide {
+    gap: 2.4rem;
+    padding-bottom: 4.8rem;
+  }
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  color: var(--color-grey);
+  font: 400 1rem/1.2 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  b {
+    color: var(--color-ink);
+    font: 400 2.6rem/1.1 var(--font-title);
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+  }
+
+  @include from-wide {
+    font-size: 1.7rem;
+
+    b {
+      font-size: 4.8rem;
+    }
+  }
+}
+
+.book {
+  @include pill-button(solid);
+  width: auto;
+  margin-top: 0.4rem;
+}
+
+// ---- rodapé: outra suíte
+
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: 1px;
+  padding: 0.8rem $gutter calc(0.8rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-line);
+
+  @media (min-width: $tablet) {
+    padding-bottom: 0.8rem;
+  }
+
+  @media (min-width: $desktop) {
+    grid-row: 3;
+    grid-column: 2;
+  }
+
+  @include from-wide {
+    padding: 1.6rem 4.8rem;
+  }
+}
+
+.step {
+  @include labeled-button;
+  margin-inline: -1.4rem;
+
+  @media (max-width: 379px) {
+    span {
+      @include visually-hidden;
+    }
+  }
+
+  @include from-wide {
+    margin-inline: -2.8rem;
+  }
+}
+
+.hidden {
+  @include visually-hidden;
+}
+
+@include less-motion {
+  .root,
+  .backdrop,
+  .panel,
+  .root[data-open] .panel {
+    transition: none;
+  }
+}

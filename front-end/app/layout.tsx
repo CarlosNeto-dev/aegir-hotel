@@ -104,16 +104,17 @@ const FONT_VARIABLES = [
 export const metadata: Metadata = {
   title: { default: "Aegir", template: "%s · Aegir" },
   description:
-    "Aegir, hotel no litoral norte da Bahia: um U aberto para o mar, com suítes, o Restaurante Sal pé na areia, o Spa Água e piscina de borda infinita.",
+    "Aegir, hotel na costa sudoeste de Milos, nas Cíclades: suítes e vilas em terraços sobre uma enseada, Spa Termal encaixado na rocha e o pôr do sol no mar.",
 };
 
 export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-// O tema salvo, e a marca data-js: o JavaScript está rodando. Sem ela (JS
-// desligado ou bloqueado), o mixin no-js mostra as cenas paradas e legíveis.
-const themeScript = `(function(){document.documentElement.setAttribute("data-js","");try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light"){t="light"}document.documentElement.dataset.theme=t}catch(e){}})()`;
+// O tema salvo (sem escolha, o do sistema), e a marca data-js: o JavaScript
+// está rodando. Sem ela (JS desligado ou bloqueado), o mixin no-js mostra as
+// cenas paradas e legíveis.
+const themeScript = `(function(){var d=document.documentElement;d.setAttribute("data-js","");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="dark"&&t!=="light"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.dataset.theme=t})()`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

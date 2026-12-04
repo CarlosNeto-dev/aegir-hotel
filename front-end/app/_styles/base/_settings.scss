@@ -88,10 +88,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     --move: 0;
-  }
-
-  &[data-reduce-motion] {
-    --move: 0;
     scroll-behavior: auto;
 
     *:not([data-keep-motion], [data-keep-motion] *),

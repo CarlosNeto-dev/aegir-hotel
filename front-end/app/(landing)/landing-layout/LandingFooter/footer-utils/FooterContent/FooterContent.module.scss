@@ -27,7 +27,7 @@
     height: 100%;
   }
 
-  /* --- os 14 lugares: é onde os fragmentos pousam --- */
+  /* --- os lugares do Aegir: é onde os fragmentos pousam --- */
   .places {
     display: flex;
     flex-direction: column;
@@ -42,9 +42,18 @@
     padding: 0;
     list-style: none;
 
+    // 7 por linha no celular estreito, duas linhas quase iguais até o tablet
+    // e a linha única a partir do desktop (os números vêm do TSX).
+    @media (min-width: 560px) {
+      grid-template-columns: repeat(var(--ft-places-half, 7), minmax(0, 1fr));
+    }
+
     @include from-tablet {
-      grid-template-columns: repeat(14, minmax(0, 1fr));
       gap: 1.2rem;
+    }
+
+    @include from-desktop {
+      grid-template-columns: repeat(var(--ft-places, 14), minmax(0, 1fr));
     }
   }
 
@@ -72,7 +81,7 @@
     @include display(3.6rem, 6.4rem, 11rem);
 
     em {
-      color: var(--color-sand);
+      font-style: italic;
     }
   }
 
@@ -100,12 +109,19 @@
     letter-spacing: 0.04em;
     overflow-wrap: anywhere;
     text-decoration: underline;
-    text-decoration-color: var(--color-sand);
+    text-decoration-color: var(--color-line-strong);
     text-underline-offset: 0.35em;
+    transition: text-decoration-color 0.3s var(--ease);
     @include fluid(font-size, 1.2rem, 1.3rem, 2.2rem);
 
     &:focus-visible {
       @include focus-ring;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration-color: var(--color-ink);
+      }
     }
   }
 
@@ -139,67 +155,6 @@
     }
   }
 
-  /* --- informações práticas --- */
-  .info {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 3.2rem;
-    padding-top: 3.2rem;
-    border-top: 1px solid var(--color-line);
-
-    @include from-tablet {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 4rem;
-    }
-
-    @include from-desktop {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
-  .block {
-    display: flex;
-    flex-direction: column;
-    gap: 1.6rem;
-    min-width: 0;
-  }
-
-  .blockTitle {
-    margin: 0;
-    color: var(--color-ink);
-    font-family: var(--font-title);
-    font-weight: 400;
-    line-height: 1.1;
-    @include fluid(font-size, 2.2rem, 2.6rem, 4.4rem);
-  }
-
-  .rows {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-
-    div {
-      padding-block: 1rem;
-      border-bottom: 1px solid var(--color-line);
-    }
-
-    dt {
-      color: var(--color-grey);
-      font-family: var(--font-mono);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      @include fluid(font-size, 0.95rem, 1rem, 1.7rem);
-    }
-
-    dd {
-      margin: 0.3rem 0 0;
-      color: var(--color-ink);
-      font-family: var(--font-body);
-      line-height: 1.45;
-      @include fluid(font-size, 1.3rem, 1.4rem, 2.4rem);
-    }
-  }
-
   /* --- equipe --- */
   .team {
     display: flex;
@@ -220,8 +175,9 @@
       column-gap: 4rem;
     }
 
+    // No computador, uma coluna por pessoa (--team vem do tamanho de TEAM).
     @include from-desktop {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--team, 4), minmax(0, 1fr));
       column-gap: 2.4rem;
       border-top: 0;
     }
@@ -247,8 +203,7 @@
     @include fluid(font-size, 1.4rem, 1.5rem, 2.5rem);
   }
 
-  .role,
-  .missing {
+  .role {
     color: var(--color-grey);
     font-family: var(--font-mono);
     letter-spacing: 0.12em;
@@ -258,7 +213,7 @@
 
   .link {
     align-self: flex-start;
-    color: var(--color-sand);
+    color: var(--color-ink);
     font-family: var(--font-mono);
     text-underline-offset: 0.3em;
     @include fluid(font-size, 1.05rem, 1.15rem, 1.9rem);
@@ -303,8 +258,10 @@
       scroll-snap-align: start;
     }
 
+    // Metade por linha no tablet; a linha única só a partir de 1280px, onde
+    // cada cartão ainda tem ~15rem (os números vêm do TSX).
     @include from-tablet {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--ft-sections-half, 3), minmax(0, 1fr));
       grid-auto-columns: auto;
       grid-auto-flow: row;
       margin: 0;
@@ -313,8 +270,11 @@
     }
 
     @include from-desktop {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 1.6rem;
+    }
+
+    @media (min-width: 1280px) {
+      grid-template-columns: repeat(var(--ft-sections, 6), minmax(0, 1fr));
     }
 
     @include from-wide {
@@ -371,6 +331,12 @@
     inset: 0;
     background: center / cover no-repeat;
     transition: scale 0.6s var(--ease);
+
+    &[data-dark-map] {
+      :global(:root[data-theme="dark"]) & {
+        background-image: var(--photo-dark) !important;
+      }
+    }
   }
 
   .cardText {
@@ -392,14 +358,21 @@
       }
     }
 
+    // Duas linhas reservadas, com o texto embaixo: "Onde dormir" quebra na
+    // linha de 7, e a última linha de todos os títulos fica na mesma altura.
     b {
+      display: flex;
+      align-items: flex-end;
+      min-height: calc(2em * 1.05);
       font-family: var(--font-title);
       font-weight: 400;
       line-height: 1.05;
       @include fluid(font-size, 2rem, 2.2rem, 3.8rem);
     }
 
+    // O mesmo para os resumos de uma ou duas linhas.
     span {
+      min-height: calc(2em * 1.3);
       font-family: var(--font-body);
       line-height: 1.3;
       opacity: 0.85;

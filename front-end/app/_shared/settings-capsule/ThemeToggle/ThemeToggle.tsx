@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import {
+  applyTheme,
+  currentTheme,
+  isThemeBusy,
+  onThemeBusy,
+  savedTheme,
+  switchTheme,
+  systemTheme,
+  type Theme,
+} from "@/app/_shared/lib/theme/theme-switch";
 import styles from "./ThemeToggle.module.scss";
-
-type Theme = "light" | "dark";
 
 function IconMoon() {
   return (
@@ -38,20 +46,32 @@ function IconSun() {
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("light");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setTheme(
-      document.documentElement.dataset.theme === "dark" ? "dark" : "light",
-    );
+    setTheme(currentTheme());
+    setBusy(isThemeBusy());
+    const stopBusy = onThemeBusy(setBusy);
+
+    // Sem escolha salva, o tema segue o do sistema, também quando ele muda.
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => {
+      if (savedTheme()) return;
+      const next = systemTheme();
+      applyTheme(next, false);
+      setTheme(next);
+    };
+    system.addEventListener("change", follow);
+    return () => {
+      stopBusy();
+      system.removeEventListener("change", follow);
+    };
   }, []);
 
-  function toggleTheme() {
+  function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
     const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("theme", next);
-    } catch {}
-    setTheme(next);
+    // Outra troca ainda no ar: o clique é ignorado.
+    if (switchTheme(next, event.currentTarget)) setTheme(next);
   }
 
   const label = theme === "dark" ? "Tema claro" : "Tema escuro";
@@ -62,6 +82,8 @@ export default function ThemeToggle() {
         type="button"
         className={styles.button}
         aria-label={label}
+        aria-disabled={busy || undefined}
+        data-theme-control=""
         onClick={toggleTheme}
       >
         <span className={styles.icon}>

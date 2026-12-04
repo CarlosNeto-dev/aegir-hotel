@@ -8,13 +8,17 @@ import styles from "./SignedIn.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
-const NEXT_STAY = {
-  photo: "suite-dune",
-  suite: "Suíte Duna",
-  dates: "12 a 15 de dezembro",
-  guests: "2 hóspedes",
-  status: "Pagamento confirmado",
-};
+/*
+ * A próxima estadia. O back-end ainda não lista as reservas de quem entrou,
+ * então o cartão não inventa suíte nem datas: diz que não há estadia marcada
+ * e aponta onde ficam as suítes. Quando a lista existir, o cartão mostra a
+ * reserva mais próxima no lugar deste texto.
+ */
+const NO_STAY = {
+  photo: "aerial-sunset",
+  title: "Nenhuma estadia marcada",
+  text: "As suítes, as diárias e o que cada uma tem estão na página inicial.",
+} as const;
 
 const ITEMS = [
   { label: "Minhas reservas", summary: "Datas, suíte e pagamento de cada estadia." },
@@ -52,16 +56,8 @@ export default function SignedIn({ onNavigate }: ViewProps) {
         </div>
       </div>
 
-      <AccountShowcase
-        photo={NEXT_STAY.photo}
-        eyebrow="Próxima estadia"
-        title={NEXT_STAY.suite}
-      >
-        <ul className={styles.details}>
-          <li>{NEXT_STAY.dates}</li>
-          <li>{NEXT_STAY.guests}</li>
-        </ul>
-        <span className={styles.status}>{NEXT_STAY.status}</span>
+      <AccountShowcase photo={NO_STAY.photo} eyebrow="Próxima estadia" title={NO_STAY.title}>
+        <span className={styles.empty}>{NO_STAY.text}</span>
       </AccountShowcase>
 
       <ul className={styles.list}>

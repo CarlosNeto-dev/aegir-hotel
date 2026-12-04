@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
 import FooterContent from "./footer-utils/FooterContent/FooterContent";
 import FooterFragments from "./FooterFragments/FooterFragments";
@@ -9,17 +8,13 @@ import styles from "./LandingFooter.module.scss";
 
 export default function LandingFooter() {
   const { settings, ready } = useSettings();
-  const [lessMotion, setLessMotion] = useState(false);
+  const lessMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
-  useEffect(() => {
-    setLessMotion(prefersLessMotion());
-  }, [settings.reduceMotion]);
-
-  const animated = ready && settings.footer === "fragments" && !lessMotion;
+  const animated = ready && settings.footer !== "simple" && !lessMotion;
 
   return (
-    <footer id="rodape" className={styles.root} aria-label="Rodapé">
-      {animated ? <FooterFragments /> : <FooterContent />}
+    <footer id="rodape" className={styles.root} aria-label="Rodapé" data-seam-line="">
+      {animated ? <FooterFragments shape={settings.footer === "shell" ? "shell" : "helix"} /> : <FooterContent />}
     </footer>
   );
 }

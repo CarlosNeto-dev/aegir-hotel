@@ -2,14 +2,103 @@
 @use "tools/mixins" as *;
 
 $compact: 899px;
+$two-columns: 900px;
+
+// A grade parada: menos de 3 tipos, o catálogo ainda sem tipos (carregando,
+// erro, sem JavaScript) ou movimento reduzido. Nada prende nem gira; o palco,
+// a cena e cada artigo se desfazem (display: contents) e cada tipo fica com a
+// foto em cima do texto, ou ao lado a partir de 900px. --i vem do JSX.
+@mixin still-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 2.4rem;
+  height: auto;
+  padding: 12rem var(--gutter) 8rem;
+  border-top: 1px solid var(--color-line);
+
+  .stage,
+  .scene,
+  .prism,
+  .suite {
+    display: contents;
+  }
+
+  .heading {
+    position: static;
+    grid-row: 1;
+    margin-bottom: 4rem;
+  }
+
+  .status {
+    grid-column: 1 / -1;
+  }
+
+  .face {
+    position: relative;
+    inset: auto;
+    grid-row: calc(var(--i) * 2 + 2);
+    grid-column: 1;
+    aspect-ratio: 1 / 0.72;
+    backface-visibility: visible;
+  }
+
+  .dashes {
+    display: none;
+  }
+
+  .suite {
+    visibility: visible;
+  }
+
+  .content {
+    grid-row: calc(var(--i) * 2 + 3);
+    grid-column: 1;
+    margin-bottom: 4rem;
+  }
+
+  .suite:last-of-type .content {
+    margin-bottom: 0;
+  }
+
+  @media (min-width: $two-columns) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: clamp(4.4rem, 4.5vw, 9.6rem);
+    row-gap: 8rem;
+    align-items: center;
+
+    .heading {
+      grid-column: 1 / -1;
+      margin-bottom: 0;
+    }
+
+    .face {
+      grid-row: calc(var(--i) + 2);
+      grid-column: 1;
+    }
+
+    .content {
+      grid-row: calc(var(--i) + 2);
+      grid-column: 2;
+      margin-bottom: 0;
+    }
+  }
+}
 
 .root {
   position: relative;
-  height: 100vh; // navegador sem svh fica com esta
-  height: 100svh;
-  padding: 0 var(--gutter);
-  overflow: hidden;
-  border-top: 1px solid var(--color-line);
+  // A tela + o percurso da cena (--su-run, do JS).
+  height: calc(100vh + var(--su-run, 0px)); // navegador sem svh fica com esta
+  height: calc(100svh + var(--su-run, 0px));
+
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    padding: 0 var(--gutter);
+    overflow: hidden;
+    border-top: 1px solid var(--color-line);
+  }
 
   .heading {
     position: absolute;
@@ -26,7 +115,8 @@ $compact: 899px;
     }
   }
 
-  .kicker {
+  .kicker,
+  .suiteKicker {
     @include kicker;
   }
 
@@ -65,35 +155,57 @@ $compact: 899px;
     inset: 0;
     display: block;
     backface-visibility: hidden;
-
-    &:focus-visible {
-      @include focus-ring;
-    }
   }
 
   .photo {
     width: 100%;
     height: 100%;
+
+    img {
+      transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
   }
 
+  // O ponteiro em "Fotos e detalhes" aproxima um pouco a foto da suíte.
+  .face[data-hover] .photo img {
+    @include motion-ok {
+      transform: scale(1.035);
+    }
+  }
+
+  // Os traços encolhem juntos para a fila não passar da foto nem da margem
+  // da página (6 tipos num celular). --su-count vem do JSX.
   .dashes {
+    --su-dash: 4.4rem;
+    --su-gap: 1rem;
     position: absolute;
     top: var(--dash-top, 80%);
     left: var(--scene-left, var(--gutter));
     z-index: 3;
     display: flex;
-    gap: 1rem;
+    gap: var(--su-gap);
+    width: calc(var(--su-count, 3) * var(--su-dash) + (var(--su-count, 3) - 1) * var(--su-gap));
+    max-width: min(
+      calc(100% - var(--scene-left, var(--gutter)) - var(--gutter)),
+      max(var(--scene-w, 100%), 17rem)
+    );
     list-style: none;
 
+    li {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
     @include from-wide {
-      gap: 2rem;
+      --su-dash: 8rem;
+      --su-gap: 2rem;
     }
   }
 
   .dash {
     position: relative;
     display: block;
-    width: 4.4rem;
+    width: 100%;
     height: 2rem;
     padding: 0;
     border: 0;
@@ -116,7 +228,6 @@ $compact: 899px;
     }
 
     @include from-wide {
-      width: 8rem;
       height: 3.6rem;
 
       span {
@@ -161,49 +272,28 @@ $compact: 899px;
     @include display(3rem, 4.4rem, 7.8rem);
   }
 
-  .price {
-    display: flex;
-    align-items: baseline;
-    gap: 0.8rem;
-    color: var(--color-grey);
-    font-family: var(--font-mono);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    @include fluid(font-size, 0.95rem, 1rem, 1.7rem);
-
-    b {
-      color: var(--color-ink);
-      font-family: var(--font-title);
-      font-weight: 400;
-      letter-spacing: 0;
-      text-transform: none;
-      @include fluid(font-size, 1.9rem, 2.2rem, 3.8rem);
-    }
-  }
-
+  .summary,
   .description {
     @include copy;
   }
 
-  // Os níveis do fitText: "long" mostra a descrição inteira; "short" e
-  // "tight" cortam com "…"; "tiny" tira a descrição e a lista.
-  [data-fit="short"] .description,
-  [data-fit="tight"] .description {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+  // Os níveis do fitText: "long" troca o resumo pela descrição inteira;
+  // "tight" tira os fatos; "tiny" tira também o resumo.
+  .description {
+    display: none;
   }
 
-  [data-fit="tight"] .description {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+  [data-fit="long"] .summary {
+    display: none;
+  }
+
+  [data-fit="long"] .description {
+    display: block;
   }
 
   [data-fit="tight"] .facts,
   [data-fit="tiny"] .facts,
-  [data-fit="tiny"] .description {
+  [data-fit="tiny"] .summary {
     display: none;
   }
 
@@ -243,6 +333,10 @@ $compact: 899px;
     flex-wrap: wrap;
     align-items: center;
     gap: 1rem 2.4rem;
+
+    @include from-wide {
+      gap: 1.6rem 4rem;
+    }
   }
 
   .book {
@@ -250,44 +344,16 @@ $compact: 899px;
     width: auto;
   }
 
-  .all {
-    @include text-button;
+  .hidden {
+    @include visually-hidden;
   }
 
-  .cardPhoto {
-    display: block;
-    width: 100%;
-    aspect-ratio: 10 / 7;
-  }
-}
-
-// Modo cartões: menos de 3 tipos de acomodação (o prisma precisa de 3
-// faces), ou o catálogo ainda sem tipos (carregando, erro, vazio, ou sem
-// JavaScript, que nunca busca). A seção solta a altura de uma tela e mostra
-// um cartão por tipo, lado a lado quando cabem.
-.root[data-cards] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 4.8rem 3.2rem;
-  height: auto;
-  padding-block: 12rem 8rem;
-  overflow: visible;
-
-  .heading {
-    position: static;
+  &[data-static] {
+    @include still-grid;
   }
 
-  .heading,
-  .wide {
-    flex-basis: 100%;
-  }
-
-  .suite {
-    position: static;
-    flex: 1 1 36rem;
-    justify-content: flex-start;
-    max-width: 72rem;
-    visibility: visible;
+  // Vale já no HTML do servidor: com movimento reduzido a cena nunca monta.
+  @include less-motion {
+    @include still-grid;
   }
 }

@@ -19,6 +19,8 @@ type PhotoFragmentProps = PhotoSource & {
   sizes: string;
   priority?: boolean;
   className?: string;
+  /* Chamado quando a foto chegou (ou falhou): quem troca fotos espera por ele. */
+  onLoad?: () => void;
 };
 
 /* Um endereço de outro site não passa pelo otimizador do Next (precisaria de remotePatterns). */
@@ -32,6 +34,7 @@ export default function PhotoFragment({
   sizes,
   priority = false,
   className = "",
+  onLoad,
 }: PhotoFragmentProps) {
   const url = photo === undefined ? src : photoSrc(photo);
 
@@ -48,6 +51,8 @@ export default function PhotoFragment({
         sizes={sizes}
         priority={priority}
         unoptimized={EXTERNAL.test(url)}
+        onLoad={onLoad}
+        onError={onLoad}
       />
     </span>
   );

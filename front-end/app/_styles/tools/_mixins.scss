@@ -134,6 +134,14 @@
   }
 }
 
+// O contrário do motion-ok. Vale já no HTML do servidor, antes do React
+// saber da preferência: use quando o layout muda com movimento reduzido.
+@mixin less-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
 // Só sem JavaScript. O script do <head> (layout.tsx) marca data-js no <html>
 // antes da primeira pintura; sem a marca, o GSAP nunca vai rodar, então as
 // cenas que esperam a animação (escondidas ou empilhadas em absolute) ganham
@@ -352,7 +360,7 @@
 
     @media (hover: hover) {
       &:hover {
-        background: var(--color-wood-hover);
+        background: var(--color-cta-hover);
       }
     }
   } @else {
@@ -403,6 +411,63 @@
 
   @include wide-or-tv {
     font-size: 2.2rem;
+  }
+}
+
+// A frase de erro de um formulário: vermelha, com um "!" num círculo ao
+// lado (só a cor não basta para quem não a distingue). Ela entra descendo
+// 8px em 240 ms (com menos movimento, só esmaece em 150 ms).
+@mixin form-error {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  color: var(--color-error);
+  font: 500 1.25rem/1.4 var(--font-body);
+
+  @include motion-ok {
+    animation: form-error-in calc(0.24s * var(--pace)) cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @include less-motion {
+    animation: form-error-fade 0.15s linear both;
+  }
+
+  @keyframes form-error-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.8rem);
+    }
+  }
+
+  @keyframes form-error-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  &::before {
+    content: "!" / "";
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-top: 0.1rem;
+    border-radius: 50%;
+    background: var(--color-error);
+    color: var(--color-paper);
+    font: 700 1.1rem/1 var(--font-body);
+  }
+
+  @include wide-or-tv {
+    gap: 1.2rem;
+    font-size: 2.1rem;
+
+    &::before {
+      width: 2.6rem;
+      height: 2.6rem;
+      font-size: 1.8rem;
+    }
   }
 }
 

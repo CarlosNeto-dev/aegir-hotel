@@ -5,15 +5,31 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-11-29: `tsc --noEmit` passes)
+## State (checked 2026-12-04: `tsc --noEmit`, `vitest run` and `next build` pass)
 
-The last full check of `next build` and the standalone `node server.js` was on
-2026-11-14. Run them again before claiming the build is green.
+The standalone `node server.js` was last checked on 2026-11-14. Run it again
+before claiming the production image is green.
 
 - **Landing `/` is built.** It has:
   - a header for mobile, desktop and TV;
-  - main: 7 sections, plus the aside and the progress bar;
-  - a footer, simple or "Fragmentos" (chosen in Settings);
+  - main: 6 sections (Opening with Journey inside, Suites, Compare, Day,
+    Island, Gallery), plus the aside (desktop, from 1100px) and the
+    progress bar (only below 1100px; it has no Settings switch). The aside
+    (`aside/MainAside/`) is a "fio de luz": a hairline from the first to the
+    last stop (one per section) that fills with the scroll of the whole page
+    (`aside-light.ts`, pure and tested, on the same `READING_LINE` as the
+    header); each stop turns dark when the fill reaches it. Only the stops
+    take clicks; a label shows on hover or focus. Reduced motion: the fill
+    jumps from stop to stop;
+  - a footer, chosen in Settings: "Simples", "Hélice" (id `fragments`,
+    the DNA helix) or "Concha" (id `shell`, a nautilus spiral of the same
+    fragments; both shapes live in `closing-layout.ts`, and the scene reads
+    the shape every frame, so a switch redraws without remounting). The practical
+    info (Estadia, Como chegar, Horários) is a WAI-ARIA tab list
+    (`footer-utils/FooterInfo/`: automatic activation, arrows / Home / End,
+    a 300 ms crossfade while the box animates to the new tab's height).
+    The fragments footer is a sticky scene in a wrapper of one screen plus the run
+    (`--ft-run`, set on `refreshInit`), not a GSAP pin;
   - the Settings panel;
   - the Account panel. Sign-in, the session on reload and sign-out use the API
     (#58, `AuthProvider` + `endpoints/auth.ts`), and an expired access token is
@@ -22,12 +38,43 @@ The last full check of `next build` and the standalone `node server.js` was on
     rules on blur (`account-utils/account-rules.ts`) and, on success, opens
     Entrar with the e-mail filled in (sign-up does not sign in). Password
     recovery (#60) uses the same password rule (`checkPassword`,
-    `PASSWORD_RULE`) on `/redefinir-senha`;
+    `PASSWORD_RULE`) on `/redefinir-senha`. The account motion follows the
+    prototype:
+    - errors sit under each field (`form-error` mixin, a "!" mark) and slide
+      in 8px;
+    - a refused submit nudges only the first marked field 6px
+      (`AccountField` `nudge`), and the status line says "Atenção: confira
+      os campos marcados.";
+    - `FeedbackButton` runs a light around its border while the API answers
+      (after 150 ms) and draws a check on success. The view changes only
+      after the check (`account-utils/form-feedback.ts`). Sign-in holds its
+      view with `onHold`, because the session arrives first;
+    - a 401 on login says only "E-mail ou senha incorretos." and marks both
+      fields, never which one is wrong;
+    - moving between views sweeps the "luz na cal" of the suite photos
+      (`account-utils/page-turn.ts`). A frozen, inert copy of the whole
+      panel (no ids, no shadow) sits over the new view and is wiped away,
+      rightward forward, leftward back, so the real panel never changes
+      size. Quick toggles chain: each new copy goes under the ones still
+      leaving. To or from the signed-in view, with less motion or on TV, it
+      only fades;
+    - Entrar, Esqueci a senha and E-mail enviado show a short icon list
+      (`AccountPerks`, prototype v4) instead of a photo. `AccountShowcase`
+      stays only in the signed-in view ("Próxima estadia"). The backend
+      does not list a guest's bookings yet, so that card says "Nenhuma
+      estadia marcada" and invents no suite or dates;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
-  coverflow of the sections, when either is true:
-  - the device is a TV (`usePointerKind()` returns `"remote"`);
-  - the URL ends in `#tv`, which lets you preview it on any screen.
+  coverflow of the seven sections, when either is true:
+  - the device is a TV (`usePointerKind()` returns `"remote"`), unless the
+    Settings "Modo TV" switch turned it off;
+  - the URL ends in `#tv`, which lets you preview it on any screen (the
+    "Modo TV" switch adds or removes it).
+
+  "A ilha" is the one chapter that is not photo and text: its arc card is the
+  relief map (`IslandMini`), and its page is the map full screen (`TvIsland`),
+  where the camera flies from place to place and draws the route from the
+  hotel.
 
   The server always renders the normal landing; the swap happens under the
   loading screen. See [TV mode](#tv-mode).
@@ -57,12 +104,14 @@ The last full check of `next build` and the standalone `node server.js` was on
     `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event; the
     accommodation catalogue (`[data-catalog="ready"]`, set by `LandingMain` and
     `TvLanding` when the fetch ends, with data or an error).
-    - Suites, Compare and Booking depend on that catalogue, and the Suites pin
-      only exists after it. `useHashScroll(ready)` also waits for it before
+    - Suites and Compare depend on that catalogue, and their scroll scenes
+      only exist after it. `useHashScroll(ready)` also waits for it before
       jumping to `/#anchor`.
-    - The Suites pin is created after the footer's pin, so Suites calls
-      `ScrollTrigger.sort()` before `refresh()`. Otherwise the footer is
-      measured first and starts too early, on top of the Gallery.
+    - Suites, Compare, Opening and Island call `ScrollTrigger.sort()`
+      before `refresh()`, so the triggers are measured in page order: the
+      Island changes its own height in its `onRefreshInit`, and everything
+      below it must be measured after that. The footer trigger has
+      `refreshPriority: -100`, so it is always measured last.
   - It lasts 1.8 s minimum, on purpose, even on a fast network. On a slow one
     it follows the real load; 8 s (`MAX_SECONDS`) is only a safety cap for a
     stuck network.
@@ -146,22 +195,34 @@ functions, props, SCSS classes, and route groups such as `(landing)`.
 layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR">, three inline
                               <head> scripts (theme + settings + TV marker), a <noscript> style that hides
                               the loader, every provider, global SCSS
+favicon.ico apple-icon.png    the site icon, Jörmungandr (Next adds the <link> tags itself). The
+                              .ico holds a simple ring-and-head silhouette at 16/32 px (the
+                              detailed mark is only a grey ring there) and the detailed mark at
+                              48 px; apple-icon.png is the detailed mark at 180 px
 (landing)/                    landing  ->  /
-  page.tsx page.module.scss   SiteLoader + LandingScreen(tv=<TvLanding/>) around
-                              ProgressBar, LandingMain, LandingFooter, ScrollCue
+  page.tsx page.module.scss   SiteLoader + CatalogProvider > LandingScreen(tv=<TvLanding/>)
+                              around ProgressBar, LandingMain, LandingFooter, ScrollCue
   landing-layout/
+    CatalogProvider/          the one catalogue fetch of the landing (+ useCatalog)
     LandingMain/              sections/ Opening (renders Journey inside it;
                                         + story-layout.ts, opening-timeline.ts)
-                                        Suites Compare Day Gallery Numbers Booking
+                                        Suites Compare Day Island (+ IslandRose/
+                                        island-scene.ts island-*.ts) Gallery
+                                        (+ GalleryDetail/ GalleryPaper/
+                                        gallery-layout.ts)
                               main-utils/ PhotoFragment VanishText FactList
-                                          SectionHeading fit-text.ts
+                                          SectionHeading DetailsButton CatalogStatus
+                                          fit-text.ts catalog-shards.ts
                               main-hooks/ useHashScroll useInView
-                              aside/MainAside/
-    LandingFooter/            FooterFragments/ (+ closing-layout.ts: the DNA helix)
-                              footer-utils/ FooterContent/ FooterLegal/ credits.ts
+                              aside/MainAside/ (+ aside-light.ts)
+    LandingFooter/            FooterFragments/ (+ closing-layout.ts: the helix and the shell)
+                              footer-utils/ FooterContent/ FooterInfo/ (the info tabs)
+                                            FooterLegal/ credits.ts
     overlays/                 ProgressBar/ ScrollCue/ ("Role para baixo")
+                              SuiteViewer/ (a suite's photos and details, by portal)
   landing-tv/                 LandingScreen/ (picks the TV or the normal landing)
                               TvLanding/ TvArc/ TvSection/ tv-chapters.ts
+                              TvIsland/ (+ tv-island.ts) IslandMini/ ("A ilha": the map)
 ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D route:
                               [ambiente]/ _r3f/SceneCanvas/ ambients-layout/AmbientsMain/
                               (SceneControls SceneInfo SceneLayout SceneTopBar), all empty
@@ -177,15 +238,17 @@ _shared/
   panels/                     PanelProvider/ SidePanel/
     settings-panel/           SettingsPanel/ SettingsProvider/
                               settings-sections/ Presets Pointer Letters Graphics Speed Accessibility
+                                                 Screen ("Modo TV")
                               settings-controls/ ColorPicker DemoVideo FontPicker PhotoShapePreview
                                                  PresetPicker SegmentedChoice SettingSwitch
                                                  ShapePicker TextSizePicker
                               settings-utils/ settings-options.ts settings-routes.ts
                                               settings-script.ts
-    account-panel/            AccountPanel/ AccountField/ AccountShowcase/
+    account-panel/            AccountPanel/ AccountField/ AccountPerks/ AccountShowcase/
+                              FeedbackButton/
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
                               account-utils/ account-fields.ts account-views.ts account-rules.ts
-                                             social-items.ts (empty)
+                                             form-feedback.ts page-turn.ts social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
@@ -193,10 +256,14 @@ _shared/
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
-                              keyboard.ts
+                              keyboard.ts pages.ts
+                              theme/ theme-switch.ts (the theme change: circle reveal)
+                              dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
+                                    suite-details.ts place-notes.ts hotel-counts.ts island.ts
+                                    number-words.ts photo-paths.ts
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
@@ -211,7 +278,7 @@ Import with the alias and the full path to the component file, e.g.
 
 `public/` holds verbatim assets:
 
-- `photos/` (+ `thumbs/`): hotel photos in `.webp`;
+- `photos/` (+ `thumbs/`): hotel and island-spot photos in `.webp`;
 - `videos/settings/`: the Settings demos (`.webm` + `.mp4`);
 - `scenes/`: reserved for the 3D `.glb` files, empty for now.
 
@@ -259,8 +326,14 @@ Import with the alias and the full path to the component file, e.g.
     the middleware (no loop).
   - When the refresh answers `401`, `onSessionExpired` listeners run. The
     `AuthProvider` clears the guest only if someone was signed in, and the
-    `AccountPanel` opens Entrar with "Sua sessão terminou…". A visitor's `401`
-    on `/me` also tries one refresh; that is expected.
+    `AccountPanel` opens Entrar with "Sua sessão terminou…".
+  - **Session hint.** `AuthProvider` asks `/me` on load only when
+    `localStorage["session"]` is `"1"` (`hasSessionHint` / `setSessionHint`
+    in `auth/auth-utils.ts`). It is set after a sign-in or a `/me` that
+    returns a user, and cleared on sign-out, on `/me` without a user and on
+    session expiry. It holds no secret: the API still decides. A visitor who
+    never signed in makes no `/me` call, so the console shows no `401`s.
+    Without storage, it asks every time.
   - No token is ever read or stored in JavaScript.
   - Tests build their own client with an absolute `baseUrl` and a fake `fetch`
     (Node's `Request` rejects relative URLs).
@@ -294,41 +367,215 @@ Import with the alias and the full path to the component file, e.g.
 ## Data flow worth knowing
 
 - **One source per fact.**
-  - Places and photos: `lib/data/places.ts`. The `dune` / `tide` / `terrace`
-    entries stay only as photo places (Gallery, "Sol a sol", loader, footer);
-    they have no price.
+  - Places: `lib/data/places.ts` (the hotel, the journey, one place per
+    accommodation type in `suite-details.ts`, and the extras). Photo paths:
+    `photoSrc()` / `thumbSrc()` (`photo-paths.ts`, re-exported by `places.ts`).
+  - What the API does not send about a type (extra photos, plan, tech,
+    units): `suite-details.ts`, keyed by the API `codigo`. `withDetails(type)`
+    merges them; the API always wins (name, rate, capacity, main photo,
+    description, amenities). A code with no details (the old `duna` / `mare` /
+    `terraco`) shows only the API fields. No price lives in the front.
+  - Hotel totals (keys, categories, staff): `hotelCounts(types)` in
+    `hotel-counts.ts`. It returns `null` unless every type of the catalogue has
+    details, so the text never shows a wrong count. Never hard-code a total.
   - Gallery photos: `photos.ts`.
-  - "Sol a sol" moments: `day-moments.ts`.
-  - Address, contact, hours and policies: `hotel-info.ts`.
+  - "Sol a sol" moments: `day-moments.ts` (`DAY_START` / `DAY_END` come from
+    the first and last moment).
+  - Address, contact, policies, the opening hours (`BREAKFAST`, `SPA_HOURS`…,
+    written with `hoursText()`) and the hotel constants (season, check-in,
+    drive times): `hotel-info.ts`.
+  - The short note under each place and suite (`PLACE_NOTES`,
+    `SUITE_NOTES`): `place-notes.ts`, built from those hours, never typed
+    twice. A suite note never carries the capacity (that is the API's).
+  - "A ilha" (Milos spots, routes, map frame): `island.ts`.
+  - Counts written in words ("seis lugares"): `numberWords()` in
+    `number-words.ts`, always from the data length.
   - Nav items: `site-header/header-utils/header-items.ts`.
+  - Page paths and the booking button: `lib/pages.ts` (`PAGES`, `CTA`).
+    Every "Reservar" (header, hero, Suites, Compare, footer) goes to
+    `PAGES.accommodations` through `next/link`, never `SectionLink`, which
+    only scrolls to a section.
   - The TV chapters (`landing-tv/tv-chapters.ts`) read the same data; they never
     copy it.
-  - Accommodation types (name, capacity, nightly rate, amenities, photo): the
-    API, through `endpoints/accommodations.ts` and `useAccommodationTypes()`.
-    - The landing (#63) fetches once in `LandingMain` and passes the result to
-      Suites, Compare and Booking, so one error and one "Tentar novamente"
-      cover all three. The TV fetches its own in `TvLanding` and builds its
-      chapters with `tvChapters(catalog)`.
-    - The count comes from the API, never from the text. Suites shows a prism
-      with 3 or more types and plain cards with fewer (the prism radius needs
-      3 faces). Compare rows come from `compare-rows.ts`.
+  - Accommodation types (name, capacity, nightly rate, main photo,
+    description, amenities): only the API, through `endpoints/accommodations.ts`
+    and `useAccommodationTypes()`. `suite-details.ts` never repeats one of
+    these fields (one source per fact).
+    - The landing fetches once, in `CatalogProvider` (wrapped around
+      `LandingScreen` in `(landing)/page.tsx`, not in the root layout).
+      `LandingMain` (Suites and Compare), `TvLanding` (`tvChapters(catalog)`)
+      and the footer read it with `useCatalog()`, so one error and one
+      "Tentar novamente" cover all of them.
+    - The suite places in `places.ts` (loader slices, footer) show before the
+      catalogue: their photo is the first of `photos`, and the footer swaps
+      the alt text for the API name when the catalogue arrives.
+    - The count comes from the API, never from the text (3 or 6 types both
+      work).
+    - Suites: with 3 or more types, a 3-sided prism in a sticky stage that
+      turns 120° per suite; with fewer types, or with reduced motion, a
+      still grid (`data-static` / the `less-motion` mixin).
+    - Compare: one card per type, in three modes on `data-mode`: `pin`
+      (sticky row moved by the scroll, wide screens), `carousel` (up to
+      720 px, or when the card does not fit the height) and `grid` (reduced
+      motion). The rows come from `compare-rows.ts`: only "Hóspedes" is
+      required (API); Área, Cama, Piscina and Lá fora appear when some type
+      has them in `suite-details.ts`, and "Só nesta" lists the amenities
+      not every type has (short cards, so `pin` fits). The nightly rate is
+      in the card foot.
+    - `useInView` also fires when the element covers the threshold of the
+      viewport height: the pinned sections are taller than many screens, so
+      their visible ratio never reaches it.
   - Photo URLs always go through `photoSrc()` / `thumbSrc()`. The one exception
     is the API's `foto_url` (`/acomodacoes`, the landing and the TV), which is
     used as it comes (`PhotoFragment src`, `TvItem.src`).
+- **Suite viewer** (`(landing)/landing-layout/overlays/SuiteViewer/`). The
+  "Fotos e detalhes" button (`main-utils/DetailsButton/`) in Suites and
+  Compare opens it.
+  - `openCode` lives in `LandingMain`, which passes the same `withDetails`
+    list. The viewer opens by `createPortal` in `<body>`. There is no URL
+    hash: it is a layer, not a place.
+  - Photos by room (tabs), arrows and swipe. Three detail tabs: "A suíte",
+    "Tecnologia" (only when the type has tech) and "Para saber" (the nightly
+    rate and "Reservar esta suíte", to `CTA.href`). A type with no details
+    shows only the API photo and fields.
+  - No blank flash between photos or suites:
+    - every suite's cover is preloaded once the catalog arrives (`warm`:
+      `getImageProps` + a detached `new Image()` with the same `srcset` and
+      `sizes`, once per photo; not `preload()` of `react-dom`, whose unused
+      `<link rel="preload">` turned into console warnings);
+    - the open suite's other photos are preloaded too;
+    - the old photo stays underneath until the new one loads
+      (`PhotoFragment` `onLoad`), and then the "luz na cal" sweeps it in.
+      The leaving photo keeps the same React key it had, so the loaded
+      image moves under instead of mounting again empty.
+  - The detail tabs swap at once, with no fade (a fade showed the old pane
+    under the new one and blinked on quick clicks); the tab pill carries
+    the motion. Both scroll boxes keep `scrollbar-gutter: stable`, so a
+    short tab without a scrollbar does not widen the text.
+  - Focus: `lib/dialog/useModalFocus.ts`, shared with `SidePanel`. The rest
+    of the page goes `inert`, Tab is trapped, Esc / Back closes, and the
+    focus returns to the opener without scrolling.
+  - Scroll: `holdScroll(true)` in `section-nav.ts` stops Lenis and sets
+    `overflow: hidden` on `<html>`. `SmoothScrollProvider` checks `isHeld()`,
+    so a panel that closes meanwhile does not restart the page scroll.
+- **Island** (`LandingMain/sections/IslandSection/`, `#ilha`, between Day and
+  Gallery): Milos on a relief map (`public/photos/map-milos-{light,dark}.webp`,
+  Web Mercator, 3600 px), with the spots of `island.ts`. The map credit is
+  one short line in the corner ("© OpenStreetMap · Relevo: AWS Terrain
+  Tiles", a link to openstreetmap.org/copyright): the OSM attribution
+  guideline requires it legible and near the map, so never hide it. While
+  the camera moves, the relief layer gets `will-change: transform` (only
+  rescaled on the GPU) and loses it 250 ms after it stops (one sharp
+  redraw); the scrub is 0.3 s (0.25 on phones), so the map follows the
+  scroll closely. Each spot card has
+  its photo (`spot-*.webp`, `photo` + `photoAlt` in `island.ts`, through
+  `PhotoFragment`); the site never says a photo is missing.
+  - Two modes (`data-mode`): `pin` (a sticky scene; the `::after` of the
+    section is the run, `--il-run`; a scrubbed ScrollTrigger moves a camera
+    from spot to spot, with a hold at each step) and `static` (reduced
+    motion: the still map, the cards as a list; a pin draws its route and
+    focuses its card). No JS: the stage is hidden and the cards are the list.
+    The scene is keyed by mode, so a mode change remounts it clean.
+  - The math is pure and tested: `island-map.ts` (projection, routes,
+    `openPath`), `island-camera.ts` (cameras, scroll flight, van Wijk
+    `zoomPath`), `island-labels.ts` (numbers that never overlap, name sides,
+    the compass rose), `island-sea.ts` (the sea beyond the image). The engine
+    `island-scene.ts` finds its nodes by `data-il-*` and only writes styles.
+  - A card taller than the panel shrinks (`data-fit`): on a wide screen the
+    section gets `data-fit="tight"` (every photo becomes a low band); then
+    each card still too tall gets `tight` (no "Bom saber") and `tighter`
+    (no photo). On a short phone (320x480), a card still too tall gets
+    `data-clamp`: its text keeps the lines that fit (`--il-lines`, with an
+    ellipsis), and `data-clamp="all"` also cuts the "De lá" answers to two
+    lines. The cards panel never scrolls inside (`overflow: hidden`), so a
+    swipe always moves the scene. On the phone the photo is a small square
+    beside the title.
+  - A click on a number or the index flies there (van Wijk) and moves the
+    page with it, frame by frame (`scrollNow` in `section-nav.ts`); wheel,
+    touch or a scroll key hands control back to the scroll in 600 ms.
+    "Pular o mapa" jumps to the next section and focuses it (`focusSection`).
+  - The map names avoid the header, the settings capsule
+    (`[data-settings-capsule]`) and the aside dots (`[data-aside-dot]`).
+  - The sea canvases are built in idle time after the loader, one map at a
+    time, never on the TV. A hidden card always has `transform: none`: an
+    interrupted swap left a 14 px offset that made the panel scroll.
+- **Gallery** (`LandingMain/sections/GallerySection/`): the photos of
+  `photos.ts` as a pile of printed copies. No filters.
+  - Three modes (`data-mode` on the section): `scene` (tablet and desktop: a
+    sticky stage in a tall section; the scroll scrubs a GSAP timeline that
+    pushes one copy per step, then spreads them on the table), `phone`
+    (up to 720px: a deck you drag, Anterior / Próxima and "Ver todas") and
+    `static` (reduced motion and no JS: the grid). The server renders
+    `static`; the client picks the mode before the first paint.
+  - The math (pile, contact sheet, captions, deck order) is pure and tested
+    in `gallery-layout.ts`; the component only measures and writes styles.
+  - The section height is one screen plus `--ga-run` (px, set on
+    `refreshInit`): the `sceneTimeline()` total in steps of the shared ruler
+    (10 units per step, so the pile of copies is about 3 steps). The
+    spread takes 8 units and a returning copy is opaque at 30 % of its path:
+    with 4 units and a slow fade, the copies crossed the screen in a few
+    frames, half transparent, and the table flickered on scroll up and down.
+  - The `.lift` shadow (the hand lifting a copy) has no layer of its own, so
+    changing its opacity repaints the whole copy. It lives only in the pile
+    (`lift` is 0 once the table opens); fading it during the spread repainted
+    30 copies per frame and dropped frames.
+  - Tab into a stacked copy jumps the scene to the open table first.
+  - `GalleryDetail/` opens by portal with `useModalFocus` and `holdScroll`.
+    The copy flies from its place and back; arrows and swipe change photo.
+    `returnFocus` sends the focus to the photo that is open at close time
+    (not the one that opened it).
 - **Settings** live in `settings-options.ts` (options, defaults, presets).
   - `settings-script.ts` applies them as `data-*` attributes on `<html>`: once
     inline in `<head>` (no flash), and again by `SettingsProvider` on every change.
   - They are saved in `localStorage["settings"]` (`SETTINGS_KEY`).
-  - The theme is separate: `localStorage["theme"]`, `light` by default, applied by
-    the inline theme script in `layout.tsx`.
+  - The theme is separate: `localStorage["theme"]`, applied by the inline
+    theme script in `layout.tsx`. With nothing saved, it follows the system
+    (`prefers-color-scheme`), and `ThemeToggle` keeps following system changes
+    until the visitor picks one.
+  - The change goes through `switchTheme()` (`lib/theme/theme-switch.ts`):
+    - a circle that grows from the clicked control (View Transitions,
+      `clip-path` on `::view-transition-new(root)`);
+    - without the API, a crossfade (`data-theme-fade`);
+    - instant with reduced motion, a hidden tab or on the TV.
+    While it runs, every `[data-theme-control]` gets `aria-disabled` and
+    another request is ignored. A click on another control, a wheel or a
+    touch ends it at once (the click is passed on).
   - SCSS reacts through `:global(:root[data-…]) &` selectors and
     `_styles/base/_settings.scss`.
 - **Section navigation** (`lib/section-nav.ts`): every link to a section goes
   through `SectionLink` → `scrollToSection` → `goToSection`. That updates the hash
   and, for far jumps, plays the `SectionCurtain` ("Indo para …").
-- **Scroll-driven scenes** use GSAP ScrollTrigger with `pin` + `scrub`. The math
-  lives in plain `.ts` files (`story-layout.ts`, `closing-layout.ts`), so the
-  components only read state and write styles.
+- **Scroll-driven scenes** use GSAP ScrollTrigger with `scrub`.
+  No scene uses a GSAP `pin`: Opening, Suites, Compare, Island and the footer
+  fragments use CSS `position: sticky` (the section height is the screen plus
+  the run, set on `refreshInit`), so nothing jumps when the scene starts or
+  ends. The math lives in plain `.ts` files (`story-layout.ts`,
+  `closing-layout.ts`), so the components only read state and write styles.
+- **One scroll ruler for every scene** (`sceneRun(steps)` in `lib/motion.ts`):
+  1.8 screens per step (20% less up to 720px), times the Settings speed
+  (Calma 1.4, Rápida 0.65), read from `data-speed` on `<html>`. A step is
+  one main change on screen: a Suites turn (`STEP`), two Island spots, 10
+  Gallery units. Three scenes weigh their step, by Neto's call: an Opening
+  place is 1.5 steps (`OPENING_WEIGHT`, the arrival asks for calm), a
+  Compare card 0.5 (`CARD_STEP`) and the fragments footer 1.8 steps in all.
+  A scene only says how many steps it has; never size a run in screens by
+  hand. A speed change refreshes
+  ScrollTrigger on the next frame, because `SettingsProvider` (the parent)
+  writes `data-speed` after the scenes' effects run.
+- **Section tops are cached** (`anchorTop` in `lib/section-nav.ts`, and the
+  Day cards' centers): measured once, measured again only when `<body>`
+  resizes or the window does. Reading layout on every scroll frame, after a
+  scene had written styles, forced a layout per frame and made the Island
+  stutter.
+- **Nothing measures layout far from where it acts.** The fragments footer
+  skips its frame (no `getBoundingClientRect`) while it is more than a
+  screen away (an `IntersectionObserver` with `rootMargin: 100%`).
+- **The header glass drops its blur while the page scrolls**
+  (`useHeaderHidden` sets `data-moving` on the header root for 200 ms after
+  the last scroll; the pill and the account circle use
+  `--color-glass-moving`, almost opaque). The header shows when scrolling
+  up, and its blur, redone every frame over the moving Island map, dropped
+  the fps going up.
 - **Keyboard scrolling** (`smooth-scroll/keyboard-scroll.ts`, wired in
   `SmoothScrollProvider`): holding an arrow key gives a smooth, continuous
   velocity instead of the OS key-repeat stutter. A TV remote sends the same keys.
@@ -356,16 +603,23 @@ Import with the alias and the full path to the component file, e.g.
   - For `"mouse"` / `"touch"`, the guess is confirmed by the first real touch or
     mouse move. Samsung phones with an S Pen report `pointer: fine`, so CSS
     alone gets them wrong.
-- **TV or not.** `lib/device/useTvMode.ts` (`useTvMode`) is true for
-  `"remote"` or a `#tv` hash, read through `lib/device/tv-preview.ts`
-  (`useSyncExternalStore` on `hashchange`, `popstate` and
+- **TV or not.** `lib/device/useTvMode.ts` (`useTvMode`) is true for a `#tv`
+  hash, or for `"remote"` when the switch did not turn it off. It reads one
+  value through `lib/device/tv-preview.ts` (`getTvRequest`: `"on"`, `"off"`
+  or `"auto"`, with `useSyncExternalStore` on `hashchange`, `popstate` and
   `URL_CHANGE_EVENT`, see below).
+- **The "Modo TV" switch** (Settings, section "Tela", only on `/`, in both
+  landings: it is the only way out of the TV). `setTvMode` in `tv-preview.ts`
+  adds or removes `#tv` with `replaceState` and, to switch a real TV off,
+  sets `data-tv-off` (`TV_OFF_ATTRIBUTE`) on `<html>`. Nothing is saved:
+  a reload goes back to what the device is. While a panel is open, the TV
+  arc does not take the focus.
 - **Other media queries.** `lib/device/useMediaQuery.ts` is the generic hook
   (e.g. the `CustomCursor` asks `(hover: hover) and (pointer: fine)`, a
   different fact from the pointer kind).
 - **TV styles: `data-tv` on `<html>`.** `lib/device/tv-script.ts` runs in the `<head>`
   before the first paint, on every route. It sets `data-tv` on a TV (decided
-  once) or with `#tv`. React never writes it: `useTvMode` starts as `false`
+  once, and not with `data-tv-off`) or with `#tv`. React never writes it: `useTvMode` starts as `false`
   and would make the page flash.
   - **Address changes.** `pushState` / `replaceState` fire no event, so the
     script wraps them to dispatch `URL_CHANGE_EVENT` (`"aegir:urlchange"`,
@@ -402,8 +656,9 @@ Import with the alias and the full path to the component file, e.g.
   - the remote moves through the coverflow and opens a section page;
   - "Back" arrives as `Escape` / `Backspace` / `BrowserBack` / `GoBack`, or as key
     code `10009` (Samsung) / `461` (LG). One source for it: `isBackKey` in
-    `lib/keyboard.ts`, also used by `SidePanel` (with `isTyping`, which
-    `keyboard-scroll.ts` shares). `Backspace` never counts inside a text field;
+    `lib/keyboard.ts`, also used by `useModalFocus` (`lib/dialog/`, for
+    `SidePanel`, `SuiteViewer` and `GalleryDetail`). `isTyping` is shared by `SidePanel` and
+    `keyboard-scroll.ts`. `Backspace` never counts inside a text field;
   - focus can climb to the Theme/Settings capsule
     (`[data-settings-capsule] button`).
 - On the TV, the Settings panel shows only the essentials.
@@ -429,9 +684,16 @@ Import with the alias and the full path to the component file, e.g.
 
 - `layout.tsx`;
 - the providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
-  `SmoothScrollProvider`, `ActiveSectionProvider`);
+  `SmoothScrollProvider`, `ActiveSectionProvider`,
+  `CatalogProvider`);
 - `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
 - plain `.ts` modules.
+
+**Seams** (`base/_seams.scss`): a section with its own background marks itself
+`data-seam-fill` (the colour in `--seam-fill`, in its module) and gets a
+gradient that starts and ends on the paper; `data-seam-line` makes the 1px top
+rule fade at both ends; `data-seam="fade" | "top" | "bottom"` masks a child that
+paints a full background. No hard colour change between sections.
 
 Classes are camelCase. SCSS uses nesting that follows the HTML, `&` for states, `$`
 variables and mixins with arguments. Each module `@use`s only what it needs.
@@ -439,6 +701,7 @@ variables and mixins with arguments. Each module `@use`s only what it needs.
 ```
 main.scss                     single entry, imported ONCE from layout.tsx
 base/    _index _root _reset _typography _scroll _settings _skip-link _tv
+         _seams (soft joins between sections) _theme-switch (the reveal)
 tools/   _variables _mixins _breakpoints
 ```
 
@@ -474,6 +737,11 @@ into the git-ignored `app/_styles/css/`. The app never reads it.
   a `@include no-js { … }` block (`tools/_mixins.scss`) with a still, readable
   layout. The theme script in `layout.tsx` sets `data-js` on `<html>` before
   the first paint, so the block only applies when JavaScript is off.
+- Nothing may blink when switched fast. An enter animation that starts from
+  opacity 0 (GSAP `fromTo`, a keyed CSS `animation`) is skipped when the
+  previous one has not finished: the new content just appears. Used by the
+  Island cards and pins, the Gallery caption and detail arrows, the TV
+  section page, the suite viewer tabs and the account views.
 - Code comments in this folder are written in Portuguese, explaining the *why*.
   Keep that style. The full rules are in the readability checklist below.
 

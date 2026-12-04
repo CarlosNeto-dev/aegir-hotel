@@ -9,7 +9,7 @@ export default function SiteHeaderTV() {
   return (
     <div className={styles.root}>
       <div className={styles.account}>
-        <HeaderAccount />
+        <HeaderAccount variant="tv" />
       </div>
 
       <div className={styles.face}>

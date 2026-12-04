@@ -1,18 +1,17 @@
-import type { Ref } from "react";
-import {
-  ADDRESS,
-  ARRIVAL,
-  CONTACT,
-  HOURS,
-  POLICIES,
-  STAY,
-  type InfoRow,
-} from "@/app/_shared/lib/data/hotel-info";
-import { PLACES } from "@/app/_shared/lib/data/places";
+"use client";
+
+import Link from "next/link";
+import type { CSSProperties, Ref } from "react";
+import { ADDRESS, CANCEL_DAYS, CONTACT } from "@/app/_shared/lib/data/hotel-info";
+import { ISLAND } from "@/app/_shared/lib/data/island";
+import { PLACES, thumbSrc } from "@/app/_shared/lib/data/places";
+import { CTA } from "@/app/_shared/lib/pages";
 import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
+import { useCatalog } from "../../../CatalogProvider/CatalogProvider";
 import PhotoFragment from "../../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
 import { TEAM } from "../credits";
+import FooterInfo from "../FooterInfo/FooterInfo";
 import FooterLegal from "../FooterLegal/FooterLegal";
 import styles from "./FooterContent.module.scss";
 
@@ -22,26 +21,42 @@ type FooterContentProps = {
   contentRef?: Ref<HTMLDivElement>;
 };
 
-const INFO: readonly { title: string; rows: readonly InfoRow[] }[] = [
-  { title: "Sua estadia", rows: STAY },
-  { title: "Como chegar", rows: ARRIVAL },
-  { title: "Horários", rows: HOURS },
-  { title: "Bom saber", rows: POLICIES },
-];
+/* Quantas fotos e quantas seções: a faixa e os cartões se dividem pela metade no tablet. */
+const STRIP = {
+  "--ft-places": PLACES.length,
+  "--ft-places-half": Math.ceil(PLACES.length / 2),
+} as CSSProperties;
+
+const CARDS = {
+  "--ft-sections": NAV_ITEMS.length,
+  "--ft-sections-half": Math.ceil(NAV_ITEMS.length / 2),
+} as CSSProperties;
+
+/* O cartão "A ilha" usa o mapa de relevo: no tema escuro, o mapa escuro (troca pelo CSS). */
+const DARK_MAP = { "--photo-dark": `url(${thumbSrc(ISLAND.map.dark)})` } as CSSProperties;
 
 export default function FooterContent({ awaiting = false, contentRef }: FooterContentProps) {
+  const { data } = useCatalog();
+  /* O nome de uma acomodação é o da API; sem catálogo, a foto fica só com a legenda. */
+  const apiName = (id: string) => data?.find((type) => type.code === id)?.name;
+
   return (
     <div ref={contentRef} className={styles.root} data-awaiting={awaiting ? "" : undefined}>
       <div className={styles.places}>
         <span className={styles.kicker}>Os lugares do Aegir</span>
-        <ul className={styles.strip}>
+        <ul className={styles.strip} style={STRIP}>
           {PLACES.map((place, index) => (
-            <li key={place.id} className={styles.thumb} data-slot={index} title={place.title}>
+            <li
+              key={place.id}
+              className={styles.thumb}
+              data-slot={index}
+              title={place.group === "suite" ? apiName(place.id) : place.title}
+            >
               <PhotoFragment
                 className={styles.slotPhoto}
                 photo={place.photo}
                 shard={place.shard}
-                alt={place.title}
+                alt={apiName(place.id) ?? place.title}
                 sizes="7rem"
               />
             </li>
@@ -56,13 +71,13 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
             Até o próximo <em>pôr do sol.</em>
           </h2>
           <p className={styles.lead}>
-            Reserve direto com o hotel: café da manhã incluído, cancelamento sem custo até 72 horas
-            antes e a recepção aberta 24 horas para o que precisar.
+            Reserve direto com o hotel: café da manhã incluído, cancelamento sem custo até{" "}
+            {CANCEL_DAYS} dias antes e um anfitrião a uma mensagem de distância, a qualquer hora.
           </p>
           <div className={styles.actions}>
-            <SectionLink href="#reserva" className={styles.book}>
-              Reservar
-            </SectionLink>
+            <Link href={CTA.href} className={styles.book}>
+              {CTA.label}
+            </Link>
             <a className={styles.mail} href={`mailto:${CONTACT.email}`}>
               {CONTACT.email}
             </a>
@@ -71,7 +86,7 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
             <div>
               <dt>Endereço</dt>
               <dd>
-                {ADDRESS.street}, {ADDRESS.area}
+                {ADDRESS.area}
                 <br />
                 {ADDRESS.region}
               </dd>
@@ -88,30 +103,17 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
         </div>
       </div>
 
-      <div className={styles.info}>
-        {INFO.map((block) => (
-          <section key={block.title} className={styles.block}>
-            <h3 className={styles.blockTitle}>{block.title}</h3>
-            <dl className={styles.rows}>
-              {block.rows.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
-      </div>
+      <FooterInfo />
 
       <div className={styles.team}>
         <span className={styles.kicker}>Quem fez o Aegir</span>
-        <ul className={styles.members}>
+        <ul className={styles.members} style={{ "--team": TEAM.length } as CSSProperties}>
           {TEAM.map((member) => (
             <li key={member.name}>
               <span className={styles.name}>{member.name}</span>
               <span className={styles.role}>{member.role}</span>
-              {member.github ? (
+              {/* Sem perfil, sem linha: "GitHub a confirmar" parecia anotação interna. */}
+              {member.github && (
                 <a
                   className={styles.link}
                   href={`https://github.com/${member.github}`}
@@ -125,8 +127,6 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
                     {` de ${member.name}, abre em outra aba`}
                   </span>
                 </a>
-              ) : (
-                <span className={styles.missing}>GitHub a confirmar</span>
               )}
             </li>
           ))}
@@ -139,13 +139,14 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
        */}
       <nav className={styles.nav} aria-label="Seções da página, rodapé">
         <span className={styles.kicker}>Volte a qualquer parte</span>
-        <ul className={styles.cards}>
+        <ul className={styles.cards} style={CARDS}>
           {NAV_ITEMS.map((item, index) => (
             <li key={item.id}>
               <SectionLink href={item.href} className={styles.card}>
                 <span
                   className={styles.cardPhoto}
-                  style={{ backgroundImage: `url(${item.photo})` }}
+                  style={{ backgroundImage: `url(${item.photo})`, ...(item.id === "ilha" && DARK_MAP) }}
+                  data-dark-map={item.id === "ilha" ? "" : undefined}
                   aria-hidden="true"
                 />
                 <span className={styles.cardText}>

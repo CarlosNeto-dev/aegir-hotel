@@ -162,7 +162,8 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   }
 }
 
-:global(:root[data-reduce-motion]) .page {
+// Uma troca logo depois da outra: a página só aparece (não pisca).
+.still {
   animation: none;
 }
 

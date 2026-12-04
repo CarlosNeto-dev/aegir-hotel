@@ -16,15 +16,17 @@ você faz aqui é o que roda.
 
 > ✅ **A landing (`/`) está pronta.** Ela tem:
 > - um header para celular, tablet/computador e TV;
-> - main: sete seções, um índice lateral e uma barra de progresso;
-> - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
+> - main: seis seções (Abertura, Suítes, Comparação, Sol a sol, A ilha, Galeria),
+>   um índice lateral no computador e uma barra de progresso no celular e no tablet;
+> - um footer, Simples, Hélice ou Concha, escolhido nos Ajustes;
 > - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
 >   API (#58), e a sessão vencida se renova sozinha (#57). Recuperação e
 >   redefinição de senha também usam a API (#60). Criar conta usa a API (#59)
 >   e depois abre o Entrar com o e-mail preenchido.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
-> pelo controle. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
+> pelo controle (a chave "Modo TV" dos Ajustes liga e desliga). Nela, "A ilha"
+> é o mapa em tela cheia. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
 > `/pagamentos` é um placeholder, `/redefinir-senha` está conectada à API de
 > recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
 > Veja
@@ -42,19 +44,21 @@ segmento de URL são em português**; todo o resto é em **inglês**.
 front-end/
 ├── package.json · pnpm-workspace.yaml · next.config.ts · tsconfig.json
 ├── public/
-│   ├── photos/ (+ thumbs/)              # fotos do hotel em .webp (e miniaturas do menu)
+│   ├── photos/ (+ thumbs/)              # fotos do hotel e da ilha em .webp (e miniaturas)
 │   ├── videos/settings/                 # vídeos de demonstração dos Ajustes (.webm + .mp4)
 │   └── scenes/                          # reservada para os .glb das cenas 3D (vazia por enquanto)
 └── app/
     ├── layout.tsx                       # raiz: fontes, <html lang="pt-BR">, scripts de tema + Ajustes, providers
+    ├── favicon.ico · apple-icon.png     # o ícone do site (Jörmungandr), lido pelo Next sozinho
     ├── (landing)/                       # landing  →  /
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (landing normal ou da TV)
     │   ├── landing-layout/
-    │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
-    │   │   │                            #   Gallery, Numbers, Booking) · main-utils/ · main-hooks/ · aside/
-    │   │   ├── LandingFooter/           #   FooterFragments/ (hélice de DNA) · footer-utils/
-    │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
-    │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
+    │   │   ├── CatalogProvider/         #   a busca única do catálogo (+ useCatalog)
+    │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day, Island:
+    │   │   │                            #   mapa de Milos, Gallery: pilha de cópias + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
+    │   │   ├── LandingFooter/           #   FooterFragments/ (hélice · concha) · footer-utils/
+    │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (fotos + detalhes)
+    │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
     ├── acomodacoes/                     # /acomodacoes (o catálogo da API, em cartões)
     ├── pagamentos/                      # /pagamentos (placeholder)
@@ -66,9 +70,10 @@ front-end/
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
-    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
+    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info)
+    │                                    #   dialog/ (useModalFocus: resto inerte, Tab preso, Esc, foco de volta)
+    │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
     │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
@@ -89,18 +94,32 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
    têm `.module.scss`:
    - `layout.tsx`;
    - os providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
-     `SmoothScrollProvider`, `ActiveSectionProvider`);
+     `SmoothScrollProvider`, `ActiveSectionProvider`,
+     `CatalogProvider`);
    - `LandingScreen`, `HeaderIcons`, `SectionLink` e `SceneCanvas`;
    - os módulos `.ts` simples.
 4. **Um lugar para cada fato.**
    - Lugares e fotos: `lib/data/places.ts`.
-   - Galeria: `photos.ts`.
+   - O que a API não manda de cada tipo de acomodação (fotos extras, planta,
+     unidades): `suite-details.ts`, pelo `codigo` da API. Nome, capacidade,
+     foto principal e descrição vivem só na API.
+   - Totais do hotel (chaves, categorias): `hotel-counts.ts`, a partir do
+     catálogo, nunca fixos no texto.
+   - Galeria: `photos.ts` (sem filtros; a pilha e o detalhe leem daqui).
    - "Sol a sol": `day-moments.ts`.
    - Endereço, contato, horários e políticas: `hotel-info.ts`.
+   - A nota curta de cada lugar e de cada suíte: `place-notes.ts`.
+   - "A ilha" (Milos): `island.ts`.
    - Itens do menu: `header-items.ts`.
+   - Caminhos das páginas e o botão "Reservar": `pages.ts`.
    - Tipos de acomodação e diárias: o catálogo da API
-     (`useAccommodationTypes()`), em `/acomodacoes`, nas seções Suítes,
-     Comparação e Reserva da landing, e na TV.
+     (`useAccommodationTypes()`), em `/acomodacoes`, nas seções Suítes e
+     Comparação da landing, no rodapé e na TV (uma busca só para a landing
+     inteira, no `CatalogProvider`). Todo "Reservar" leva a `/acomodacoes`
+     (`CTA` em `pages.ts`).
+   - "Fotos e detalhes" (Suítes e Comparação) abre o visualizador da suíte
+     (`overlays/SuiteViewer/`) com esses mesmos dados. As fotos extras, a
+     planta e a tecnologia de cada tipo vêm de `suite-details.ts`.
    - A landing da TV lê esses mesmos dados.
 5. **`_shared/lib/api/` é o único lugar que conversa com o backend.** Use o
    `client` de `core/client.ts`; componentes nunca chamam `fetch` direto.
@@ -199,7 +218,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-04 | ✅ 228 testes em 25 arquivos |
+| `pnpm test` | 2026-12-04 | ✅ 392 testes em 40 arquivos |
 | `pnpm build` | 2026-12-04 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

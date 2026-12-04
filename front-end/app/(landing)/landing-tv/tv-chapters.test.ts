@@ -40,6 +40,24 @@ describe("tvChapters", () => {
     });
   });
 
+  it("tem os sete capítulos, na ordem da landing comum, com A ilha antes da Galeria", () => {
+    expect(tvChapters(READY).map(({ id }) => id)).toEqual([
+      "abertura",
+      "percurso",
+      "suites",
+      "dia",
+      "ilha",
+      "galeria",
+      "info",
+    ]);
+  });
+
+  it("só A ilha troca a foto do cartão pelo mapa", () => {
+    const maps = tvChapters(READY).filter(({ visual }) => visual === "map");
+
+    expect(maps.map(({ id }) => id)).toEqual(["ilha"]);
+  });
+
   it("mostra um item por tipo de acomodação, na ordem da API", () => {
     const items = chapter(READY, "suites")?.items ?? [];
 
@@ -50,13 +68,16 @@ describe("tvChapters", () => {
       facts: [["Hóspedes", "2"]],
     });
     expect(items[0].highlights).toHaveLength(4);
-    expect(chapter(READY, "reserva")?.items.map(({ id }) => id)).toContain("d");
   });
 
-  it("sem tipos, mostra um aviso em Onde dormir e só a estadia em Sua estadia", () => {
+  it("sem tipos, mostra um aviso em Onde dormir", () => {
     expect(chapter(LOADING, "suites")?.items[0].text).toMatch(/Carregando/);
     expect(chapter(FAILED, "suites")?.items[0].text).toMatch(/Não foi possível/);
-    expect(chapter(FAILED, "reserva")?.items.map(({ id }) => id)).not.toContain("catalogo");
+  });
+
+  it("não tem capítulo de reserva: Informações só traz a parte prática, sem os tipos", () => {
+    expect(chapter(READY, "reserva")).toBeUndefined();
+    expect(chapter(READY, "info")?.items.map(({ id }) => id)).not.toContain("a");
   });
 
   it("só usa fotos locais que existem em public/photos", () => {

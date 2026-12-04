@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import { firstName } from "@/app/_shared/auth/auth-utils";
+import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import SidePanel from "@/app/_shared/panels/SidePanel/SidePanel";
 import { ACTIONS } from "@/app/_shared/site-header/header-utils/header-items";
@@ -11,6 +12,7 @@ import {
   ACCOUNT_VIEWS,
   type AccountView,
 } from "../account-utils/account-views";
+import { playTurn, snapshotPanel, turnKind, type PanelSnapshot, type TurnKind } from "../account-utils/page-turn";
 import EmailSent from "../account-views/EmailSent/EmailSent";
 import ForgotPassword from "../account-views/ForgotPassword/ForgotPassword";
 import SignedIn from "../account-views/SignedIn/SignedIn";
@@ -34,6 +36,11 @@ function focusTarget(root: HTMLElement): HTMLElement | null {
   return empty ?? root.querySelector<HTMLElement>("input, button");
 }
 
+/* O painel inteiro (o diálogo do SidePanel), que a troca de tela cobre. */
+function panelOf(root: HTMLElement | null): HTMLElement | null {
+  return root?.closest<HTMLElement>('[role="dialog"]') ?? null;
+}
+
 export default function AccountPanel() {
   const { layer, requestedAccountView, consumeAccountView, open } = usePanels();
   const { guest, signOut, sessionEndings } = useAuth();
@@ -44,6 +51,8 @@ export default function AccountPanel() {
   const [sessionEnded, setSessionEnded] = useState(false);
   const [createdEmail, setCreatedEmail] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const turn = useRef<{ snapshot: PanelSnapshot; kind: TurnKind } | null>(null);
+  const turnsInFlight = useRef(new Set<() => void>());
   const navigated = useRef(false);
   const view: AccountView =
     requestedGuestView ?? (guest ? "signedIn" : guestView);
@@ -79,10 +88,34 @@ export default function AccountPanel() {
     open("account");
   }, [sessionEndings, consumeAccountView, open]);
 
+  // A tela nova já está no DOM, antes da pintura: a cópia do painel velho entra por cima e a troca começa.
+  useLayoutEffect(() => {
+    const job = turn.current;
+    turn.current = null;
+    const panel = panelOf(rootRef.current);
+    if (!job || !panel) return;
+    const inFlight = turnsInFlight.current;
+    const stop = playTurn(panel, job.snapshot, job.kind, () => inFlight.delete(stop));
+    inFlight.add(stop);
+  }, [view]);
+
+  useEffect(() => {
+    const inFlight = turnsInFlight.current;
+    return () => inFlight.forEach((stop) => stop());
+  }, []);
+
   useEffect(() => {
     if (!navigated.current) return;
     if (rootRef.current) focusTarget(rootRef.current)?.focus();
   }, [view]);
+
+  /* Antes de trocar de tela, guarda uma cópia do painel inteiro para a luz (ou o esmaecer). */
+  function prepareTurn(next: AccountView) {
+    const panel = panelOf(rootRef.current);
+    if (!panel || next === view) return;
+    const lessMotion = prefersLessMotion() || document.documentElement.hasAttribute("data-tv");
+    turn.current = { snapshot: snapshotPanel(panel), kind: turnKind(view, next, lessMotion) };
+  }
 
   /*
    * A tela "signedIn" não é escolhida aqui: ela aparece sozinha quando o
@@ -90,6 +123,7 @@ export default function AccountPanel() {
    * O e-mail só vem do cadastro que deu certo, para preencher o Entrar.
    */
   function navigate(next: AccountView, email?: string) {
+    prepareTurn(next);
     navigated.current = true;
     setSessionEnded(false);
     setRequestedGuestView(null);
@@ -123,7 +157,11 @@ export default function AccountPanel() {
           </p>
         )}
         {view === "signIn" && (
-          <SignIn onNavigate={navigate} initialEmail={createdEmail ?? undefined} />
+          <SignIn
+            onNavigate={navigate}
+            onHold={(hold) => setRequestedGuestView(hold ? "signIn" : null)}
+            initialEmail={createdEmail ?? undefined}
+          />
         )}
         {view === "signUp" && <SignUp onNavigate={navigate} />}
         {view === "forgotPassword" && <ForgotPassword onNavigate={navigate} />}

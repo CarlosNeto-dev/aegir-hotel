@@ -8,19 +8,34 @@
   left: 0;
   z-index: $z-header;
   display: flex;
+  align-items: center;
   justify-content: center;
   pointer-events: none;
+
+  /* Computador estreito: a pílula quase encosta no círculo da conta. Ela anda um pouco para a esquerda, para o "Entrar" abrir sem cobrir o "Reservar"; de 1280px para cima, volta ao centro exato. */
+  @media (min-width: $header-desktop) and (max-width: 1279px) {
+    padding-right: 12rem;
+  }
+
+  /* A TV não tem o círculo de fora: o header dela fica no centro exato. */
+  @include on-tv {
+    padding-right: 0;
+  }
+
+  .header,
+  .account {
+    transition:
+      translate 0.5s var(--ease),
+      opacity 0.35s linear;
+    pointer-events: auto;
+  }
 
   .header {
     position: relative;
     min-width: 0;
     max-width: calc(100% - 2rem);
     border-radius: $pill;
-    transition:
-      translate 0.5s var(--ease),
-      opacity 0.35s linear;
     box-shadow: 0 1rem 3rem -2.2rem var(--color-shadow);
-    pointer-events: auto;
 
     &::before {
       content: "";
@@ -31,6 +46,7 @@
       border-radius: inherit;
       background: var(--color-glass);
       backdrop-filter: blur($blur) saturate(1.2);
+      transition: background-color 0.25s linear;
     }
 
     @include on-tv {
@@ -42,10 +58,36 @@
     }
   }
 
-  &[data-hidden]:not(:has(:focus-visible)) .header {
-    opacity: 0;
-    translate: 0 calc(-100% - 2.4rem);
-    pointer-events: none;
+  /* Sem top nem bottom: a linha flex centraliza o círculo na altura da pílula. */
+  .account {
+    position: absolute;
+    right: max(1.4rem, env(safe-area-inset-right, 0px));
+
+    /* Cresce junto com a pílula, que no monitor largo usa zoom 1.5. */
+    @include from-wide {
+      right: 3.2rem;
+      zoom: 1.5;
+    }
+
+    /* Na TV, a conta fica no próprio header da TV. */
+    @include on-tv {
+      display: none;
+    }
+  }
+
+  // Rolando: sem desfoque (caro a cada quadro) e com o papel quase opaco no lugar.
+  &[data-moving] .header::before {
+    backdrop-filter: none;
+    background-color: var(--color-glass-moving);
+  }
+
+  &[data-hidden]:not(:has(:focus-visible)) {
+    .header,
+    .account {
+      opacity: 0;
+      translate: 0 calc(-100% - 2.4rem);
+      pointer-events: none;
+    }
   }
 }
 

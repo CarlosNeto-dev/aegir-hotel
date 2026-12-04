@@ -1,13 +1,13 @@
-import { CTA } from "../header-items";
-import SectionLink from "../SectionLink/SectionLink";
+import Link from "next/link";
+import { CTA } from "@/app/_shared/lib/pages";
 import styles from "./HeaderCta.module.scss";
 
 export default function HeaderCta() {
   return (
     <div className={styles.root}>
-      <SectionLink href={CTA.href} className={styles.link}>
+      <Link href={CTA.href} className={styles.link}>
         {CTA.label}
-      </SectionLink>
+      </Link>
     </div>
   );
 }

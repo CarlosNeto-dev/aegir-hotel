@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import IslandMini from "../IslandMini/IslandMini";
 import type { TvItem } from "../tv-chapters";
 import styles from "./TvArc.module.scss";
 
@@ -56,8 +57,10 @@ export default function TvArc({ items, index, onChoose, size = "large", active, 
                 tabIndex={active && offset === 0 ? 0 : -1}
                 onClick={() => onChoose(position)}
                 aria-label={labelFor(item)}
-                style={{ backgroundImage: `url("${item.src}")` }}
+                data-visual={item.visual}
+                style={item.visual ? undefined : { backgroundImage: `url("${item.src}")` }}
               >
+                {item.visual === "map" && <IslandMini />}
                 <span className={styles.cardText}>
                   <small>{pad(position)}</small>
                   {item.label}

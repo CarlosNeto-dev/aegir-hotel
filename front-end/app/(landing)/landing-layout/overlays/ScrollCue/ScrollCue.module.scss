@@ -34,34 +34,6 @@ $capsule-room-x: 23rem;
   }
 }
 
-// TV: o segmento de baixo do direcional "afunda" e acende, como um botão
-// apertado, e depois volta.
-@keyframes press {
-  0%,
-  45%,
-  100% {
-    transform: translateY(0);
-  }
-
-  15%,
-  30% {
-    transform: translateY(0.5px);
-  }
-}
-
-@keyframes light {
-  0%,
-  45%,
-  100% {
-    opacity: 0;
-  }
-
-  15%,
-  30% {
-    opacity: 0.85;
-  }
-}
-
 .root {
   position: fixed;
   bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
@@ -79,38 +51,39 @@ $capsule-room-x: 23rem;
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
-  translate: -50% 0.8rem;
+  // A caixa do botão não se mexe entre escondido e visível: o cue-blocked.ts
+  // mede essa caixa, e com ela subindo 0,8rem ao aparecer, o botão passava
+  // no teste escondido e falhava visível (piscava). Quem desliza é o conteúdo.
+  translate: -50% 0;
   transition:
     opacity 0.3s ease,
-    translate 0.4s ease,
     scale 0.15s ease,
     visibility 0s linear 0.4s;
 
   &[data-shown] {
     opacity: 1;
     visibility: visible;
-    translate: -50% 0;
     transition:
       opacity 0.3s ease,
-      translate 0.4s ease,
       scale 0.15s ease,
       visibility 0s;
   }
 
   .touch,
-  .mouse,
-  .remote {
+  .mouse {
     display: none;
+    translate: 0 0.8rem;
+    transition: translate 0.4s ease;
     flex-direction: column;
     align-items: center;
     gap: 1.2rem;
   }
 
   // Um ícone por aparelho. Quem decide é o usePointerKind (JavaScript), que
-  // escreve data-kind no botão: o CSS sozinho confundia alguns celulares.
+  // escreve data-kind no botão: o CSS sozinho confundia alguns celulares. Na
+  // TV o botão não aparece (o coverflow ocupa a tela).
   &[data-kind="mouse"] .mouse,
-  &[data-kind="touch"] .touch,
-  &[data-kind="remote"] .remote {
+  &[data-kind="touch"] .touch {
     display: flex;
   }
 
@@ -152,13 +125,15 @@ $capsule-room-x: 23rem;
   // --- mouse (computador) ---
   // Medidas em pixels inteiros (26px de largura, borda de 2px, rodinha de 2px):
   // sobram 22px por dentro e a rodinha fica exatamente no meio, sem meio pixel
-  // borrado puxando para um lado.
+  // borrado puxando para um lado. O corpo é preenchido com a cor do papel: o
+  // botão pode aparecer sobre uma foto, e um mouse vazado sumiria nela.
   .mouseBody {
     position: relative;
     width: 2.6rem;
     height: 4rem;
     border: 2px solid currentColor;
     border-radius: 1.3rem;
+    background: var(--color-paper);
     box-shadow: 0 0 1.2rem var(--color-paper);
 
     &::after {
@@ -175,38 +150,19 @@ $capsule-room-x: 23rem;
     }
   }
 
-  // --- controle remoto (TV) ---
-  .remoteIcon {
-    width: 2.4rem;
-    height: 6.8rem;
-    overflow: visible;
-    filter: drop-shadow(0 0 0.6rem var(--color-paper));
-  }
-
-  .press {
-    transform-box: fill-box;
-  }
-
-  .pressFill {
-    opacity: 0;
-  }
-
   // As animações só rodam enquanto o botão está visível.
   &[data-shown] {
+    .touch,
+    .mouse {
+      translate: none;
+    }
+
     .line::after {
       animation: flow 1.6s linear infinite;
     }
 
     .mouseBody::after {
       animation: wheel 1.4s ease-in-out infinite;
-    }
-
-    .press {
-      animation: press 1.4s linear infinite;
-    }
-
-    .pressFill {
-      animation: light 1.4s linear infinite;
     }
   }
 
@@ -229,10 +185,11 @@ $capsule-room-x: 23rem;
 
   // No celular a cápsula Tema/Ajustes ocupa o canto de baixo à direita. O botão
   // fica no meio do espaço livre à esquerda dela, na mesma altura, para não
-  // cobrir o texto da Abertura.
+  // cobrir o texto da Abertura. 100% de um fixed é a tela sem a barra de
+  // rolagem; o 100vw a incluía e empurrava o botão para a direita.
   @media (max-width: $compact) {
     bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
-    left: calc((100vw - #{$capsule-room-x}) / 2);
+    left: calc((100% - #{$capsule-room-x}) / 2);
 
     .line {
       height: 3.6rem;
@@ -245,21 +202,10 @@ $capsule-room-x: 23rem;
   }
 }
 
-:global(:root[data-reduce-motion]) .root[data-shown] {
-  .line::after,
-  .mouseBody::after,
-  .press,
-  .pressFill {
-    animation: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .root[data-shown] {
     .line::after,
-    .mouseBody::after,
-    .press,
-    .pressFill {
+    .mouseBody::after {
       animation: none;
     }
   }

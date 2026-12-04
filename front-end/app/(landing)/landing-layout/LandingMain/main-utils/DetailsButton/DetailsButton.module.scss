@@ -1,0 +1,58 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+/*
+ * Botão de texto com seta: a linha entra por baixo no hover (hover-line) e a
+ * seta anda um pouco, como um convite discreto ao lado do "Reservar".
+ */
+.root {
+  @include hover-line(0, 0.8rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 4.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  font: 500 1.4rem/1 var(--font-body);
+  white-space: nowrap;
+
+  svg {
+    flex: none;
+    width: 1.8rem;
+    height: 1.8rem;
+    transition: transform 0.25s ease;
+  }
+
+  @media (hover: hover) {
+    &:hover svg {
+      transform: translateX(0.4rem);
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    border-radius: 0.4rem;
+  }
+
+  @include from-wide {
+    gap: 1.2rem;
+    min-height: 8rem;
+    font-size: 2.4rem;
+
+    &::after {
+      bottom: 1.6rem;
+    }
+
+    svg {
+      width: 3rem;
+      height: 3rem;
+    }
+  }
+}
+
+.hidden {
+  @include visually-hidden;
+}

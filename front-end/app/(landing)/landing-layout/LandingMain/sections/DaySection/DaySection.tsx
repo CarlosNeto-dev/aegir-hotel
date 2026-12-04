@@ -10,13 +10,17 @@ import {
 import { getPlace } from "@/app/_shared/lib/data/places";
 import { clamp, lerp, onScrollFrame, range } from "@/app/_shared/lib/scroll-frame";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import { PLACE_NOTES } from "@/app/_shared/lib/data/hotel-info";
+import { PLACE_NOTES } from "@/app/_shared/lib/data/place-notes";
+import { numberWords } from "@/app/_shared/lib/data/number-words";
 import styles from "./DaySection.module.scss";
 
 const READING_LINE = 0.55;
-const SUNSET_HOUR = 18;
-const DUSK_RANGE = [15.5, 19.5] as const;
-const NIGHT_RANGE = [18.5, 20] as const;
+/*
+ * O céu escurece até o pôr do sol de Milos (19h30, na costa oeste) e, dali
+ * até as 20h30, o sol vira lua: o jantar das 21h já é noite.
+ */
+const DUSK_RANGE = [16.5, 19.5] as const;
+const NIGHT_RANGE = [19.5, 20.5] as const;
 
 function dayFraction(hour: number) {
   return clamp((hour - DAY_START) / (DAY_END - DAY_START));
@@ -40,16 +44,25 @@ export default function DaySection() {
   const cards = useRef<(HTMLLIElement | null)[]>([]);
   const [current, setCurrent] = useState(0);
 
-
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
-    return onScrollFrame(() => {
-      const line = window.innerHeight * READING_LINE;
-      const centers = cards.current.map((card) => {
+    // O centro de cada cartão, na página: medido uma vez e de novo só quando a
+    // página muda de tamanho (medir a cada quadro engasgava a rolagem).
+    let centers: number[] | null = null;
+    const forget = () => {
+      centers = null;
+    };
+    const observer = new ResizeObserver(forget);
+    observer.observe(document.body);
+    window.addEventListener("resize", forget);
+
+    const stop = onScrollFrame(() => {
+      const line = window.scrollY + window.innerHeight * READING_LINE;
+      centers ??= cards.current.map((card) => {
         const box = card?.getBoundingClientRect();
-        return box ? box.top + box.height / 2 : 0;
+        return box ? box.top + window.scrollY + box.height / 2 : 0;
       });
 
       const first = Math.max(0, lastIndexAtOrBefore(centers, line));
@@ -63,6 +76,12 @@ export default function DaySection() {
       root.style.setProperty("--night", range(hour, ...NIGHT_RANGE).toFixed(3));
       setCurrent(amount > 0.5 ? next : first);
     });
+
+    return () => {
+      stop();
+      observer.disconnect();
+      window.removeEventListener("resize", forget);
+    };
   }, []);
 
   return (
@@ -72,22 +91,16 @@ export default function DaySection() {
       className={styles.root}
       aria-labelledby="day-title"
     >
-      <div className={styles.heading}>
-        <span className={styles.kicker}>Um dia no Aegir</span>
-        <h2 id="day-title" className={styles.headline}>
-          Do café ao jantar, <em>em sete momentos.</em>
-        </h2>
-        <p className={styles.note}>
-          Role para o dia passar: do café no lobby ao jantar no Restaurante Sal,
-          com o que abre em cada hora.
-        </p>
-      </div>
+      {/* Só o título abre a seção, no eixo da coluna do relógio logo abaixo. */}
+      <h2 id="day-title" className={styles.headline}>
+        Do café ao jantar, <em>em {numberWords(DAY_MOMENTS.length)} momentos.</em>
+      </h2>
 
       <div className={styles.grid}>
         <aside className={styles.clock} aria-hidden="true">
           {/*
            * Todas as leituras ficam empilhadas no mesmo lugar e só a atual aparece.
-           * Assim a caixa já tem a largura da maior ("20h · Restaurante Sal") e o
+           * Assim a caixa já tem a largura da maior ("21h · Restaurante de assinatura") e o
            * arco do lado não encolhe nem estica quando a hora muda.
            */}
           <div className={styles.reading}>
@@ -114,7 +127,7 @@ export default function DaySection() {
              * do ícone do botão de tema: um gira e encolhe enquanto o outro cresce.
              */}
             <span className={styles.body}>
-              <svg className={styles.sun} viewBox="0 0 24 24">
+              <svg className={styles.sun} viewBox="0 0 24 24" focusable="false">
                 <circle cx="12" cy="12" r="5" fill="currentColor" />
                 <path
                   d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"
@@ -123,7 +136,7 @@ export default function DaySection() {
                   strokeLinecap="round"
                 />
               </svg>
-              <svg className={styles.moon} viewBox="0 0 24 24">
+              <svg className={styles.moon} viewBox="0 0 24 24" focusable="false">
                 <path d="M20 14.5A8 8 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor" />
               </svg>
             </span>
@@ -157,13 +170,15 @@ export default function DaySection() {
               <div className={styles.text}>
                 <span className={styles.meta}>
                   {formatHour(item.hour)} · {item.where}
-                  {item.hour >= SUNSET_HOUR && (
+                  {item.sunset && (
                     <span className={styles.sunset}>Pôr do sol</span>
                   )}
                 </span>
                 <h3 className={styles.title}>{item.title}</h3>
                 <p className={styles.copy}>{item.text}</p>
-                <p className={styles.hours}>{PLACE_NOTES[item.placeId]}</p>
+                {PLACE_NOTES[item.placeId] && (
+                  <p className={styles.hours}>{PLACE_NOTES[item.placeId]}</p>
+                )}
               </div>
             </li>
           ))}

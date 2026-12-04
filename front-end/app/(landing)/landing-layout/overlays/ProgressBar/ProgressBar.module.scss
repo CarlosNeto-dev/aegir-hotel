@@ -23,6 +23,10 @@
   }
 }
 
-:global(:root[data-progress-bar="off"]) .root {
-  display: none;
+// No computador o aside (o fio de luz) já mostra o progresso: a barra fica
+// só no celular e no tablet, onde não há aside.
+@include from-desktop {
+  .root {
+    display: none;
+  }
 }

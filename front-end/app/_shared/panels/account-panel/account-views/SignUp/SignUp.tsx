@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   register,
   type FieldErrors,
   type FormField,
 } from "@/app/_shared/lib/api/endpoints/auth";
 import AccountField from "../../AccountField/AccountField";
+import FeedbackButton from "../../FeedbackButton/FeedbackButton";
 import { SIGN_UP_FIELDS } from "../../account-utils/account-fields";
 import type { AccountView } from "../../account-utils/account-views";
+import { FEEDBACK, successDelay, type FeedbackPhase } from "../../account-utils/form-feedback";
 import {
   signUpErrors,
   signUpFieldError,
@@ -47,7 +49,15 @@ function focusFirstError(form: HTMLFormElement, errors: FieldErrors): void {
  */
 export default function SignUp({ onNavigate }: ViewProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [pending, setPending] = useState(false);
+  const [phase, setPhase] = useState<FeedbackPhase>("idle");
+  const [status, setStatus] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const doneTimer = useRef(0);
+  const waiting = phase === "busy" || phase === "success";
+  const firstMarked = SIGN_UP_FIELDS.find(({ name }) => errors[name])?.name;
+  const hasErrors = Boolean(firstMarked || errors.form);
+
+  useEffect(() => () => window.clearTimeout(doneTimer.current), []);
 
   /* Mexer em um campo também apaga o aviso geral (rede, servidor), já velho. */
   function check(field: FormField, value: string) {
@@ -60,41 +70,55 @@ export default function SignUp({ onNavigate }: ViewProps) {
 
   /* Um campo vazio só é cobrado no envio: passar por ele com o Tab não é erro. */
   function handleBlur(field: FormField, value: string) {
+    if (waiting) return;
     if (value.trim() || errors[field]) check(field, value);
   }
 
   function handleInput(field: FormField, value: string) {
-    if (errors[field]) check(field, value);
+    if (!waiting && errors[field]) check(field, value);
+  }
+
+  /* Recusado: mostra os erros e conta uma tentativa (o primeiro campo marcado desliza). */
+  function reject(form: HTMLFormElement, found: FieldErrors, note = "") {
+    setErrors(found);
+    setPhase("error");
+    setStatus(note);
+    setAttempt((count) => count + 1);
+    focusFirstError(form, found);
   }
 
   /*
-   * Enquanto a API responde, o botão fica travado por aria-disabled (e não
-   * por disabled, que tiraria o foco do botão). Um segundo envio é ignorado.
+   * Esperando: a luz corre na borda do botão e um segundo envio é ignorado.
+   * Deu certo: o check se desenha, fica um instante, e o Entrar abre.
    */
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (waiting) return;
 
     const form = event.currentTarget;
     const values = readValues(form);
     const found = signUpErrors(values);
-    setErrors(found);
     if (Object.keys(found).length > 0) {
-      focusFirstError(form, found);
+      reject(form, found, FEEDBACK.fix);
       return;
     }
 
-    setPending(true);
+    setErrors({});
+    setPhase("busy");
+    setStatus(FEEDBACK.signUp.busy);
     const result = await register(values.name, values.email, values.password);
 
     if (result.ok) {
-      onNavigate("signIn", values.email.trim());
+      setPhase("success");
+      setStatus(FEEDBACK.signUp.success);
+      doneTimer.current = window.setTimeout(
+        () => onNavigate("signIn", values.email.trim()),
+        successDelay(),
+      );
       return;
     }
 
-    setPending(false);
-    setErrors(result.errors);
-    focusFirstError(form, result.errors);
+    reject(form, result.errors);
   }
 
   return (
@@ -109,6 +133,7 @@ export default function SignUp({ onNavigate }: ViewProps) {
             key={field.name}
             {...field}
             error={errors[field.name]}
+            nudge={field.name === firstMarked ? attempt : 0}
             onBlur={(value) => handleBlur(field.name, value)}
             onInput={(value) => handleInput(field.name, value)}
           />
@@ -120,13 +145,13 @@ export default function SignUp({ onNavigate }: ViewProps) {
           </p>
         )}
 
-        <button
-          type="submit"
-          className={styles.submit}
-          aria-disabled={pending}
-        >
-          {pending ? "Criando conta…" : "Criar conta"}
-        </button>
+        <FeedbackButton
+          phase={phase}
+          label="Criar conta"
+          busyLabel={FEEDBACK.signUp.busy}
+          status={status}
+          showStatus={phase === "success" || (phase === "error" && hasErrors)}
+        />
       </form>
 
       <div className={styles.switch}>

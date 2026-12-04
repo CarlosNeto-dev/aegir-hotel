@@ -111,11 +111,6 @@ $shadow-on-photo:
   display: none;
 }
 
-:global(:root[data-reduce-motion]) .root .slice,
-:global(:root[data-reduce-motion]) .root .slice:nth-child(even) {
-  transform: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .root .slice,
   .root .slice:nth-child(even) {

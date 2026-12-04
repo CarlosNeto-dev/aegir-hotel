@@ -1,0 +1,62 @@
+// Emendas entre seções: nenhuma troca seca de cor nem fio cortando a página.
+//
+// - [data-seam-fill]: a seção de fundo próprio (a cor em --seam-fill, no
+//   módulo dela) ganha um degradê que nasce do papel, assume a cor e volta ao
+//   papel. As paradas seguem uma curva suave, para a faixa parecer um
+//   desfoque e não um degrau. Nada cobre o conteúdo e a altura não muda.
+// - [data-seam-line]: o fio de 1px no topo continua, mas some nas pontas
+//   (um horizonte, não um corte).
+// - [data-seam="fade" | "top" | "bottom"]: para um filho que pinta um fundo
+//   cheio (mapa, cena escura, foto sangrada), a mesma curva por máscara.
+//
+// Os seletores repetem o atributo de propósito: assim vencem o background e
+// a borda do .root do módulo, que vêm depois na cascata.
+
+@function seam-stops($a, $b, $edge, $full) {
+  @return
+    $edge 0,
+    color-mix(in srgb, $full 6%, $edge) calc(#{$a} * 0.18),
+    color-mix(in srgb, $full 28%, $edge) calc(#{$a} * 0.38),
+    color-mix(in srgb, $full 72%, $edge) calc(#{$a} * 0.62),
+    color-mix(in srgb, $full 94%, $edge) calc(#{$a} * 0.82),
+    $full $a,
+    $full calc(100% - #{$b}),
+    color-mix(in srgb, $full 94%, $edge) calc(100% - #{$b} * 0.82),
+    color-mix(in srgb, $full 72%, $edge) calc(100% - #{$b} * 0.62),
+    color-mix(in srgb, $full 28%, $edge) calc(100% - #{$b} * 0.38),
+    color-mix(in srgb, $full 6%, $edge) calc(100% - #{$b} * 0.18),
+    $edge 100%;
+}
+
+:root {
+  --seam-top: min(28svh, 24rem, 30%);
+  --seam-bottom: min(36svh, 32rem, 34%);
+}
+
+:root [data-seam-fill][data-seam-fill] {
+  background-color: transparent;
+  background-image: linear-gradient(
+    to bottom,
+    seam-stops(var(--seam-top), var(--seam-bottom), var(--color-paper), var(--seam-fill))
+  );
+}
+
+:root [data-seam-line][data-seam-line] {
+  border-image: linear-gradient(90deg, transparent 0, var(--color-line) 22%, var(--color-line) 78%, transparent 100%) 1;
+}
+
+[data-seam="fade"],
+[data-seam="top"],
+[data-seam="bottom"] {
+  --seam-a: var(--seam-top);
+  --seam-b: var(--seam-bottom);
+  mask-image: linear-gradient(to bottom, seam-stops(var(--seam-a), var(--seam-b), transparent, #000));
+}
+
+[data-seam="top"] {
+  --seam-b: 0px;
+}
+
+[data-seam="bottom"] {
+  --seam-a: 0px;
+}

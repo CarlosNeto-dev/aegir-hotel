@@ -1,0 +1,12 @@
+@use "tools/mixins" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// O aviso é só para o leitor de tela: a chave já mostra se está ligada.
+.status {
+  @include visually-hidden;
+}

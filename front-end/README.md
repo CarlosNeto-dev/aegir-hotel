@@ -16,15 +16,17 @@ here is what runs.
 
 > ✅ **The landing page (`/`) is built.** It has:
 > - a header for phone, tablet/desktop and TV;
-> - main: seven sections, a side index and a progress bar;
-> - a footer, Simple or Fragments, chosen in Settings;
+> - main: six sections (Opening, Suites, Compare, Day, Island, Gallery), a side
+>   index on desktop and a progress bar on phone and tablet;
+> - a footer, Simple, Helix or Shell, chosen in Settings;
 > - the Settings and Account panels. Sign-in, the session on reload and sign-out
 >   use the API (#58), and an expired session is renewed by itself (#57).
 >   Password recovery and reset are connected (#60). Sign-up also uses the API
 >   (#59) and then opens Sign-in with the e-mail filled in.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
-> coverflow driven by the remote. `/acomodacoes` lists the accommodation types
+> coverflow driven by the remote (the Settings "Modo TV" switch turns it on and
+> off). There, "A ilha" is the map full screen. `/acomodacoes` lists the accommodation types
 > from the API catalogue. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
 > `/ambientes-3d` is switched off until the 3D scenes exist. See
@@ -42,19 +44,21 @@ become a URL segment are Portuguese**; everything else is **English**.
 front-end/
 ├── package.json · pnpm-workspace.yaml · next.config.ts · tsconfig.json
 ├── public/
-│   ├── photos/ (+ thumbs/)              # hotel photos in .webp (and menu thumbnails)
+│   ├── photos/ (+ thumbs/)              # hotel and island photos in .webp (and thumbnails)
 │   ├── videos/settings/                 # Settings demo videos (.webm + .mp4)
 │   └── scenes/                          # reserved for the 3D .glb files (empty for now)
 └── app/
     ├── layout.tsx                       # root: fonts, <html lang="pt-BR">, theme + Settings scripts, providers
+    ├── favicon.ico · apple-icon.png     # the site icon (Jörmungandr), read by Next on its own
     ├── (landing)/                       # landing  →  /
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (normal or TV landing)
     │   ├── landing-layout/
-    │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
-    │   │   │                            #   Gallery, Numbers, Booking) · main-utils/ · main-hooks/ · aside/
-    │   │   ├── LandingFooter/           #   FooterFragments/ (DNA helix) · footer-utils/
-    │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
-    │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
+    │   │   ├── CatalogProvider/         #   the one catalogue fetch (+ useCatalog)
+    │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day, Island:
+    │   │   │                            #   Milos map, Gallery: pile of prints + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
+    │   │   ├── LandingFooter/           #   FooterFragments/ (helix · shell) · footer-utils/
+    │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
+    │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
     ├── acomodacoes/                     # /acomodacoes (the API catalogue, as cards)
     ├── pagamentos/                      # /pagamentos (placeholder)
@@ -66,9 +70,10 @@ front-end/
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (session from the API) · GuestAvatar/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
-    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
+    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info)
+    │                                    #   dialog/ (useModalFocus: inert outside, Tab trap, Esc, focus back)
+    │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
     │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
@@ -91,18 +96,32 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    have no `.module.scss`:
    - `layout.tsx`;
    - the providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
-     `SmoothScrollProvider`, `ActiveSectionProvider`);
+     `SmoothScrollProvider`, `ActiveSectionProvider`,
+     `CatalogProvider`);
    - `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
    - plain `.ts` modules.
 4. **One place per fact.**
    - Places and photos: `lib/data/places.ts`.
-   - Gallery: `photos.ts`.
+   - What the API does not send about each accommodation type (extra photos,
+     plan, units): `suite-details.ts`, by the API `codigo`. Name, capacity,
+     main photo and description live only in the API.
+   - Hotel totals (keys, categories): `hotel-counts.ts`, from the catalogue,
+     never hard-coded.
+   - Gallery: `photos.ts` (no filters; the pile and the detail read it).
    - "Sol a sol": `day-moments.ts`.
    - Address, contact, hours and policies: `hotel-info.ts`.
+   - The short note under each place and suite: `place-notes.ts`.
+   - "A ilha" (Milos): `island.ts`.
    - Menu items: `header-items.ts`.
+   - Page paths and the "Reservar" button: `pages.ts`.
    - Accommodation types and nightly rates: the API catalogue
-     (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites,
-     Compare and Booking sections, and on the TV.
+     (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites
+     and Compare sections, the footer and the TV (one fetch for the whole
+     landing, in `CatalogProvider`). Every "Reservar" goes to
+     `/acomodacoes` (`CTA` in `pages.ts`).
+   - "Fotos e detalhes" (Suites and Compare) opens the suite viewer
+     (`overlays/SuiteViewer/`) with the same data. The extra photos, plan and
+     tech of each type come from `suite-details.ts`.
    - The TV landing reads the same data.
 5. **`_shared/lib/api/` is the only place that talks to the backend.** Use the
    `client` from `core/client.ts`; components never call `fetch` directly.
@@ -202,7 +221,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
-| `pnpm test` | 2026-12-04 | ✅ 228 tests in 25 files |
+| `pnpm test` | 2026-12-04 | ✅ 392 tests in 40 files |
 | `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

@@ -16,7 +16,7 @@ import {
   login,
   logout,
 } from "@/app/_shared/lib/api/endpoints/auth";
-import { toGuest, type Guest } from "../auth-utils";
+import { hasSessionHint, setSessionHint, toGuest, type Guest } from "../auth-utils";
 
 /*
  * "loading" enquanto a primeira pergunta à API ("quem está logado?") não
@@ -25,8 +25,11 @@ import { toGuest, type Guest } from "../auth-utils";
  */
 type AuthStatus = "loading" | "ready";
 
+/* Por que o login falhou: a frase e se foi a combinação de e-mail e senha (a tela marca os dois campos). */
+export type SignInFailure = { message: string; credentials: boolean };
+
 /*
- * signIn devolve a frase de erro para a tela mostrar, ou null quando deu
+ * signIn devolve a falha para a tela mostrar, ou null quando deu
  * certo. Assim a tela não precisa conhecer status HTTP. sessionEndings conta
  * quantas vezes a sessão de alguém logado terminou sozinha (o refresh foi
  * recusado); o painel da conta observa esse número para abrir o Entrar.
@@ -35,7 +38,7 @@ type AuthContextValue = {
   guest: Guest | null;
   status: AuthStatus;
   sessionEndings: number;
-  signIn: (email: string, password: string) => Promise<string | null>;
+  signIn: (email: string, password: string) => Promise<SignInFailure | null>;
   signOut: () => Promise<void>;
 };
 
@@ -63,6 +66,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onSessionExpired(() => {
+        setSessionHint(false);
         if (!guestRef.current) return;
         guestRef.current = null;
         setGuest(null);
@@ -71,11 +75,18 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Quem nunca entrou neste navegador é visitante sem perguntar à API.
   useEffect(() => {
     let active = true;
 
+    if (!hasSessionHint()) {
+      setStatus("ready");
+      return;
+    }
+
     fetchSessionUser().then((user) => {
       if (!active) return;
+      setSessionHint(Boolean(user));
       setGuest(user ? toGuest(user) : null);
       setStatus("ready");
     });
@@ -87,11 +98,12 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     const result = await login(email, password);
-    if (!result.ok) return result.message;
+    if (!result.ok) return { message: result.message, credentials: result.credentials };
 
     const user = await fetchSessionUser();
-    if (!user) return SESSION_LOST;
+    if (!user) return { message: SESSION_LOST, credentials: false };
 
+    setSessionHint(true);
     setGuest(toGuest(user));
     return null;
   }, []);
@@ -100,6 +112,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   // precisar renovar a sessão e ela já tiver acabado.
   const signOut = useCallback(async () => {
     guestRef.current = null;
+    setSessionHint(false);
     await logout();
     setGuest(null);
   }, []);

@@ -1,0 +1,170 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+$fade: calc(0.16s * var(--pace));
+$tide: cubic-bezier(0.65, 0, 0.35, 1);
+$breeze: cubic-bezier(0.22, 1, 0.36, 1);
+
+/*
+ * O botão de envio da conta e a linha de status embaixo dele. A linha fica
+ * no respiro que o formulário já tem: nada sai do lugar quando o texto chega.
+ */
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.8rem;
+}
+
+.button {
+  @include pill-button;
+  position: relative;
+
+  &[aria-disabled="true"] {
+    cursor: default;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-cta);
+      }
+    }
+  }
+}
+
+// Os dois rótulos na mesma célula: a largura é a do maior.
+.labels {
+  display: grid;
+  justify-items: center;
+}
+
+.label {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.button[data-phase="idle"] .label[data-for="idle"],
+.button[data-phase="error"] .label[data-for="idle"],
+.button[data-phase="busy"] .label[data-for="busy"],
+.button[data-phase="success"] .label[data-for="busy"] {
+  visibility: visible;
+}
+
+.label[data-for="busy"] {
+  transition: opacity $fade linear;
+}
+
+.button[data-phase="success"] .label[data-for="busy"] {
+  opacity: 0;
+}
+
+// Esperando: um segmento de luz (12% do perímetro) percorre a borda, um pouco
+// para dentro, com o escuro do botão dos dois lados.
+.ring {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $fade linear;
+}
+
+.light {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-dasharray: 12 88;
+  stroke-dashoffset: 0;
+}
+
+.button[data-light] .ring {
+  opacity: 1;
+}
+
+.button[data-light="moving"] .light {
+  animation: light calc(1.4s * var(--pace)) linear infinite;
+}
+
+// Com menos movimento, a luz não anda: a borda inteira fica acesa e parada.
+.button[data-light="still"] .light {
+  stroke-width: 2px;
+  stroke-dasharray: none;
+  stroke-linecap: butt;
+}
+
+@keyframes light {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+// Deu certo: um traço fino desenha o check no meio do botão.
+.check {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: -1.1rem 0 0 -1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  pointer-events: none;
+
+  path {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+  }
+
+  @include wide-or-tv {
+    width: 3.6rem;
+    height: 3.6rem;
+    margin: -1.8rem 0 0 -1.8rem;
+  }
+}
+
+.button[data-phase="success"] .check {
+  opacity: 1;
+
+  path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset calc(0.36s * var(--pace)) $tide;
+  }
+}
+
+@include less-motion {
+  .button[data-phase="success"] .check {
+    transition: opacity 0.15s linear;
+
+    path {
+      transition: none;
+    }
+  }
+}
+
+.status {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  left: 0;
+  color: var(--color-grey);
+  font: 500 1.2rem/1.4 var(--font-body);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(0.24s * var(--pace)) $breeze;
+
+  &[data-show] {
+    opacity: 1;
+  }
+
+  @include wide-or-tv {
+    top: calc(100% + 1rem);
+    font-size: 2rem;
+  }
+}

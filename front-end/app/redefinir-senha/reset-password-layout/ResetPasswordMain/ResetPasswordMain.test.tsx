@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Com a suíte inteira rodando (40 arquivos em paralelo no container), o
+// jsdom às vezes passa de 1 s para mostrar a resposta da API: os find* e o
+// waitFor esperam até 3 s, como no ForgotPassword.test.tsx.
+configure({ asyncUtilTimeout: 3000 });
 
 const { resetPassword, openAccountView } = vi.hoisted(() => ({
   resetPassword: vi.fn(),
@@ -66,7 +71,9 @@ describe("ResetPasswordMain", () => {
 
     const successMessage = await screen.findByRole("status");
     expect(resetPassword).toHaveBeenCalledWith("link-token", "Senha-forte1");
-    expect(document.activeElement).toBe(successMessage);
+    // O foco vem num useEffect, que o React pode rodar um pouco depois de a
+    // mensagem aparecer no DOM: espera em vez de conferir na hora.
+    await waitFor(() => expect(document.activeElement).toBe(successMessage));
   });
 
   it("no Strict Mode (efeito rodando duas vezes) continua com o token do link", async () => {
@@ -122,7 +129,7 @@ describe("ResetPasswordMain", () => {
     expect(errorMessage.textContent).toBe(
       "Token de recuperação inválido ou expirado.",
     );
-    expect(document.activeElement).toBe(errorMessage);
+    await waitFor(() => expect(document.activeElement).toBe(errorMessage));
   });
 
   it("mantém o token em memória após um 422 para permitir corrigir a senha", async () => {

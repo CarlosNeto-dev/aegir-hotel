@@ -200,3 +200,14 @@ qualquer diagrama Mermaid.
 ## 📄 Licença
 
 [MIT](LICENSE) © 2026 Carlos Neto
+
+---
+
+## 🧭 Documentação relacionada
+
+[🌐 front-end/](front-end/README.pt-BR.md) ·
+[🤝 Fluxo de contribuição](.github/CONTRIBUTING.pt-BR.md) ·
+[🐳 docker/](docker/README.pt-BR.md) ·
+[🧩 .devcontainer/](.devcontainer/README.pt-BR.md) ·
+[🤖 CLAUDE.md](CLAUDE.md)
+&nbsp;&nbsp;|&nbsp;&nbsp; 🇬🇧 [English](README.md)

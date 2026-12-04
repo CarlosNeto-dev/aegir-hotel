@@ -14,12 +14,39 @@ import { clamp, ease, lerp } from "@/app/_shared/lib/scroll-frame";
  * Em tela deitada o eixo é horizontal; em tela em pé (celular, tablet), vertical.
  * Tudo em coordenadas da tela, porque os fragmentos ficam numa camada fixa
  * e depois pousam nas fotos do rodapé.
+ *
+ * O outro desenho (Ajustes > Rodapé > Concha): os mesmos 14 fragmentos numa
+ * espiral de concha (náutilo), do centro para fora, cada um maior que o
+ * anterior. A rolagem gira a concha.
  */
 
 export const COMPACT_WIDTH = 760;
 const FRAGMENT_RATIO = 0.78;
 const COUNT = PLACES.length;
 const RUNGS_PER_GAP = 2;
+
+/*
+ * A concha: uma espiral logarítmica (a do náutilo), r = r0 · e^(b·θ). Os
+ * fragmentos ficam a passos iguais de ângulo, então cada um é o anterior
+ * ampliado: o primeiro no centro, o último na volta de fora, SHELL_GROWTH
+ * vezes mais longe do centro.
+ */
+const SHELL_STEP = 0.75; // radianos entre um fragmento e o seguinte
+const SHELL_GROWTH = 5;
+const SHELL_SPAN = SHELL_STEP * (COUNT - 1);
+const SHELL_B = Math.log(SHELL_GROWTH) / SHELL_SPAN;
+/* Uma volta inteira multiplica o raio por isto: a parede da volta de dentro. */
+const SHELL_TURN = Math.exp(SHELL_B * Math.PI * 2);
+/* O tamanho do fragmento acompanha o raio (0,6 do raio cabe entre vizinhos). */
+const SHELL_SIZE = 0.6;
+/* O fragmento de fora passa do raio pela metade da altura dele: a conta de quanto cabe. */
+function shellReach() {
+  return 1 + (SHELL_SIZE * FRAGMENT_RATIO) / 2;
+}
+/* Tela deitada: a concha se alarga para os lados (sobra largura); os fragmentos não esticam. */
+const SHELL_WIDE_STRETCH = 1.55;
+/* A concha gira mais devagar que a hélice (a mesma rolagem, meia volta a menos). */
+const SHELL_SPIN = 0.45;
 
 export type ClosingState = {
   build: number; // 0 → 1: os fragmentos chegam e a hélice se monta
@@ -38,7 +65,15 @@ export type ClosingFrame = {
   center: number; // centro no eixo cruzado (y no computador, x no celular)
   amplitude: number;
   wave: number; // radianos por pixel ao longo do eixo
+  shellX: number; // centro da concha
+  shellY: number;
+  shellR: number; // raio da volta de fora (onde fica o último fragmento)
+  shellStretch: number; // tela deitada: a concha se alarga um pouco para os lados
+  shellMin: number; // largura do menor fragmento, no centro
 };
+
+/* A forma do fechamento, escolhida nos Ajustes. */
+export type ClosingShape = "helix" | "shell";
 
 export type Pose = {
   x: number;
@@ -85,6 +120,11 @@ export function measureClosing(messageHeight: number): ClosingFrame {
       center: width / 2,
       amplitude: Math.min(width / 2 - gutter - fragW / 2, Math.max(150, width * 0.28)),
       wave: (Math.PI * 2 * 1.4) / Math.max(1, axisEnd - axisStart),
+      shellX: width / 2,
+      shellY: bandTop + band / 2,
+      shellR: Math.min(width / 2 - gutter, band / 2) / shellReach(),
+      shellStretch: 1,
+      shellMin: compact ? 36 : 56,
     };
   }
 
@@ -106,6 +146,11 @@ export function measureClosing(messageHeight: number): ClosingFrame {
     center: bandTop + band / 2,
     amplitude: Math.max(24, band / 2 - fragH / 2),
     wave: (Math.PI * 2 * 1.25) / Math.max(1, axisEnd - axisStart),
+    shellX: width / 2,
+    shellY: bandTop + band / 2,
+    shellR: band / 2 / shellReach(),
+    shellStretch: SHELL_WIDE_STRETCH,
+    shellMin: 64,
   };
 }
 
@@ -191,6 +236,84 @@ export function helixPaths(frame: ClosingFrame, state: ClosingState) {
   }
 
   return { strandA, strandB, rungs };
+}
+
+/* O raio da espiral num ângulo θ (0 = o primeiro fragmento, SHELL_SPAN = o último). */
+function shellRadius(frame: ClosingFrame, theta: number) {
+  return (frame.shellR / SHELL_GROWTH) * Math.exp(SHELL_B * theta);
+}
+
+/* Um ponto da espiral na tela, já girado pela rolagem. */
+function shellPoint(frame: ClosingFrame, state: ClosingState, theta: number, radius = shellRadius(frame, theta)) {
+  const angle = theta + state.twist * SHELL_SPIN;
+  return {
+    x: frame.shellX + Math.cos(angle) * radius * frame.shellStretch,
+    y: frame.shellY + Math.sin(angle) * radius,
+  };
+}
+
+/* Quanto da concha já se montou num ponto (0 → 1): do centro para fora. */
+function shellBuiltAt(state: ClosingState, theta: number) {
+  return ease(clamp(state.build * 1.6 - (theta / SHELL_SPAN) * 0.6));
+}
+
+export function shellPose(order: number, frame: ClosingFrame, state: ClosingState): Pose {
+  const theta = order * SHELL_STEP;
+  const radius = shellRadius(frame, theta);
+  const enter = shellBuiltAt(state, theta);
+  /* Cada fragmento chega de longe, na mesma direção em que vai ficar. */
+  const far = Math.max(frame.width, frame.height) * 0.9;
+  const point = shellPoint(frame, state, theta, lerp(far, radius, enter));
+  const w = Math.max(frame.shellMin, radius * SHELL_SIZE);
+
+  return {
+    x: point.x,
+    y: point.y,
+    w,
+    h: w * FRAGMENT_RATIO,
+    rot: lerp(order % 2 === 0 ? 16 : -16, Math.sin(theta) * 4, enter),
+    opacity: clamp(enter * 3),
+    // Os de fora (maiores) ficam por cima dos de dentro.
+    z: 10 + order,
+  };
+}
+
+/*
+ * As linhas finas da concha: a espiral que passa pelos fragmentos e as
+ * paredes das câmaras, do ponto da espiral até a volta de dentro (no centro,
+ * até perto do miolo). Só a parte já montada é desenhada.
+ */
+export function shellPaths(frame: ClosingFrame, state: ClosingState) {
+  const steps = 120;
+  let spiral = "";
+  for (let i = 0; i <= steps; i += 1) {
+    const theta = (SHELL_SPAN * i) / steps;
+    if (shellBuiltAt(state, theta) < 0.98) break;
+    const p = shellPoint(frame, state, theta);
+    spiral += `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  }
+
+  let walls = "";
+  const wallCount = (COUNT - 1) * RUNGS_PER_GAP;
+  for (let i = 1; i <= wallCount; i += 1) {
+    const theta = (SHELL_SPAN * i) / wallCount;
+    if (shellBuiltAt(state, theta) < 0.98) break;
+    const radius = shellRadius(frame, theta);
+    const a = shellPoint(frame, state, theta, radius);
+    const b = shellPoint(frame, state, theta, radius / SHELL_TURN);
+    walls += `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  }
+
+  return { strandA: spiral, strandB: "", rungs: walls };
+}
+
+/* A pose de um fragmento e as linhas, na forma escolhida. */
+export function closingPose(shape: ClosingShape, order: number, frame: ClosingFrame, state: ClosingState) {
+  return shape === "shell" ? shellPose(order, frame, state) : helixPose(order, frame, state);
+}
+
+export function closingPaths(shape: ClosingShape, frame: ClosingFrame, state: ClosingState) {
+  return shape === "shell" ? shellPaths(frame, state) : helixPaths(frame, state);
 }
 
 /* O alvo final: a foto do rodapé onde o fragmento pousa. */

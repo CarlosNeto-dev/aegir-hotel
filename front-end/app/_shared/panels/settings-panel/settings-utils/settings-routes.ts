@@ -1,4 +1,5 @@
 import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
+import { PAGES } from "@/app/_shared/lib/pages";
 
 export type SettingsSectionId =
   | "presets"
@@ -6,7 +7,8 @@ export type SettingsSectionId =
   | "letters"
   | "graphics"
   | "speed"
-  | "accessibility";
+  | "accessibility"
+  | "screen";
 
 type SectionText = { label: string; summary: string };
 
@@ -31,6 +33,10 @@ const SECTIONS: Record<Exclude<SettingsSectionId, "pointer">, SectionText> = {
     label: "Acessibilidade",
     summary: "Tamanho do texto, contraste, movimento e foco.",
   },
+  screen: {
+    label: "Tela",
+    summary: "Como a página aparece nesta tela.",
+  },
 };
 
 const POINTER_SECTION: Record<PointerKind, SectionText> = {
@@ -48,7 +54,8 @@ const POINTER_SECTION: Record<PointerKind, SectionText> = {
   },
 };
 
-// Na TV, só o que muda alguma coisa na landing da TV.
+// Na TV, só o que muda alguma coisa na landing da TV. A "Tela" fica nas
+// duas landings: a chave "Modo TV" dela é o único jeito de sair da TV.
 const TV_SECTIONS: Partial<Record<SettingsSectionId, SectionText>> = {
   letters: { label: "Fonte", summary: "A fonte dos títulos e dos textos." },
   graphics: { label: "Fotos", summary: "O formato das fotos e dos cartões." },
@@ -57,27 +64,27 @@ const TV_SECTIONS: Partial<Record<SettingsSectionId, SectionText>> = {
 
 const TV_ROUTE = {
   label: "Página inicial · TV",
-  sections: ["letters", "graphics", "accessibility"],
+  sections: ["letters", "graphics", "accessibility", "screen"],
 } as const satisfies { label: string; sections: readonly SettingsSectionId[] };
 
 const ROUTES = [
   {
     match: (pathname: string) => pathname === "/",
     label: "Página inicial",
-    sections: ["presets", "pointer", "letters", "graphics", "speed", "accessibility"],
+    sections: ["presets", "pointer", "letters", "graphics", "speed", "accessibility", "screen"],
   },
   {
-    match: (pathname: string) => pathname.startsWith("/pagamentos"),
+    match: (pathname: string) => pathname.startsWith(PAGES.payments),
     label: "Pagamento",
     sections: ["pointer"],
   },
   {
-    match: (pathname: string) => pathname.startsWith("/redefinir-senha"),
+    match: (pathname: string) => pathname.startsWith(PAGES.resetPassword),
     label: "Redefinir senha",
     sections: ["pointer"],
   },
   {
-    match: (pathname: string) => pathname.startsWith("/acomodacoes"),
+    match: (pathname: string) => pathname.startsWith(PAGES.accommodations),
     label: "Acomodações",
     sections: ["pointer", "accessibility"],
   },

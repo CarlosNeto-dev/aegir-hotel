@@ -200,3 +200,14 @@ any Mermaid diagram.
 ## 📄 License
 
 [MIT](LICENSE) © 2026 Carlos Neto
+
+---
+
+## 🧭 Related docs
+
+[🌐 front-end/](front-end/README.md) ·
+[🤝 Contribution workflow](.github/CONTRIBUTING.md) ·
+[🐳 docker/](docker/README.md) ·
+[🧩 .devcontainer/](.devcontainer/README.md) ·
+[🤖 CLAUDE.md](CLAUDE.md)
+&nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](README.pt-BR.md)

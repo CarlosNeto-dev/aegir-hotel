@@ -130,6 +130,7 @@ describe("login", () => {
     expect(await login("ana@exemplo.com", "errada")).toEqual({
       ok: false,
       message: "E-mail ou senha inválidos.",
+      credentials: true,
     });
   });
 
@@ -142,6 +143,7 @@ describe("login", () => {
     expect(await login("ana@exemplo.com", "x")).toEqual({
       ok: false,
       message: "Não foi possível entrar agora. Tente de novo.",
+      credentials: false,
     });
   });
 
@@ -151,6 +153,7 @@ describe("login", () => {
     expect(await login("ana@exemplo.com", "Senha#123")).toEqual({
       ok: false,
       message: "Sem conexão com o servidor. Tente de novo.",
+      credentials: false,
     });
   });
 });
