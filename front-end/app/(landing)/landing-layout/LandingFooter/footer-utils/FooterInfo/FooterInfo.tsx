@@ -17,9 +17,6 @@ const INFO: readonly InfoBlock[] = [
 /* A velha sai em 135 ms; a nova entra de 90 a 315 ms. */
 const SWITCH_MS = 300;
 
-/* Abaixo disto a coluna é única e a caixa segue a altura da aba escolhida (veja o SCSS). */
-const NARROW = "(max-width: 879.98px)";
-
 type Switch = { from: number; fromOpacity: number; fromHeight: number };
 
 /*
@@ -87,19 +84,17 @@ export default function FooterInfo() {
         fill: "backwards",
       }),
     ];
-    // Na coluna única a caixa vai da altura velha à nova junto com a troca.
-    if (window.matchMedia(NARROW).matches) {
-      const toHeight = entering.getBoundingClientRect().height;
-      if (Math.abs(toHeight - job.fromHeight) > 1) {
-        box.setAttribute("data-resizing", "");
-        animations.push(
-          box.animate([{ height: `${job.fromHeight}px` }, { height: `${toHeight}px` }], {
-            duration: SWITCH_MS,
-            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-            fill: "forwards",
-          }),
-        );
-      }
+    // A caixa vai da altura velha à nova junto com a troca.
+    const toHeight = entering.getBoundingClientRect().height;
+    if (Math.abs(toHeight - job.fromHeight) > 1) {
+      box.setAttribute("data-resizing", "");
+      animations.push(
+        box.animate([{ height: `${job.fromHeight}px` }, { height: `${toHeight}px` }], {
+          duration: SWITCH_MS,
+          easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+          fill: "forwards",
+        }),
+      );
     }
     running.current = animations;
 
@@ -166,7 +161,7 @@ export default function FooterInfo() {
         ))}
       </div>
 
-      {/* As listas na mesma célula da grade: a escondida ocupa lugar, mas fica fora do Tab e do leitor. */}
+      {/* As listas na mesma célula da grade; a escondida sai do layout, do Tab e do leitor. */}
       <div ref={boxRef} className={styles.panels}>
         {INFO.map((block, index) => {
           const off = index !== current;

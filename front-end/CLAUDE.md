@@ -17,7 +17,7 @@ before claiming the production image is green.
   - a footer, simple or "Fragmentos" (chosen in Settings). The practical
     info (Estadia, Como chegar, Horários) is a WAI-ARIA tab list
     (`footer-utils/FooterInfo/`: automatic activation, arrows / Home / End,
-    a 300 ms crossfade; below 880px the box animates to the new height).
+    a 300 ms crossfade while the box animates to the new tab's height).
     "Fragmentos" is a sticky scene in a wrapper of one screen plus the run
     (`--ft-run`, set on `refreshInit`), not a GSAP pin;
   - the Settings panel;

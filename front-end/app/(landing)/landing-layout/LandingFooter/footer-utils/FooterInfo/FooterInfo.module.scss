@@ -88,9 +88,9 @@ $two-columns: 880px;
   }
 }
 
-// As listas empilhadas na mesma célula: a caixa tem a altura da mais alta e
-// nada abaixo pula ao trocar de aba. As escondidas usam visibility (e não
-// hidden, que tiraria a lista da grade).
+// As listas na mesma célula da grade. Só a escolhida (e a que está saindo)
+// ocupa lugar: reservar a altura de Horários deixava ~150px vazios embaixo de
+// Estadia. A caixa segue a aba escolhida, e o script anima a altura.
 .panels {
   display: grid;
 }
@@ -101,12 +101,12 @@ $two-columns: 880px;
   border-radius: 0.4rem;
 
   &[data-off] {
-    visibility: hidden;
+    display: none;
   }
 
-  // Enquanto a lista velha some, ela fica visível (só imagem) e sem clique.
+  // Enquanto a lista velha some, ela fica na grade (só imagem) e sem clique.
   &[data-leaving] {
-    visibility: visible;
+    display: block;
     pointer-events: none;
   }
 
@@ -117,17 +117,10 @@ $two-columns: 880px;
   }
 }
 
-// Coluna única: reservar a altura de Horários deixava ~270px vazios embaixo
-// de Estadia. Aqui a caixa segue a aba escolhida, e o script anima a altura.
-@media (max-width: #{$two-columns - 0.02px}) {
-  .panel[data-off]:not([data-leaving]) {
-    display: none;
-  }
-
-  .panels[data-resizing] {
-    overflow: clip;
-    overflow-clip-margin: 0.6rem;
-  }
+// Durante a troca de altura, o que passa da caixa fica escondido.
+.panels[data-resizing] {
+  overflow: clip;
+  overflow-clip-margin: 0.6rem;
 }
 
 .rows {
