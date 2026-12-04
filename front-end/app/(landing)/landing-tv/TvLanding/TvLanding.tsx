@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
+import { useCatalog } from "../../landing-layout/CatalogProvider/CatalogProvider";
 import TvArc from "../TvArc/TvArc";
 import TvSection from "../TvSection/TvSection";
 import { tvChapters } from "../tv-chapters";
@@ -37,7 +37,7 @@ function focusInCapsule(): boolean {
  */
 export default function TvLanding() {
   const { layer } = usePanels();
-  const { data, error, loading, retry } = useAccommodationTypes();
+  const { data, error, loading, retry } = useCatalog();
   const chapters = useMemo(() => tvChapters({ data, error, loading }), [data, error, loading]);
   const [view, setView] = useState<View>({ chapter: null, index: 0, item: 0, bar: false });
 

@@ -5,12 +5,12 @@ import { photoSrc } from "./photo-paths";
 import type { Fact, Shard } from "./places";
 
 /*
- * O que a API não traz de cada tipo de acomodação: as fotos extras, a planta,
- * a tecnologia, as unidades. A chave é o `codigo` da API.
+ * Só o que a API não traz de cada tipo de acomodação: as fotos extras, a
+ * planta, a tecnologia, as unidades, a área. A chave é o `codigo` da API.
  *
- * Quem manda é a API: nome, diária, capacidade, foto principal, descrição e
- * amenidades vêm sempre dela (withDetails). Um código sem detalhes aqui
- * (os antigos duna, mare e terraco, por exemplo) mostra só os campos da API.
+ * Nome, diária, capacidade, foto principal, descrição e amenidades vivem só
+ * na API (uma fonte por fato): nenhum campo daqui repete um deles. Um código
+ * sem detalhes (os antigos duna, mare e terraco) mostra só os campos da API.
  */
 
 export type SuitePhoto = { img: string; room: string; caption: string };
@@ -18,19 +18,12 @@ export type SuitePhoto = { img: string; room: string; caption: string };
 export type SuiteDetails = {
   code: string;
   slug: string;
-  photo: string;
-  title: string;
-  /* O artigo do nome ("a Suíte", "o Pavilhão"), para frases como "na Suíte Falésia". */
-  article: "a" | "o";
   kicker: string;
   summary: string;
-  description: string;
   highlights: readonly string[];
   facts: readonly Fact[];
   shard: Shard;
   units: number;
-  capacity: number;
-  capacityLabel: string;
   adultsOnly: boolean;
   area: { interior: number; exterior: number | null; exteriorLabel: string };
   extras: { bath: string; outside: string; pool: string };
@@ -54,21 +47,16 @@ const TECH = {
 } as const;
 
 /*
- * Os textos podem ter {units}, {unitsCount}, {capacity}, {adapted} e
- * {Adapted}: saem dos campos units e capacity e de ADAPTED_UNITS (withCounts).
+ * Os textos podem ter {units}, {unitsCount}, {adapted} e {Adapted}: saem
+ * do campo units e de ADAPTED_UNITS (withCounts).
  */
 const SOURCE = [
   {
     code: "suite-falesia",
     slug: "suite-falesia",
-    photo: "suite-cliff",
-    title: "Suíte Falésia",
-    article: "a",
     kicker: "Terraços altos",
     summary:
       "A cama fica de frente para o mar: o vidro corre inteiro e o quarto continua num terraço de pedra com duas espreguiçadeiras, voltado para o poente.",
-    description:
-      "É a suíte de entrada do Aegir. Um foyer esconde a cama de quem abre a porta; depois vêm o closet e o banho, com banheira junto da janela, chuveiro de teto atrás do vidro canelado, duas cubas de pedra e o vaso numa cabine fechada. No quarto, a cama king olha para o mar, com uma poltrona junto ao vidro e a TV na parede lateral. Lá fora, o terraço de pedra tem duas espreguiçadeiras e um muro baixo entre você e a falésia.",
     highlights: [
       "Cama king de frente para o mar",
       "Terraço de pedra com duas espreguiçadeiras",
@@ -78,14 +66,11 @@ const SOURCE = [
     ],
     facts: [
       ["Área", "60 m² + terraço de 25 m²"],
-      ["Hóspedes", "2 adultos + 1 berço"],
       ["Cama", "king, de frente para o mar"],
       ["Unidades", "{unitsCount}, {adapted} delas adaptadas"],
     ],
     shard: [[0, 4], [68, 0], [100, 30], [94, 100], [22, 95], [3, 62], [8, 30]],
     units: 24,
-    capacity: 2,
-    capacityLabel: "2 adultos + 1 berço",
     adultsOnly: false,
     area: { interior: 60, exterior: 25, exteriorLabel: "terraço" },
     extras: {
@@ -129,14 +114,9 @@ const SOURCE = [
   {
     code: "suite-falesia-piscina",
     slug: "suite-falesia-com-piscina",
-    photo: "suite-cliff-pool",
-    title: "Suíte Falésia com Piscina",
-    article: "a",
     kicker: "Terraços do meio",
     summary:
       "Mais espaço e um terraço quase do tamanho do quarto: uma piscina de imersão aquecida na borda da falésia, duas espreguiçadeiras e um muro de pedra com alecrim.",
-    description:
-      "Fica nos terraços do meio da encosta e é só para adultos. O quarto segue a ordem das outras suítes, com foyer, closet, banho e a cama king de frente para o mar, e ganha um banco aos pés da cama e uma poltrona junto ao vidro. No terraço, uma piscina de imersão aquecida, de cerca de 8 m², termina numa borda sobre a enseada, ao lado de duas espreguiçadeiras de carvalho e de um muro baixo de pedra com alecrim. As piscinas dos terraços são desencontradas: ninguém vê a do vizinho.",
     highlights: [
       "Piscina de imersão aquecida, na borda do terraço",
       "Terraço de pedra com duas espreguiçadeiras",
@@ -146,14 +126,11 @@ const SOURCE = [
     ],
     facts: [
       ["Área", "70 m² + terraço de 45 m²"],
-      ["Hóspedes", "2 adultos"],
       ["Cama", "king, de frente para o mar"],
       ["Piscina", "aquecida, cerca de 8 m²"],
     ],
     shard: [[8, 0], [100, 10], [90, 62], [100, 100], [38, 93], [0, 80], [6, 30]],
     units: 16,
-    capacity: 2,
-    capacityLabel: "2 adultos",
     adultsOnly: true,
     area: { interior: 70, exterior: 45, exteriorLabel: "terraço" },
     extras: {
@@ -209,14 +186,9 @@ const SOURCE = [
   {
     code: "villa-enseada",
     slug: "villa-enseada",
-    photo: "villa-cove",
-    title: "Villa Enseada",
-    article: "a",
     kicker: "Sobre a enseada",
     summary:
       "Uma casa de um quarto com sala própria: a parede de vidro recolhe inteira e a sala continua no deck, até uma piscina infinita sobre a enseada.",
-    description:
-      "A Villa Enseada é uma casa de um quarto, com sala e deck próprios. Na sala, um sofá de linho, uma mesa baixa de pedra e uma mesa de jantar de carvalho; a parede de vidro recolhe inteira e o piso segue para fora no mesmo nível. O deck tem uma piscina infinita de 25 m², uma mesa debaixo da pérgola e um sofá largo à sombra da oliveira. O quarto abre para o mesmo deck, com a cama de frente para o mar. Recebe até {capacity} pessoas, com uma cama extra montada na sala.",
     highlights: [
       "Piscina infinita sobre a enseada",
       "Sala com parede de vidro que recolhe inteira",
@@ -226,14 +198,11 @@ const SOURCE = [
     ],
     facts: [
       ["Área", "160 m² + deck de 80 m²"],
-      ["Hóspedes", "até 3"],
       ["Cama", "king, de frente para o mar"],
       ["Piscina", "infinita, 25 m²"],
     ],
     shard: [[4, 10], [62, 0], [100, 18], [100, 86], [58, 100], [10, 96], [0, 50]],
     units: 10,
-    capacity: 3,
-    capacityLabel: "até 3 hóspedes",
     adultsOnly: false,
     area: { interior: 160, exterior: 80, exteriorLabel: "deck" },
     extras: {
@@ -278,14 +247,9 @@ const SOURCE = [
   {
     code: "villa-familia",
     slug: "villa-familia",
-    photo: "villa-family",
-    title: "Villa Família",
-    article: "a",
     kicker: "Jardins da encosta",
     summary:
       "Dois quartos, cada um com o seu banho, uma copa e um jardim de oliveiras e lavanda em volta da piscina. Feita para quem viaja com crianças.",
-    description:
-      "A Villa Família tem dois quartos, cada um com banho próprio: ninguém divide o chuveiro. Entre eles ficam a sala, debaixo de uma pérgola com a mesa de jantar e um sofá, e uma copa, para o lanche das crianças e o café fora de hora. Lá fora, uma piscina de 35 m² e um jardim seco de cascalho, com oliveiras, lavanda e alecrim, fechado por um muro de pedra. Recebe até {capacity} pessoas. O clube infantil do hotel recebe crianças de 4 a 12 anos, e o funicular desce até a praia sem degraus.",
     highlights: [
       "Dois quartos, cada um com banho próprio",
       "Piscina num jardim de oliveiras e lavanda",
@@ -295,14 +259,11 @@ const SOURCE = [
     ],
     facts: [
       ["Área", "240 m² + jardim de 120 m²"],
-      ["Hóspedes", "até 5"],
       ["Cama", "king, duas de solteiro e uma extra"],
       ["Piscina", "35 m², no jardim"],
     ],
     shard: [[0, 10], [56, 0], [100, 6], [96, 64], [100, 100], [30, 94], [4, 100]],
     units: 6,
-    capacity: 5,
-    capacityLabel: "até 5 hóspedes",
     adultsOnly: false,
     area: { interior: 240, exterior: 120, exteriorLabel: "jardim" },
     extras: {
@@ -352,14 +313,9 @@ const SOURCE = [
   {
     code: "pavilhao-praia",
     slug: "pavilhao-da-praia",
-    photo: "beach-pavilion",
-    title: "Pavilhão da Praia",
-    article: "o",
     kicker: "Na areia",
     summary:
       "As {units} únicas unidades do hotel na areia: do deck até a água são poucos passos, com uma piscina de pedra ao lado e a falésia atrás.",
-    description:
-      "São só {units} unidades, as únicas na areia. O Pavilhão da Praia é um volume baixo de cal no canto da enseada, com portas de vidro que abrem o quarto para um deck e, dali, para a praia. Ao lado, uma piscina com borda de pedra vulcânica e uma oliveira; atrás, um jardim murado e a falésia. Dentro, a mesma ordem das suítes, com mais espaço: foyer, closet, banho com banheira e a cama de frente para a água. Depois que o Beach Club fecha, a enseada fica em silêncio.",
     highlights: [
       "Acesso direto à areia da enseada",
       "Piscina privativa com borda de pedra",
@@ -369,14 +325,11 @@ const SOURCE = [
     ],
     facts: [
       ["Área", "180 m² + jardim e deck"],
-      ["Hóspedes", "2 adultos"],
       ["Cama", "king, de frente para a água"],
       ["Piscina", "privativa, ao lado do deck"],
     ],
     shard: [[8, 0], [100, 12], [92, 56], [100, 96], [44, 100], [0, 88], [6, 40]],
     units: 2,
-    capacity: 2,
-    capacityLabel: "2 adultos",
     adultsOnly: false,
     area: { interior: 180, exterior: null, exteriorLabel: "jardim e deck" },
     extras: {
@@ -418,14 +371,9 @@ const SOURCE = [
   {
     code: "residencia-aegir",
     slug: "residencia-aegir",
-    photo: "residence-aegir",
-    title: "Residência Aegir",
-    article: "a",
     kicker: "Ponta da falésia",
     summary:
       "Uma casa inteira na ponta da falésia: três suítes, cozinha de chef, uma piscina de 18 metros e um anfitrião só para a casa, a qualquer hora.",
-    description:
-      "A Residência Aegir é uma casa inteira, na ponta mais reservada da falésia. São três suítes, cada uma com banho e terraço próprios, uma sala grande e uma cozinha de chef com ilha de pedra vulcânica e entrada de serviço, para a equipe cozinhar sem atravessar a casa. No terraço, uma piscina de 18 metros corre na borda da falésia, com uma mesa longa debaixo da pérgola e um sofá de pedra do outro lado. Um anfitrião cuida só da residência, 24 horas, e organiza jantares, barco e spa.",
     highlights: [
       "Três suítes, cada uma com banho e terraço",
       "Piscina de 18 metros voltada para o poente",
@@ -435,14 +383,11 @@ const SOURCE = [
     ],
     facts: [
       ["Área", "520 m² + terraços de 400 m²"],
-      ["Hóspedes", "até 6"],
       ["Cama", "três king, uma em cada suíte"],
       ["Piscina", "18 m de comprimento"],
     ],
     shard: [[4, 0], [60, 6], [100, 0], [94, 58], [100, 100], [20, 96], [0, 60]],
     units: 2,
-    capacity: 6,
-    capacityLabel: "até 6 hóspedes",
     adultsOnly: false,
     area: { interior: 520, exterior: 400, exteriorLabel: "terraços" },
     extras: {
@@ -500,7 +445,6 @@ function withCounts<Code extends string>(suite: SuiteDetails & { code: Code }): 
   const counts = {
     units: numberWords(suite.units, true),
     unitsCount: suite.units,
-    capacity: numberWords(suite.capacity, true),
     adapted: numberWords(ADAPTED_UNITS, true),
     Adapted: capitalize(numberWords(ADAPTED_UNITS, true)),
   };
@@ -509,7 +453,6 @@ function withCounts<Code extends string>(suite: SuiteDetails & { code: Code }): 
   return {
     ...suite,
     summary: fill(suite.summary),
-    description: fill(suite.description),
     highlights: suite.highlights.map(fill),
     facts: suite.facts.map(([label, value]) => [label, fill(value)] as const),
   };

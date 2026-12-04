@@ -48,6 +48,7 @@ front-end/
     ├── (landing)/                       # landing  →  /
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (normal or TV landing)
     │   ├── landing-layout/
+    │   │   ├── CatalogProvider/         #   the one catalogue fetch (+ useCatalog)
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
     │   │   │                            #   Gallery) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (DNA helix) · footer-utils/
@@ -88,13 +89,15 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    have no `.module.scss`:
    - `layout.tsx`;
    - the providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
-     `SmoothScrollProvider`, `ActiveSectionProvider`);
+     `SmoothScrollProvider`, `ActiveSectionProvider`,
+     `CatalogProvider`);
    - `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
    - plain `.ts` modules.
 4. **One place per fact.**
    - Places and photos: `lib/data/places.ts`.
    - What the API does not send about each accommodation type (extra photos,
-     plan, units): `suite-details.ts`, by the API `codigo`. The API always wins.
+     plan, units): `suite-details.ts`, by the API `codigo`. Name, capacity,
+     main photo and description live only in the API.
    - Hotel totals (keys, categories): `hotel-counts.ts`, from the catalogue,
      never hard-coded.
    - Gallery: `photos.ts`.
@@ -106,7 +109,8 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    - Page paths and the "Reservar" button: `pages.ts`.
    - Accommodation types and nightly rates: the API catalogue
      (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites
-     and Compare sections, and on the TV. Every "Reservar" goes to
+     and Compare sections, the footer and the TV (one fetch for the whole
+     landing, in `CatalogProvider`). Every "Reservar" goes to
      `/acomodacoes` (`CTA` in `pages.ts`).
    - The TV landing reads the same data.
 5. **`_shared/lib/api/` is the only place that talks to the backend.** Use the

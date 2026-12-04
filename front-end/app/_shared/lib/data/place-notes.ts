@@ -17,9 +17,12 @@ import {
 } from "./hotel-info";
 import { capitalize } from "./number-words";
 import type { PlaceId } from "./places";
-import { SUITE_DETAILS, type SuiteCode, type SuiteDetails } from "./suite-details";
+import type { SuiteCode } from "./suite-details";
 
-/* O que vem depois da capacidade na nota de cada acomodação. */
+/*
+ * A nota de cada acomodação. A capacidade não entra: ela é da API, e a
+ * galeria e a TV aparecem antes (ou sem) o catálogo.
+ */
 const SUITE_TAILS: Record<SuiteCode, string> = {
   "suite-falesia": "café da manhã incluído",
   "suite-falesia-piscina": "só para adultos",
@@ -29,24 +32,13 @@ const SUITE_TAILS: Record<SuiteCode, string> = {
   "residencia-aegir": `anfitrião ${ALWAYS}`,
 };
 
-/*
- * "Para 2 adultos · …" ou "Até 5 hóspedes · …": a capacidade sai do
- * capacityLabel de suite-details.ts, a mesma frase dos cartões.
- */
-function suiteNote(details: SuiteDetails): string {
-  const label = details.capacityLabel;
-  const who = label.startsWith("até") ? capitalize(label) : `Para ${label}`;
-  return `${who} · ${SUITE_TAILS[details.code as SuiteCode]}`;
-}
-
 const SUITE_NOTES = Object.fromEntries(
-  SUITE_DETAILS.map((details) => [details.code, suiteNote(details)]),
+  Object.entries(SUITE_TAILS).map(([code, tail]) => [code, capitalize(tail)]),
 ) as Record<SuiteCode, string>;
 
 /*
- * Uma linha útil por lugar: o que a pessoa precisa saber para usar. Horários
- * e capacidades não são escritos aqui: vêm de hotel-info.ts e de
- * suite-details.ts.
+ * Uma linha útil por lugar: o que a pessoa precisa saber para usar. Os
+ * horários não são escritos aqui: vêm de hotel-info.ts.
  */
 export const PLACE_NOTES: Record<PlaceId, string> = {
   hotel: `Aberto de ${SEASON} · check-in a partir das ${CHECK_IN}`,

@@ -394,10 +394,28 @@ const EXTRAS = [
   },
 ] as const satisfies readonly Place[];
 
-/* Cada tipo de acomodação com detalhes vira um lugar (galeria, rodapé, TV). */
+/*
+ * Cada tipo de acomodação com detalhes vira um lugar (tela de carregamento e
+ * rodapé), que aparece antes de a API responder. O nome é da API: aqui o
+ * título é só a legenda da primeira foto, o texto alternativo de reserva,
+ * e o rodapé troca pelo nome quando o catálogo chega.
+ */
 function suitePlace(suite: SuiteDetails & { code: SuiteCode }): Place & { id: SuiteCode } {
-  const { code, slug, photo, title, kicker, summary, description, highlights, facts, shard } = suite;
-  return { id: code, slug, photo, group: "suite", title, kicker, summary, description, highlights, facts, shard };
+  const { code, slug, kicker, summary, highlights, facts, shard, photos } = suite;
+  const [first] = photos;
+  return {
+    id: code,
+    slug,
+    photo: first.img,
+    group: "suite",
+    title: first.caption,
+    kicker,
+    summary,
+    description: summary,
+    highlights,
+    facts,
+    shard,
+  };
 }
 
 export type PlaceId =

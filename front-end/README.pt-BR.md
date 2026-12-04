@@ -48,6 +48,7 @@ front-end/
     ├── (landing)/                       # landing  →  /
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (landing normal ou da TV)
     │   ├── landing-layout/
+    │   │   ├── CatalogProvider/         #   a busca única do catálogo (+ useCatalog)
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
     │   │   │                            #   Gallery) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (hélice de DNA) · footer-utils/
@@ -88,13 +89,15 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
    têm `.module.scss`:
    - `layout.tsx`;
    - os providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
-     `SmoothScrollProvider`, `ActiveSectionProvider`);
+     `SmoothScrollProvider`, `ActiveSectionProvider`,
+     `CatalogProvider`);
    - `LandingScreen`, `HeaderIcons`, `SectionLink` e `SceneCanvas`;
    - os módulos `.ts` simples.
 4. **Um lugar para cada fato.**
    - Lugares e fotos: `lib/data/places.ts`.
    - O que a API não manda de cada tipo de acomodação (fotos extras, planta,
-     unidades): `suite-details.ts`, pelo `codigo` da API. A API sempre vence.
+     unidades): `suite-details.ts`, pelo `codigo` da API. Nome, capacidade,
+     foto principal e descrição vivem só na API.
    - Totais do hotel (chaves, categorias): `hotel-counts.ts`, a partir do
      catálogo, nunca fixos no texto.
    - Galeria: `photos.ts`.
@@ -106,7 +109,8 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
    - Caminhos das páginas e o botão "Reservar": `pages.ts`.
    - Tipos de acomodação e diárias: o catálogo da API
      (`useAccommodationTypes()`), em `/acomodacoes`, nas seções Suítes e
-     Comparação da landing, e na TV. Todo "Reservar" leva a `/acomodacoes`
+     Comparação da landing, no rodapé e na TV (uma busca só para a landing
+     inteira, no `CatalogProvider`). Todo "Reservar" leva a `/acomodacoes`
      (`CTA` em `pages.ts`).
    - A landing da TV lê esses mesmos dados.
 5. **`_shared/lib/api/` é o único lugar que conversa com o backend.** Use o

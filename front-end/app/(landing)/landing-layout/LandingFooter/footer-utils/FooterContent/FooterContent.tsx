@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { Ref } from "react";
 import {
@@ -13,6 +15,7 @@ import { PLACES } from "@/app/_shared/lib/data/places";
 import { CTA } from "@/app/_shared/lib/pages";
 import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
+import { useCatalog } from "../../../CatalogProvider/CatalogProvider";
 import PhotoFragment from "../../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
 import { TEAM } from "../credits";
 import FooterLegal from "../FooterLegal/FooterLegal";
@@ -32,18 +35,27 @@ const INFO: readonly { title: string; rows: readonly InfoRow[] }[] = [
 ];
 
 export default function FooterContent({ awaiting = false, contentRef }: FooterContentProps) {
+  const { data } = useCatalog();
+  /* O nome de uma acomodação é o da API; sem catálogo, a foto fica só com a legenda. */
+  const apiName = (id: string) => data?.find((type) => type.code === id)?.name;
+
   return (
     <div ref={contentRef} className={styles.root} data-awaiting={awaiting ? "" : undefined}>
       <div className={styles.places}>
         <span className={styles.kicker}>Os lugares do Aegir</span>
         <ul className={styles.strip}>
           {PLACES.map((place, index) => (
-            <li key={place.id} className={styles.thumb} data-slot={index} title={place.title}>
+            <li
+              key={place.id}
+              className={styles.thumb}
+              data-slot={index}
+              title={place.group === "suite" ? apiName(place.id) : place.title}
+            >
               <PhotoFragment
                 className={styles.slotPhoto}
                 photo={place.photo}
                 shard={place.shard}
-                alt={place.title}
+                alt={apiName(place.id) ?? place.title}
                 sizes="7rem"
               />
             </li>

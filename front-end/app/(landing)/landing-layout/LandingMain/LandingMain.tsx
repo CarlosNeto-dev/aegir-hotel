@@ -1,6 +1,6 @@
 "use client";
 
-import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
+import { useCatalog } from "../CatalogProvider/CatalogProvider";
 import MainAside from "./aside/MainAside/MainAside";
 import { useHashScroll } from "./main-hooks/useHashScroll";
 import CompareSection from "./sections/CompareSection/CompareSection";
@@ -11,11 +11,8 @@ import SuitesSection from "./sections/SuitesSection/SuitesSection";
 import styles from "./LandingMain.module.scss";
 
 export default function LandingMain() {
-  /*
-   * Uma busca só do catálogo, repartida entre as seções: o erro e o
-   * "Tentar novamente" valem para todas ao mesmo tempo.
-   */
-  const catalog = useAccommodationTypes();
+  /* O catálogo da landing (CatalogProvider): o erro e o "Tentar novamente" valem para todas as seções. */
+  const catalog = useCatalog();
 
   useHashScroll(!catalog.loading);
 

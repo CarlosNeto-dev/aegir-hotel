@@ -17,7 +17,9 @@ function makeType(code: string, capacity = 2): AccommodationType {
 }
 
 /* O catálogo depois da migração 0005: os seis tipos de Milos. */
-const MILOS = SUITE_DETAILS.map(({ code, capacity }) => makeType(code, capacity));
+/* A capacidade que a API manda para cada tipo, na ordem de SUITE_DETAILS. */
+const MILOS_GUESTS = [2, 2, 3, 5, 2, 6];
+const MILOS = SUITE_DETAILS.map(({ code }, index) => makeType(code, MILOS_GUESTS[index]));
 
 /* O catálogo de hoje na develop: três tipos sem detalhes no front. */
 const OLD = ["duna", "mare", "terraco"].map((code) => makeType(code));

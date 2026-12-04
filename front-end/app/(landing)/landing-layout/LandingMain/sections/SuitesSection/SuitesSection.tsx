@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
+import type { Fact } from "@/app/_shared/lib/data/places";
 import { withDetails } from "@/app/_shared/lib/data/suite-details";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { headerBottom as measureHeader } from "@/app/_shared/lib/header-bottom";
@@ -82,6 +83,16 @@ function refreshInPageOrder(): void {
 
 function px(value: number): string {
   return `${value.toFixed(1)}px`;
+}
+
+/*
+ * Os fatos do front mais a linha "Hóspedes", que vem da API (a capacidade só
+ * existe lá), logo depois da área: a mesma ordem da Comparação.
+ */
+function withGuests(facts: readonly Fact[], capacity: number): Fact[] {
+  const guests: Fact = ["Hóspedes", `Até ${capacity}`];
+  const at = facts.findIndex(([label]) => label === "Área") + 1;
+  return [...facts.slice(0, at), guests, ...facts.slice(at)];
 }
 
 /* "Seis jeitos de dormir": a contagem vem do catálogo. Com 0 ou 1 tipo, a frase antiga. */
@@ -467,7 +478,7 @@ export default function SuitesSection({ catalog }: SuitesSectionProps) {
               )}
               <div className={styles.facts} data-reveal>
                 {suite.details ? (
-                  <FactList facts={suite.details.facts} />
+                  <FactList facts={withGuests(suite.details.facts, suite.capacity)} />
                 ) : (
                   <>
                     <p className={styles.capacity}>Até {suite.capacity} hóspedes</p>

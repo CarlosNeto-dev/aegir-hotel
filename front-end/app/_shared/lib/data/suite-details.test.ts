@@ -49,7 +49,7 @@ describe("withDetails", () => {
   it("deixa a API vencer: nome, diária, capacidade e descrição são os dela", () => {
     const view = withDetails(makeType("villa-enseada"));
 
-    expect(view.details?.title).toBe("Villa Enseada");
+    expect(view.details?.kicker).toBe("Sobre a enseada");
     expect(view).toMatchObject({
       name: "Nome da API villa-enseada",
       nightlyRate: 9000,

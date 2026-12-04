@@ -141,9 +141,10 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
                               <head> scripts (theme + settings + TV marker), a <noscript> style that hides
                               the loader, every provider, global SCSS
 (landing)/                    landing  ->  /
-  page.tsx page.module.scss   SiteLoader + LandingScreen(tv=<TvLanding/>) around
-                              ProgressBar, LandingMain, LandingFooter, ScrollCue
+  page.tsx page.module.scss   SiteLoader + CatalogProvider > LandingScreen(tv=<TvLanding/>)
+                              around ProgressBar, LandingMain, LandingFooter, ScrollCue
   landing-layout/
+    CatalogProvider/          the one catalogue fetch of the landing (+ useCatalog)
     LandingMain/              sections/ Opening (renders Journey inside it;
                                         + story-layout.ts, opening-timeline.ts)
                                         Suites Compare Day Gallery
@@ -301,8 +302,8 @@ Import with the alias and the full path to the component file, e.g.
     written with `hoursText()`) and the hotel constants (season, check-in,
     drive times): `hotel-info.ts`.
   - The short note under each place and suite (`PLACE_NOTES`,
-    `SUITE_NOTES`): `place-notes.ts`, built from those hours and from
-    `suite-details.ts`, never typed twice.
+    `SUITE_NOTES`): `place-notes.ts`, built from those hours, never typed
+    twice. A suite note never carries the capacity (that is the API's).
   - "A ilha" (Milos spots, routes, map frame): `island.ts`.
   - Counts written in words ("seis lugares"): `numberWords()` in
     `number-words.ts`, always from the data length.
@@ -313,12 +314,18 @@ Import with the alias and the full path to the component file, e.g.
     only scrolls to a section.
   - The TV chapters (`landing-tv/tv-chapters.ts`) read the same data; they never
     copy it.
-  - Accommodation types (name, capacity, nightly rate, amenities, photo): the
-    API, through `endpoints/accommodations.ts` and `useAccommodationTypes()`.
-    - The landing (#63) fetches once in `LandingMain` and passes the result to
-      Suites and Compare, so one error and one "Tentar novamente" cover
-      both. The TV fetches its own in `TvLanding` and builds its
-      chapters with `tvChapters(catalog)`.
+  - Accommodation types (name, capacity, nightly rate, main photo,
+    description, amenities): only the API, through `endpoints/accommodations.ts`
+    and `useAccommodationTypes()`. `suite-details.ts` never repeats one of
+    these fields (one source per fact).
+    - The landing fetches once, in `CatalogProvider` (wrapped around
+      `LandingScreen` in `(landing)/page.tsx`, not in the root layout).
+      `LandingMain` (Suites and Compare), `TvLanding` (`tvChapters(catalog)`)
+      and the footer read it with `useCatalog()`, so one error and one
+      "Tentar novamente" cover all of them.
+    - The suite places in `places.ts` (loader slices, footer) show before the
+      catalogue: their photo is the first of `photos`, and the footer swaps
+      the alt text for the API name when the catalogue arrives.
     - The count comes from the API, never from the text (3 or 6 types both
       work).
     - Suites: with 3 or more types, a 3-sided prism in a sticky stage that
@@ -450,7 +457,8 @@ Import with the alias and the full path to the component file, e.g.
 
 - `layout.tsx`;
 - the providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
-  `SmoothScrollProvider`, `ActiveSectionProvider`);
+  `SmoothScrollProvider`, `ActiveSectionProvider`,
+  `CatalogProvider`);
 - `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
 - plain `.ts` modules.
 
