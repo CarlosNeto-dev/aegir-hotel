@@ -18,11 +18,13 @@ here is what runs.
 > - a header for phone, tablet/desktop and TV;
 > - main: seven sections, a side index and a progress bar;
 > - a footer, Simple or Fragments, chosen in Settings;
-> - the Settings and Account panels. Account is mostly visual; password recovery
->   and reset are connected to the API (issues #41 and #60).
+> - the Settings and Account panels. Sign-in, the session on reload and sign-out
+>   use the API (#58); password recovery and reset are connected (#60). Expired
+>   sessions renew automatically (#57), while sign-up arrives with #59.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
-> coverflow driven by the remote. `/pagamentos` is a placeholder,
+> coverflow driven by the remote. `/acomodacoes` lists the accommodation types
+> from the API catalogue. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
 > `/ambientes-3d` is switched off until the 3D scenes exist. See
 > [Current status](#-current-status).
@@ -53,6 +55,7 @@ front-end/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
+    ├── acomodacoes/                     # /acomodacoes (the API catalogue, as cards)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
@@ -60,16 +63,17 @@ front-end/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
     │   ├── settings-capsule/            #   fixed Theme + Settings capsule
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
-    │   ├── auth/                        #   AuthProvider/ · GuestAvatar/ (preview guest, no API yet)
+    │   ├── auth/                        #   AuthProvider/ (session from the API) · GuestAvatar/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info) · api/ (client.ts, schema.d.ts)
+    │                                    #   data/ (places, photos, day-moments, hotel-info)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
-`_shared/lib/api/endpoints/{payments,bookings,chat}.ts`,
+`_shared/lib/api/endpoints/{bookings,chat,payments}.ts`,
 `account-utils/social-items.ts`, and the components of `ambientes-3d` and
 `pagamentos`.
 
@@ -90,11 +94,14 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    - `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
    - plain `.ts` modules.
 4. **One place per fact.**
-   - Places, photos and prices: `lib/data/places.ts`.
+   - Places and photos: `lib/data/places.ts`.
    - Gallery: `photos.ts`.
    - "Sol a sol": `day-moments.ts`.
    - Address, contact, hours and policies: `hotel-info.ts`.
    - Menu items: `header-items.ts`.
+   - Accommodation types and nightly rates: the API catalogue
+     (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites,
+     Compare and Booking sections, and on the TV.
    - The TV landing reads the same data.
 5. **`_shared/lib/api/` is the only place that talks to the backend.** Use the
    `client` from `core/client.ts`; components never call `fetch` directly.
@@ -193,9 +200,9 @@ deprecated in Next 15.5.
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-11-29 | ✅ (test files included) |
-| `pnpm test` | 2026-11-29 | ✅ 98 tests in 11 files |
-| `pnpm build` | 2026-11-14 | ✅ routes `/`, `/_not-found`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-03 | ✅ (test files included) |
+| `pnpm test` | 2026-12-03 | ✅ 195 tests in 22 files |
+| `pnpm build` | 2026-12-03 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
 | `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |
@@ -222,7 +229,8 @@ ESLint, Prettier, Stylelint.
 - **Styles:** `Thing.module.scss` beside the component; globals only in `app/_styles/`.
 - **Imports:** use `@/…` for anything under the project root (`@/app/…`).
 - **Photos:** always go through `photoSrc()` / `thumbSrc()` from `places.ts`, never
-  a hand-written path.
+  a hand-written path. The one exception is the API's `foto_url` (on `/acomodacoes`,
+  the landing and the TV), which is used as it comes.
 - **Readability:** the order inside a file, the types, the comments (Portuguese,
   one `/* */` block above each function) and the blank lines follow the
   checklist in [`CLAUDE.md`](CLAUDE.md).

@@ -18,14 +18,16 @@ você faz aqui é o que roda.
 > - um header para celular, tablet/computador e TV;
 > - main: sete seções, um índice lateral e uma barra de progresso;
 > - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
-> - os painéis de Ajustes e de Conta. A Conta é majoritariamente visual; os
->   fluxos de recuperação e redefinição de senha estão conectados à API (issues
->   #41 e #60).
+> - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
+>   API (#58); recuperação e redefinição de senha também usam a API (#60).
+>   Sessões vencidas são renovadas automaticamente (#57); Criar conta chega
+>   com a #59.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
-> pelo controle. `/pagamentos` é um placeholder, `/redefinir-senha` está
-> conectada à API de recuperação de senha e `/ambientes-3d` está desligada até
-> as cenas 3D existirem. Veja
+> pelo controle. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
+> `/pagamentos` é um placeholder, `/redefinir-senha` está conectada à API de
+> recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
+> Veja
 > [Estado atual](#-estado-atual).
 
 ---
@@ -54,6 +56,7 @@ front-end/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
+    ├── acomodacoes/                     # /acomodacoes (o catálogo da API, em cartões)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
     ├── _shared/                         # compartilhado por todas as rotas
@@ -61,16 +64,17 @@ front-end/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
     │   ├── settings-capsule/            #   cápsula fixa de Tema + Ajustes
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
-    │   ├── auth/                        #   AuthProvider/ · GuestAvatar/ (hóspede de prévia, ainda sem API)
+    │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, photos, day-moments, hotel-info) · api/ (client.ts, schema.d.ts)
+    │                                    #   data/ (places, photos, day-moments, hotel-info)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
 
 Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
-`_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/{payments,bookings,chat}.ts`,
+`_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/{bookings,chat,payments}.ts`,
 `account-utils/social-items.ts` e os componentes de `ambientes-3d` e `pagamentos`.
 
 ### 📐 Regras de estrutura
@@ -89,11 +93,14 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
    - `LandingScreen`, `HeaderIcons`, `SectionLink` e `SceneCanvas`;
    - os módulos `.ts` simples.
 4. **Um lugar para cada fato.**
-   - Lugares, fotos e preços: `lib/data/places.ts`.
+   - Lugares e fotos: `lib/data/places.ts`.
    - Galeria: `photos.ts`.
    - "Sol a sol": `day-moments.ts`.
    - Endereço, contato, horários e políticas: `hotel-info.ts`.
    - Itens do menu: `header-items.ts`.
+   - Tipos de acomodação e diárias: o catálogo da API
+     (`useAccommodationTypes()`), em `/acomodacoes`, nas seções Suítes,
+     Comparação e Reserva da landing, e na TV.
    - A landing da TV lê esses mesmos dados.
 5. **`_shared/lib/api/` é o único lugar que conversa com o backend.** Use o
    `client` de `core/client.ts`; componentes nunca chamam `fetch` direto.
@@ -191,9 +198,9 @@ obsoleto no Next 15.5.
 
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
-| `pnpm typecheck` | 2026-11-29 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-11-29 | ✅ 98 testes em 11 arquivos |
-| `pnpm build` | 2026-11-14 | ✅ rotas `/`, `/_not-found`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-03 | ✅ (inclusive os testes) |
+| `pnpm test` | 2026-12-03 | ✅ 195 testes em 22 arquivos |
+| `pnpm build` | 2026-12-03 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
 | Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |
@@ -221,7 +228,8 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 - **Estilos:** `Coisa.module.scss` ao lado do componente; globais só em `app/_styles/`.
 - **Imports:** use `@/…` para qualquer coisa abaixo da raiz do projeto (`@/app/…`).
 - **Fotos:** sempre passam por `photoSrc()` / `thumbSrc()` de `places.ts`, nunca por
-  um caminho escrito à mão.
+  um caminho escrito à mão. A única exceção é o `foto_url` da API (em `/acomodacoes`,
+  na landing e na TV), que é usado como vem.
 - **Legibilidade:** a ordem dentro do arquivo, os tipos, os comentários (em
   português, um bloco `/* */` acima de cada função) e as linhas em branco seguem
   o checklist do [`CLAUDE.md`](CLAUDE.md).

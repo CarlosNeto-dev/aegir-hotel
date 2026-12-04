@@ -2,14 +2,17 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import { SUITES, formatPrice } from "@/app/_shared/lib/data/places";
+import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
+import { formatPrice } from "@/app/_shared/lib/data/places";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { ADDRESS, CONTACT, STAY } from "@/app/_shared/lib/data/hotel-info";
 import styles from "./BookingSection.module.scss";
 
 type BookingSectionProps = {
-  suiteId: string;
-  onSuiteChange: (suiteId: string) => void;
+  catalog: AccommodationTypesResult;
+  /* O código do tipo de acomodação escolhido. */
+  code: string;
+  onCodeChange: (code: string) => void;
 };
 
 const GUEST_OPTIONS = [
@@ -46,9 +49,17 @@ function countNights(checkIn: string, checkOut: string) {
   return Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / DAY_MS);
 }
 
+/* O que o campo "Suíte" mostra quando o catálogo não tem tipos para listar. */
+function emptyOption({ data, error, loading }: AccommodationTypesResult) {
+  if (loading) return "Carregando…";
+  if (error) return "Indisponível no momento";
+  return data?.length === 0 ? "Nenhuma disponível" : "";
+}
+
 export default function BookingSection({
-  suiteId,
-  onSuiteChange,
+  catalog,
+  code,
+  onCodeChange,
 }: BookingSectionProps) {
   const formId = useId();
   const { guest } = useAuth();
@@ -65,14 +76,14 @@ export default function BookingSection({
     setCheckOut(toInputDate(addDays(now, DAYS_AHEAD + DEFAULT_NIGHTS)));
   }, []);
 
-  const suite = SUITES.find((item) => item.id === suiteId) ?? SUITES[0];
+  const types = catalog.data ?? [];
+  const type = types.find((item) => item.code === code);
   /* O check-out mais cedo possível é o dia seguinte ao check-in (pelo menos uma noite). */
   const firstCheckOut = checkIn
     ? toInputDate(addDays(new Date(`${checkIn}T12:00`), 1))
     : today;
   const nights = countNights(checkIn, checkOut);
-  const price = suite.price ?? 0;
-  const hasEstimate = nights > 0;
+  const hasEstimate = nights > 0 && type !== undefined;
 
   function handleCheckIn(value: string) {
     setCheckIn(value);
@@ -84,7 +95,9 @@ export default function BookingSection({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!hasEstimate) {
+    if (!type) return;
+
+    if (nights < 1) {
       setStatus("Escolha um check-out depois do check-in.");
       return;
     }
@@ -96,7 +109,7 @@ export default function BookingSection({
     }
 
     setStatus(
-      `Pedido montado: ${nights} ${nights === 1 ? "noite" : "noites"} na ${suite.title}, total estimado de ${formatPrice(nights * price)}. O pagamento online chega em breve.`,
+      `Pedido montado: ${nights} ${nights === 1 ? "noite" : "noites"} na ${type.name}, total estimado de ${formatPrice(nights * type.nightlyRate)}. O pagamento online chega em breve.`,
     );
   }
 
@@ -164,12 +177,14 @@ export default function BookingSection({
           <select
             id={`${formId}-suite`}
             name="suite"
-            value={suite.id}
-            onChange={(event) => onSuiteChange(event.target.value)}
+            value={code}
+            disabled={types.length === 0}
+            onChange={(event) => onCodeChange(event.target.value)}
           >
-            {SUITES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title} · {formatPrice(item.price ?? 0)}
+            {types.length === 0 && <option value="">{emptyOption(catalog)}</option>}
+            {types.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.name} · {formatPrice(item.nightlyRate)}
               </option>
             ))}
           </select>
@@ -192,17 +207,17 @@ export default function BookingSection({
             <span>Estimativa</span>
             <small>
               {hasEstimate
-                ? `${nights} ${nights === 1 ? "noite" : "noites"} na ${suite.title} · ${formatPrice(price)} por noite`
+                ? `${nights} ${nights === 1 ? "noite" : "noites"} na ${type.name} · ${formatPrice(type.nightlyRate)} por noite`
                 : "Escolha as datas"}
             </small>
           </div>
           <b className={styles.total}>
-            {hasEstimate ? formatPrice(nights * price) : "—"}
+            {hasEstimate ? formatPrice(nights * type.nightlyRate) : "—"}
           </b>
         </div>
 
         <div className={styles.actions}>
-          <button type="submit" className={styles.submit}>
+          <button type="submit" className={styles.submit} disabled={!type}>
             Ver disponibilidade
           </button>
         </div>

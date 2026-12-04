@@ -17,7 +17,6 @@ export type Place = {
   highlights: readonly string[];
   facts: readonly Fact[];
   shard: Shard;
-  price?: number;
 };
 
 export const PLACES = [
@@ -235,7 +234,6 @@ export const PLACES = [
       ["Banheiro", "chuveiro, cuba de cerâmica"],
     ],
     shard: [[0, 4], [68, 0], [100, 30], [94, 100], [22, 95], [3, 62], [8, 30]],
-    price: 1280,
   },
   {
     id: "tide",
@@ -262,7 +260,6 @@ export const PLACES = [
       ["Banheiro", "banheira e duas cubas"],
     ],
     shard: [[8, 0], [100, 10], [90, 62], [100, 100], [38, 93], [0, 80], [6, 30]],
-    price: 2150,
   },
   {
     id: "terrace",
@@ -289,7 +286,6 @@ export const PLACES = [
       ["Lá fora", "piscina privativa e pérgola"],
     ],
     shard: [[4, 10], [62, 0], [100, 18], [100, 86], [58, 100], [10, 96], [0, 50]],
-    price: 3600,
   },
   {
     id: "facade",
@@ -410,8 +406,6 @@ export const JOURNEY_PLACES = PLACES_LIST.filter(
 export const RING_PLACES = PLACES_LIST.filter(
   (place) => place.group === "journey",
 );
-
-export const SUITES = PLACES_LIST.filter((place) => place.group === "suite");
 
 export function getPlace(id: PlaceId): Place {
   return PLACES_LIST.find((place) => place.id === id) ?? HOTEL;

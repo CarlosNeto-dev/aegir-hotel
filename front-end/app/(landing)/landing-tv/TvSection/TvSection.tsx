@@ -1,6 +1,5 @@
 "use client";
 
-import { photoSrc } from "@/app/_shared/lib/data/places";
 import TvArc from "../TvArc/TvArc";
 import type { TvChapter } from "../tv-chapters";
 import styles from "./TvSection.module.scss";
@@ -60,7 +59,7 @@ export default function TvSection({ chapter, number, index, onChoose }: TvSectio
           className={styles.photo}
           role="img"
           aria-label={item.label}
-          style={{ backgroundImage: `url(${photoSrc(item.photo)})` }}
+          style={{ backgroundImage: `url("${item.src}")` }}
         />
       </div>
 

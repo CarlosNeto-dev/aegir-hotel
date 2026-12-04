@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import TvArc from "../TvArc/TvArc";
 import TvSection from "../TvSection/TvSection";
-import { TV_CHAPTERS } from "../tv-chapters";
+import { tvChapters } from "../tv-chapters";
 import styles from "./TvLanding.module.scss";
 
 // chapter = null: o coverflow das seções. chapter = n: a página da seção n.
@@ -36,27 +37,32 @@ function focusInCapsule(): boolean {
  */
 export default function TvLanding() {
   const { layer } = usePanels();
+  const { data, error, loading, retry } = useAccommodationTypes();
+  const chapters = useMemo(() => tvChapters({ data, error, loading }), [data, error, loading]);
   const [view, setView] = useState<View>({ chapter: null, index: 0, item: 0, bar: false });
 
-  const chapter = view.chapter === null ? null : TV_CHAPTERS[view.chapter];
-  const current = TV_CHAPTERS[view.index];
+  const chapter = view.chapter === null ? null : chapters[view.chapter];
+  const current = chapters[view.index];
+  /* O catálogo pode chegar com menos itens do que o índice guardado. */
+  const item = chapter ? Math.min(view.item, chapter.items.length - 1) : 0;
 
   const move = useCallback(
     (step: number) =>
       setView((now) => {
         if (now.chapter === null) {
-          return { ...now, index: Math.min(TV_CHAPTERS.length - 1, Math.max(0, now.index + step)) };
+          return { ...now, index: Math.min(chapters.length - 1, Math.max(0, now.index + step)) };
         }
-        const size = TV_CHAPTERS[now.chapter].items.length;
+        const size = chapters[now.chapter].items.length;
         return { ...now, item: Math.min(size - 1, Math.max(0, now.item + step)) };
       }),
-    [],
+    [chapters],
   );
 
-  const open = useCallback(
-    () => setView((now) => (now.chapter === null ? { ...now, chapter: now.index, item: 0 } : now)),
-    [],
-  );
+  /* Abrir uma seção com o catálogo em erro tenta buscar de novo. */
+  const open = useCallback(() => {
+    if (error) retry();
+    setView((now) => (now.chapter === null ? { ...now, chapter: now.index, item: 0 } : now));
+  }, [error, retry]);
 
   const close = useCallback(() => setView((now) => ({ ...now, chapter: null })), []);
 
@@ -104,7 +110,12 @@ export default function TvLanding() {
   };
 
   return (
-    <div className={styles.root} data-inside={chapter ? "" : undefined} data-bar={view.bar ? "" : undefined}>
+    <div
+      className={styles.root}
+      data-inside={chapter ? "" : undefined}
+      data-bar={view.bar ? "" : undefined}
+      data-catalog={loading ? "loading" : "ready"}
+    >
       <div className={styles.frame}>
         <p className={styles.brand}>Aegir</p>
 
@@ -112,7 +123,7 @@ export default function TvLanding() {
           <TvSection
             chapter={chapter}
             number={(view.chapter ?? 0) + 1}
-            index={view.item}
+            index={item}
             onChoose={(item) => setView((now) => ({ ...now, item }))}
           />
         ) : (
@@ -130,7 +141,7 @@ export default function TvLanding() {
             </div>
 
             <TvArc
-              items={TV_CHAPTERS}
+              items={chapters}
               index={view.index}
               onChoose={chooseChapter}
               active={!view.bar}

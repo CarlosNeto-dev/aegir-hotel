@@ -1,5 +1,6 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./schema";
+import { createRefreshMiddleware } from "./session-refresh";
 
 /*
  * A única porta do front para a API: as telas chamam este cliente, nunca o
@@ -10,3 +11,9 @@ import type { paths } from "./schema";
  * next.config.ts), por isso os cookies HttpOnly da sessão vão sozinhos.
  */
 export const client = createClient<paths>();
+
+/*
+ * Todo 401 passa pela renovação da sessão antes de chegar à tela (veja
+ * session-refresh.ts). Assim nenhuma tela precisa tratar token vencido.
+ */
+client.use(createRefreshMiddleware());

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { SUITES } from "@/app/_shared/lib/data/places";
+import { useState } from "react";
+import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import MainAside from "./aside/MainAside/MainAside";
 import { useHashScroll } from "./main-hooks/useHashScroll";
 import BookingSection from "./sections/BookingSection/BookingSection";
@@ -14,24 +14,30 @@ import SuitesSection from "./sections/SuitesSection/SuitesSection";
 import styles from "./LandingMain.module.scss";
 
 export default function LandingMain() {
-  const [suiteId, setSuiteId] = useState<string>(SUITES[0].id);
-  const chooseSuite = useCallback(
-    (suite: { id: string }) => setSuiteId(suite.id),
-    [],
-  );
+  /*
+   * Uma busca só do catálogo, repartida entre as três seções: o erro e o
+   * "Tentar novamente" valem para todas ao mesmo tempo.
+   */
+  const catalog = useAccommodationTypes();
+  const [chosen, setChosen] = useState("");
+  /* Sem escolha (ou com um código que sumiu do catálogo), vale o primeiro tipo. */
+  const code = catalog.data?.some((type) => type.code === chosen)
+    ? chosen
+    : (catalog.data?.[0]?.code ?? "");
 
-  useHashScroll();
+  useHashScroll(!catalog.loading);
 
   return (
-    <main id="conteudo" className={styles.root}>
+    /* data-catalog: a tela de carregamento (SiteLoader) espera o "ready". */
+    <main id="conteudo" className={styles.root} data-catalog={catalog.loading ? "loading" : "ready"}>
       <div className={styles.sections}>
         <OpeningSection />
-        <SuitesSection onChoose={chooseSuite} />
-        <CompareSection onChoose={chooseSuite} />
+        <SuitesSection catalog={catalog} onChoose={setChosen} />
+        <CompareSection catalog={catalog} onChoose={setChosen} />
         <DaySection />
         <GallerySection />
         <NumbersSection />
-        <BookingSection suiteId={suiteId} onSuiteChange={setSuiteId} />
+        <BookingSection catalog={catalog} code={code} onCodeChange={setChosen} />
       </div>
       <MainAside />
     </main>

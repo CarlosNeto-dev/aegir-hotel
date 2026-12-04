@@ -173,7 +173,7 @@ export interface paths {
         };
         /**
          * Listar tipos de acomodação
-         * @description Lista o catálogo: todos os tipos de acomodação, com descrição, capacidade, diária de catálogo, fotos e amenidades. Não exige sessão. Os tipos vêm por diária de catálogo e depois por nome; as fotos, por ordem; e as amenidades, por nome e depois por código. A diária de catálogo é uma string decimal com 2 casas.
+         * @description Lista o catálogo: todos os tipos de acomodação, com descrição, capacidade, diária de catálogo, uma foto e amenidades. Não exige sessão. Os tipos vêm por diária de catálogo e depois por nome; e as amenidades, por nome e depois por código. A diária de catálogo é uma string decimal com 2 casas.
          */
         get: operations["listar_tipos_acomodacao"];
         put?: never;
@@ -252,19 +252,6 @@ export interface components {
         ErrorResponse: {
             /** Detail */
             detail: string;
-        };
-        /** FotoAcomodacao */
-        FotoAcomodacao: {
-            /**
-             * Url
-             * @description Endereço da foto.
-             */
-            url: string;
-            /**
-             * Ordem
-             * @description Posição da foto na apresentação, a partir de 0.
-             */
-            ordem: number;
         };
         /** HealthOk */
         HealthOk: {
@@ -365,10 +352,10 @@ export interface components {
              */
             diaria_catalogo: string;
             /**
-             * Fotos
-             * @description Fotos do tipo de acomodação, por ordem.
+             * Foto Url
+             * @description Endereço da foto do tipo de acomodação.
              */
-            fotos: components["schemas"]["FotoAcomodacao"][];
+            foto_url: string;
             /**
              * Amenidades
              * @description Amenidades oferecidas, por nome.
@@ -775,12 +762,7 @@ export interface operations {
                      *         "descricao": "Suíte de casal com varanda voltada para as dunas.",
                      *         "capacidade": 2,
                      *         "diaria_catalogo": "1280.00",
-                     *         "fotos": [
-                     *           {
-                     *             "url": "/photos/suite-dune.webp",
-                     *             "ordem": 0
-                     *           }
-                     *         ],
+                     *         "foto_url": "/photos/suite-dune.webp",
                      *         "amenidades": [
                      *           {
                      *             "nome": "Ar-condicionado",

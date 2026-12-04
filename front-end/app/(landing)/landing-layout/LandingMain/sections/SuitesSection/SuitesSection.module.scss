@@ -181,72 +181,113 @@ $compact: 899px;
     }
   }
 
-  .summary,
   .description {
     @include copy;
   }
 
-  .description {
-    display: none;
+  // Os níveis do fitText: "long" mostra a descrição inteira; "short" e
+  // "tight" cortam com "…"; "tiny" tira a descrição e a lista.
+  [data-fit="short"] .description,
+  [data-fit="tight"] .description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 
-  [data-fit="long"] {
-    .summary {
-      display: none;
-    }
-
-    .description {
-      display: block;
-    }
+  [data-fit="tight"] .description {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   [data-fit="tight"] .facts,
   [data-fit="tiny"] .facts,
-  [data-fit="tiny"] .summary {
+  [data-fit="tiny"] .description {
     display: none;
+  }
+
+  .facts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+
+    @include from-wide {
+      gap: 1.4rem;
+    }
+  }
+
+  .capacity {
+    color: var(--color-ink);
+    font: 500 1.4rem/1.4 var(--font-body);
+
+    @include from-wide {
+      font-size: 2.4rem;
+    }
+  }
+
+  .amenities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.6rem;
+    color: var(--color-grey);
+    font-family: var(--font-mono);
+    letter-spacing: 0.14em;
+    list-style: none;
+    text-transform: uppercase;
+    @include fluid(font-size, 0.95rem, 1rem, 1.7rem);
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem;
+    align-items: center;
+    gap: 1rem 2.4rem;
   }
 
   .book {
     @include pill-button(outline);
     width: auto;
   }
+
+  .all {
+    @include text-button;
+  }
+
+  .cardPhoto {
+    display: block;
+    width: 100%;
+    aspect-ratio: 10 / 7;
+  }
 }
 
-// Sem JavaScript (08.10): o prisma 3D não gira, então a seção solta a
-// altura de uma tela e mostra o título e as três suítes numa coluna. As
-// fotos do prisma ficam de fora (o desenho completo é da FRONT 11).
-.root {
-  @include no-js {
-    display: flex;
-    flex-direction: column;
-    gap: 6.4rem;
-    height: auto;
-    padding-block: 12rem 8rem;
-    overflow: visible;
-  }
+// Modo cartões: menos de 3 tipos de acomodação (o prisma precisa de 3
+// faces), ou o catálogo ainda sem tipos (carregando, erro, vazio, ou sem
+// JavaScript, que nunca busca). A seção solta a altura de uma tela e mostra
+// um cartão por tipo, lado a lado quando cabem.
+.root[data-cards] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4.8rem 3.2rem;
+  height: auto;
+  padding-block: 12rem 8rem;
+  overflow: visible;
 
   .heading {
-    @include no-js {
-      position: static;
-    }
+    position: static;
   }
 
-  .scene {
-    @include no-js {
-      display: none;
-    }
+  .heading,
+  .wide {
+    flex-basis: 100%;
   }
 
   .suite {
-    @include no-js {
-      position: static;
-      visibility: visible;
-    }
+    position: static;
+    flex: 1 1 36rem;
+    justify-content: flex-start;
+    max-width: 72rem;
+    visibility: visible;
   }
 }

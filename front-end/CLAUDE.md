@@ -15,7 +15,10 @@ The last full check of `next build` and the standalone `node server.js` was on
   - main: 7 sections, plus the aside and the progress bar;
   - a footer, simple or "Fragmentos" (chosen in Settings);
   - the Settings panel;
-  - the Account panel, which is visual only (the API arrives with issues #23-#29 / #41);
+  - the Account panel. Sign-in, the session on reload and sign-out use the API
+    (#58, `AuthProvider` + `endpoints/auth.ts`), and an expired access token is
+    renewed by itself (#57, `core/session-refresh.ts`); sign-up (#59) is still
+    to come;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the sections, when either is true:
@@ -24,6 +27,10 @@ The last full check of `next build` and the standalone `node server.js` was on
 
   The server always renders the normal landing; the swap happens under the
   loading screen. See [TV mode](#tv-mode).
+- **`/acomodacoes`:** the accommodation types from the API catalogue
+  (`GET /api/catalogo/tipos-acomodacao`), as cards with photo, nightly rate,
+  description, capacity and amenities (issue #62). It has loading, empty and
+  error states (with "Tentar novamente"); without the backend it shows the error.
 - **`/pagamentos`, `/redefinir-senha`:** one-line placeholder pages (issues #30-#40).
 - **`/ambientes-3d`:** switched off. The folders exist but there is **no
   `page.tsx`**, so Next answers 404. Re-add `page.tsx` when the 3D scenes exist.
@@ -40,7 +47,15 @@ The last full check of `next build` and the standalone `node server.js` was on
     `site-loader-script.ts`). `ScrollCue` waits for that mark. On an internal
     navigation back to `/`, without a reload, the loader does not show again.
   - It ends on real signals, with weights: fonts; hero photo decoded; Opening
-    `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event.
+    `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event; the
+    accommodation catalogue (`[data-catalog="ready"]`, set by `LandingMain` and
+    `TvLanding` when the fetch ends, with data or an error).
+    - Suites, Compare and Booking depend on that catalogue, and the Suites pin
+      only exists after it. `useHashScroll(ready)` also waits for it before
+      jumping to `/#anchor`.
+    - The Suites pin is created after the footer's pin, so Suites calls
+      `ScrollTrigger.sort()` before `refresh()`. Otherwise the footer is
+      measured first and starts too early, on top of the Gallery.
   - It lasts 1.8 s minimum, on purpose, even on a fast network. On a slow one
     it follows the real load; 8 s (`MAX_SECONDS`) is only a safety cap for a
     stuck network.
@@ -54,7 +69,7 @@ The last full check of `next build` and the standalone `node server.js` was on
     JavaScript.
 - **Empty placeholders kept on purpose (future work):**
   - `_shared/lib/api/core/types.ts` and
-    `_shared/lib/api/endpoints/{auth,bookings,chat,payments}.ts`;
+    `_shared/lib/api/endpoints/{bookings,chat,payments}.ts`;
   - `account-utils/social-items.ts`;
   - the `ambientes-3d` components and SCSS;
   - the `PaymentsMain` and `ResetPasswordMain` components, and the `page.module.scss`
@@ -143,6 +158,7 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
 ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D route:
                               [ambiente]/ _r3f/SceneCanvas/ ambients-layout/AmbientsMain/
                               (SceneControls SceneInfo SceneLayout SceneTopBar), all empty
+acomodacoes/                  /acomodacoes           (accommodations-layout/AccommodationsMain/)
 pagamentos/                   /pagamentos            (payments-layout/PaymentsMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
 _shared/
@@ -164,7 +180,8 @@ _shared/
                               account-utils/ account-fields.ts account-views.ts social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
-  auth/                       AuthProvider/ GuestAvatar/ auth-utils.ts (preview guest, no API yet)
+  auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
+                              GuestAvatar/ auth-utils.ts (Guest + toGuest)
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
@@ -172,8 +189,11 @@ _shared/
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
-                              api/ core/ client.ts schema.d.ts (generated) types.ts (empty)
-                                   endpoints/ auth bookings chat payments (empty, issue #24)
+                              api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
+                                         types.ts (empty)
+                                   endpoints/ accommodations.ts (catalogue) auth (login, me, logout)
+                                              bookings chat payments (empty)
+                                   hooks/ useAccommodationTypes.ts
 _styles/                      GLOBAL SCSS only (see below)
 ```
 
@@ -219,6 +239,22 @@ Import with the alias and the full path to the component file, e.g.
   - A wrong path or a missing required field is a TypeScript error.
 - **Errors.** It does not throw on an HTTP error: check `error` or
   `response.status`. It throws only when the network fails.
+- **Session refresh (#57).** The access cookie lasts 5 minutes. A middleware
+  (`core/session-refresh.ts`, registered in `client.ts`) turns a `401` into one
+  `POST /api/auth/refresh` and repeats the original request, so screens never
+  handle an expired token.
+  - Not for `401`s from `/api/auth/login` (wrong password) or the refresh itself.
+  - Concurrent `401`s share one refresh (a single promise).
+  - The request is cloned in `onRequest`, because after `fetch` a POST body is
+    already read. Refresh and retry use the plain `options.fetch`, which skips
+    the middleware (no loop).
+  - When the refresh answers `401`, `onSessionExpired` listeners run. The
+    `AuthProvider` clears the guest only if someone was signed in, and the
+    `AccountPanel` opens Entrar with "Sua sessão terminou…". A visitor's `401`
+    on `/me` also tries one refresh; that is expected.
+  - No token is ever read or stored in JavaScript.
+  - Tests build their own client with an absolute `baseUrl` and a fake `fetch`
+    (Node's `Request` rejects relative URLs).
 - **Browser only.** There is no `baseUrl`; the path is relative (`/api/...`, same
   origin, see "Backend proxy"). A relative URL does not work during SSR, so call
   it from client components (effects, handlers). The HttpOnly session cookies go
@@ -231,6 +267,12 @@ Import with the alias and the full path to the component file, e.g.
   file.
 - **New endpoint.** Add a typed wrapper in `endpoints/<area>.ts` only when a
   screen needs one; the empty files are the places kept for that.
+  - The wrapper also translates the API's Portuguese fields into the English
+    names the screens use (e.g. `toAccommodationType()`), so a screen never reads
+    `schema.d.ts` names directly.
+  - A screen that reads it gets a hook in `api/hooks/` (`useThing.ts`) with
+    `{ data, error, loading, retry }`. It is a small hook on `useEffect`, not a
+    data library (no React Query), to keep the dependencies as they are.
 - **IntelliSense.** pnpm's symlinks are made inside the Linux container, so VS Code
   on the Windows host may not show these types. Use the dev-container; the
   container's `pnpm typecheck` checks them either way.
@@ -238,14 +280,27 @@ Import with the alias and the full path to the component file, e.g.
 ## Data flow worth knowing
 
 - **One source per fact.**
-  - Places, photos and prices: `lib/data/places.ts`.
+  - Places and photos: `lib/data/places.ts`. The `dune` / `tide` / `terrace`
+    entries stay only as photo places (Gallery, "Sol a sol", loader, footer);
+    they have no price.
   - Gallery photos: `photos.ts`.
   - "Sol a sol" moments: `day-moments.ts`.
   - Address, contact, hours and policies: `hotel-info.ts`.
   - Nav items: `site-header/header-utils/header-items.ts`.
   - The TV chapters (`landing-tv/tv-chapters.ts`) read the same data; they never
     copy it.
-  - Photo URLs always go through `photoSrc()` / `thumbSrc()`.
+  - Accommodation types (name, capacity, nightly rate, amenities, photo): the
+    API, through `endpoints/accommodations.ts` and `useAccommodationTypes()`.
+    - The landing (#63) fetches once in `LandingMain` and passes the result to
+      Suites, Compare and Booking, so one error and one "Tentar novamente"
+      cover all three. The TV fetches its own in `TvLanding` and builds its
+      chapters with `tvChapters(catalog)`.
+    - The count comes from the API, never from the text. Suites shows a prism
+      with 3 or more types and plain cards with fewer (the prism radius needs
+      3 faces). Compare rows come from `compare-rows.ts`.
+  - Photo URLs always go through `photoSrc()` / `thumbSrc()`. The one exception
+    is the API's `foto_url` (`/acomodacoes`, the landing and the TV), which is
+    used as it comes (`PhotoFragment src`, `TvItem.src`).
 - **Settings** live in `settings-options.ts` (options, defaults, presets).
   - `settings-script.ts` applies them as `data-*` attributes on `<html>`: once
     inline in `<head>` (no flash), and again by `SettingsProvider` on every change.
@@ -446,7 +501,7 @@ existing files, one file at a time.
 ```bash
 pnpm typecheck
 pnpm test                      # vitest run; exits (in Docker: docker compose exec website pnpm test)
-pnpm build                     # must list /, /_not-found, /pagamentos, /redefinir-senha
+pnpm build                     # must list /, /_not-found, /acomodacoes, /pagamentos, /redefinir-senha
 ```
 
 To test the Docker `production` image (`output: "standalone"`):

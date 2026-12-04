@@ -26,7 +26,7 @@ export const NAV_ITEMS = [
   {
     id: "suites",
     label: "Onde dormir",
-    summary: "Três suítes de frente para o mar",
+    summary: "Suítes de frente para o mar",
     photo: thumbSrc("suite-dune"),
     href: "#suites",
   },

@@ -12,7 +12,7 @@ import styles from "./HeaderAccount.module.scss";
 export default function HeaderAccount() {
   const pathname = usePathname();
   const { layer, toggle } = usePanels();
-  const { guest } = useAuth();
+  const { guest, status } = useAuth();
 
   if (pathname !== "/") return null;
 
@@ -20,6 +20,7 @@ export default function HeaderAccount() {
     <button
       type="button"
       className={styles.root}
+      data-pending={status === "loading" || undefined}
       aria-controls={ACTIONS.account.controls}
       aria-expanded={layer === "account"}
       aria-label={guest ? `Sua conta, ${guest.name}` : ACTIONS.account.label}
