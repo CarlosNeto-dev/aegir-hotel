@@ -40,6 +40,24 @@ describe("tvChapters", () => {
     });
   });
 
+  it("tem os sete capítulos, na ordem da landing comum, com A ilha antes da Galeria", () => {
+    expect(tvChapters(READY).map(({ id }) => id)).toEqual([
+      "abertura",
+      "percurso",
+      "suites",
+      "dia",
+      "ilha",
+      "galeria",
+      "info",
+    ]);
+  });
+
+  it("só A ilha troca a foto do cartão pelo mapa", () => {
+    const maps = tvChapters(READY).filter(({ visual }) => visual === "map");
+
+    expect(maps.map(({ id }) => id)).toEqual(["ilha"]);
+  });
+
   it("mostra um item por tipo de acomodação, na ordem da API", () => {
     const items = chapter(READY, "suites")?.items ?? [];
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
-import { createPortal, preload } from "react-dom";
+import { createPortal } from "react-dom";
 import { getImageProps } from "next/image";
 import { capitalize } from "@/app/_shared/lib/data/number-words";
 import { formatPrice } from "@/app/_shared/lib/data/places";
@@ -84,12 +84,21 @@ function shotsOf(suite: SuiteView | null | undefined, room: string): SuiteView["
   return inRoom.length > 0 ? inRoom : all;
 }
 
+/* As fotos já pedidas nesta visita: cada uma é pedida uma vez só. */
+const warmed = new Set<string>();
+
 /*
  * Pede a foto ao navegador antes de ela entrar na tela, no mesmo tamanho que
  * a PhotoFragment vai pedir (mesmo srcset e sizes): quando a pessoa chega
  * nela, já está no cache e não aparece o fundo vazio enquanto baixa.
+ * Um Image solto, não um <link rel="preload">: o preload que não é usado em
+ * poucos segundos vira um aviso no console, e estas fotos só são usadas
+ * quando a pessoa abre a suíte (às vezes nunca).
  */
 function warm(src: string): void {
+  if (warmed.has(src)) return;
+  warmed.add(src);
+
   const { props } = getImageProps({
     src,
     alt: "",
@@ -97,12 +106,12 @@ function warm(src: string): void {
     sizes: VIEW_SIZES,
     unoptimized: /^https?:\/\//.test(src),
   });
-  preload(props.src, {
-    as: "image",
-    imageSrcSet: props.srcSet,
-    imageSizes: props.sizes,
-    fetchPriority: "low",
-  });
+  const image = new Image();
+  image.decoding = "async";
+  image.fetchPriority = "low";
+  if (props.sizes) image.sizes = props.sizes;
+  if (props.srcSet) image.srcset = props.srcSet;
+  image.src = props.src;
 }
 
 function roomName(room: string): string {

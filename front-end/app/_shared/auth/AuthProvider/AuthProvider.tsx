@@ -16,7 +16,7 @@ import {
   login,
   logout,
 } from "@/app/_shared/lib/api/endpoints/auth";
-import { toGuest, type Guest } from "../auth-utils";
+import { hasSessionHint, setSessionHint, toGuest, type Guest } from "../auth-utils";
 
 /*
  * "loading" enquanto a primeira pergunta à API ("quem está logado?") não
@@ -66,6 +66,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onSessionExpired(() => {
+        setSessionHint(false);
         if (!guestRef.current) return;
         guestRef.current = null;
         setGuest(null);
@@ -74,11 +75,18 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Quem nunca entrou neste navegador é visitante sem perguntar à API.
   useEffect(() => {
     let active = true;
 
+    if (!hasSessionHint()) {
+      setStatus("ready");
+      return;
+    }
+
     fetchSessionUser().then((user) => {
       if (!active) return;
+      setSessionHint(Boolean(user));
       setGuest(user ? toGuest(user) : null);
       setStatus("ready");
     });
@@ -95,6 +103,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     const user = await fetchSessionUser();
     if (!user) return { message: SESSION_LOST, credentials: false };
 
+    setSessionHint(true);
     setGuest(toGuest(user));
     return null;
   }, []);
@@ -103,6 +112,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   // precisar renovar a sessão e ela já tiver acabado.
   const signOut = useCallback(async () => {
     guestRef.current = null;
+    setSessionHint(false);
     await logout();
     setGuest(null);
   }, []);

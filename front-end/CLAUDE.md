@@ -207,7 +207,8 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
                                         (+ GalleryDetail/ GalleryPaper/
                                         gallery-layout.ts)
                               main-utils/ PhotoFragment VanishText FactList
-                                          SectionHeading DetailsButton fit-text.ts
+                                          SectionHeading DetailsButton CatalogStatus
+                                          fit-text.ts catalog-shards.ts
                               main-hooks/ useHashScroll useInView
                               aside/MainAside/ (+ aside-light.ts)
     LandingFooter/            FooterFragments/ (+ closing-layout.ts: the helix and the shell)
@@ -321,8 +322,14 @@ Import with the alias and the full path to the component file, e.g.
     the middleware (no loop).
   - When the refresh answers `401`, `onSessionExpired` listeners run. The
     `AuthProvider` clears the guest only if someone was signed in, and the
-    `AccountPanel` opens Entrar with "Sua sessão terminou…". A visitor's `401`
-    on `/me` also tries one refresh; that is expected.
+    `AccountPanel` opens Entrar with "Sua sessão terminou…".
+  - **Session hint.** `AuthProvider` asks `/me` on load only when
+    `localStorage["session"]` is `"1"` (`hasSessionHint` / `setSessionHint`
+    in `auth/auth-utils.ts`). It is set after a sign-in or a `/me` that
+    returns a user, and cleared on sign-out, on `/me` without a user and on
+    session expiry. It holds no secret: the API still decides. A visitor who
+    never signed in makes no `/me` call, so the console shows no `401`s.
+    Without storage, it asks every time.
   - No token is ever read or stored in JavaScript.
   - Tests build their own client with an absolute `baseUrl` and a fake `fetch`
     (Node's `Request` rejects relative URLs).
@@ -429,7 +436,9 @@ Import with the alias and the full path to the component file, e.g.
     shows only the API photo and fields.
   - No blank flash between photos or suites:
     - every suite's cover is preloaded once the catalog arrives (`warm`:
-      `getImageProps` + `preload` of `react-dom`, with the same `sizes`);
+      `getImageProps` + a detached `new Image()` with the same `srcset` and
+      `sizes`, once per photo; not `preload()` of `react-dom`, whose unused
+      `<link rel="preload">` turned into console warnings);
     - the open suite's other photos are preloaded too;
     - the old photo stays underneath until the new one loads
       (`PhotoFragment` `onLoad`), and then the "luz na cal" sweeps it in.
@@ -471,7 +480,12 @@ Import with the alias and the full path to the component file, e.g.
   - A card taller than the panel shrinks (`data-fit`): on a wide screen the
     section gets `data-fit="tight"` (every photo becomes a low band); then
     each card still too tall gets `tight` (no "Bom saber") and `tighter`
-    (no photo). On the phone the photo is a small square beside the title.
+    (no photo). On a short phone (320x480), a card still too tall gets
+    `data-clamp`: its text keeps the lines that fit (`--il-lines`, with an
+    ellipsis), and `data-clamp="all"` also cuts the "De lá" answers to two
+    lines. The cards panel never scrolls inside (`overflow: hidden`), so a
+    swipe always moves the scene. On the phone the photo is a small square
+    beside the title.
   - A click on a number or the index flies there (van Wijk) and moves the
     page with it, frame by frame (`scrollNow` in `section-nav.ts`); wheel,
     touch or a scroll key hands control back to the scroll in 600 ms.

@@ -16,7 +16,8 @@ here is what runs.
 
 > ✅ **The landing page (`/`) is built.** It has:
 > - a header for phone, tablet/desktop and TV;
-> - main: five sections, a side index and a progress bar;
+> - main: six sections (Opening, Suites, Compare, Day, Island, Gallery), a side
+>   index on desktop and a progress bar on phone and tablet;
 > - a footer, Simple, Helix or Shell, chosen in Settings;
 > - the Settings and Account panels. Sign-in, the session on reload and sign-out
 >   use the API (#58), and an expired session is renewed by itself (#57).
@@ -219,7 +220,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
-| `pnpm test` | 2026-12-04 | ✅ 377 tests in 39 files |
+| `pnpm test` | 2026-12-04 | ✅ 392 tests in 40 files |
 | `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

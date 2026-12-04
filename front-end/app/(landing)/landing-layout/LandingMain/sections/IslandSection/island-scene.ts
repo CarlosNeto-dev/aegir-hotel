@@ -104,6 +104,34 @@ function idle(run: () => void): () => void {
   return () => window.clearTimeout(id);
 }
 
+/*
+ * O último recurso de um cartão que nem sem foto cabe (celular baixo, como o
+ * iPhone 4): o texto fica com as linhas que cabem, com reticências. Antes, o
+ * painel rolava por dentro, e o dedo rolava o cartão em vez da cena.
+ */
+function clampCard(card: HTMLElement, room: number): void {
+  const text = card.querySelector<HTMLElement>("[data-il-text]");
+  if (!text) return;
+
+  const style = getComputedStyle(text);
+  const size = parseFloat(style.fontSize);
+  const height = parseFloat(style.lineHeight);
+  const line = Number.isNaN(height) ? size * 1.2 : height;
+  const fit = (least: number) => {
+    const rest = card.offsetHeight - text.offsetHeight;
+    const lines = Math.max(least, Math.floor((room - rest) / line));
+    card.style.setProperty("--il-lines", String(lines));
+  };
+  card.setAttribute("data-clamp", "");
+  fit(2);
+
+  // Ainda alto: as respostas do "De lá" também ficam em duas linhas, e o
+  // texto pode ficar com uma só.
+  if (card.offsetHeight <= room) return;
+  card.setAttribute("data-clamp", "all");
+  fit(1);
+}
+
 /* Roda `run` quando a tela de carregamento já saiu (o mapa pesado não trava a entrada). */
 function afterLoader(run: () => void): () => void {
   const html = document.documentElement;
@@ -372,7 +400,11 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     // antes uma faixa baixa. Depois, só quem ainda não cabe perde o "Bom saber"
     // (ou a ficha da ilha) e, se nem assim couber, a foto.
     root.removeAttribute("data-fit");
-    cards.forEach((card) => card.removeAttribute("data-fit"));
+    cards.forEach((card) => {
+      card.removeAttribute("data-fit");
+      card.removeAttribute("data-clamp");
+      card.style.removeProperty("--il-lines");
+    });
     if (pinned && cardsBox!.scrollHeight > cardsBox!.clientHeight + 1) {
       if (window.matchMedia(WIDE).matches) root.setAttribute("data-fit", "tight");
       const room = cardsBox!.clientHeight;
@@ -380,6 +412,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
         if (card.offsetHeight <= room) return;
         card.setAttribute("data-fit", "tight");
         if (card.offsetHeight > room) card.setAttribute("data-fit", "tighter");
+        if (card.offsetHeight > room) clampCard(card, room);
       });
     }
 

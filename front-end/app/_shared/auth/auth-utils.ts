@@ -19,6 +19,35 @@ export function toGuest(user: SessionUser): Guest {
   return { name: user.nome, email: user.email, profile: user.perfil };
 }
 
+/*
+ * Uma marca, sem segredo nenhum, de que este navegador entrou na conta. Os
+ * cookies da sessão são HttpOnly e o JavaScript não os vê; sem a marca, o
+ * site perguntava à API "quem está logado?" em toda visita, e o visitante
+ * via dois 401 vermelhos no console (o /me e o refresh). Com a marca, só
+ * pergunta quem já entrou. A API continua sendo quem decide: a marca só
+ * evita a pergunta inútil.
+ */
+const SESSION_HINT_KEY = "session";
+
+export function hasSessionHint(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) === "1";
+  } catch {
+    // Sem armazenamento (modo privado antigo): pergunta sempre, como antes.
+    return true;
+  }
+}
+
+/* Liga a marca ao entrar (ou ao confirmar a sessão) e desliga ao sair. */
+export function setSessionHint(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(SESSION_HINT_KEY, "1");
+    else localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    // Sem armazenamento: hasSessionHint() já pergunta sempre.
+  }
+}
+
 export function initials(name: string) {
   return name
     .split(" ")

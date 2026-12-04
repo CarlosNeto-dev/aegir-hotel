@@ -857,17 +857,13 @@
     pointer-events: auto;
   }
 
+  // O painel nunca rola por dentro: o dedo e a roda são da cena (passar de um
+  // lugar ao outro). Um cartão alto demais encolhe antes (data-fit, depois
+  // data-clamp, em island-scene.ts).
   .cards {
     grid-template-columns: minmax(0, 1fr);
     max-height: min(52svh, 100%);
-    overflow-y: auto;
-    // O painel mede o cartão mais alto e o arredondamento deixava 1 a 14 px de
-    // sobra, o bastante para uma barra aparecer. A rolagem continua, sem a barra.
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
+    overflow: hidden;
   }
 
   // Os cartões ficam na mesma célula; a cena mostra um (data-shown).
@@ -905,6 +901,20 @@
     // Ainda não coube: sai também a foto.
     &[data-fit="tighter"] .media {
       display: none;
+    }
+
+    // Celular baixo: o texto fica nas linhas que cabem (--il-lines), com
+    // reticências; no fim, as respostas do "De lá" em duas linhas.
+    &[data-clamp] .cardText,
+    &[data-clamp="all"] dd {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--il-lines, 2);
+    }
+
+    &[data-clamp="all"] dd {
+      -webkit-line-clamp: 2;
     }
   }
 
@@ -977,12 +987,15 @@
       justify-content: center;
     }
 
-    // A cápsula de ajustes (fixa no canto de baixo) se abre em "Tema" ou
-    // "Ajustes" com o mouse: o índice fica centrado só no espaço à esquerda dela.
+    // O índice fica no centro da coluna do mapa (embaixo da ilha). A cápsula
+    // de ajustes (fixa no canto de baixo) se abre em "Tema" ou "Ajustes" com o
+    // mouse: a mesma folga dela fica dos DOIS lados, para o centro não mudar.
+    // Se os números não couberem, eles estreitam e, por fim, a faixa rola
+    // (data-compact e data-overflow, em island-scene.ts).
     .index {
       --il-reserve: max(0px, 24.8rem - var(--gutter));
-      max-width: calc(100% - var(--il-reserve));
-      margin-right: var(--il-reserve);
+      max-width: calc(100% - var(--il-reserve) * 2);
+      margin-inline: var(--il-reserve);
 
       @media (hover: none) {
         --il-reserve: max(0px, 25.6rem - var(--gutter));

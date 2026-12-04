@@ -240,7 +240,7 @@ export default function IslandSection() {
                     <em>{TEXT.overviewTitle[1]}</em>
                   </h3>
                 </div>
-                <p className={styles.cardText}>{ISLAND.lead}</p>
+                <p className={styles.cardText} data-il-text="">{ISLAND.lead}</p>
                 <div className={styles.cardFoot}>
                   <div className={styles.cardFacts}>
                     <FactList facts={ISLAND.facts} />
@@ -267,7 +267,7 @@ export default function IslandSection() {
                     </p>
                     <h3 className={styles.cardTitle}>{spot.name}</h3>
                   </div>
-                  <p className={styles.cardText}>{spot.summary}</p>
+                  <p className={styles.cardText} data-il-text="">{spot.summary}</p>
                   <dl className={styles.facts}>
                     <div className={styles.fact}>
                       <dt>{TEXT.fact}</dt>
@@ -292,7 +292,7 @@ export default function IslandSection() {
                     <em>{TEXT.endTitle[1]}</em>
                   </h3>
                 </div>
-                <p className={styles.cardText}>{ISLAND.travelNote}</p>
+                <p className={styles.cardText} data-il-text="">{ISLAND.travelNote}</p>
                 <div className={styles.cardFoot}>
                   <p className={styles.cta}>{ISLAND.cta}</p>
                   <p className={styles.cardCredit}>{ISLAND.attribution}</p>

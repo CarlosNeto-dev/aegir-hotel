@@ -15,13 +15,15 @@ future, but it is **not** in the containers. Do not add a backend or Python serv
 unless asked. The real backend is a separate repo (FastAPI). In development only,
 Next forwards `/api/*` to it (`API_URL`); it is not a service here.
 
-Current state (checked 2026-11-24):
+Current state (checked 2026-12-04):
 
 - The **landing page (`/`) is built**. It has the header, main and footer, plus the
   Settings and Account panels.
 - On a TV, or with `#tv` at the end of the URL, the long page is replaced by a
   curved coverflow (`(landing)/landing-tv/`).
-- `/pagamentos` and `/redefinir-senha` are placeholders.
+- `/acomodacoes` lists the accommodation types from the API catalogue.
+- `/redefinir-senha` resets the password through the API (#60).
+- `/pagamentos` is a placeholder.
 - `/ambientes-3d` has no `page.tsx`. It stays switched off until the 3D exists.
 
 `front-end/CLAUDE.md` is the source of truth for `front-end/`.
