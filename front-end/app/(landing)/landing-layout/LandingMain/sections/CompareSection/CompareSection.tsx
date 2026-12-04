@@ -17,6 +17,7 @@ import { IconChevronLeft, IconChevronRight } from "@/app/_shared/site-header/hea
 import { useInView } from "../../main-hooks/useInView";
 import { shardFor } from "../../main-utils/catalog-shards";
 import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
+import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
 import { compareRows, YES, type CompareRow } from "./compare-rows";
@@ -24,6 +25,8 @@ import styles from "./CompareSection.module.scss";
 
 type CompareSectionProps = {
   catalog: AccommodationTypesResult;
+  /* Abre o visualizador da suíte (o estado mora no LandingMain). */
+  onOpen: (code: string) => void;
 };
 
 /*
@@ -80,7 +83,7 @@ function CompareValue({ row, value }: { row: CompareRow; value: string }) {
  * "Compare as suítes": um cartão por tipo de acomodação, lado a lado. A
  * página nunca rola de lado: a fila é cortada pela própria seção.
  */
-export default function CompareSection({ catalog }: CompareSectionProps) {
+export default function CompareSection({ catalog, onOpen }: CompareSectionProps) {
   const { ref: rootRef, inView } = useInView<HTMLElement>(0.15);
   const pinRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -505,6 +508,7 @@ export default function CompareSection({ catalog }: CompareSectionProps) {
                       {CTA.label}
                       <span className={styles.hidden}>: {type.name}</span>
                     </Link>
+                    <DetailsButton className={styles.more} name={type.name} onOpen={() => onOpen(type.code)} />
                   </div>
                 </article>
               </li>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccommodationType } from "../api/endpoints/accommodations";
-import { SUITE_DETAILS, detailsFor, withDetails } from "./suite-details";
+import { SUITE_DETAILS, detailsFor, guestFacts, withDetails } from "./suite-details";
 
 function makeType(code: string, overrides: Partial<AccommodationType> = {}): AccommodationType {
   return {
@@ -73,5 +73,19 @@ describe("withDetails", () => {
 
     expect(view.photos.map(({ room }) => room)).toEqual(["piscina", "quarto", "banho"]);
     expect(view.photos[0].caption).toMatch(/^O terraço ao pôr do sol/);
+  });
+});
+
+describe("guestFacts", () => {
+  it("põe os hóspedes da API logo depois da área", () => {
+    const facts = guestFacts(detailsFor("villa-enseada"), 6);
+    const labels = facts.map(([label]) => label);
+
+    expect(labels.indexOf("Hóspedes")).toBe(labels.indexOf("Área") + 1);
+    expect(facts).toContainEqual(["Hóspedes", "Até 6"]);
+  });
+
+  it("sem detalhes, mostra só os hóspedes", () => {
+    expect(guestFacts(null, 2)).toEqual([["Hóspedes", "Até 2"]]);
   });
 });

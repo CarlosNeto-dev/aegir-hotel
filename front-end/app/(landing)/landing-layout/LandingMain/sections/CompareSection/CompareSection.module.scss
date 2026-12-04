@@ -229,6 +229,12 @@ $grid-three: 1100px;
     font-size: clamp(1.2rem, calc(0.833 * var(--cp-u)), 2rem);
   }
 
+  // "Fotos e detalhes" ocupa a linha toda embaixo do preço e do "Reservar".
+  .more {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
   .hidden {
     @include visually-hidden;
   }

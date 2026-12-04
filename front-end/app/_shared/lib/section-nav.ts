@@ -18,6 +18,7 @@ let lenis: Lenis | null = null;
 let curtain: Curtain | null = null;
 let moving = false;
 let hashLocked = false;
+let scrollHeld = false;
 
 export function lockHash(locked: boolean) {
   hashLocked = locked;
@@ -25,6 +26,23 @@ export function lockHash(locked: boolean) {
 
 export function setLenis(instance: Lenis | null) {
   lenis = instance;
+}
+
+/*
+ * Um diálogo fora dos painéis (o visualizador da suíte) segura a página:
+ * Lenis para e o <html> não rola. Os painéis laterais fazem o mesmo pelo
+ * PanelProvider; o SmoothScrollProvider pergunta isHeld() para não soltar
+ * o Lenis enquanto o diálogo está aberto.
+ */
+export function holdScroll(on: boolean) {
+  scrollHeld = on;
+  document.documentElement.style.overflow = on ? "hidden" : "";
+  if (on) lenis?.stop();
+  else lenis?.start();
+}
+
+export function isHeld() {
+  return scrollHeld;
 }
 
 export function setCurtain(next: Curtain) {

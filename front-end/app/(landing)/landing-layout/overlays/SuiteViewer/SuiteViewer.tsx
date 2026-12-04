@@ -1,0 +1,562 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
+import { createPortal } from "react-dom";
+import { capitalize } from "@/app/_shared/lib/data/number-words";
+import { formatPrice } from "@/app/_shared/lib/data/places";
+import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details";
+import { useModalFocus } from "@/app/_shared/lib/dialog/useModalFocus";
+import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { CTA } from "@/app/_shared/lib/pages";
+import { holdScroll } from "@/app/_shared/lib/section-nav";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconClose,
+} from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
+import { shardFor } from "../../LandingMain/main-utils/catalog-shards";
+import FactList from "../../LandingMain/main-utils/FactList/FactList";
+import PhotoFragment from "../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
+import styles from "./SuiteViewer.module.scss";
+
+type SuiteViewerProps = {
+  suites: readonly SuiteView[];
+  /* O código aberto; null = fechado. Fica no LandingMain, e a URL não muda. */
+  code: string | null;
+  onChange: (code: string) => void;
+  onClose: () => void;
+};
+
+type TabId = "suite" | "tecnologia" | "saber";
+
+type TabItem = { id: string; label: string; count?: number };
+
+const ALL = "todas";
+const SWIPE_PX = 44;
+const SAY_DELAY_MS = 80;
+
+/* O nome de cada ambiente das fotos (o `room` de suite-details.ts). */
+const ROOMS: Record<string, string> = {
+  quarto: "Quarto",
+  banho: "Banho",
+  terraço: "Terraço",
+  sala: "Sala",
+  piscina: "Piscina",
+  exterior: "Exterior",
+};
+
+const TEXT = {
+  eyebrow: "Suíte em detalhe",
+  close: "Fechar",
+  rooms: "Ambientes",
+  allRooms: "Todas",
+  tabs: "Detalhes da suíte",
+  prevPhoto: "Foto anterior",
+  nextPhoto: "Próxima foto",
+  prevSuite: "Suíte anterior",
+  nextSuite: "Próxima suíte",
+  about: "O que a suíte tem",
+  facts: "Em números",
+  amenities: "Comodidades",
+  tech: "Tecnologia silenciosa",
+  techNote: "Nada pisca e nada apita. O que existe fica à mão da cama e some quando você não precisa.",
+  stay: "Capacidade",
+  plan: "Como a suíte é organizada",
+  planNote: "A ordem dos ambientes, da porta até o mar.",
+  priceLead: "a partir de",
+  priceTail: "por noite",
+  book: "Reservar esta suíte",
+} as const;
+
+function wrap(index: number, length: number): number {
+  return ((index % length) + length) % length;
+}
+
+function roomName(room: string): string {
+  return room ? (ROOMS[room] ?? capitalize(room)) : "";
+}
+
+function photoCount(count: number): string {
+  return count === 1 ? "1 foto" : `${count} fotos`;
+}
+
+/*
+ * Uma fila de abas ARIA: as setas, Home e End trocam e já levam o foco
+ * para a aba nova (a aba ativa é a única no Tab).
+ */
+function Tabs({
+  label,
+  items,
+  value,
+  idPrefix,
+  controls,
+  className,
+  tabClassName,
+  onSelect,
+}: {
+  label: string;
+  items: readonly TabItem[];
+  value: string;
+  idPrefix: string;
+  controls: (id: string) => string;
+  className: string;
+  tabClassName: string;
+  onSelect: (id: string) => void;
+}) {
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const at = items.findIndex((item) => item.id === value);
+    const next =
+      event.key === "ArrowRight"
+        ? wrap(at + 1, items.length)
+        : event.key === "ArrowLeft"
+          ? wrap(at - 1, items.length)
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? items.length - 1
+              : -1;
+    if (next === -1) return;
+    event.preventDefault();
+    onSelect(items[next].id);
+    buttons.current[next]?.focus();
+  };
+
+  return (
+    <div className={className} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+      {items.map((item, index) => {
+        const selected = item.id === value;
+        return (
+          <button
+            key={item.id}
+            ref={(button) => {
+              buttons.current[index] = button;
+            }}
+            type="button"
+            role="tab"
+            id={`${idPrefix}-${item.id}`}
+            className={tabClassName}
+            aria-selected={selected}
+            aria-controls={controls(item.id)}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onSelect(item.id)}
+          >
+            {item.label}
+            {item.count !== undefined && (
+              <>
+                <span aria-hidden="true">{item.count}</span>
+                <span className={styles.hidden}>, {photoCount(item.count)}</span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Block({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <div className={styles.block}>
+      {title && <h3 className={styles.legend}>{title}</h3>}
+      {children}
+    </div>
+  );
+}
+
+function Bullets({ items }: { items: readonly string[] }) {
+  return (
+    <ul className={styles.list}>
+      {items.map((item) => (
+        <li key={item}>
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/*
+ * O visualizador da suíte: fotos por ambiente à esquerda (ou em cima, no
+ * celular) e três abas de detalhe. A pele é a do SidePanel; abre por portal
+ * no <body>, e o resto da página fica inerte enquanto ele está aberto.
+ */
+export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteViewerProps) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const [shownCode, setShownCode] = useState<string | null>(null);
+  const [seenCode, setSeenCode] = useState<string | null>(null);
+  const [wasOpen, setWasOpen] = useState(false);
+  const [tab, setTab] = useState<TabId>("suite");
+  const [room, setRoom] = useState(ALL);
+  const [photoAt, setPhotoAt] = useState(0);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const touch = useRef({ x: 0, y: 0 });
+  const sayTimer = useRef(0);
+
+  const open = code !== null;
+
+  // Fechado, o conteúdo fica o da última suíte, para a saída não piscar vazia.
+  if (code !== null && code !== shownCode) setShownCode(code);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setTab("suite");
+  }
+  if (shownCode !== seenCode) {
+    setSeenCode(shownCode);
+    setRoom(ALL);
+    setPhotoAt(0);
+    setLeaving(null);
+  }
+
+  const at = suites.findIndex((suite) => suite.code === shownCode);
+  const suite = at === -1 ? null : suites[at];
+
+  useEffect(() => setHost(document.body), []);
+
+  useEffect(() => {
+    if (!open) return;
+    holdScroll(true);
+    return () => holdScroll(false);
+  }, [open]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [shownCode]);
+
+  useEffect(() => () => window.clearTimeout(sayTimer.current), []);
+
+  useModalFocus({ open, root: rootRef, panel: panelRef, initial: closeRef, onClose });
+
+  if (!host) return null;
+
+  const say = (text: string) => {
+    window.clearTimeout(sayTimer.current);
+    setStatus("");
+    sayTimer.current = window.setTimeout(() => setStatus(text), SAY_DELAY_MS);
+  };
+
+  const all = suite?.photos ?? [];
+  const roomOrder = [...new Set(all.map((photo) => photo.room).filter(Boolean))];
+  const inRoom = room === ALL ? all : all.filter((photo) => photo.room === room);
+  const shots = inRoom.length > 0 ? inRoom : all;
+  const shotAt = shots.length > 0 ? wrap(photoAt, shots.length) : 0;
+  const shot = shots[shotAt];
+  const badge = shot ? roomName(shot.room) : "";
+
+  const roomTabs: TabItem[] = [
+    { id: ALL, label: TEXT.allRooms, count: all.length },
+    ...roomOrder.map((id) => {
+      const count = all.filter((photo) => photo.room === id).length;
+      return { id, label: roomName(id), count: count > 1 ? count : undefined };
+    }),
+  ];
+
+  const details = suite?.details ?? null;
+  const detailTabs: TabItem[] = [
+    { id: "suite", label: "A suíte" },
+    ...(details && details.tech.length > 0 ? [{ id: "tecnologia", label: "Tecnologia" }] : []),
+    { id: "saber", label: "Para saber" },
+  ];
+  const activeTab = detailTabs.some((item) => item.id === tab) ? tab : "suite";
+
+  const showPhoto = (index: number, nextRoom = room) => {
+    if (!suite || !shot) return;
+    const list = nextRoom === ALL ? all : all.filter((photo) => photo.room === nextRoom);
+    const target = (list.length > 0 ? list : all)[wrap(index, list.length || all.length)];
+    if (!prefersLessMotion() && target.src !== shot.src) setLeaving(shot.src);
+    const label = roomName(target.room);
+    say(
+      `Foto ${wrap(index, list.length || all.length) + 1} de ${list.length || all.length}. ` +
+        (label ? `${label}. ` : "") +
+        target.caption,
+    );
+  };
+
+  const stepPhoto = (direction: number) => {
+    if (shots.length < 2) return;
+    showPhoto(shotAt + direction);
+    setPhotoAt(shotAt + direction);
+  };
+
+  const selectRoom = (id: string) => {
+    if (id === room || !shot) return;
+    // Voltar para "Todas" continua na foto que estava na tela.
+    const list = id === ALL ? all : all.filter((photo) => photo.room === id);
+    const same = list.indexOf(shot);
+    const next = same === -1 ? 0 : same;
+    showPhoto(next, id);
+    setRoom(id);
+    setPhotoAt(next);
+  };
+
+  const goSuite = (step: number) => {
+    if (at === -1 || suites.length < 2) return;
+    const next = suites[wrap(at + step, suites.length)];
+    onChange(next.code);
+    say(`${next.name}, ${wrap(at + step, suites.length) + 1} de ${suites.length}.`);
+  };
+
+  const onTouchStart = (event: TouchEvent) => {
+    const point = event.changedTouches[0];
+    touch.current = { x: point.clientX, y: point.clientY };
+  };
+
+  const onTouchEnd = (event: TouchEvent) => {
+    const point = event.changedTouches[0];
+    const dx = point.clientX - touch.current.x;
+    const dy = point.clientY - touch.current.y;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    stepPhoto(dx < 0 ? 1 : -1);
+  };
+
+  const before = at === -1 ? null : suites[wrap(at - 1, suites.length)];
+  const after = at === -1 ? null : suites[wrap(at + 1, suites.length)];
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const shard = details?.shard ?? shardFor(Math.max(at, 0));
+  const alt = suite ? (badge ? `${suite.name}: ${badge.toLowerCase()}` : suite.name) : "";
+  const stayRows = details
+    ? [
+        ...(details.adultsOnly ? [["Crianças", "Só para adultos"] as const] : []),
+        ...(details.facts.some(([label]) => label === "Unidades")
+          ? []
+          : [["Unidades", String(details.units)] as const]),
+      ]
+    : [];
+
+  return createPortal(
+    <div ref={rootRef} className={styles.root} data-open={open ? "" : undefined}>
+      <div className={styles.backdrop} aria-hidden="true" onClick={onClose} />
+
+      <div
+        ref={panelRef}
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="suite-viewer-title"
+      >
+        <div className={styles.head}>
+          <div className={styles.heading}>
+            <span className={styles.eyebrow}>{TEXT.eyebrow}</span>
+            <h2 id="suite-viewer-title" className={styles.title}>
+              {suite?.name}
+            </h2>
+            {details && <span className={styles.kicker}>{details.kicker}</span>}
+          </div>
+          <button ref={closeRef} type="button" className={styles.close} onClick={onClose}>
+            <IconClose />
+            <span>{TEXT.close}</span>
+          </button>
+        </div>
+
+        {suite && shot && (
+          <>
+            <div ref={scrollRef} className={styles.scroll}>
+              <div className={styles.stage}>
+                {all.length > 1 && (
+                  <Tabs
+                    label={TEXT.rooms}
+                    items={roomTabs}
+                    value={room}
+                    idPrefix="suite-viewer-room"
+                    controls={() => "suite-viewer-view"}
+                    className={styles.rooms}
+                    tabClassName={styles.room}
+                    onSelect={selectRoom}
+                  />
+                )}
+
+                <div
+                  id="suite-viewer-view"
+                  className={styles.view}
+                  role={all.length > 1 ? "tabpanel" : undefined}
+                  aria-labelledby={all.length > 1 ? `suite-viewer-room-${room}` : undefined}
+                >
+                  <figure className={styles.figure}>
+                    <div
+                      className={styles.frame}
+                      onTouchStart={onTouchStart}
+                      onTouchEnd={onTouchEnd}
+                      onAnimationEnd={() => setLeaving(null)}
+                    >
+                      {leaving && leaving !== shot.src && (
+                        <PhotoFragment
+                          key={`leaving-${leaving}`}
+                          className={styles.photo}
+                          src={leaving}
+                          shard={shard}
+                          alt=""
+                          sizes="(min-width: 1100px) 60vw, 100vw"
+                        />
+                      )}
+                      <PhotoFragment
+                        key={shot.src}
+                        className={`${styles.photo} ${leaving ? styles.light : ""}`}
+                        src={shot.src}
+                        shard={shard}
+                        alt={alt}
+                        sizes="(min-width: 1100px) 60vw, 100vw"
+                        priority
+                      />
+                      {badge && <span className={styles.badge}>{badge}</span>}
+                      {shots.length > 1 && (
+                        <div className={styles.capsule}>
+                          <button
+                            type="button"
+                            className={styles.arrow}
+                            aria-label={TEXT.prevPhoto}
+                            onClick={() => stepPhoto(-1)}
+                          >
+                            <IconChevronLeft />
+                          </button>
+                          <span className={styles.count} aria-hidden="true">
+                            {shotAt + 1} / {shots.length}
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.arrow}
+                            aria-label={TEXT.nextPhoto}
+                            onClick={() => stepPhoto(1)}
+                          >
+                            <IconChevronRight />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <figcaption className={styles.caption}>{shot.caption}</figcaption>
+                  </figure>
+                </div>
+              </div>
+
+              <div ref={bodyRef} className={styles.body}>
+                <Tabs
+                  label={TEXT.tabs}
+                  items={detailTabs}
+                  value={activeTab}
+                  idPrefix="suite-viewer-tab"
+                  controls={(id) => `suite-viewer-pane-${id}`}
+                  className={styles.tabs}
+                  tabClassName={styles.tab}
+                  onSelect={(id) => setTab(id as TabId)}
+                />
+
+                <div
+                  key={`${suite.code}-${activeTab}`}
+                  id={`suite-viewer-pane-${activeTab}`}
+                  className={styles.pane}
+                  role="tabpanel"
+                  aria-labelledby={`suite-viewer-tab-${activeTab}`}
+                  tabIndex={0}
+                >
+                  {activeTab === "suite" && (
+                    <>
+                      <Block>
+                        <p className={styles.text}>{suite.description}</p>
+                      </Block>
+                      {details && details.features.length > 0 && (
+                        <Block title={TEXT.about}>
+                          <Bullets items={details.features} />
+                        </Block>
+                      )}
+                      <Block title={TEXT.facts}>
+                        <FactList facts={guestFacts(details, suite.capacity)} />
+                      </Block>
+                      {suite.amenities.length > 0 && (
+                        <Block title={TEXT.amenities}>
+                          <Bullets items={suite.amenities.map((amenity) => amenity.name)} />
+                        </Block>
+                      )}
+                    </>
+                  )}
+
+                  {activeTab === "tecnologia" && details && (
+                    <Block title={TEXT.tech}>
+                      <p className={styles.text}>{TEXT.techNote}</p>
+                      <Bullets items={details.tech} />
+                    </Block>
+                  )}
+
+                  {activeTab === "saber" && (
+                    <>
+                      <div className={styles.stay}>
+                        <p className={styles.price}>
+                          <span>{TEXT.priceLead}</span>
+                          <b>{formatPrice(suite.nightlyRate)}</b>
+                          <span>{TEXT.priceTail}</span>
+                        </p>
+                        <Link href={CTA.href} className={styles.book}>
+                          {TEXT.book}
+                          <span className={styles.hidden}>: {suite.name}</span>
+                        </Link>
+                      </div>
+                      {stayRows.length > 0 && (
+                        <Block title={TEXT.stay}>
+                          <FactList facts={stayRows} />
+                        </Block>
+                      )}
+                      {details && (
+                        <Block title={TEXT.plan}>
+                          <p className={styles.text}>{TEXT.planNote}</p>
+                          <ol className={styles.sequence}>
+                            {details.sequence.map((step) => (
+                              <li key={step}>
+                                <span>{step}</span>
+                              </li>
+                            ))}
+                          </ol>
+                          <Bullets items={details.plan} />
+                        </Block>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.foot}>
+              {before && after && suites.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.step}
+                    aria-label={`${TEXT.prevSuite}: ${before.name}`}
+                    onClick={() => goSuite(-1)}
+                  >
+                    <IconChevronLeft />
+                    <span>{TEXT.prevSuite}</span>
+                  </button>
+                  <span className={styles.order} aria-hidden="true">
+                    {pad(at + 1)} / {pad(suites.length)}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.step}
+                    aria-label={`${TEXT.nextSuite}: ${after.name}`}
+                    onClick={() => goSuite(1)}
+                  >
+                    <span>{TEXT.nextSuite}</span>
+                    <IconChevronRight />
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        <p className={styles.hidden} role="status" aria-live="polite" aria-atomic="true">
+          {status}
+        </p>
+      </div>
+    </div>,
+    host,
+  );
+}

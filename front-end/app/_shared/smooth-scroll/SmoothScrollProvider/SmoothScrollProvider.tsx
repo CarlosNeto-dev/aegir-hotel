@@ -3,7 +3,7 @@
 import Lenis from "lenis";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { gsap, ScrollTrigger } from "../../lib/gsap";
-import { setLenis } from "../../lib/section-nav";
+import { isHeld, setLenis } from "../../lib/section-nav";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
 import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
 import { startKeyboardScroll } from "../keyboard-scroll";
@@ -43,7 +43,7 @@ export default function SmoothScrollProvider({
 
   useEffect(() => {
     if (!lenis) return;
-    if (layer) lenis.stop();
+    if (layer || isHeld()) lenis.stop();
     else lenis.start();
   }, [lenis, layer]);
 
@@ -61,7 +61,7 @@ export default function SmoothScrollProvider({
     () =>
       startKeyboardScroll(
         () => lenisRef.current,
-        () => Boolean(layerRef.current),
+        () => Boolean(layerRef.current) || isHeld(),
       ),
     [],
   );

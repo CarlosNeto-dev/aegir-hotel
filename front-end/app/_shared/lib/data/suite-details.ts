@@ -464,6 +464,18 @@ export function detailsFor(code: string): SuiteDetails | null {
   return SUITE_DETAILS.find((suite) => suite.code === code) ?? null;
 }
 
+/*
+ * Os fatos de um tipo com a linha "Hóspedes", que vem da API (a capacidade
+ * só existe lá), logo depois da área: a mesma ordem da Comparação. Sem
+ * detalhes, só a linha da API.
+ */
+export function guestFacts(details: SuiteDetails | null, capacity: number): Fact[] {
+  const guests: Fact = ["Hóspedes", `Até ${capacity}`];
+  if (!details) return [guests];
+  const at = details.facts.findIndex(([label]) => label === "Área") + 1;
+  return [...details.facts.slice(0, at), guests, ...details.facts.slice(at)];
+}
+
 export type SuiteViewPhoto = { src: string; room: string; caption: string };
 
 export type SuiteView = AccommodationType & {

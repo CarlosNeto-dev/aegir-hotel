@@ -52,7 +52,7 @@ front-end/
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
     │   │   │                            #   Gallery) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (hélice de DNA) · footer-utils/
-    │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo")
+    │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (fotos + detalhes)
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
     ├── acomodacoes/                     # /acomodacoes (o catálogo da API, em cartões)
@@ -67,6 +67,7 @@ front-end/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
+    │                                    #   dialog/ (useModalFocus: resto inerte, Tab preso, Esc, foco de volta)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
     │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
@@ -112,6 +113,9 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
      Comparação da landing, no rodapé e na TV (uma busca só para a landing
      inteira, no `CatalogProvider`). Todo "Reservar" leva a `/acomodacoes`
      (`CTA` em `pages.ts`).
+   - "Fotos e detalhes" (Suítes e Comparação) abre o visualizador da suíte
+     (`overlays/SuiteViewer/`) com esses mesmos dados. As fotos extras, a
+     planta e a tecnologia de cada tipo vêm de `suite-details.ts`.
    - A landing da TV lê esses mesmos dados.
 5. **`_shared/lib/api/` é o único lugar que conversa com o backend.** Use o
    `client` de `core/client.ts`; componentes nunca chamam `fetch` direto.
@@ -209,9 +213,9 @@ obsoleto no Next 15.5.
 
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
-| `pnpm typecheck` | 2026-11-29 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-11-29 | ✅ 98 testes em 11 arquivos |
-| `pnpm build` | 2026-11-14 | ✅ rotas `/`, `/_not-found`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-03 | ✅ (inclusive os testes) |
+| `pnpm test` | 2026-12-03 | ✅ 260 testes em 28 arquivos |
+| `pnpm build` | 2026-12-03 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
 | Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |

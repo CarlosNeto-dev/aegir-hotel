@@ -1,8 +1,11 @@
 "use client";
 
+import { useCallback, useState } from "react";
+import { withDetails } from "@/app/_shared/lib/data/suite-details";
 import { useCatalog } from "../CatalogProvider/CatalogProvider";
 import MainAside from "./aside/MainAside/MainAside";
 import { useHashScroll } from "./main-hooks/useHashScroll";
+import SuiteViewer from "../overlays/SuiteViewer/SuiteViewer";
 import CompareSection from "./sections/CompareSection/CompareSection";
 import DaySection from "./sections/DaySection/DaySection";
 import GallerySection from "./sections/GallerySection/GallerySection";
@@ -13,6 +16,11 @@ import styles from "./LandingMain.module.scss";
 export default function LandingMain() {
   /* O catálogo da landing (CatalogProvider): o erro e o "Tentar novamente" valem para todas as seções. */
   const catalog = useCatalog();
+  /* A suíte aberta no visualizador (null = fechado). Sem hash na URL: é uma camada, não um lugar. */
+  const [openCode, setOpenCode] = useState<string | null>(null);
+
+  const suites = (catalog.data ?? []).map(withDetails);
+  const closeViewer = useCallback(() => setOpenCode(null), []);
 
   useHashScroll(!catalog.loading);
 
@@ -21,12 +29,13 @@ export default function LandingMain() {
     <main id="conteudo" className={styles.root} data-catalog={catalog.loading ? "loading" : "ready"}>
       <div className={styles.sections}>
         <OpeningSection />
-        <SuitesSection catalog={catalog} />
-        <CompareSection catalog={catalog} />
+        <SuitesSection catalog={catalog} onOpen={setOpenCode} />
+        <CompareSection catalog={catalog} onOpen={setOpenCode} />
         <DaySection />
         <GallerySection />
       </div>
       <MainAside />
+      <SuiteViewer suites={suites} code={openCode} onChange={setOpenCode} onClose={closeViewer} />
     </main>
   );
 }

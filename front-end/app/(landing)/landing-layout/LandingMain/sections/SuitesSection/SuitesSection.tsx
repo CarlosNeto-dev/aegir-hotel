@@ -5,8 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
-import type { Fact } from "@/app/_shared/lib/data/places";
-import { withDetails } from "@/app/_shared/lib/data/suite-details";
+import { guestFacts, withDetails } from "@/app/_shared/lib/data/suite-details";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { headerBottom as measureHeader } from "@/app/_shared/lib/header-bottom";
 import { prefersLessMotion, savedPace, scrollPace } from "@/app/_shared/lib/motion";
@@ -16,6 +15,7 @@ import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
 import { shardFor } from "../../main-utils/catalog-shards";
 import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
+import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
 import FactList from "../../main-utils/FactList/FactList";
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
@@ -24,6 +24,8 @@ import styles from "./SuitesSection.module.scss";
 
 type SuitesSectionProps = {
   catalog: AccommodationTypesResult;
+  /* Abre o visualizador da suíte (o estado mora no LandingMain). */
+  onOpen: (code: string) => void;
 };
 
 type Geometry = { compact: boolean; radius: number };
@@ -83,16 +85,6 @@ function refreshInPageOrder(): void {
 
 function px(value: number): string {
   return `${value.toFixed(1)}px`;
-}
-
-/*
- * Os fatos do front mais a linha "Hóspedes", que vem da API (a capacidade só
- * existe lá), logo depois da área: a mesma ordem da Comparação.
- */
-function withGuests(facts: readonly Fact[], capacity: number): Fact[] {
-  const guests: Fact = ["Hóspedes", `Até ${capacity}`];
-  const at = facts.findIndex(([label]) => label === "Área") + 1;
-  return [...facts.slice(0, at), guests, ...facts.slice(at)];
 }
 
 /* "Seis jeitos de dormir": a contagem vem do catálogo. Com 0 ou 1 tipo, a frase antiga. */
@@ -223,7 +215,7 @@ function layout(
  * pixels ao prender e ao soltar. A seção ganha a altura do percurso
  * (--su-run) e o navegador segura o palco quadro a quadro.
  */
-export default function SuitesSection({ catalog }: SuitesSectionProps) {
+export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
   const rootRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
@@ -478,7 +470,7 @@ export default function SuitesSection({ catalog }: SuitesSectionProps) {
               )}
               <div className={styles.facts} data-reveal>
                 {suite.details ? (
-                  <FactList facts={withGuests(suite.details.facts, suite.capacity)} />
+                  <FactList facts={guestFacts(suite.details, suite.capacity)} />
                 ) : (
                   <>
                     <p className={styles.capacity}>Até {suite.capacity} hóspedes</p>
@@ -497,6 +489,11 @@ export default function SuitesSection({ catalog }: SuitesSectionProps) {
                   {CTA.label}
                   <span className={styles.hidden}>: {suite.name}</span>
                 </Link>
+                <DetailsButton
+                  name={suite.name}
+                  onOpen={() => onOpen(suite.code)}
+                  onHover={(on) => faces.current[index]?.toggleAttribute("data-hover", on)}
+                />
               </div>
             </div>
           </article>

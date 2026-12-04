@@ -5,10 +5,10 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-11-29: `tsc --noEmit` passes)
+## State (checked 2026-12-03: `tsc --noEmit`, `vitest run` and `next build` pass)
 
-The last full check of `next build` and the standalone `node server.js` was on
-2026-11-14. Run them again before claiming the build is green.
+The standalone `node server.js` was last checked on 2026-11-14. Run it again
+before claiming the production image is green.
 
 - **Landing `/` is built.** It has:
   - a header for mobile, desktop and TV;
@@ -149,12 +149,13 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
                                         + story-layout.ts, opening-timeline.ts)
                                         Suites Compare Day Gallery
                               main-utils/ PhotoFragment VanishText FactList
-                                          SectionHeading fit-text.ts
+                                          SectionHeading DetailsButton fit-text.ts
                               main-hooks/ useHashScroll useInView
                               aside/MainAside/
     LandingFooter/            FooterFragments/ (+ closing-layout.ts: the DNA helix)
                               footer-utils/ FooterContent/ FooterLegal/ credits.ts
     overlays/                 ProgressBar/ ScrollCue/ ("Role para baixo")
+                              SuiteViewer/ (a suite's photos and details, by portal)
   landing-tv/                 LandingScreen/ (picks the TV or the normal landing)
                               TvLanding/ TvArc/ TvSection/ tv-chapters.ts
 ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D route:
@@ -188,6 +189,7 @@ _shared/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
                               keyboard.ts pages.ts
+                              dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
@@ -340,6 +342,22 @@ Import with the alias and the full path to the component file, e.g.
   - Photo URLs always go through `photoSrc()` / `thumbSrc()`. The one exception
     is the API's `foto_url` (`/acomodacoes`, the landing and the TV), which is
     used as it comes (`PhotoFragment src`, `TvItem.src`).
+- **Suite viewer** (`(landing)/landing-layout/overlays/SuiteViewer/`). The
+  "Fotos e detalhes" button (`main-utils/DetailsButton/`) in Suites and
+  Compare opens it.
+  - `openCode` lives in `LandingMain`, which passes the same `withDetails`
+    list. The viewer opens by `createPortal` in `<body>`. There is no URL
+    hash: it is a layer, not a place.
+  - Photos by room (tabs), arrows and swipe. Three detail tabs: "A suíte",
+    "Tecnologia" (only when the type has tech) and "Para saber" (the nightly
+    rate and "Reservar esta suíte", to `CTA.href`). A type with no details
+    shows only the API photo and fields.
+  - Focus: `lib/dialog/useModalFocus.ts`, shared with `SidePanel`. The rest
+    of the page goes `inert`, Tab is trapped, Esc / Back closes, and the
+    focus returns to the opener without scrolling.
+  - Scroll: `holdScroll(true)` in `section-nav.ts` stops Lenis and sets
+    `overflow: hidden` on `<html>`. `SmoothScrollProvider` checks `isHeld()`,
+    so a panel that closes meanwhile does not restart the page scroll.
 - **Settings** live in `settings-options.ts` (options, defaults, presets).
   - `settings-script.ts` applies them as `data-*` attributes on `<html>`: once
     inline in `<head>` (no flash), and again by `SettingsProvider` on every change.
@@ -430,8 +448,9 @@ Import with the alias and the full path to the component file, e.g.
   - the remote moves through the coverflow and opens a section page;
   - "Back" arrives as `Escape` / `Backspace` / `BrowserBack` / `GoBack`, or as key
     code `10009` (Samsung) / `461` (LG). One source for it: `isBackKey` in
-    `lib/keyboard.ts`, also used by `SidePanel` (with `isTyping`, which
-    `keyboard-scroll.ts` shares). `Backspace` never counts inside a text field;
+    `lib/keyboard.ts`, also used by `useModalFocus` (`lib/dialog/`, for
+    `SidePanel` and `SuiteViewer`). `isTyping` is shared by `SidePanel` and
+    `keyboard-scroll.ts`. `Backspace` never counts inside a text field;
   - focus can climb to the Theme/Settings capsule
     (`[data-settings-capsule] button`).
 - On the TV, the Settings panel shows only the essentials.
