@@ -5,7 +5,9 @@ import { ISLAND, ISLAND_PLACES, SPOT_TYPES, SPOTS, tripTime, type Spot } from "@
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { shardFor } from "../../main-utils/catalog-shards";
 import FactList from "../../main-utils/FactList/FactList";
+import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
 import IslandRose from "./IslandRose/IslandRose";
 import { startIsland, type IslandMode } from "./island-scene";
@@ -28,6 +30,9 @@ const TEXT = {
 } as const;
 
 const SAY_DELAY_MS = 80;
+
+/* A foto ocupa a largura do cartão (o painel da cena, ~31vw, ou a grade sem movimento). */
+const PHOTO_SIZES = "(min-width: 1100px) 32vw, (min-width: 768px) 50vw, 100vw";
 
 const TYPE_LABEL = new Map<string, string>(SPOT_TYPES.map((type) => [type.id, type.label]));
 
@@ -243,7 +248,16 @@ export default function IslandSection() {
               </article>
 
               {SPOTS.map((spot, index) => (
-                <article key={spot.id} className={styles.card} tabIndex={-1} data-il-card="">
+                <article key={spot.id} className={`${styles.card} ${styles.spot}`} tabIndex={-1} data-il-card="">
+                  <div className={styles.media}>
+                    <PhotoFragment
+                      className={styles.photo}
+                      photo={spot.photo}
+                      shard={shardFor(index)}
+                      alt={spot.photoAlt}
+                      sizes={PHOTO_SIZES}
+                    />
+                  </div>
                   <div className={styles.cardHead}>
                     <p className={styles.meta}>
                       <span className={styles.num}>{pad(index + 1)}</span>

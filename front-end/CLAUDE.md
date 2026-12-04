@@ -220,7 +220,7 @@ Import with the alias and the full path to the component file, e.g.
 
 `public/` holds verbatim assets:
 
-- `photos/` (+ `thumbs/`): hotel photos in `.webp`;
+- `photos/` (+ `thumbs/`): hotel and island-spot photos in `.webp`;
 - `videos/settings/`: the Settings demos (`.webm` + `.mp4`);
 - `scenes/`: reserved for the 3D `.glb` files, empty for now.
 
@@ -377,8 +377,9 @@ Import with the alias and the full path to the component file, e.g.
     so a panel that closes meanwhile does not restart the page scroll.
 - **Island** (`LandingMain/sections/IslandSection/`, `#ilha`, between Day and
   Gallery): Milos on a relief map (`public/photos/map-milos-{light,dark}.webp`,
-  Web Mercator, 3600 px), with the spots of `island.ts`. Spot cards have no
-  photo, and the site never says a photo is missing.
+  Web Mercator, 3600 px), with the spots of `island.ts`. Each spot card has
+  its photo (`spot-*.webp`, `photo` + `photoAlt` in `island.ts`, through
+  `PhotoFragment`); the site never says a photo is missing.
   - Two modes (`data-mode`): `pin` (a sticky scene; the `::after` of the
     section is the run, `--il-run`; a scrubbed ScrollTrigger moves a camera
     from spot to spot, with a hold at each step) and `static` (reduced
@@ -390,6 +391,10 @@ Import with the alias and the full path to the component file, e.g.
     `zoomPath`), `island-labels.ts` (numbers that never overlap, name sides,
     the compass rose), `island-sea.ts` (the sea beyond the image). The engine
     `island-scene.ts` finds its nodes by `data-il-*` and only writes styles.
+  - A card taller than the panel shrinks (`data-fit`): on a wide screen the
+    section gets `data-fit="tight"` (every photo becomes a low band); then
+    each card still too tall gets `tight` (no "Bom saber") and `tighter`
+    (no photo). On the phone the photo is a small square beside the title.
   - A click on a number or the index flies there (van Wijk) and moves the
     page with it, frame by frame (`scrollNow` in `section-nav.ts`); wheel,
     touch or a scroll key hands control back to the scroll in 600 ms.

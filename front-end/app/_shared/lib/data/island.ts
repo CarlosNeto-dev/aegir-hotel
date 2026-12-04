@@ -25,6 +25,9 @@ export type TravelMode = "carro" | "barco";
 export type Spot = {
   id: string;
   name: string;
+  /* A foto (public/photos) e o que ela mostra, para o texto alternativo. */
+  photo: string;
+  photoAlt: string;
   type: SpotType;
   lat: number;
   lon: number;
@@ -66,6 +69,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "firiplaka",
     name: "Firiplaka",
+    photo: "spot-firiplaka",
+    photoAlt:
+      "A praia de Firiplaka, com areia clara e água rasa e turquesa sob falésias em camadas de branco, ocre, vermelho e cinza.",
     type: "praias",
     lat: 36.668,
     lon: 24.462,
@@ -77,6 +83,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "tsigrado",
     name: "Tsigrado",
+    photo: "spot-tsigrado",
+    photoAlt:
+      "A enseada de Tsigrado vista do alto, entre paredões de rocha clara, com a escada na fenda que desce até a areia e a água transparente.",
     type: "praias",
     lat: 36.662,
     lon: 24.469,
@@ -88,6 +97,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "kleftiko",
     name: "Kleftiko",
+    photo: "spot-kleftiko",
+    photoAlt:
+      "Kleftiko visto do mar, com arcos e pilares de rocha vulcânica branca, grutas na linha d'água e um veleiro ancorado ao fundo.",
     type: "barco",
     lat: 36.652,
     lon: 24.333,
@@ -102,6 +114,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "paliochori",
     name: "Paliochori",
+    photo: "spot-paliochori",
+    photoAlt:
+      "A praia de Paliochori, de areia escura, sob falésias amarelas, vermelhas e ocres, com um fio de vapor saindo das pedras da beira.",
     type: "praias",
     lat: 36.676,
     lon: 24.517,
@@ -114,6 +129,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "sarakiniko",
     name: "Sarakiniko",
+    photo: "spot-sarakiniko",
+    photoAlt:
+      "As rochas brancas e lisas de Sarakiniko, esculpidas pelo vento, ao lado da enseada estreita de água azul-escura.",
     type: "praias",
     lat: 36.743,
     lon: 24.458,
@@ -126,6 +144,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "mandrakia",
     name: "Mandrakia",
+    photo: "spot-mandrakia",
+    photoAlt:
+      "O pequeno porto de Mandrakia, com casas de pescador de portas coloridas, barquinhos de madeira e uma mesa de taverna à beira d'água.",
     type: "vilas",
     lat: 36.75,
     lon: 24.446,
@@ -137,6 +158,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "catacumbas",
     name: "Catacumbas de Milos",
+    photo: "spot-catacombs",
+    photoAlt:
+      "Uma galeria das Catacumbas de Milos, escavada na rocha clara, com nichos funerários em arco iluminados por luz baixa e quente.",
     type: "historia",
     lat: 36.737,
     lon: 24.424,
@@ -148,6 +172,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "venus",
     name: "Onde a Vênus de Milo foi achada",
+    photo: "spot-venus-site",
+    photoAlt:
+      "Encosta com oliveiras antigas, restos baixos de muros de pedra seca e blocos de mármore gastos no capim seco, com a baía de Milos e as montanhas ao fundo.",
     type: "historia",
     lat: 36.738,
     lon: 24.423,
@@ -163,6 +190,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "teatro",
     name: "Teatro antigo de Milos",
+    photo: "spot-ancient-theatre",
+    photoAlt:
+      "O teatro antigo de Milos, com fileiras de mármore branco em semicírculo na encosta, voltadas para a baía azul lá embaixo.",
     type: "historia",
     lat: 36.738,
     lon: 24.421,
@@ -177,6 +207,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "plaka",
     name: "Plaka e o Kastro",
+    photo: "spot-plaka-kastro",
+    photoAlt:
+      "As casas brancas cúbicas de Plaka, o morro do Kastro com ruínas de pedra e uma capela branca no alto, e a baía de Milos com as ilhas ao fundo.",
     type: "vilas",
     lat: 36.746,
     lon: 24.422,
@@ -189,6 +222,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "klima",
     name: "Klima",
+    photo: "spot-klima",
+    photoAlt:
+      "As casas de pescador de Klima, com portas e varandas de cores vivas coladas na água calma e barquinhos na frente.",
     type: "vilas",
     lat: 36.735,
     lon: 24.42,
@@ -201,6 +237,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "pollonia",
     name: "Pollonia",
+    photo: "spot-pollonia",
+    photoAlt:
+      "A vila de Pollonia, com a prainha sob tamargueiras, tavernas na beira d'água, barcos de pesca e a ilha de Kimolos ao fundo.",
     type: "vilas",
     lat: 36.763,
     lon: 24.526,
@@ -213,6 +252,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "thiorichia",
     name: "Thiorichia, as minas de enxofre",
+    photo: "spot-thiorichia",
+    photoAlt:
+      "As ruínas da mina de enxofre de Thiorichia, com galpões de pedra, vagões enferrujados sobre trilhos e rochas amareladas junto à praia.",
     type: "historia",
     lat: 36.694,
     lon: 24.543,
@@ -225,6 +267,9 @@ export const SPOTS: readonly Spot[] = [
   {
     id: "sykia",
     name: "Gruta de Sykia",
+    photo: "spot-sykia",
+    photoAlt:
+      "Dentro da Gruta de Sykia, a luz entra pelo teto desabado e ilumina a água turquesa, a prainha de seixos e o túnel aberto para o mar.",
     type: "barco",
     lat: 36.668,
     lon: 24.321,

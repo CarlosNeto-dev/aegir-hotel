@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DAY_END, DAY_MOMENTS, DAY_START, formatHour } from "./day-moments";
-import { ISLAND } from "./island";
+import { ISLAND, SPOTS } from "./island";
 import { PHOTOS } from "./photos";
 import { PLACE_NOTES } from "./place-notes";
 import {
@@ -33,6 +33,7 @@ const USED_PHOTOS = [
     ...PHOTOS.map(({ file }) => file),
     ...DAY_MOMENTS.map(({ photo }) => photo),
     ...SUITE_DETAILS.flatMap(({ photos }) => photos.map(({ img }) => img)),
+    ...SPOTS.map(({ photo }) => photo),
     ISLAND.map.light,
     ISLAND.map.dark,
   ]),

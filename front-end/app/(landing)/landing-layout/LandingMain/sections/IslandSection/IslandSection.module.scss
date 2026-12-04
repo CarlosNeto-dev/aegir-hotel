@@ -570,6 +570,20 @@
   }
 }
 
+// A foto do lugar, no alto do cartão (a moldura das fotos do site).
+.media {
+  position: relative;
+  grid-area: media;
+  aspect-ratio: 16 / 9;
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .cardHead {
   display: flex;
   flex-direction: column;
@@ -870,6 +884,41 @@
         padding-top: 1rem;
       }
     }
+
+    // Ainda não coube: sai também a foto.
+    &[data-fit="tighter"] .media {
+      display: none;
+    }
+  }
+
+  // Celular: o título com a foto pequena ao lado; o texto embaixo.
+  .spot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "head media" "text text" "facts facts";
+    align-content: start;
+
+    .cardHead {
+      grid-area: head;
+    }
+
+    .cardText {
+      grid-area: text;
+    }
+
+    .facts {
+      grid-area: facts;
+    }
+
+    &[data-fit="tighter"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "head" "text" "facts";
+    }
+  }
+
+  .media {
+    width: clamp(7.2rem, 6.4rem + 2vw, 9.6rem);
+    aspect-ratio: 1;
   }
 
   .cardText {
@@ -933,6 +982,24 @@
 
     .card {
       align-self: center;
+    }
+
+    // A foto volta para o alto do cartão, na largura toda.
+    .spot {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "media" "head" "text" "facts";
+    }
+
+    .media {
+      width: 100%;
+      max-height: 30svh;
+      aspect-ratio: 16 / 9;
+    }
+
+    // O cartão mais alto não coube: a foto vira uma faixa mais baixa.
+    &[data-fit="tight"] .media {
+      max-height: 20svh;
+      aspect-ratio: 5 / 2;
     }
   }
 }

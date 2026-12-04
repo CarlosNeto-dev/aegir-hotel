@@ -42,7 +42,7 @@ become a URL segment are Portuguese**; everything else is **English**.
 front-end/
 ├── package.json · pnpm-workspace.yaml · next.config.ts · tsconfig.json
 ├── public/
-│   ├── photos/ (+ thumbs/)              # hotel photos in .webp (and menu thumbnails)
+│   ├── photos/ (+ thumbs/)              # hotel and island photos in .webp (and thumbnails)
 │   ├── videos/settings/                 # Settings demo videos (.webm + .mp4)
 │   └── scenes/                          # reserved for the 3D .glb files (empty for now)
 └── app/
@@ -218,7 +218,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
-| `pnpm test` | 2026-12-04 | ✅ 349 tests in 37 files |
+| `pnpm test` | 2026-12-04 | ✅ 363 tests in 37 files |
 | `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

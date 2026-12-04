@@ -55,6 +55,8 @@ const STEP_VH = 0.45;
 const COMPACT = 720;
 const BADGE_GAP = 15;
 const BLEND_MS = 600;
+/* A tela larga do SCSS: o cartão à esquerda, de cima a baixo. */
+const WIDE = "(min-width: 1100px), (min-width: 768px) and (min-aspect-ratio: 5 / 4)";
 const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
 
 type Tag = { el: HTMLElement; w: number; h: number; off: boolean };
@@ -360,12 +362,18 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       );
     });
 
-    // O cartão mais alto não cabe no painel: só ele perde o "Bom saber" (ou a ficha da ilha).
+    // O cartão mais alto não cabe no painel? Na tela larga, a foto de todos vira
+    // antes uma faixa baixa. Depois, só quem ainda não cabe perde o "Bom saber"
+    // (ou a ficha da ilha) e, se nem assim couber, a foto.
+    root.removeAttribute("data-fit");
     cards.forEach((card) => card.removeAttribute("data-fit"));
     if (pinned && cardsBox!.scrollHeight > cardsBox!.clientHeight + 1) {
+      if (window.matchMedia(WIDE).matches) root.setAttribute("data-fit", "tight");
       const room = cardsBox!.clientHeight;
       cards.forEach((card) => {
-        if (card.offsetHeight > room) card.setAttribute("data-fit", "");
+        if (card.offsetHeight <= room) return;
+        card.setAttribute("data-fit", "tight");
+        if (card.offsetHeight > room) card.setAttribute("data-fit", "tighter");
       });
     }
 
@@ -1164,6 +1172,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     gsap.killTweensOf([...cards, ...routeNodes, ...allPaths]);
     root.style.removeProperty("--il-run");
     root.removeAttribute("data-narrow");
+    root.removeAttribute("data-fit");
     if (pinned) ScrollTrigger.refresh();
   };
 }
