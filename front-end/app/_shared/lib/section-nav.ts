@@ -98,12 +98,21 @@ export function jumpTo(y: number) {
 }
 
 /*
+ * Põe a página em y neste quadro, sem a rolagem suave e sem acertar as
+ * cenas. Para quem move a página quadro a quadro (o voo do mapa da ilha).
+ */
+export function scrollNow(y: number) {
+  if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+  else window.scrollTo({ top: y, behavior: "instant" });
+}
+
+/*
  * Leva o foco do teclado para a seção, e não só a tela. Sem isso, quem usa
  * Tab continua no link do header e precisa atravessar a página toda de
  * novo. O tabindex -1 deixa a seção receber foco sem entrar na ordem do Tab,
  * e o preventScroll não briga com a rolagem que já começou.
  */
-function focusSection(id: string): void {
+export function focusSection(id: string): void {
   const section = document.getElementById(id);
   if (!section) return;
 

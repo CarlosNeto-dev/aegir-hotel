@@ -1,0 +1,946 @@
+@use "tools/breakpoints" as *;
+@use "tools/variables" as *;
+@use "tools/mixins" as *;
+
+// A ilha: o mapa de relevo de Milos. Dois modos (data-mode):
+// - pin (com movimento): a cena presa ocupa a tela inteira, por baixo do
+//   header flutuante, e a rolagem leva uma câmera de lugar em lugar. A cena é
+//   sticky (não o pin do GSAP); o ::after da seção é o percurso (--il-run).
+// - static (menos movimento): o mapa inteiro parado e os cartões em lista.
+// Sem JS, só a lista: o mapa precisa do motor para pôr os números.
+.root {
+  // O mar aberto da imagem (as bordas dela se fundem nele) e o halo dos nomes.
+  --il-deep: #cfdae1;
+  --il-halo: #eef1f1;
+  --il-card-w: clamp(34rem, 31vw, 76rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  @include fluid(--il-chip, 2.4rem, 2.6rem, 4.4rem);
+  @include fluid(--il-radius, 1.8rem, 2.4rem, 4rem);
+  @include fluid(--il-gap, 1.2rem, 1.6rem, 2.8rem);
+  @include fluid(--il-label, 0.95rem, 1rem, 1.7rem);
+  @include fluid(gap, 2.4rem, 4rem, 7.2rem);
+  @include fluid(padding-top, 7.2rem, 12rem, 22rem);
+
+  :global(:root[data-theme="dark"]) & {
+    --il-deep: #0c1014;
+    --il-halo: #14171b;
+  }
+
+  &[data-mode="pin"]::after {
+    content: "";
+    display: block;
+    flex: none;
+    height: var(--il-run, 0px);
+  }
+}
+
+.intro {
+  padding-inline: var(--gutter);
+}
+
+// ---- a cena: o palco (mapa, números) e a camada de cima (cartão, índice) ---
+
+.scene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  @include fluid(gap, 2.4rem, 3.2rem, 5.6rem);
+  @include fluid(padding-bottom, 7.2rem, 12rem, 22rem);
+
+  .root[data-mode="pin"] & {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100vh;
+    height: 100svh;
+    padding: 0;
+    overflow: hidden;
+  }
+}
+
+.stage {
+  position: relative;
+  height: clamp(36rem, 74svh, 120rem);
+  overflow: hidden;
+  contain: paint;
+
+  @media (max-width: 720px) {
+    height: clamp(34rem, 62svh, 60rem);
+  }
+
+  .root[data-mode="pin"] & {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+
+  @include no-js {
+    display: none;
+  }
+}
+
+// O mar some no papel em cima e embaixo: nada de corte seco de cor.
+.sea {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--il-deep);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 13%, #000 87%, transparent 100%);
+}
+
+// O mapa: a imagem no tamanho nativo; a câmera só muda o transform. As bordas
+// da imagem (onde o relevo foi escurecido em retângulo) somem numa máscara
+// macia; por baixo, o mar continua (.pad).
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  user-select: none;
+  mask-image:
+    linear-gradient(to right, transparent 3.4%, #000 7.4%, #000 92.6%, transparent 96.6%),
+    linear-gradient(to bottom, transparent 5%, #000 11%, #000 89%, transparent 95%);
+  mask-composite: intersect;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+// O mar além da imagem: uma tela pequena, ampliada pelo navegador.
+.pad {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+
+  &[data-ready] {
+    display: block;
+  }
+}
+
+// Uma versão do mapa (e do mar) por tema.
+.map.dark,
+.pad.dark[data-ready] {
+  display: none;
+}
+
+:global(:root[data-theme="dark"]) {
+  .map:not(.dark),
+  .pad:not(.dark) {
+    display: none;
+  }
+
+  .map.dark,
+  .pad.dark[data-ready] {
+    display: block;
+  }
+}
+
+.over {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+// Os caminhos, desenhados na tela a cada quadro: a espessura não segue o zoom.
+.route {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.75px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+
+// Debaixo do caminho, um halo na cor do papel: ele se lê sobre o relevo.
+.halo {
+  stroke: var(--il-halo);
+  stroke-width: 5px;
+  opacity: 0.7;
+}
+
+// O quadro final: todos os caminhos, claros e finos; o do número sob o mouse
+// (ou com o foco) acende. A opacidade fica no grupo: o tronco comum não escurece.
+.routes {
+  opacity: 0.72;
+  transition: opacity 0.16s linear;
+
+  &[data-hi] {
+    opacity: 1;
+  }
+}
+
+.routeAll {
+  stroke-width: 1.25px;
+  transition: opacity 0.16s linear;
+
+  .routes[data-hi] & {
+    opacity: 0.14;
+  }
+
+  .routes[data-hi] &[data-hi] {
+    stroke-width: 1.75px;
+    opacity: 1;
+  }
+}
+
+.leader {
+  stroke: var(--color-line-strong);
+  stroke-width: 1;
+  transition: opacity 0.16s linear;
+}
+
+.true {
+  fill: var(--color-ink);
+  transition: opacity 0.16s linear;
+}
+
+.hotelRing {
+  fill: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  stroke: var(--color-ink);
+  stroke-width: 1;
+}
+
+.hotelDot {
+  fill: var(--color-ink);
+  stroke: var(--color-paper);
+  stroke-width: 1.5;
+}
+
+.poiDot {
+  fill: var(--color-white);
+  stroke: var(--color-grey);
+  stroke-width: 1;
+}
+
+// ---- os nomes do mapa (HTML: nítidos em qualquer zoom) ---------------------
+
+.labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  font-size: var(--il-label);
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  will-change: transform;
+  transition: opacity 0.3s linear;
+  // Um halo na cor do mapa: a costa e o relevo não cortam as letras.
+  text-shadow:
+    0 0 0.2em var(--il-halo),
+    0 0 0.2em var(--il-halo),
+    0 0 0.45em var(--il-halo);
+
+  &[data-off] {
+    opacity: 0;
+  }
+}
+
+// Porto e aeroporto ficam na costa: a etiqueta ganha uma pílula clara.
+.poi {
+  padding: 0.4rem 0.7rem;
+  border-radius: $pill;
+  background: color-mix(in srgb, var(--color-white) 82%, transparent);
+  text-shadow: none;
+}
+
+.bay,
+.island {
+  font-family: var(--font-title);
+  font-style: italic;
+  letter-spacing: 0;
+  text-transform: none;
+  @include fluid(font-size, 1.2rem, 1.6rem, 2.8rem);
+}
+
+.island {
+  color: var(--color-ink);
+}
+
+.village {
+  font-size: calc(var(--il-label) * 0.9);
+  letter-spacing: 0.14em;
+}
+
+// Pico: um triângulo fino antes do nome e da altitude.
+.peak {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: calc(var(--il-label) * 0.9);
+  letter-spacing: 0.1em;
+  text-transform: none;
+
+  &::before {
+    content: "";
+    width: 0;
+    height: 0;
+    border-right: 0.42em solid transparent;
+    border-bottom: 0.7em solid currentColor;
+    border-left: 0.42em solid transparent;
+  }
+}
+
+.root[data-narrow] {
+  .poi,
+  .village {
+    display: none;
+  }
+}
+
+// O hotel: o selo do site (pílula de tinta), acima do ponto.
+.hotel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  padding: 0.5rem 0.8rem;
+  border-radius: $pill;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-mono);
+  font-size: max(1.1rem, #{fluid-value(0.8rem, 0.9rem)} + #{fluid-extra(0.6rem)});
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+// As molduras da área livre do mapa: a rosa dos ventos e o crédito.
+.deco {
+  position: absolute;
+  pointer-events: none;
+}
+
+// O crédito numa superfície própria: o mapa não pinta por cima dele.
+.credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  max-width: 40ch;
+  padding: 0.6rem 1rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--color-white) 82%, transparent);
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  text-align: right;
+  @include fluid(font-size, 0.9rem, 1rem, 1.7rem);
+}
+
+// ---- os números: o botão tem 44 px (toque); o círculo é o que se vê --------
+
+.pins {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.pin {
+  --il-hit: max(4.4rem, var(--il-chip));
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--il-hit);
+  height: var(--il-hit);
+  margin: calc(var(--il-hit) / -2) 0 0 calc(var(--il-hit) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+  // A opacidade (dada a cada quadro pela borda da área livre) anda em 160 ms:
+  // no voo rápido o número esmaece, não pisca.
+  transition:
+    opacity 0.16s linear,
+    visibility 0.16s linear;
+
+  &[data-current] {
+    z-index: 3;
+  }
+
+  &:focus-visible {
+    z-index: 4;
+    outline: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      z-index: 4;
+    }
+  }
+}
+
+.chip {
+  display: grid;
+  place-items: center;
+  width: var(--il-chip);
+  height: var(--il-chip);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 0.4rem 1rem -0.6rem var(--color-shadow);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  line-height: 1;
+  transition:
+    background 0.25s linear,
+    border-color 0.25s linear,
+    color 0.25s linear;
+  @include fluid(font-size, 0.95rem, 1rem, 1.7rem);
+
+  .pin[data-current] & {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .pin:focus-visible & {
+    @include focus-ring;
+  }
+
+  @media (hover: hover) {
+    .pin:hover & {
+      border-color: var(--color-ink);
+    }
+  }
+}
+
+// O nome: sempre no lugar atual; nos outros, com o mouse ou o foco. O lado
+// vem da cena (data-h); afastado (--il-push), um fio fino liga os dois.
+.name {
+  --il-reach: calc(var(--il-chip) / 2 + 0.6rem + var(--il-push, 0px));
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--il-reach));
+  padding: 0.6rem 1rem;
+  border-radius: $pill;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 400 1.2rem/1 var(--font-body);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.16s linear,
+    visibility 0s linear 0.16s;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    width: calc(var(--il-push, 0px) + 0.6rem * var(--il-wire, 0));
+    height: 1px;
+    background: var(--color-ink);
+  }
+
+  .pin[data-h="end"] & {
+    right: calc(50% + var(--il-reach));
+    left: auto;
+
+    &::before {
+      right: auto;
+      left: 100%;
+    }
+  }
+
+  .pin[data-h="top"] &,
+  .pin[data-h="bottom"] & {
+    left: 50%;
+    transform: translateX(-50%);
+
+    &::before {
+      top: 100%;
+      right: auto;
+      left: 50%;
+      width: 1px;
+      height: calc(var(--il-push, 0px) + 0.6rem * var(--il-wire, 0));
+    }
+  }
+
+  .pin[data-h="top"] & {
+    top: auto;
+    bottom: calc(50% + var(--il-reach));
+  }
+
+  .pin[data-h="bottom"] & {
+    top: calc(50% + var(--il-reach));
+
+    &::before {
+      top: auto;
+      bottom: 100%;
+    }
+  }
+
+  .pin[data-current] &,
+  .pin:focus-visible & {
+    visibility: visible;
+    opacity: 1;
+    transition:
+      opacity 0.16s linear,
+      visibility 0s;
+  }
+
+  @media (hover: hover) {
+    .pin:hover & {
+      visibility: visible;
+      opacity: 1;
+      transition:
+        opacity 0.16s linear,
+        visibility 0s;
+    }
+  }
+
+  @include from-wide {
+    font-size: 2rem;
+  }
+}
+
+// ---- a camada de cima: cartão, índice e a área livre do mapa --------------
+
+.hud {
+  display: flex;
+  flex-direction: column;
+  gap: var(--il-gap);
+  padding-inline: var(--gutter);
+}
+
+.free,
+.index {
+  display: none;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr));
+  gap: var(--il-gap);
+}
+
+// O cartão do lugar: a superfície de vidro do site.
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--il-gap);
+  border-radius: var(--il-radius);
+  @include glass;
+  background: color-mix(in srgb, var(--color-white) 84%, transparent);
+  @include fluid(padding, 1.8rem, 2.6rem, 4.6rem);
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.cardHead {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.8rem;
+}
+
+.kicker {
+  @include kicker;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  font-size: var(--il-label);
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.num {
+  color: var(--color-ink);
+}
+
+.cardTitle {
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  font-weight: 400;
+  line-height: 1.12;
+  text-wrap: balance;
+  @include fluid(font-size, 2.2rem, 3rem, 5.2rem);
+
+  em {
+    font-style: italic;
+  }
+}
+
+.cardText {
+  @include copy;
+}
+
+.facts {
+  display: grid;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--color-line);
+  gap: 1.4rem;
+
+  dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    margin-bottom: 0.7rem;
+    color: var(--color-grey);
+    font-family: var(--font-mono);
+    font-size: var(--il-label);
+    line-height: 1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-weight: 400;
+    line-height: 1.5;
+    @include fluid(font-size, 1.3rem, 1.4rem, 2.4rem);
+  }
+
+  @include from-wide {
+    padding-top: 2.4rem;
+    gap: 2.4rem;
+  }
+}
+
+.badge {
+  padding: 0.4rem 0.8rem;
+  border-radius: $pill;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  letter-spacing: 0.12em;
+}
+
+.cta {
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  @include fluid(font-size, 1.45rem, 1.55rem, 2.6rem);
+}
+
+.cardFoot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--il-gap);
+}
+
+// O crédito do mapa vai para os cartões da visão geral e do fim só na cena
+// presa estreita (no mapa ele cobriria os números).
+.cardCredit {
+  display: none;
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  @include fluid(font-size, 0.9rem, 1rem, 1.7rem);
+}
+
+// O índice: a pílula de vidro do header, com um número por lugar.
+.index {
+  align-items: center;
+  justify-self: center;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: $pill;
+  pointer-events: auto;
+  @include glass;
+}
+
+.indexList {
+  display: flex;
+  min-width: 0;
+  gap: 0.2rem;
+  margin: -0.6rem 0;
+  padding: 0.6rem 0.4rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  // Quando os números não cabem, as pontas esmaecem: lê-se "rola", não "cortado".
+  &[data-overflow] {
+    padding-inline: 2rem;
+    mask-image: linear-gradient(to right, transparent 0, #000 1.6rem, #000 calc(100% - 1.6rem), transparent 100%);
+  }
+}
+
+.dot {
+  --il-dot: calc(#{fluid-value(3.4rem, 3.6rem)} + #{fluid-extra(1.6rem)});
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--il-dot);
+  height: max(4.4rem, var(--il-dot));
+  padding: 0;
+  border: 0;
+  border-radius: $pill;
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  line-height: 1;
+  transition:
+    background 0.25s linear,
+    color 0.25s linear;
+  @include fluid(font-size, 1rem, 1.1rem, 1.9rem);
+
+  // Até ~800 px os números cabem na pílula se forem um pouco mais estreitos.
+  @media (max-width: 800px) {
+    width: 3.2rem;
+  }
+
+  .index[data-compact] & {
+    width: 3rem;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-glass-hover);
+      color: var(--color-ink);
+    }
+  }
+
+  &[aria-current="step"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    outline-offset: calc(var(--focus-offset) * -1);
+  }
+}
+
+.skip {
+  flex: none;
+  min-height: 4.4rem;
+  margin-left: 0.4rem;
+  padding: 0 1.4rem;
+  border: 0;
+  border-left: 1px solid var(--color-line);
+  border-radius: 0 $pill $pill 0;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--il-label);
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  .index[data-compact] & {
+    padding: 0 1.1rem;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    outline-offset: calc(var(--focus-offset) * -1);
+  }
+}
+
+// ---- a cena presa ----------------------------------------------------------
+
+.root[data-mode="pin"] {
+  .hud {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    grid-template:
+      "free" minmax(0, 1fr)
+      "index" auto
+      "panel" auto / minmax(0, 1fr);
+    gap: var(--il-gap);
+    // Embaixo, o espaço da cápsula de ajustes (fixa no canto).
+    padding: var(--il-top, 8.8rem) var(--gutter) calc(var(--il-gap) + 7rem);
+    pointer-events: none;
+  }
+
+  .free {
+    display: block;
+    grid-area: free;
+    min-height: 0;
+  }
+
+  .index {
+    display: flex;
+    grid-area: index;
+  }
+
+  .panel {
+    grid-area: panel;
+    min-height: 0;
+    pointer-events: auto;
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: min(52svh, 100%);
+    overflow-y: auto;
+    // O painel mede o cartão mais alto e o arredondamento deixava 1 a 14 px de
+    // sobra, o bastante para uma barra aparecer. A rolagem continua, sem a barra.
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  // Os cartões ficam na mesma célula; a cena mostra um (data-shown).
+  .card {
+    grid-area: 1 / 1;
+    align-self: end;
+    visibility: hidden;
+    gap: 1rem 1.2rem;
+
+    &[data-shown] {
+      visibility: visible;
+    }
+
+    // Escondido, o cartão nunca fica deslocado: uma troca interrompida
+    // deixava o y da entrada (14 px), e o painel ganhava uma rolagem à toa.
+    // O que sai e o que entra têm data-shown até o fim da animação.
+    &:not([data-shown]) {
+      transform: none !important;
+    }
+
+    // O cartão mais alto que o painel perde o "Bom saber" (ou a ficha da
+    // ilha); o do fim perde o crédito do mapa, que continua na visão geral.
+    &[data-fit] {
+      .fact,
+      .cardFacts,
+      .cta + .cardCredit {
+        display: none;
+      }
+
+      .facts {
+        padding-top: 1rem;
+      }
+    }
+  }
+
+  .cardText {
+    line-height: 1.5;
+  }
+
+  .facts {
+    padding-top: 1.2rem;
+    gap: 1.2rem;
+
+    dd {
+      line-height: 1.4;
+    }
+  }
+
+  &[data-narrow] {
+    .cardCredit {
+      display: block;
+    }
+
+    .credit {
+      display: none;
+    }
+  }
+
+  // Tela larga: o cartão à esquerda, de cima a baixo; a ilha à direita.
+  @media (min-width: 1100px), (min-width: 768px) and (min-aspect-ratio: 5 / 4) {
+    .hud {
+      grid-template:
+        "panel free" minmax(0, 1fr)
+        "panel index" auto / var(--il-card-w) minmax(0, 1fr);
+      column-gap: clamp(3.2rem, 4vw, 12rem);
+      padding-bottom: calc(var(--il-gap) * 1.2);
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    // A cápsula de ajustes (fixa no canto de baixo) se abre em "Tema" ou
+    // "Ajustes" com o mouse: o índice fica centrado só no espaço à esquerda dela.
+    .index {
+      --il-reserve: max(0px, 24.8rem - var(--gutter));
+      max-width: calc(100% - var(--il-reserve));
+      margin-right: var(--il-reserve);
+
+      @media (hover: none) {
+        --il-reserve: max(0px, 25.6rem - var(--gutter));
+      }
+
+      @include from-wide {
+        --il-reserve: max(0px, 39.6rem - var(--gutter));
+      }
+    }
+
+    .cards {
+      max-height: 100%;
+    }
+
+    .card {
+      align-self: center;
+    }
+  }
+}
+
+.hidden {
+  @include visually-hidden;
+}
+
+.end {
+  outline: none;
+}

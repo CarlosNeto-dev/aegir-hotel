@@ -12,8 +12,8 @@ before claiming the production image is green.
 
 - **Landing `/` is built.** It has:
   - a header for mobile, desktop and TV;
-  - main: 5 sections (Opening with Journey inside, Suites, Compare, Day,
-    Gallery), plus the aside and the progress bar;
+  - main: 6 sections (Opening with Journey inside, Suites, Compare, Day,
+    Island, Gallery), plus the aside and the progress bar;
   - a footer, simple or "Fragmentos" (chosen in Settings);
   - the Settings panel;
   - the Account panel. Sign-in, the session on reload and sign-out use the API
@@ -154,8 +154,10 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
     CatalogProvider/          the one catalogue fetch of the landing (+ useCatalog)
     LandingMain/              sections/ Opening (renders Journey inside it;
                                         + story-layout.ts, opening-timeline.ts)
-                                        Suites Compare Day Gallery (+ GalleryDetail/
-                                        GalleryPaper/ gallery-layout.ts)
+                                        Suites Compare Day Island (+ IslandRose/
+                                        island-scene.ts island-*.ts) Gallery
+                                        (+ GalleryDetail/ GalleryPaper/
+                                        gallery-layout.ts)
                               main-utils/ PhotoFragment VanishText FactList
                                           SectionHeading DetailsButton fit-text.ts
                               main-hooks/ useHashScroll useInView
@@ -373,6 +375,30 @@ Import with the alias and the full path to the component file, e.g.
   - Scroll: `holdScroll(true)` in `section-nav.ts` stops Lenis and sets
     `overflow: hidden` on `<html>`. `SmoothScrollProvider` checks `isHeld()`,
     so a panel that closes meanwhile does not restart the page scroll.
+- **Island** (`LandingMain/sections/IslandSection/`, `#ilha`, between Day and
+  Gallery): Milos on a relief map (`public/photos/map-milos-{light,dark}.webp`,
+  Web Mercator, 3600 px), with the spots of `island.ts`. Spot cards have no
+  photo, and the site never says a photo is missing.
+  - Two modes (`data-mode`): `pin` (a sticky scene; the `::after` of the
+    section is the run, `--il-run`; a scrubbed ScrollTrigger moves a camera
+    from spot to spot, with a hold at each step) and `static` (reduced
+    motion: the still map, the cards as a list; a pin draws its route and
+    focuses its card). No JS: the stage is hidden and the cards are the list.
+    The scene is keyed by mode, so a mode change remounts it clean.
+  - The math is pure and tested: `island-map.ts` (projection, routes,
+    `openPath`), `island-camera.ts` (cameras, scroll flight, van Wijk
+    `zoomPath`), `island-labels.ts` (numbers that never overlap, name sides,
+    the compass rose), `island-sea.ts` (the sea beyond the image). The engine
+    `island-scene.ts` finds its nodes by `data-il-*` and only writes styles.
+  - A click on a number or the index flies there (van Wijk) and moves the
+    page with it, frame by frame (`scrollNow` in `section-nav.ts`); wheel,
+    touch or a scroll key hands control back to the scroll in 600 ms.
+    "Pular o mapa" jumps to the next section and focuses it (`focusSection`).
+  - The map names avoid the header, the settings capsule
+    (`[data-settings-capsule]`) and the aside dots (`[data-aside-dot]`).
+  - The sea canvases are built in idle time after the loader, one map at a
+    time, never on the TV. A hidden card always has `transform: none`: an
+    interrupted swap left a 14 px offset that made the panel scroll.
 - **Gallery** (`LandingMain/sections/GallerySection/`): the photos of
   `photos.ts` as a pile of printed copies. No filters.
   - Three modes (`data-mode` on the section): `scene` (tablet and desktop: a

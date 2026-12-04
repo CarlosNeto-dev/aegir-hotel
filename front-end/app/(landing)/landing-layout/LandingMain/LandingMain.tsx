@@ -9,6 +9,7 @@ import SuiteViewer from "../overlays/SuiteViewer/SuiteViewer";
 import CompareSection from "./sections/CompareSection/CompareSection";
 import DaySection from "./sections/DaySection/DaySection";
 import GallerySection from "./sections/GallerySection/GallerySection";
+import IslandSection from "./sections/IslandSection/IslandSection";
 import OpeningSection from "./sections/OpeningSection/OpeningSection";
 import SuitesSection from "./sections/SuitesSection/SuitesSection";
 import styles from "./LandingMain.module.scss";
@@ -32,6 +33,7 @@ export default function LandingMain() {
         <SuitesSection catalog={catalog} onOpen={setOpenCode} />
         <CompareSection catalog={catalog} onOpen={setOpenCode} />
         <DaySection />
+        <IslandSection />
         <GallerySection />
       </div>
       <MainAside />

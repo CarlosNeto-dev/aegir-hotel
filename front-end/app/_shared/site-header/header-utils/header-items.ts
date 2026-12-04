@@ -1,6 +1,7 @@
 import { DAY_END, DAY_START, formatHour } from "@/app/_shared/lib/data/day-moments";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { PHOTOS } from "@/app/_shared/lib/data/photos";
+import { SPOTS } from "@/app/_shared/lib/data/island";
 import { JOURNEY_PLACES, thumbSrc } from "@/app/_shared/lib/data/places";
 
 export type NavItem = {
@@ -39,6 +40,13 @@ export const NAV_ITEMS = [
     summary: `Um dia no hotel, das ${formatHour(DAY_START)} às ${formatHour(DAY_END)}`,
     photo: thumbSrc("all-day-terrace"),
     href: "#dia",
+  },
+  {
+    id: "ilha",
+    label: "A ilha",
+    summary: `Milos em ${numberWords(SPOTS.length)} lugares`,
+    photo: thumbSrc("map-milos-light"),
+    href: "#ilha",
   },
   {
     id: "galeria",

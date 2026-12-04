@@ -51,8 +51,8 @@ front-end/
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (normal or TV landing)
     │   ├── landing-layout/
     │   │   ├── CatalogProvider/         #   the one catalogue fetch (+ useCatalog)
-    │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
-    │   │   │                            #   Gallery: pile of prints + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
+    │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day, Island:
+    │   │   │                            #   Milos map, Gallery: pile of prints + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (DNA helix) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
@@ -218,7 +218,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
-| `pnpm test` | 2026-12-04 | ✅ 314 tests in 33 files |
+| `pnpm test` | 2026-12-04 | ✅ 349 tests in 37 files |
 | `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

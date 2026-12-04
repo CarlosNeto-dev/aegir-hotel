@@ -1,0 +1,315 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ISLAND, ISLAND_PLACES, SPOT_TYPES, SPOTS, tripTime, type Spot } from "@/app/_shared/lib/data/island";
+import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
+import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
+import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import FactList from "../../main-utils/FactList/FactList";
+import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
+import IslandRose from "./IslandRose/IslandRose";
+import { startIsland, type IslandMode } from "./island-scene";
+import styles from "./IslandSection.module.scss";
+
+const TEXT = {
+  map: "Mapa de relevo de Milos, com o hotel e os lugares indicados",
+  list: "Lugares de Milos",
+  index: "Lugares no mapa",
+  skip: "Pular o mapa",
+  end: "Fim do mapa da ilha.",
+  fact: "Bom saber",
+  from: "A partir do hotel",
+  coast: "Costa",
+  sea: "Mar Egeu",
+  overviewKicker: "Visão geral",
+  overviewTitle: [`${capitalize(numberWords(SPOTS.length))} lugares, `, "um caminho."],
+  endKicker: "De volta ao hotel",
+  endTitle: ["Todos os caminhos ", `voltam ao ${ISLAND.hotel.name}.`],
+} as const;
+
+const SAY_DELAY_MS = 80;
+
+const TYPE_LABEL = new Map<string, string>(SPOT_TYPES.map((type) => [type.id, type.label]));
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function kindOf(spot: Spot): string {
+  return TYPE_LABEL.get(spot.type) ?? "";
+}
+
+function coastOf(spot: Spot): string {
+  return spot.coast === "baía" ? ISLAND.bay.name : `${TEXT.coast} ${spot.coast}`;
+}
+
+/* "Aeroporto de Milos" vira "Aeroporto": o mapa já é de Milos. */
+const POIS = [ISLAND.port, ISLAND.airport].map((place) => place.name.replace(" de Milos", ""));
+
+function placeText(place: (typeof ISLAND_PLACES)[number]): string {
+  return place.kind === "peak" && place.ele ? `${place.name} · ${place.ele} m` : place.name;
+}
+
+/*
+ * A ilha: Milos num mapa de relevo, com os lugares que os anfitriões indicam.
+ * Com movimento, a cena fica presa e a rolagem leva uma câmera de lugar em
+ * lugar (o cartão de cada um ao lado). Com menos movimento, o mapa fica
+ * parado e os cartões viram uma lista; sem JS, só a lista.
+ */
+export default function IslandSection() {
+  const [mode, setMode] = useState<IslandMode>("static");
+  const [status, setStatus] = useState("");
+  const rootRef = useRef<HTMLElement>(null);
+  const sayTimer = useRef(0);
+  const pinned = mode === "pin";
+
+  // O modo certo antes da primeira pintura; muda junto com a preferência de movimento.
+  useLayoutEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setMode(prefersLessMotion() ? "static" : "pin");
+
+    update();
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(sayTimer.current), []);
+
+  const say = useCallback((text: string) => {
+    window.clearTimeout(sayTimer.current);
+    setStatus("");
+    sayTimer.current = window.setTimeout(() => setStatus(text), SAY_DELAY_MS);
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    return startIsland(root, mode, say);
+  }, [mode, say]);
+
+  return (
+    <section
+      ref={rootRef}
+      id="ilha"
+      className={styles.root}
+      data-mode={mode}
+      data-cue-off
+      aria-labelledby="island-title"
+    >
+      <div className={styles.intro}>
+        <SectionHeading id="island-title" kicker={ISLAND.kicker} title={ISLAND.title} note={ISLAND.note} />
+      </div>
+
+      {/* A troca de modo monta a cena de novo: nenhum estilo de um modo sobra no outro. */}
+      <div key={mode} className={styles.scene} data-il-scene="">
+        <div className={styles.stage} data-il-stage="">
+          <div className={styles.sea} aria-hidden="true">
+            <canvas className={styles.pad} data-il-pad="light" width={1} height={1} />
+            <canvas className={`${styles.pad} ${styles.dark}`} data-il-pad="dark" width={1} height={1} />
+            <div
+              className={styles.world}
+              data-il-world=""
+              style={{ width: ISLAND.map.width, height: ISLAND.map.height }}
+            >
+              {/* O mapa vai no tamanho nativo (3600 px), sem next/image: a câmera só muda o transform. */}
+              <img className={styles.map} data-il-img="light" src={photoSrc(ISLAND.map.light)} alt="" draggable={false} />
+              <img className={`${styles.map} ${styles.dark}`} data-il-img="dark" src={photoSrc(ISLAND.map.dark)} alt="" draggable={false} />
+            </div>
+            <svg className={styles.over} focusable="false">
+              <g className={styles.routes} data-il-routes="">
+                {SPOTS.map((spot) => (
+                  <path key={spot.id} className={`${styles.route} ${styles.routeAll}`} pathLength={1} data-il-route-all="" />
+                ))}
+              </g>
+              <path className={`${styles.route} ${styles.halo}`} pathLength={1} data-il-route="" />
+              <path className={styles.route} pathLength={1} data-il-route="" />
+              <g>
+                {SPOTS.map((spot) => (
+                  <line key={spot.id} className={styles.leader} style={{ display: "none" }} data-il-leader="" />
+                ))}
+              </g>
+              <g>
+                {SPOTS.map((spot) => (
+                  <circle key={spot.id} className={styles.true} r={2} style={{ display: "none" }} data-il-true="" />
+                ))}
+              </g>
+              {POIS.map((name) => (
+                <circle key={name} className={styles.poiDot} r={3} data-il-poi-dot="" />
+              ))}
+              <circle className={styles.hotelRing} r={9} data-il-hotel-ring="" />
+              <circle className={styles.hotelDot} r={4.5} data-il-hotel-dot="" />
+            </svg>
+          </div>
+
+          <div className={styles.labels} aria-hidden="true">
+            <span className={styles.hotel} data-il-hotel="">
+              {ISLAND.hotel.name}
+            </span>
+            {POIS.map((name) => (
+              <span key={name} className={`${styles.label} ${styles.poi}`} data-il-poi="">
+                {name}
+              </span>
+            ))}
+            <span className={`${styles.label} ${styles.bay}`} data-il-bay="">
+              {ISLAND.bay.name}
+            </span>
+            <span className={styles.label} data-il-sea="">
+              {TEXT.sea}
+            </span>
+            {ISLAND_PLACES.map((place) => (
+              <span key={place.name} className={`${styles.label} ${styles[place.kind]}`} data-il-place="">
+                {placeText(place)}
+              </span>
+            ))}
+          </div>
+
+          <div className={styles.deco} data-il-deco="">
+            <IslandRose />
+            <p className={styles.credit} data-il-credit="">
+              {ISLAND.attribution}
+            </p>
+          </div>
+
+          <div
+            className={styles.pins}
+            role="group"
+            aria-label={TEXT.map}
+            aria-hidden={pinned || undefined}
+            data-il-pins=""
+          >
+            {SPOTS.map((spot, index) => (
+              <button
+                key={spot.id}
+                type="button"
+                className={styles.pin}
+                aria-label={`${pad(index + 1)}. ${spot.name}. ${kindOf(spot)}.`}
+                aria-pressed={pinned ? undefined : false}
+                tabIndex={pinned ? -1 : undefined}
+                data-index={index}
+                data-il-pin=""
+              >
+                <span className={styles.chip} data-il-chip="">
+                  {pad(index + 1)}
+                </span>
+                <span className={styles.name} aria-hidden="true" data-il-name="">
+                  {spot.name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.hud}>
+          <div className={styles.free} aria-hidden="true" data-il-free="" />
+          <nav className={styles.index} aria-label={TEXT.index} data-il-index="">
+            <ol className={styles.indexList} data-il-index-list="">
+              {SPOTS.map((spot, index) => (
+                <li key={spot.id}>
+                  <button
+                    type="button"
+                    className={styles.dot}
+                    aria-label={`${pad(index + 1)}. ${spot.name}`}
+                    tabIndex={index === 0 ? 0 : -1}
+                    data-step={index + 1}
+                    data-il-dot=""
+                  >
+                    {pad(index + 1)}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <button type="button" className={styles.skip} data-il-skip="">
+              {TEXT.skip}
+            </button>
+          </nav>
+
+          <div className={styles.panel}>
+            <div className={styles.cards} aria-hidden={pinned || undefined} data-il-cards="">
+              <article className={styles.card} tabIndex={-1} data-il-card="">
+                <div className={styles.cardHead}>
+                  <p className={styles.kicker}>{TEXT.overviewKicker}</p>
+                  <h3 className={styles.cardTitle}>
+                    {TEXT.overviewTitle[0]}
+                    <em>{TEXT.overviewTitle[1]}</em>
+                  </h3>
+                </div>
+                <p className={styles.cardText}>{ISLAND.lead}</p>
+                <div className={styles.cardFoot}>
+                  <div className={styles.cardFacts}>
+                    <FactList facts={ISLAND.facts} />
+                  </div>
+                  <p className={styles.cardCredit}>{ISLAND.attribution}</p>
+                </div>
+              </article>
+
+              {SPOTS.map((spot, index) => (
+                <article key={spot.id} className={styles.card} tabIndex={-1} data-il-card="">
+                  <div className={styles.cardHead}>
+                    <p className={styles.meta}>
+                      <span className={styles.num}>{pad(index + 1)}</span>
+                      <span>{`${kindOf(spot)} · ${coastOf(spot)}`}</span>
+                    </p>
+                    <h3 className={styles.cardTitle}>{spot.name}</h3>
+                  </div>
+                  <p className={styles.cardText}>{spot.summary}</p>
+                  <dl className={styles.facts}>
+                    <div className={styles.fact}>
+                      <dt>{TEXT.fact}</dt>
+                      <dd>{spot.fact}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <span>{TEXT.from}</span>
+                        <span className={styles.badge}>{`${ISLAND.modes[spot.mode]} · ${tripTime(spot.minutes)}`}</span>
+                      </dt>
+                      <dd>{spot.from}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
+
+              <article className={styles.card} tabIndex={-1} data-il-card="">
+                <div className={styles.cardHead}>
+                  <p className={styles.kicker}>{TEXT.endKicker}</p>
+                  <h3 className={styles.cardTitle}>
+                    {TEXT.endTitle[0]}
+                    <em>{TEXT.endTitle[1]}</em>
+                  </h3>
+                </div>
+                <p className={styles.cardText}>{ISLAND.travelNote}</p>
+                <div className={styles.cardFoot}>
+                  <p className={styles.cta}>{ISLAND.cta}</p>
+                  <p className={styles.cardCredit}>{ISLAND.attribution}</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* A mesma informação em lista, para o leitor de tela, quando os cartões viram a cena. */}
+      <div className={styles.hidden} hidden={!pinned}>
+        <p>{ISLAND.lead}</p>
+        <FactList facts={ISLAND.facts} />
+        <ol aria-label={TEXT.list}>
+          {SPOTS.map((spot, index) => (
+            <li key={spot.id}>
+              <h3>{`${pad(index + 1)}. ${spot.name}`}</h3>
+              <p>{`${kindOf(spot)} · ${coastOf(spot)}. ${spot.summary}`}</p>
+              <p>{`${TEXT.fact}: ${spot.fact}`}</p>
+              <p>{`${TEXT.from}: ${spot.from}`}</p>
+            </li>
+          ))}
+        </ol>
+        <p>{`${ISLAND.travelNote} ${ISLAND.cta}`}</p>
+        <p>{ISLAND.attribution}</p>
+      </div>
+      <p className={`${styles.hidden} ${styles.end}`} tabIndex={-1} data-il-end="">
+        {TEXT.end}
+      </p>
+      <p className={styles.hidden} role="status">
+        {status}
+      </p>
+    </section>
+  );
+}

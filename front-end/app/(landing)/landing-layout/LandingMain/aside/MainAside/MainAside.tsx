@@ -22,7 +22,7 @@ export default function MainAside() {
               className={styles.link}
               aria-current={item.id === activeId ? "location" : undefined}
             >
-              <span className={styles.dot} aria-hidden="true" />
+              <span className={styles.dot} aria-hidden="true" data-aside-dot="" />
               <span className={styles.label}>
                 <b>{pad(index + 1)}</b>
                 {item.label}

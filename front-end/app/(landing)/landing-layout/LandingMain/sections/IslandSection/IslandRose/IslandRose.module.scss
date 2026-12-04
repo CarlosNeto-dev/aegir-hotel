@@ -1,0 +1,93 @@
+// A rosa dos ventos: traço fino na tinta e no cinza do site, sobre um disco
+// claro (legível sobre o relevo e sobre o mar). Quem a põe no canto é a cena
+// (transform); sem altura para ela, ela sai (data-off); com um número por
+// cima, ela esmaece (data-busy).
+.root {
+  --rose: clamp(9.6rem, 7vw, 15rem);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: var(--rose);
+  height: var(--rose);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-white) 72%, transparent);
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  line-height: 1;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease);
+
+  &[data-off],
+  &[data-busy] {
+    opacity: 0;
+  }
+
+  :global([data-narrow]) & {
+    --rose: 7.2rem;
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+
+.ring,
+.tick,
+.ray {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--color-line-strong);
+}
+
+.inner {
+  stroke: var(--color-line);
+}
+
+.tick {
+  stroke: var(--color-line-strong);
+}
+
+// Cada rumo: um lado cheio e um vazado (o desenho clássico); o norte em tinta.
+.ray {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+}
+
+.rayFill {
+  fill: currentColor;
+  fill-opacity: 0.55;
+}
+
+.north {
+  color: var(--color-ink);
+
+  .rayFill {
+    fill-opacity: 1;
+  }
+}
+
+.label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  letter-spacing: 0.04em;
+  font-size: max(0.9rem, calc(var(--rose) * 0.088));
+
+  &[data-main] {
+    font-weight: 500;
+    font-size: max(1.05rem, calc(var(--rose) * 0.108));
+  }
+
+  &[data-north] {
+    color: var(--color-ink);
+  }
+}
