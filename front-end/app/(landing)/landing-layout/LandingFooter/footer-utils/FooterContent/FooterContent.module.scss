@@ -175,8 +175,9 @@
       column-gap: 4rem;
     }
 
+    // No computador, uma coluna por pessoa (--team vem do tamanho de TEAM).
     @include from-desktop {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--team, 4), minmax(0, 1fr));
       column-gap: 2.4rem;
       border-top: 0;
     }

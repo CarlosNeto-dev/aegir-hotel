@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
 import { ARRIVAL, HOURS, STAY, type InfoRow } from "@/app/_shared/lib/data/hotel-info";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import styles from "./FooterInfo.module.scss";
@@ -17,7 +18,7 @@ const INFO: readonly InfoBlock[] = [
 /* A velha sai em 135 ms; a nova entra de 90 a 315 ms. */
 const SWITCH_MS = 300;
 
-type Switch = { from: number; fromOpacity: number; fromHeight: number };
+type Switch = { from: number; fromOpacity: number; enterOpacity: number; fromHeight: number };
 
 /*
  * As informações práticas em abas (padrão WAI-ARIA, ativação automática): só a
@@ -33,11 +34,30 @@ export default function FooterInfo() {
   const running = useRef<Animation[]>([]);
   const pending = useRef<Switch | null>(null);
 
-  // Termina na hora a troca em curso: a lista que sai some, a nova fica.
+  // Para as animações da troca em curso (a altura e as opacidades voltam ao CSS).
   function stop() {
     running.current.forEach((animation) => animation.cancel());
     running.current = [];
     boxRef.current?.removeAttribute("data-resizing");
+  }
+
+  /*
+   * Termina a troca: primeiro a lista velha sai do DOM, depois as animações
+   * param. Na ordem contrária, cancelar devolvia opacidade 1 à lista velha e
+   * a altura das duas à caixa, e o navegador pintava esse quadro antes do
+   * React tirar a velha: o texto antigo piscava por cima do novo.
+   */
+  function end() {
+    flushSync(() => setLeaving(-1));
+    stop();
+  }
+
+  // Quanto a lista aparece agora (0 quando está fora do layout).
+  function shown(index: number) {
+    const panel = panelRefs.current[index];
+    if (!panel) return 0;
+    const style = getComputedStyle(panel);
+    return style.display === "none" ? 0 : Number(style.opacity) || 0;
   }
 
   function select(index: number, moveFocus: boolean) {
@@ -46,19 +66,24 @@ export default function FooterInfo() {
     if (moveFocus) tabRefs.current[next]?.focus();
     if (next === current) return;
 
+    // No meio de outra troca há duas listas à vista: sai a mais visível delas, e a outra some.
+    const from = [current, leaving]
+      .filter((at) => at >= 0 && at !== next)
+      .reduce((best, at) => (shown(at) > shown(best) ? at : best));
     const box = boxRef.current;
-    const old = panelRefs.current[current];
+    const old = panelRefs.current[from];
     const animate = !!box && !!old && typeof box.animate === "function" && !prefersLessMotion();
-    // Medido antes de trocar: no meio de outra troca, a opacidade e a altura de agora.
+    // Medido antes de trocar: no meio de outra troca, as opacidades e a altura de agora.
     pending.current = animate
       ? {
-          from: current,
-          fromOpacity: Number(getComputedStyle(old).opacity) || 0,
+          from,
+          fromOpacity: shown(from),
+          enterOpacity: shown(next),
           fromHeight: box.getBoundingClientRect().height,
         }
       : null;
     stop();
-    setLeaving(animate ? current : -1);
+    setLeaving(animate ? from : -1);
     setCurrent(next);
   }
 
@@ -71,15 +96,16 @@ export default function FooterInfo() {
     if (!job || !box || !old || !entering) return;
 
     // A velha continua visível por cima (mesma célula da grade) e some; a nova entra.
+    // Se a nova ainda estava à vista (voltaram para ela no meio da troca), ela sobe dali, sem esperar.
     const animations = [
       old.animate([{ opacity: job.fromOpacity }, { opacity: 0 }], {
         duration: SWITCH_MS * 0.45,
         easing: "cubic-bezier(0.55, 0, 1, 0.45)",
         fill: "forwards",
       }),
-      entering.animate([{ opacity: 0 }, { opacity: 1 }], {
+      entering.animate([{ opacity: job.enterOpacity }, { opacity: 1 }], {
         duration: SWITCH_MS * 0.75,
-        delay: SWITCH_MS * 0.3,
+        delay: job.enterOpacity > 0 ? 0 : SWITCH_MS * 0.3,
         easing: "cubic-bezier(0.33, 1, 0.68, 1)",
         fill: "backwards",
       }),
@@ -102,8 +128,7 @@ export default function FooterInfo() {
     const done = animations[1];
     const finish = () => {
       if (running.current[1] !== done) return;
-      stop();
-      setLeaving(-1);
+      end();
     };
     done.finished.then(finish).catch(() => {
       // Cancelada por outra troca: quem cancelou já arrumou.
@@ -116,9 +141,7 @@ export default function FooterInfo() {
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
-      if (!motion.matches) return;
-      stop();
-      setLeaving(-1);
+      if (motion.matches) end();
     };
     motion.addEventListener("change", update);
     return () => {

@@ -107,7 +107,7 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
 
       <div className={styles.team}>
         <span className={styles.kicker}>Quem fez o Aegir</span>
-        <ul className={styles.members}>
+        <ul className={styles.members} style={{ "--team": TEAM.length } as CSSProperties}>
           {TEAM.map((member) => (
             <li key={member.name}>
               <span className={styles.name}>{member.name}</span>
