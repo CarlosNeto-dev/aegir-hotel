@@ -10,8 +10,21 @@ import styles from "./ForgotPassword.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/* O formulário usa noValidate: quem explica o erro é o site, em português,
+   e não o balão do navegador (que muda de idioma e some sozinho). */
+function checkEmail(email: string): string | null {
+  if (!email) return "Informe o e-mail.";
+  if (!EMAIL_FORMAT.test(email)) {
+    return "Digite um e-mail válido, como voce@email.com.";
+  }
+  return null;
+}
+
 export default function ForgotPassword({ onNavigate }: ViewProps) {
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -20,18 +33,18 @@ export default function ForgotPassword({ onNavigate }: ViewProps) {
 
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email") ?? "").trim();
+    const invalidEmail = checkEmail(email);
     setError(null);
+    setEmailError(invalidEmail);
+    if (invalidEmail) return;
+
     setIsSubmitting(true);
 
     let result: Awaited<ReturnType<typeof requestPasswordReset>>;
     try {
       result = await requestPasswordReset(email);
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? "Não foi possível conectar à API. Tente novamente."
-          : "Não foi possível solicitar o link. Tente novamente.",
-      );
+    } catch {
+      setError("Não foi possível conectar à API. Tente novamente.");
       setIsSubmitting(false);
       return;
     }
@@ -58,14 +71,23 @@ export default function ForgotPassword({ onNavigate }: ViewProps) {
 
   return (
     <div className={styles.root}>
-      <form className={styles.form} onSubmit={handleSubmit}>
+      <form
+        className={styles.form}
+        noValidate
+        onChange={() => setEmailError(null)}
+        onSubmit={handleSubmit}
+      >
         <p className={styles.intro}>
           Digite o e-mail da sua conta. Vamos mandar um link para você criar
           uma senha nova.
         </p>
 
         {FORGOT_PASSWORD_FIELDS.map((field) => (
-          <AccountField key={field.name} {...field} />
+          <AccountField
+            key={field.name}
+            {...field}
+            error={emailError ?? undefined}
+          />
         ))}
 
         {error && (
