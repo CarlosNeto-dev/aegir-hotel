@@ -7,6 +7,8 @@ import { onScrollFrame } from "../../lib/scroll-frame";
 const MIN_STEP = 6;
 const START_HIDING = 0.5;
 const REVEAL_EDGE = 96;
+/* Quanto tempo sem rolar até o vidro do header voltar a desfocar. */
+const STILL_MS = 200;
 
 /*
  * O header tem um foco visível de teclado dentro dele? Num navegador sem o
@@ -33,8 +35,24 @@ export function useHeaderHidden(ref: RefObject<HTMLElement | null>, locked: bool
     }
 
     let last = window.scrollY;
+    let stillTimer = 0;
+
+    /*
+     * Enquanto a página rola, o header marca data-moving: o vidro dele troca o
+     * desfoque por um fundo quase opaco. O desfoque é refeito a cada quadro
+     * sobre o que se move embaixo (o mapa da Ilha, as fotos) e derrubava o fps
+     * ao rolar para cima, que é quando o header aparece.
+     */
+    const markMoving = () => {
+      const root = ref.current;
+      if (!root) return;
+      if (!root.hasAttribute("data-moving")) root.setAttribute("data-moving", "");
+      window.clearTimeout(stillTimer);
+      stillTimer = window.setTimeout(() => root.removeAttribute("data-moving"), STILL_MS);
+    };
 
     const stopScroll = onScrollFrame(() => {
+      if (window.scrollY !== last) markMoving();
       const y = window.scrollY;
       const step = y - last;
       if (Math.abs(step) < MIN_STEP) return;
@@ -58,6 +76,8 @@ export function useHeaderHidden(ref: RefObject<HTMLElement | null>, locked: bool
 
     return () => {
       stopScroll();
+      window.clearTimeout(stillTimer);
+      ref.current?.removeAttribute("data-moving");
       window.removeEventListener(JUMP_EVENT, reveal);
       window.removeEventListener("pointermove", onPointer);
     };

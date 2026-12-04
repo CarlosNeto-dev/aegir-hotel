@@ -66,15 +66,42 @@ export function setHash(id: string) {
   window.history.replaceState(window.history.state, "", `#${id}`);
 }
 
+/*
+ * O topo de cada seção, na página, só muda quando a página muda de tamanho.
+ * Guardado, ele não é medido a cada quadro da rolagem: medir depois de uma
+ * cena escrever estilos (a Ilha, a Abertura) força o navegador a refazer o
+ * layout no meio do quadro, e a rolagem engasga.
+ */
+const measuredTops = new Map<string, number>();
+let watchingLayout = false;
+
+function forgetTops() {
+  measuredTops.clear();
+}
+
+function watchLayout() {
+  if (watchingLayout || typeof ResizeObserver === "undefined") return;
+  watchingLayout = true;
+  // Uma seção que cresce ou encolhe muda a altura do <body>.
+  new ResizeObserver(forgetTops).observe(document.body);
+  window.addEventListener("resize", forgetTops);
+}
+
 export function anchorTop(id: string) {
   const anchor = anchors.get(id);
   if (anchor) return anchor();
+
+  const saved = measuredTops.get(id);
+  if (saved !== undefined) return saved;
 
   const element = document.getElementById(id);
   if (!element) return null;
 
   const box = (element.closest(".pin-spacer") ?? element).getBoundingClientRect();
-  return box.top + window.scrollY;
+  const top = box.top + window.scrollY;
+  watchLayout();
+  measuredTops.set(id, top);
+  return top;
 }
 
 export function scrollToY(y: number) {

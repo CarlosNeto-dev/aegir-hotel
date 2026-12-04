@@ -46,6 +46,7 @@
       border-radius: inherit;
       background: var(--color-glass);
       backdrop-filter: blur($blur) saturate(1.2);
+      transition: background-color 0.25s linear;
     }
 
     @include on-tv {
@@ -72,6 +73,12 @@
     @include on-tv {
       display: none;
     }
+  }
+
+  // Rolando: sem desfoque (caro a cada quadro) e com o papel quase opaco no lugar.
+  &[data-moving] .header::before {
+    backdrop-filter: none;
+    background-color: var(--color-glass-moving);
   }
 
   &[data-hidden]:not(:has(:focus-visible)) {

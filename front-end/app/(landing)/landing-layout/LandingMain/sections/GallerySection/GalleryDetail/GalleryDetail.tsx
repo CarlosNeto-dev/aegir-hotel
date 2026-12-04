@@ -40,6 +40,8 @@ type GalleryDetailProps = {
 const COUNT = PHOTOS.length;
 const SWIPE_PX = 48;
 const SAY_DELAY_MS = 80;
+/* Uma seta antes disso já é uma troca rápida: a foto troca parada, sem esmaecer. */
+const QUICK_STEP_MS = 500;
 
 const TEXT = {
   back: "Voltar para a mesa",
@@ -87,6 +89,7 @@ export default function GalleryDetail({ index, getSource, onAway, onStep, onClos
   const shownRef = useRef(0);
   const swipeX = useRef<number | null>(null);
   const sayTimer = useRef(0);
+  const lastStep = useRef(0);
 
   const open = index !== null;
   // Fechado, o conteúdo fica o da última foto, para a volta não piscar vazia.
@@ -200,7 +203,16 @@ export default function GalleryDetail({ index, getSource, onAway, onStep, onClos
     onStep(next);
     onAway(null);
     say(PHOTOS[next].title);
+    const now = performance.now();
+    const quick = now - lastStep.current < QUICK_STEP_MS;
+    lastStep.current = now;
     if (prefersLessMotion()) return;
+    // Seta atrás de seta: nada volta do zero (piscaria); a foto nova só aparece.
+    if (quick) {
+      gsap.killTweensOf([textRef.current, printRef.current]);
+      gsap.set([textRef.current, printRef.current], { clearProps: "opacity,visibility,x,y,scale,rotation" });
+      return;
+    }
     gsap.fromTo(textRef.current, { autoAlpha: 0, x: 14 * direction }, { autoAlpha: 1, x: 0, duration: 0.5, ease: "power2.out", overwrite: true });
     gsap.fromTo(
       printRef.current,

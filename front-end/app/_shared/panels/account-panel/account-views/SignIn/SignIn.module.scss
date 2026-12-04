@@ -33,29 +33,9 @@
     }
   }
 
-  // Na cor do texto, com um traço ao lado: ainda não existe um token de cor de
-  // erro com contraste nos dois temas (pedido no PR #130).
+  // A frase do formulário (credenciais, rede, servidor): vermelha, com o "!".
   .error {
-    padding-left: 1.2rem;
-    border-left: 2px solid var(--color-line-strong);
-    color: var(--color-ink);
-    font: 500 1.4rem/1.5 var(--font-body);
-
-    @include wide-or-tv {
-      padding-left: 2rem;
-      border-left-width: 3px;
-      font-size: 2.4rem;
-    }
-  }
-
-  .submit {
-    @include pill-button;
-    margin-top: 0.8rem;
-
-    &[aria-disabled="true"] {
-      cursor: progress;
-      opacity: 0.6;
-    }
+    @include form-error;
   }
 
   .secondary {
@@ -92,39 +72,5 @@
     display: flex;
     justify-content: flex-end;
     margin-top: -0.8rem;
-  }
-
-  .details {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin-top: 0.4rem;
-    font: 400 1.3rem/1.4 var(--font-body);
-
-    li {
-      display: flex;
-      gap: 0.8rem;
-
-      &::before {
-        content: "";
-        flex: none;
-        width: 0.5rem;
-        height: 0.5rem;
-        margin-top: 0.65rem;
-        border-radius: 50%;
-        background: currentColor;
-      }
-    }
-
-    @include wide-or-tv {
-      gap: 1rem;
-      font-size: 2.2rem;
-
-      li::before {
-        width: 0.8rem;
-        height: 0.8rem;
-        margin-top: 1.1rem;
-      }
-    }
   }
 }

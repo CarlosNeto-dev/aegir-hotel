@@ -338,22 +338,39 @@
   pointer-events: none;
 }
 
-// O crédito numa superfície própria: o mapa não pinta por cima dele.
+// O crédito no canto, pequeno e sem caixa: uma linha discreta, com um halo
+// da cor do papel para continuar legível sobre o relevo.
 .credit {
   position: absolute;
   right: 0;
   bottom: 0;
   z-index: 1;
-  max-width: 40ch;
-  padding: 0.6rem 1rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--color-white) 82%, transparent);
   color: var(--color-grey);
   font-family: var(--font-mono);
-  line-height: 1.45;
-  letter-spacing: 0.04em;
-  text-align: right;
-  @include fluid(font-size, 0.9rem, 1rem, 1.7rem);
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  opacity: 0.75;
+  text-shadow:
+    0 0 0.3rem var(--color-paper),
+    0 0 0.6rem var(--color-paper);
+  @include fluid(font-size, 0.8rem, 0.85rem, 1.3rem);
+
+  a {
+    color: inherit;
+    text-decoration: none;
+    pointer-events: auto;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
 }
 
 // ---- os números: o botão tem 44 px (toque); o círculo é o que se vê --------

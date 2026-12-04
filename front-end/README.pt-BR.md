@@ -17,7 +17,7 @@ você faz aqui é o que roda.
 > ✅ **A landing (`/`) está pronta.** Ela tem:
 > - um header para celular, tablet/computador e TV;
 > - main: cinco seções, um índice lateral e uma barra de progresso;
-> - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
+> - um footer, Simples, Hélice ou Concha, escolhido nos Ajustes;
 > - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
 >   API (#58), e a sessão vencida se renova sozinha (#57). Recuperação e
 >   redefinição de senha também usam a API (#60). Criar conta usa a API (#59)
@@ -53,7 +53,7 @@ front-end/
     │   │   ├── CatalogProvider/         #   a busca única do catálogo (+ useCatalog)
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day, Island:
     │   │   │                            #   mapa de Milos, Gallery: pilha de cópias + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
-    │   │   ├── LandingFooter/           #   FooterFragments/ (hélice de DNA) · footer-utils/
+    │   │   ├── LandingFooter/           #   FooterFragments/ (hélice · concha) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (fotos + detalhes)
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
@@ -215,7 +215,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-04 | ✅ 372 testes em 38 arquivos |
+| `pnpm test` | 2026-12-04 | ✅ 377 testes em 39 arquivos |
 | `pnpm build` | 2026-12-04 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

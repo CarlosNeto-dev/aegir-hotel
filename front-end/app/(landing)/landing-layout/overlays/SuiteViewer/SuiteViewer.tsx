@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, preload } from "react-dom";
+import { getImageProps } from "next/image";
 import { capitalize } from "@/app/_shared/lib/data/number-words";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details";
@@ -71,6 +72,37 @@ const TEXT = {
 
 function wrap(index: number, length: number): number {
   return ((index % length) + length) % length;
+}
+
+/* O tamanho da foto no visualizador (o mesmo `sizes` das duas PhotoFragment). */
+const VIEW_SIZES = "(min-width: 1100px) 60vw, 100vw";
+
+/* As fotos de um ambiente (ou todas, se o ambiente não tiver nenhuma). */
+function shotsOf(suite: SuiteView | null | undefined, room: string): SuiteView["photos"] {
+  const all = suite?.photos ?? [];
+  const inRoom = room === ALL ? all : all.filter((photo) => photo.room === room);
+  return inRoom.length > 0 ? inRoom : all;
+}
+
+/*
+ * Pede a foto ao navegador antes de ela entrar na tela, no mesmo tamanho que
+ * a PhotoFragment vai pedir (mesmo srcset e sizes): quando a pessoa chega
+ * nela, já está no cache e não aparece o fundo vazio enquanto baixa.
+ */
+function warm(src: string): void {
+  const { props } = getImageProps({
+    src,
+    alt: "",
+    fill: true,
+    sizes: VIEW_SIZES,
+    unoptimized: /^https?:\/\//.test(src),
+  });
+  preload(props.src, {
+    as: "image",
+    imageSrcSet: props.srcSet,
+    imageSizes: props.sizes,
+    fetchPriority: "low",
+  });
 }
 
 function roomName(room: string): string {
@@ -193,6 +225,7 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
   const [room, setRoom] = useState(ALL);
   const [photoAt, setPhotoAt] = useState(0);
   const [leaving, setLeaving] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -210,11 +243,16 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
     setWasOpen(open);
     if (open) setTab("suite");
   }
+  // Trocar de suíte com o visualizador aberto: a foto da anterior fica por
+  // baixo até a nova chegar, e a nova entra pela luz (como entre fotos).
   if (shownCode !== seenCode) {
+    const before = shotsOf(suites.find((item) => item.code === seenCode), room);
+    const beforeSrc = before.length > 0 ? before[wrap(photoAt, before.length)].src : null;
+    const keep = open && wasOpen && typeof window !== "undefined" && !prefersLessMotion();
     setSeenCode(shownCode);
     setRoom(ALL);
     setPhotoAt(0);
-    setLeaving(null);
+    setLeaving(keep ? beforeSrc : null);
   }
 
   const at = suites.findIndex((suite) => suite.code === shownCode);
@@ -235,6 +273,18 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
 
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
 
+  // As capas de todas as suítes baixam junto com a página (a tela de
+  // carregamento espera o catálogo): abrir ou trocar de suíte não pisca.
+  useEffect(() => {
+    suites.forEach((item) => item.photos[0] && warm(item.photos[0].src));
+  }, [suites]);
+
+  // Aberta, as outras fotos desta suíte também vêm antes do clique.
+  useEffect(() => {
+    if (!open) return;
+    suites.find((item) => item.code === shownCode)?.photos.forEach((photo) => warm(photo.src));
+  }, [open, shownCode, suites]);
+
   useModalFocus({ open, root: rootRef, panel: panelRef, initial: closeRef, onClose });
 
   if (!host) return null;
@@ -247,11 +297,12 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
 
   const all = suite?.photos ?? [];
   const roomOrder = [...new Set(all.map((photo) => photo.room).filter(Boolean))];
-  const inRoom = room === ALL ? all : all.filter((photo) => photo.room === room);
-  const shots = inRoom.length > 0 ? inRoom : all;
+  const shots = shotsOf(suite, room);
   const shotAt = shots.length > 0 ? wrap(photoAt, shots.length) : 0;
   const shot = shots[shotAt];
   const badge = shot ? roomName(shot.room) : "";
+  // A foto nova espera escondida (a velha à vista) até chegar; aí a luz passa.
+  const entering = !leaving ? "" : loaded === shot?.src ? styles.light : styles.waiting;
 
   const roomTabs: TabItem[] = [
     { id: ALL, label: TEXT.allRooms, count: all.length },
@@ -306,6 +357,15 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
     say(`${next.name}, ${wrap(at + step, suites.length) + 1} de ${suites.length}.`);
   };
 
+  /*
+   * A aba de detalhe troca na hora, sem esmaecer: o movimento fica com a
+   * pílula das abas. Um esmaecer aqui mostrava a aba velha por baixo (parecia
+   * voltar) e, clicando rápido, piscava.
+   */
+  const selectTab = (id: TabId) => {
+    if (id !== activeTab) setTab(id);
+  };
+
   const onTouchStart = (event: TouchEvent) => {
     const point = event.changedTouches[0];
     touch.current = { x: point.clientX, y: point.clientY };
@@ -332,6 +392,74 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
           : [["Unidades", String(details.units)] as const]),
       ]
     : [];
+
+  /* O conteúdo de uma aba de detalhe (a de agora, ou a que está saindo). */
+  const paneContent = (id: TabId) =>
+    suite && (
+      <>
+        {id === "suite" && (
+          <>
+            <Block>
+              <p className={styles.text}>{suite.description}</p>
+            </Block>
+            {details && details.features.length > 0 && (
+              <Block title={TEXT.about}>
+                <Bullets items={details.features} />
+              </Block>
+            )}
+            <Block title={TEXT.facts}>
+              <FactList facts={guestFacts(details, suite.capacity)} />
+            </Block>
+            {suite.amenities.length > 0 && (
+              <Block title={TEXT.amenities}>
+                <Bullets items={suite.amenities.map((amenity) => amenity.name)} />
+              </Block>
+            )}
+          </>
+        )}
+
+        {id === "tecnologia" && details && (
+          <Block title={TEXT.tech}>
+            <p className={styles.text}>{TEXT.techNote}</p>
+            <Bullets items={details.tech} />
+          </Block>
+        )}
+
+        {id === "saber" && (
+          <>
+            <div className={styles.stay}>
+              <p className={styles.price}>
+                <span>{TEXT.priceLead}</span>
+                <b>{formatPrice(suite.nightlyRate)}</b>
+                <span>{TEXT.priceTail}</span>
+              </p>
+              <Link href={CTA.href} className={styles.book}>
+                {TEXT.book}
+                <span className={styles.hidden}>: {suite.name}</span>
+              </Link>
+            </div>
+            {stayRows.length > 0 && (
+              <Block title={TEXT.stay}>
+                <FactList facts={stayRows} />
+              </Block>
+            )}
+            {details && (
+              <Block title={TEXT.plan}>
+                <p className={styles.text}>{TEXT.planNote}</p>
+                <ol className={styles.sequence}>
+                  {details.sequence.map((step) => (
+                    <li key={step}>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+                <Bullets items={details.plan} />
+              </Block>
+            )}
+          </>
+        )}
+      </>
+    );
 
   return createPortal(
     <div ref={rootRef} className={styles.root} data-open={open ? "" : undefined}>
@@ -388,24 +516,27 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
                       onTouchEnd={onTouchEnd}
                       onAnimationEnd={() => setLeaving(null)}
                     >
+                      {/* A mesma chave da foto que era a atual: o React move a imagem já
+                          carregada para baixo, em vez de criar outra (que piscaria vazia). */}
                       {leaving && leaving !== shot.src && (
                         <PhotoFragment
-                          key={`leaving-${leaving}`}
+                          key={leaving}
                           className={styles.photo}
                           src={leaving}
                           shard={shard}
                           alt=""
-                          sizes="(min-width: 1100px) 60vw, 100vw"
+                          sizes={VIEW_SIZES}
                         />
                       )}
                       <PhotoFragment
                         key={shot.src}
-                        className={`${styles.photo} ${leaving ? styles.light : ""}`}
+                        className={`${styles.photo} ${entering}`}
                         src={shot.src}
                         shard={shard}
                         alt={alt}
-                        sizes="(min-width: 1100px) 60vw, 100vw"
+                        sizes={VIEW_SIZES}
                         priority
+                        onLoad={() => setLoaded(shot.src)}
                       />
                       {badge && <span className={styles.badge}>{badge}</span>}
                       {shots.length > 1 && (
@@ -446,7 +577,7 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
                   controls={(id) => `suite-viewer-pane-${id}`}
                   className={styles.tabs}
                   tabClassName={styles.tab}
-                  onSelect={(id) => setTab(id as TabId)}
+                  onSelect={(id) => selectTab(id as TabId)}
                 />
 
                 <div
@@ -457,67 +588,7 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
                   aria-labelledby={`suite-viewer-tab-${activeTab}`}
                   tabIndex={0}
                 >
-                  {activeTab === "suite" && (
-                    <>
-                      <Block>
-                        <p className={styles.text}>{suite.description}</p>
-                      </Block>
-                      {details && details.features.length > 0 && (
-                        <Block title={TEXT.about}>
-                          <Bullets items={details.features} />
-                        </Block>
-                      )}
-                      <Block title={TEXT.facts}>
-                        <FactList facts={guestFacts(details, suite.capacity)} />
-                      </Block>
-                      {suite.amenities.length > 0 && (
-                        <Block title={TEXT.amenities}>
-                          <Bullets items={suite.amenities.map((amenity) => amenity.name)} />
-                        </Block>
-                      )}
-                    </>
-                  )}
-
-                  {activeTab === "tecnologia" && details && (
-                    <Block title={TEXT.tech}>
-                      <p className={styles.text}>{TEXT.techNote}</p>
-                      <Bullets items={details.tech} />
-                    </Block>
-                  )}
-
-                  {activeTab === "saber" && (
-                    <>
-                      <div className={styles.stay}>
-                        <p className={styles.price}>
-                          <span>{TEXT.priceLead}</span>
-                          <b>{formatPrice(suite.nightlyRate)}</b>
-                          <span>{TEXT.priceTail}</span>
-                        </p>
-                        <Link href={CTA.href} className={styles.book}>
-                          {TEXT.book}
-                          <span className={styles.hidden}>: {suite.name}</span>
-                        </Link>
-                      </div>
-                      {stayRows.length > 0 && (
-                        <Block title={TEXT.stay}>
-                          <FactList facts={stayRows} />
-                        </Block>
-                      )}
-                      {details && (
-                        <Block title={TEXT.plan}>
-                          <p className={styles.text}>{TEXT.planNote}</p>
-                          <ol className={styles.sequence}>
-                            {details.sequence.map((step) => (
-                              <li key={step}>
-                                <span>{step}</span>
-                              </li>
-                            ))}
-                          </ol>
-                          <Bullets items={details.plan} />
-                        </Block>
-                      )}
-                    </>
-                  )}
+                  {paneContent(activeTab)}
                 </div>
               </div>
             </div>

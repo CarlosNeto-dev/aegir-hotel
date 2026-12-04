@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import TvArc from "../TvArc/TvArc";
 import type { TvChapter } from "../tv-chapters";
 import styles from "./TvSection.module.scss";
+
+/* A página leva 600 ms para entrar; trocar de novo antes disso é uma troca parada. */
+const ENTER_MS = 600;
 
 type TvSectionProps = {
   chapter: TvChapter;
@@ -19,6 +23,13 @@ type TvSectionProps = {
  */
 export default function TvSection({ chapter, number, index, onChoose }: TvSectionProps) {
   const item = chapter.items[index];
+  // ◀ ▶ apertado várias vezes seguidas: cada página nova entraria do zero e a
+  // tela piscaria; então, antes da anterior terminar de entrar, a nova só aparece.
+  const [shown, setShown] = useState({ id: item.id, at: 0, still: false });
+  if (shown.id !== item.id) {
+    const now = performance.now();
+    setShown({ id: item.id, at: now, still: now - shown.at < ENTER_MS });
+  }
 
   return (
     <section className={styles.root} aria-label={chapter.label}>
@@ -27,7 +38,7 @@ export default function TvSection({ chapter, number, index, onChoose }: TvSectio
       <p className={styles.liveTitle} aria-live="polite">
         {item.label}
       </p>
-      <div className={styles.page} key={item.id}>
+      <div className={`${styles.page} ${shown.still ? styles.still : ""}`} key={item.id}>
         <div className={styles.info}>
           <p className={styles.kicker}>{item.kicker}</p>
           <h2 className={styles.title}>{item.label}</h2>

@@ -17,7 +17,7 @@ here is what runs.
 > ✅ **The landing page (`/`) is built.** It has:
 > - a header for phone, tablet/desktop and TV;
 > - main: five sections, a side index and a progress bar;
-> - a footer, Simple or Fragments, chosen in Settings;
+> - a footer, Simple, Helix or Shell, chosen in Settings;
 > - the Settings and Account panels. Sign-in, the session on reload and sign-out
 >   use the API (#58), and an expired session is renewed by itself (#57).
 >   Password recovery and reset are connected (#60). Sign-up also uses the API
@@ -53,7 +53,7 @@ front-end/
     │   │   ├── CatalogProvider/         #   the one catalogue fetch (+ useCatalog)
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day, Island:
     │   │   │                            #   Milos map, Gallery: pile of prints + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
-    │   │   ├── LandingFooter/           #   FooterFragments/ (DNA helix) · footer-utils/
+    │   │   ├── LandingFooter/           #   FooterFragments/ (helix · shell) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
@@ -218,7 +218,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
-| `pnpm test` | 2026-12-04 | ✅ 372 tests in 38 files |
+| `pnpm test` | 2026-12-04 | ✅ 377 tests in 39 files |
 | `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

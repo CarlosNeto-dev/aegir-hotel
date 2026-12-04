@@ -63,6 +63,8 @@ const TIMELINE = sceneTimeline(COUNT);
 const UNITS_PER_STEP = 10;
 const JITTER = PHOTOS.map((_, index) => jitterFor(index));
 const SAY_DELAY_MS = 80;
+/* A legenda leva 120 ms + 450 ms para entrar; antes disso, a troca seguinte é parada. */
+const QUICK_CAPTION_MS = 570;
 
 const TEXT = {
   table: "Cópias das fotos do hotel",
@@ -425,7 +427,12 @@ export default function GallerySection() {
       marks();
     };
 
-    const showCaption = (animate: boolean) => {
+    // A legenda troca parada quando a anterior ainda está entrando: nada pisca.
+    let lastCaption = 0;
+    const showCaption = (smooth: boolean) => {
+      const now = performance.now();
+      const animate = smooth && now - lastCaption > QUICK_CAPTION_MS;
+      lastCaption = now;
       writeCount(countRef.current, deck.current);
       writeBar(barRef.current, (deck.current + 1) / COUNT);
       captions.forEach((caption, index) => {

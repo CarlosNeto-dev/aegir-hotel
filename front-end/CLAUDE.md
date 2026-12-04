@@ -21,11 +21,14 @@ before claiming the production image is green.
     header); each stop turns dark when the fill reaches it. Only the stops
     take clicks; a label shows on hover or focus. Reduced motion: the fill
     jumps from stop to stop;
-  - a footer, simple or "Fragmentos" (chosen in Settings). The practical
+  - a footer, chosen in Settings: "Simples", "Hélice" (id `fragments`,
+    the DNA helix) or "Concha" (id `shell`, a nautilus spiral of the same
+    fragments; both shapes live in `closing-layout.ts`, and the scene reads
+    the shape every frame, so a switch redraws without remounting). The practical
     info (Estadia, Como chegar, Horários) is a WAI-ARIA tab list
     (`footer-utils/FooterInfo/`: automatic activation, arrows / Home / End,
     a 300 ms crossfade while the box animates to the new tab's height).
-    "Fragmentos" is a sticky scene in a wrapper of one screen plus the run
+    The fragments footer is a sticky scene in a wrapper of one screen plus the run
     (`--ft-run`, set on `refreshInit`), not a GSAP pin;
   - the Settings panel;
   - the Account panel. Sign-in, the session on reload and sign-out use the API
@@ -35,7 +38,29 @@ before claiming the production image is green.
     rules on blur (`account-utils/account-rules.ts`) and, on success, opens
     Entrar with the e-mail filled in (sign-up does not sign in). Password
     recovery (#60) uses the same password rule (`checkPassword`,
-    `PASSWORD_RULE`) on `/redefinir-senha`;
+    `PASSWORD_RULE`) on `/redefinir-senha`. The account motion follows the
+    prototype:
+    - errors sit under each field (`form-error` mixin, a "!" mark) and slide
+      in 8px;
+    - a refused submit nudges only the first marked field 6px
+      (`AccountField` `nudge`), and the status line says "Atenção: confira
+      os campos marcados.";
+    - `FeedbackButton` runs a light around its border while the API answers
+      (after 150 ms) and draws a check on success. The view changes only
+      after the check (`account-utils/form-feedback.ts`). Sign-in holds its
+      view with `onHold`, because the session arrives first;
+    - a 401 on login says only "E-mail ou senha incorretos." and marks both
+      fields, never which one is wrong;
+    - moving between views sweeps the "luz na cal" of the suite photos
+      (`account-utils/page-turn.ts`). A frozen, inert copy of the whole
+      panel (no ids, no shadow) sits over the new view and is wiped away,
+      rightward forward, leftward back, so the real panel never changes
+      size. Quick toggles chain: each new copy goes under the ones still
+      leaving. To or from the signed-in view, with less motion or on TV, it
+      only fades;
+    - Entrar, Esqueci a senha and E-mail enviado show a short icon list
+      (`AccountPerks`, prototype v4) instead of a photo. `AccountShowcase`
+      stays only in the signed-in view ("Próxima estadia");
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the sections, when either is true:
@@ -176,7 +201,7 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
                                           SectionHeading DetailsButton fit-text.ts
                               main-hooks/ useHashScroll useInView
                               aside/MainAside/ (+ aside-light.ts)
-    LandingFooter/            FooterFragments/ (+ closing-layout.ts: the DNA helix)
+    LandingFooter/            FooterFragments/ (+ closing-layout.ts: the helix and the shell)
                               footer-utils/ FooterContent/ FooterInfo/ (the info tabs)
                                             FooterLegal/ credits.ts
     overlays/                 ProgressBar/ ScrollCue/ ("Role para baixo")
@@ -203,10 +228,11 @@ _shared/
                                                  ShapePicker TextSizePicker
                               settings-utils/ settings-options.ts settings-routes.ts
                                               settings-script.ts
-    account-panel/            AccountPanel/ AccountField/ AccountShowcase/
+    account-panel/            AccountPanel/ AccountField/ AccountPerks/ AccountShowcase/
+                              FeedbackButton/
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
                               account-utils/ account-fields.ts account-views.ts account-rules.ts
-                                             social-items.ts (empty)
+                                             form-feedback.ts page-turn.ts social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
@@ -371,7 +397,12 @@ Import with the alias and the full path to the component file, e.g.
       720 px, or when the card does not fit the height) and `grid` (reduced
       motion). The rows come from `compare-rows.ts`: only "Hóspedes" is
       required (API); Área, Cama, Piscina and Lá fora appear when some type
-      has them in `suite-details.ts`. The nightly rate is in the card foot.
+      has them in `suite-details.ts`, and "Só nesta" lists the amenities
+      not every type has (short cards, so `pin` fits). The nightly rate is
+      in the card foot.
+    - `useInView` also fires when the element covers the threshold of the
+      viewport height: the pinned sections are taller than many screens, so
+      their visible ratio never reaches it.
   - Photo URLs always go through `photoSrc()` / `thumbSrc()`. The one exception
     is the API's `foto_url` (`/acomodacoes`, the landing and the TV), which is
     used as it comes (`PhotoFragment src`, `TvItem.src`).
@@ -385,6 +416,18 @@ Import with the alias and the full path to the component file, e.g.
     "Tecnologia" (only when the type has tech) and "Para saber" (the nightly
     rate and "Reservar esta suíte", to `CTA.href`). A type with no details
     shows only the API photo and fields.
+  - No blank flash between photos or suites:
+    - every suite's cover is preloaded once the catalog arrives (`warm`:
+      `getImageProps` + `preload` of `react-dom`, with the same `sizes`);
+    - the open suite's other photos are preloaded too;
+    - the old photo stays underneath until the new one loads
+      (`PhotoFragment` `onLoad`), and then the "luz na cal" sweeps it in.
+      The leaving photo keeps the same React key it had, so the loaded
+      image moves under instead of mounting again empty.
+  - The detail tabs swap at once, with no fade (a fade showed the old pane
+    under the new one and blinked on quick clicks); the tab pill carries
+    the motion. Both scroll boxes keep `scrollbar-gutter: stable`, so a
+    short tab without a scrollbar does not widen the text.
   - Focus: `lib/dialog/useModalFocus.ts`, shared with `SidePanel`. The rest
     of the page goes `inert`, Tab is trapped, Esc / Back closes, and the
     focus returns to the opener without scrolling.
@@ -393,7 +436,14 @@ Import with the alias and the full path to the component file, e.g.
     so a panel that closes meanwhile does not restart the page scroll.
 - **Island** (`LandingMain/sections/IslandSection/`, `#ilha`, between Day and
   Gallery): Milos on a relief map (`public/photos/map-milos-{light,dark}.webp`,
-  Web Mercator, 3600 px), with the spots of `island.ts`. Each spot card has
+  Web Mercator, 3600 px), with the spots of `island.ts`. The map credit is
+  one short line in the corner ("© OpenStreetMap · Relevo: AWS Terrain
+  Tiles", a link to openstreetmap.org/copyright): the OSM attribution
+  guideline requires it legible and near the map, so never hide it. While
+  the camera moves, the relief layer gets `will-change: transform` (only
+  rescaled on the GPU) and loses it 250 ms after it stops (one sharp
+  redraw); the scrub is 0.3 s (0.25 on phones), so the map follows the
+  scroll closely. Each spot card has
   its photo (`spot-*.webp`, `photo` + `photoAlt` in `island.ts`, through
   `PhotoFragment`); the site never says a photo is missing.
   - Two modes (`data-mode`): `pin` (a sticky scene; the `::after` of the
@@ -475,12 +525,28 @@ Import with the alias and the full path to the component file, e.g.
 - **One scroll ruler for every scene** (`sceneRun(steps)` in `lib/motion.ts`):
   1.8 screens per step (20% less up to 720px), times the Settings speed
   (Calma 1.4, Rápida 0.65), read from `data-speed` on `<html>`. A step is
-  one main change on screen: an Opening place (`PLACE_STEP` seconds), a
-  Suites turn (`STEP`), two Island spots, a Compare card, 10 Gallery units;
-  the Fragmentos footer is 3 steps. A scene only says how many steps it
-  has; never size a run in screens by hand. A speed change refreshes
+  one main change on screen: a Suites turn (`STEP`), two Island spots, 10
+  Gallery units. Three scenes weigh their step, by Neto's call: an Opening
+  place is 1.5 steps (`OPENING_WEIGHT`, the arrival asks for calm), a
+  Compare card 0.5 (`CARD_STEP`) and the fragments footer 1.8 steps in all.
+  A scene only says how many steps it has; never size a run in screens by
+  hand. A speed change refreshes
   ScrollTrigger on the next frame, because `SettingsProvider` (the parent)
   writes `data-speed` after the scenes' effects run.
+- **Section tops are cached** (`anchorTop` in `lib/section-nav.ts`, and the
+  Day cards' centers): measured once, measured again only when `<body>`
+  resizes or the window does. Reading layout on every scroll frame, after a
+  scene had written styles, forced a layout per frame and made the Island
+  stutter.
+- **Nothing measures layout far from where it acts.** The fragments footer
+  skips its frame (no `getBoundingClientRect`) while it is more than a
+  screen away (an `IntersectionObserver` with `rootMargin: 100%`).
+- **The header glass drops its blur while the page scrolls**
+  (`useHeaderHidden` sets `data-moving` on the header root for 200 ms after
+  the last scroll; the pill and the account circle use
+  `--color-glass-moving`, almost opaque). The header shows when scrolling
+  up, and its blur, redone every frame over the moving Island map, dropped
+  the fps going up.
 - **Keyboard scrolling** (`smooth-scroll/keyboard-scroll.ts`, wired in
   `SmoothScrollProvider`): holding an arrow key gives a smooth, continuous
   velocity instead of the OS key-repeat stutter. A TV remote sends the same keys.
@@ -635,6 +701,11 @@ into the git-ignored `app/_styles/css/`. The app never reads it.
   a `@include no-js { … }` block (`tools/_mixins.scss`) with a still, readable
   layout. The theme script in `layout.tsx` sets `data-js` on `<html>` before
   the first paint, so the block only applies when JavaScript is off.
+- Nothing may blink when switched fast. An enter animation that starts from
+  opacity 0 (GSAP `fromTo`, a keyed CSS `animation`) is skipped when the
+  previous one has not finished: the new content just appears. Used by the
+  Island cards and pins, the Gallery caption and detail arrows, the TV
+  section page, the suite viewer tabs and the account views.
 - Code comments in this folder are written in Portuguese, explaining the *why*.
   Keep that style. The full rules are in the readability checklist below.
 

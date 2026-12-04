@@ -93,6 +93,12 @@ $label-open: 18rem;
     background: var(--color-glass);
     backdrop-filter: blur($blur) saturate(1.2);
     transition: background 0.3s var(--ease);
+
+    // Com a página rolando, o mesmo vidro sem desfoque do header (veja useHeaderHidden).
+    :global([data-moving]) & {
+      backdrop-filter: none;
+      background-color: var(--color-glass-moving);
+    }
   }
 
   @media (hover: hover) {

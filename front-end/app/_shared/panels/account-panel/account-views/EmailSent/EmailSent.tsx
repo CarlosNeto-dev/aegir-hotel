@@ -1,7 +1,7 @@
 "use client";
 
 import type { AccountView } from "../../account-utils/account-views";
-import AccountShowcase from "../../AccountShowcase/AccountShowcase";
+import AccountPerks from "../../AccountPerks/AccountPerks";
 import styles from "./EmailSent.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
@@ -52,10 +52,13 @@ export default function EmailSent({ onNavigate }: ViewProps) {
         </button>
       </div>
 
-      <AccountShowcase
-        photo="main-pool"
-        eyebrow="Quase lá"
-        title="Com a senha nova, é só entrar."
+      <AccountPerks
+        kicker="Quase lá"
+        items={[
+          { icon: "clock", text: "O link vale por 30 minutos" },
+          { icon: "key", text: "Com a senha nova, é só entrar" },
+          { icon: "calendar", text: "Suas reservas continuam guardadas" },
+        ]}
       />
     </div>
   );

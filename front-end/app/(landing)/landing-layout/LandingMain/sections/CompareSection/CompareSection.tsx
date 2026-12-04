@@ -20,7 +20,7 @@ import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
 import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
-import { compareRows, YES, type CompareRow } from "./compare-rows";
+import { compareRows } from "./compare-rows";
 import styles from "./CompareSection.module.scss";
 
 type CompareSectionProps = {
@@ -46,6 +46,8 @@ const PHONE_MAX = 720;
 const HEADER_GAP = 24;
 /* O cartão em foco sobe 10 px; nos outros só a foto esmaece, e o texto fica legível para comparar. */
 const LIFT = 10;
+/* Cada cartão anda meio passo da régua (sceneRun): a fila é leve e lida rápido. */
+const CARD_STEP = 0.5;
 const PHOTO_DIM = 0.72;
 /* Tela larga e baixa (a 2560 x 1077): o cabeçalho vira uma coluna à esquerda da fila. */
 const WIDE_MIN = 1800;
@@ -62,18 +64,6 @@ function pad(value: number): string {
 /* A curva suave de 0 a 1 (smoothstep): o cartão sobe devagar perto do foco. */
 function smooth(value: number): number {
   return value * value * (3 - 2 * value);
-}
-
-/* Um valor da comparação. O ✓ e o — ganham uma palavra para o leitor de tela. */
-function CompareValue({ row, value }: { row: CompareRow; value: string }) {
-  if (row.kind !== "check") return value;
-
-  return (
-    <>
-      <span aria-hidden="true">{value}</span>
-      <span className={styles.hidden}>{value === YES ? "sim" : "não"}</span>
-    </>
-  );
 }
 
 /*
@@ -181,7 +171,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
       };
 
       // Um passo da régua por cartão que a fila traz ao foco.
-      const pinLength = () => sceneRun(Math.max(1, total - 1));
+      const pinLength = () => sceneRun(Math.max(1, total - 1) * CARD_STEP);
 
       // Antes de cada medição do ScrollTrigger: a escala e a altura da seção (tela + percurso).
       const setRun = () => {
@@ -489,9 +479,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
                     {rows.map((row) => (
                       <div key={row.label} className={styles.row}>
                         <dt>{row.label}</dt>
-                        <dd>
-                          <CompareValue row={row} value={row.values[index]} />
-                        </dd>
+                        <dd>{row.values[index]}</dd>
                       </div>
                     ))}
                   </dl>
@@ -504,7 +492,9 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
                       {CTA.label}
                       <span className={styles.hidden}>: {type.name}</span>
                     </Link>
-                    <DetailsButton className={styles.more} name={type.name} onOpen={() => onOpen(type.code)} />
+                    <div className={styles.more}>
+                      <DetailsButton name={type.name} onOpen={() => onOpen(type.code)} />
+                    </div>
                   </div>
                 </article>
               </li>

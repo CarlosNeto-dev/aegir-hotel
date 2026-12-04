@@ -359,7 +359,10 @@ export const ISLAND = {
     "O hotel leva e busca, de carro com motorista ou de barco.",
   ].join(" "),
   cta: "Peça ao seu anfitrião um carro, o barco do hotel ou um roteiro de um dia.",
-  attribution: "Mapa: © colaboradores do OpenStreetMap · Relevo: AWS Terrain Tiles",
+  // Curto e num canto, como pede o guia de atribuição do OpenStreetMap
+  // (legível, perto do mapa, com caminho para a licença: o link do crédito).
+  attribution: "© OpenStreetMap · Relevo: AWS Terrain Tiles",
+  attributionHref: "https://www.openstreetmap.org/copyright",
 } as const;
 
 /* Nomes escritos por cima do mapa. Os que já são lugares da lista (Plaka, Klima…) não se repetem. */

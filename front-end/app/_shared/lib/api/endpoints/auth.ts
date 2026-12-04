@@ -23,7 +23,8 @@ export type FieldErrors = Partial<Record<FormField | "form", string>>;
  * Cada chamada devolve o resultado já interpretado: a tela só precisa saber
  * se deu certo e, se não, o que mostrar. O status HTTP fica aqui dentro.
  */
-export type LoginResult = { ok: true } | { ok: false; message: string };
+/* credentials diz que a API recusou a combinação de e-mail e senha (401), e não a rede ou o servidor. */
+export type LoginResult = { ok: true } | { ok: false; message: string; credentials: boolean };
 
 export type RegisterResult = { ok: true } | { ok: false; errors: FieldErrors };
 
@@ -95,12 +96,12 @@ export async function login(email: string, senha: string): Promise<LoginResult> 
     if (response.status === 204) return { ok: true };
 
     if (response.status === 401 && typeof error?.detail === "string") {
-      return { ok: false, message: error.detail };
+      return { ok: false, message: error.detail, credentials: true };
     }
 
-    return { ok: false, message: LOGIN_FALLBACK };
+    return { ok: false, message: LOGIN_FALLBACK, credentials: false };
   } catch {
-    return { ok: false, message: OFFLINE_MESSAGE };
+    return { ok: false, message: OFFLINE_MESSAGE, credentials: false };
   }
 }
 

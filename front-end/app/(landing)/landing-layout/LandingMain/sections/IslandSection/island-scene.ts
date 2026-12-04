@@ -55,6 +55,10 @@ const COMPACT = 720;
 const SPOT_STEP = 0.5;
 const BADGE_GAP = 15;
 const BLEND_MS = 600;
+/* Quanto tempo a câmera fica parada até o relevo ser redesenhado nítido. */
+const SETTLE_MS = 250;
+/* O cartão leva 120 ms + 550 ms para entrar; uma troca antes disso é parada. */
+const QUICK_CARD_MS = 670;
 /* A tela larga do SCSS: o cartão à esquerda, de cima a baixo. */
 const WIDE = "(min-width: 1100px), (min-width: 768px) and (min-aspect-ratio: 5 / 4)";
 const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
@@ -273,6 +277,8 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
   let blend: Blend | null = null;
   /* O cartão saiu no começo de um voo: o próximo só entra (sem troca). */
   let cardGone = false;
+  let lastCard = 0;
+  let lastPin = 0;
   let blendFrame = 0;
   let staticFrame = 0;
 
@@ -430,8 +436,24 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
 
   // ---- quadro --------------------------------------------------------------
 
+  /*
+   * Enquanto a câmera anda, a imagem do relevo vira uma camada própria da
+   * placa de vídeo (will-change): o navegador só a reescala, sem redesenhar
+   * 3600 px de relevo com máscara a cada quadro (era o que engasgava). Parada
+   * por SETTLE_MS, ela volta ao normal e é redesenhada uma vez, nítida.
+   */
+  let settleTimer = 0;
+  function moving() {
+    if (!worldLayer!.style.willChange) worldLayer!.style.willChange = "transform";
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      worldLayer!.style.willChange = "";
+    }, SETTLE_MS);
+  }
+
   /* A câmera move a imagem: só transform (translate + scale). O mar de fora anda junto. */
   function placeWorld(cam: Camera) {
+    moving();
     const free = state.free as Free;
     const ox = free.x + free.w / 2 - cam.x * cam.z;
     const oy = free.y + free.h / 2 - cam.y * cam.z;
@@ -719,8 +741,12 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
   }
 
   /* Troca o cartão: o antigo sai (200 ms), o novo entra (550 ms). */
-  function showCard(step: number, direction: number, animate: boolean) {
+  function showCard(step: number, direction: number, smooth: boolean) {
     if (step === state.card) return;
+    // Um cartão atrás do outro (rolando rápido): a troca é parada, sem um vão vazio.
+    const now = performance.now();
+    const animate = smooth && now - lastCard > QUICK_CARD_MS;
+    lastCard = now;
     const from = state.card;
     state.card = step;
     const incoming = cards[step];
@@ -983,8 +1009,13 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     drawRoute(index, false);
     const card = cards[index + 1];
     // Sem movimento: só um esmaecer curto do caminho e do cartão (nada se move).
-    gsap.fromTo(routeNodes, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none", clearProps: "opacity" });
-    gsap.fromTo(card, { opacity: 0.35 }, { opacity: 1, duration: 0.24, ease: "none", clearProps: "opacity" });
+    // Clicando um número atrás do outro, o caminho troca parado (não pisca).
+    const now = performance.now();
+    if (now - lastPin > QUICK_CARD_MS) {
+      gsap.fromTo(routeNodes, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none", clearProps: "opacity" });
+      gsap.fromTo(card, { opacity: 0.35 }, { opacity: 1, duration: 0.24, ease: "none", clearProps: "opacity" });
+    }
+    lastPin = now;
     scrollToY(card.getBoundingClientRect().top + window.scrollY - headerBottom() - 16);
     card.focus({ preventScroll: true });
     say(`${SPOTS[index].name}. ${SPOTS[index].from}`);
@@ -1034,7 +1065,8 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
         return Math.round(top + window.scrollY);
       },
       end: () => `+=${runLength()}`,
-      scrub: window.innerWidth <= COMPACT ? 0.35 : 0.6,
+      // A mola curta: o mapa acompanha a rolagem de perto (com 0,6 s ele parecia atrasado).
+      scrub: window.innerWidth <= COMPACT ? 0.25 : 0.3,
       animation: tween,
       invalidateOnRefresh: true,
       onRefreshInit: () => {
@@ -1162,6 +1194,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
   return () => {
     stopFlight();
     blend = null;
+    window.clearTimeout(settleTimer);
     window.cancelAnimationFrame(blendFrame);
     window.cancelAnimationFrame(staticFrame);
     cleanups.forEach((cleanup) => cleanup());

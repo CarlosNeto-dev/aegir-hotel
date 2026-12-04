@@ -16,9 +16,9 @@ export function savedPace(fallback: number) {
 /*
  * A régua única das cenas presas: quanto se rola por passo, em telas. Um
  * passo é uma mudança principal na tela (um lugar da Abertura, um giro das
- * Suítes, um ponto da Ilha, um cartão do Comparar). Cada cena só diz quantos
- * passos tem; assim nenhuma corre nem se arrasta mais que as outras, e a
- * velocidade dos Ajustes muda todas juntas.
+ * Suítes, um ponto da Ilha). Cada cena só diz quantos passos tem; assim a
+ * velocidade dos Ajustes muda todas juntas. Algumas pesam o passo: um lugar
+ * da Abertura vale 1,5 (mais calma), um cartão do Comparar 0,5.
  */
 const STEP_SCREENS = 1.8;
 

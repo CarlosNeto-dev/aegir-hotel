@@ -92,6 +92,9 @@ function remeasureTriggers() {
   ScrollTrigger.refresh();
 }
 
+/* Quanto a Abertura rola por lugar, em passos da régua (sceneRun). */
+const OPENING_WEIGHT = 1.5;
+
 /* O anel gira 80° a cada lugar (PLACE_STEP), sem parar: a velocidade dele, em graus por segundo da linha do tempo. */
 const RING_SPEED = 80 / PLACE_STEP;
 
@@ -291,8 +294,9 @@ export default function OpeningSection() {
       timeline.to(state, { gone: 1, duration: 0.5 }, closingAt + 1.7);
       timeline.to({}, { duration: 0.1 }, closingAt + 2.2);
 
-      // Um passo da régua a cada lugar (PLACE_STEP segundos da linha do tempo).
-      const length = () => sceneRun(timeline.duration() / PLACE_STEP);
+      // Um passo e meio da régua a cada lugar (PLACE_STEP segundos da linha do
+      // tempo): a Abertura é a cena de chegada e pede mais calma que as outras.
+      const length = () => sceneRun((timeline.duration() / PLACE_STEP) * OPENING_WEIGHT);
 
       /*
        * Sem pin: a seção tem a altura da cena (uma tela + o percurso da

@@ -105,9 +105,11 @@ export const FONT_OPTIONS = [
   },
 ] as const;
 
+/* "fragments" é a hélice (DNA): o id antigo fica, para quem já tinha escolhido. */
 export const FOOTER_OPTIONS = [
   { id: "simple", label: "Simples" },
-  { id: "fragments", label: "Fragmentos" },
+  { id: "fragments", label: "Hélice" },
+  { id: "shell", label: "Concha" },
 ] as const;
 
 /* O formato das fotos do site inteiro (PhotoFragment), escolhido nos Ajustes. */

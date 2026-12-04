@@ -73,7 +73,8 @@ describe("ForgotPassword", () => {
     requestPasswordReset.mockResolvedValue({ ok: true });
     submitEmail(" voce@email.com ");
 
-    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith("emailSent"));
+    // O check se desenha e fica um instante antes de a tela mudar (~1 s).
+    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith("emailSent"), { timeout: 3000 });
     expect(requestPasswordReset).toHaveBeenCalledWith("voce@email.com");
   });
 

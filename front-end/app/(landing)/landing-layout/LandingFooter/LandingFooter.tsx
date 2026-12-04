@@ -10,11 +10,11 @@ export default function LandingFooter() {
   const { settings, ready } = useSettings();
   const lessMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
-  const animated = ready && settings.footer === "fragments" && !lessMotion;
+  const animated = ready && settings.footer !== "simple" && !lessMotion;
 
   return (
     <footer id="rodape" className={styles.root} aria-label="Rodapé" data-seam-line="">
-      {animated ? <FooterFragments /> : <FooterContent />}
+      {animated ? <FooterFragments shape={settings.footer === "shell" ? "shell" : "helix"} /> : <FooterContent />}
     </footer>
   );
 }

@@ -45,7 +45,9 @@ export const NAV_ITEMS = [
     id: "ilha",
     label: "A ilha",
     summary: `Milos em ${numberWords(SPOTS.length)} lugares`,
-    photo: thumbSrc("map-milos-light"),
+    // Uma foto de verdade da ilha (Kleftiko), no tom das outras: o mapa em
+    // miniatura destoava dos cartões ao lado.
+    photo: thumbSrc("spot-kleftiko"),
     href: "#ilha",
   },
   {

@@ -162,6 +162,11 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   }
 }
 
+// Uma troca logo depois da outra: a página só aparece (não pisca).
+.still {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page {
     animation: none;

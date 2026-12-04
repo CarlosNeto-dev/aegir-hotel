@@ -6,7 +6,6 @@ $gutter: 2.4rem;
 $tablet: 768px;
 $desktop: 1100px;
 $breeze: cubic-bezier(0.16, 1, 0.3, 1);
-$tide: cubic-bezier(0.4, 0, 0.2, 1);
 
 /*
  * O visualizador da suíte. A pele é a do SidePanel (papel, fio, raio de
@@ -183,6 +182,7 @@ $tide: cubic-bezier(0.4, 0, 0.2, 1);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
 
@@ -308,6 +308,11 @@ $tide: cubic-bezier(0.4, 0, 0.2, 1);
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+// A foto nova ainda baixando: escondida, com a anterior à vista por baixo.
+.waiting {
+  visibility: hidden;
 }
 
 // Luz na cal: a foto nova entra por uma faixa inclinada, da esquerda para a direita.
@@ -444,6 +449,9 @@ $tide: cubic-bezier(0.4, 0, 0.2, 1);
 // ---- detalhes
 
 .body {
+  // A barra de rolagem tem lugar guardado: trocar para uma aba curta (sem
+  // barra) não alarga o texto.
+  scrollbar-gutter: stable;
   display: flex;
   flex: none;
   flex-direction: column;
@@ -521,7 +529,7 @@ $tide: cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
-// Maré: a aba nova entra só com opacidade.
+// Uma aba de detalhe: troca na hora (sem esmaecer, que piscava em cliques rápidos).
 .pane {
   display: flex;
   flex-direction: column;
@@ -532,18 +540,8 @@ $tide: cubic-bezier(0.4, 0, 0.2, 1);
     border-radius: 0.8rem;
   }
 
-  @include motion-ok {
-    animation: tide calc(0.32s * var(--pace)) $tide both;
-  }
-
   @include from-wide {
     gap: 4.8rem;
-  }
-}
-
-@keyframes tide {
-  from {
-    opacity: 0;
   }
 }
 

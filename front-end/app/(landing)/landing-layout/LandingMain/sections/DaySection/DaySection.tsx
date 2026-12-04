@@ -48,11 +48,21 @@ export default function DaySection() {
     const root = rootRef.current;
     if (!root) return;
 
-    return onScrollFrame(() => {
-      const line = window.innerHeight * READING_LINE;
-      const centers = cards.current.map((card) => {
+    // O centro de cada cartão, na página: medido uma vez e de novo só quando a
+    // página muda de tamanho (medir a cada quadro engasgava a rolagem).
+    let centers: number[] | null = null;
+    const forget = () => {
+      centers = null;
+    };
+    const observer = new ResizeObserver(forget);
+    observer.observe(document.body);
+    window.addEventListener("resize", forget);
+
+    const stop = onScrollFrame(() => {
+      const line = window.scrollY + window.innerHeight * READING_LINE;
+      centers ??= cards.current.map((card) => {
         const box = card?.getBoundingClientRect();
-        return box ? box.top + box.height / 2 : 0;
+        return box ? box.top + window.scrollY + box.height / 2 : 0;
       });
 
       const first = Math.max(0, lastIndexAtOrBefore(centers, line));
@@ -66,6 +76,12 @@ export default function DaySection() {
       root.style.setProperty("--night", range(hour, ...NIGHT_RANGE).toFixed(3));
       setCurrent(amount > 0.5 ? next : first);
     });
+
+    return () => {
+      stop();
+      observer.disconnect();
+      window.removeEventListener("resize", forget);
+    };
   }, []);
 
   return (

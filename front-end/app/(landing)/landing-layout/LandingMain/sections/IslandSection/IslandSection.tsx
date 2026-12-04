@@ -171,7 +171,9 @@ export default function IslandSection() {
           <div className={styles.deco} data-il-deco="">
             <IslandRose />
             <p className={styles.credit} data-il-credit="">
-              {ISLAND.attribution}
+              <a href={ISLAND.attributionHref} target="_blank" rel="noopener noreferrer">
+                {ISLAND.attribution}
+              </a>
             </p>
           </div>
 

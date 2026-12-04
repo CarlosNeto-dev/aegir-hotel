@@ -1,7 +1,6 @@
 import type { AccommodationType } from "@/app/_shared/lib/api/endpoints/accommodations";
 import type { SuiteDetails } from "@/app/_shared/lib/data/suite-details";
 
-export const YES = "✓";
 export const NO = "—";
 
 /*
@@ -10,15 +9,10 @@ export const NO = "—";
  */
 export type ComparedType = AccommodationType & { details: SuiteDetails | null };
 
-/*
- * Uma linha da comparação. `values` tem um valor por tipo de acomodação, na
- * ordem da lista. `kind` diz como desenhar: "check" é ✓ ou —, e "shared" é
- * o mesmo valor em todos.
- */
+/* Uma linha da comparação: `values` tem um valor por tipo, na ordem da lista. */
 export type CompareRow = {
   label: string;
   values: readonly string[];
-  kind: "text" | "check" | "shared";
 };
 
 /* Uma linha que só o front sabe (suite-details.ts). */
@@ -40,27 +34,31 @@ const OUTSIDE: DetailRow = { label: "Lá fora", pick: (details) => details.extra
  */
 function detailRow({ label, pick }: DetailRow, types: readonly ComparedType[]): CompareRow | null {
   const values = types.map((type) => (type.details && pick(type.details)) || NO);
-  return values.some((value) => value !== NO) ? { label, kind: "text", values } : null;
+  return values.some((value) => value !== NO) ? { label, values } : null;
 }
+
+/* O rótulo da linha das amenidades que nem todo tipo tem. */
+export const EXTRAS = "Só nesta";
 
 /*
  * As linhas, para qualquer número de tipos: área, hóspedes, cama, piscina e
- * lá fora (as do cartão do protótipo; só hóspedes é obrigatória, porque vem
- * da API), depois as amenidades que todos têm ("Em todas") e uma linha por
- * amenidade restante, em ordem de nome. As amenidades se comparam pelo
- * código e aparecem pelo nome. A diária fica fora: o cartão a mostra no pé.
+ * lá fora (as cinco do cartão do protótipo; só hóspedes é obrigatória,
+ * porque vem da API) e, por último, "Só nesta": as amenidades que o tipo tem
+ * e algum outro não tem, por nome. O que todos têm não compara nada (fica no
+ * visualizador da suíte). Uma linha só, para o cartão caber na tela e a cena
+ * presa funcionar. A diária fica fora: o cartão a mostra no pé.
  */
 export function compareRows(types: readonly ComparedType[]): CompareRow[] {
   const owned = types.map((type) => new Set(type.amenities.map(({ code }) => code)));
-  const names = new Map<string, string>();
-  types.forEach((type) => type.amenities.forEach(({ code, name }) => names.set(code, name)));
-
-  const amenities = [...names].sort(([, a], [, b]) => a.localeCompare(b, "pt-BR"));
   const inAll = (code: string) => owned.every((codes) => codes.has(code));
-  const shared = amenities.filter(([code]) => inAll(code)).map(([, name]) => name);
-  const rest = amenities.filter(([code]) => !inAll(code));
+  const extras = types.map((type) =>
+    type.amenities
+      .filter(({ code }) => !inAll(code))
+      .map(({ name }) => name)
+      .sort((a, b) => a.localeCompare(b, "pt-BR")),
+  );
 
-  const guests: CompareRow = { label: "Hóspedes", kind: "text", values: types.map((type) => `Até ${type.capacity}`) };
+  const guests: CompareRow = { label: "Hóspedes", values: types.map((type) => `Até ${type.capacity}`) };
   const facts = [
     detailRow(AREA, types),
     guests,
@@ -69,17 +67,9 @@ export function compareRows(types: readonly ComparedType[]): CompareRow[] {
     detailRow(OUTSIDE, types),
   ].filter((row): row is CompareRow => row !== null);
 
-  return [
-    ...facts,
-    {
-      label: "Em todas",
-      kind: "shared",
-      values: types.map(() => (shared.length > 0 ? shared.join(", ") : NO)),
-    },
-    ...rest.map(([code, name]): CompareRow => ({
-      label: name,
-      kind: "check",
-      values: owned.map((codes) => (codes.has(code) ? YES : NO)),
-    })),
-  ];
+  const extraRow: CompareRow = {
+    label: EXTRAS,
+    values: extras.map((names) => (names.length > 0 ? names.join(", ") : NO)),
+  };
+  return extras.some((names) => names.length > 0) ? [...facts, extraRow] : facts;
 }

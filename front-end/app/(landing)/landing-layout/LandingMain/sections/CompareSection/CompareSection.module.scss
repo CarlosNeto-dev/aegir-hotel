@@ -231,10 +231,12 @@ $grid-three: 1100px;
     font-size: clamp(1.2rem, calc(0.833 * var(--cp-u)), 2rem);
   }
 
-  // "Fotos e detalhes" ocupa a linha toda embaixo do preço e do "Reservar".
+  // "Fotos e detalhes" fica numa linha só dela, embaixo do preço e do
+  // "Reservar". A linha é o invólucro: o botão fica do tamanho do texto, e o
+  // hover (e o traço) não pega a largura toda do cartão.
   .more {
+    display: flex;
     flex-basis: 100%;
-    justify-content: flex-start;
   }
 
   .hidden {

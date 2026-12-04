@@ -43,6 +43,8 @@
   --color-glass: rgba(251, 249, 245, 0.3);
   --color-glass-edge: rgba(255, 255, 255, 0.55);
   --color-glass-hover: rgba(255, 255, 255, 0.7);
+  // O vidro do header enquanto a página rola: sem desfoque, então quase opaco.
+  --color-glass-moving: rgba(251, 249, 245, 0.9);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: clamp(2rem, 5.2vw, 16rem);
   --pace: 1;
@@ -82,4 +84,5 @@
   --color-glass: rgba(24, 22, 20, 0.62);
   --color-glass-edge: rgba(255, 255, 255, 0.13);
   --color-glass-hover: rgba(255, 255, 255, 0.13);
+  --color-glass-moving: rgba(24, 22, 20, 0.92);
 }

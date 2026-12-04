@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detailsFor } from "@/app/_shared/lib/data/suite-details";
-import { compareRows, NO, YES, type ComparedType } from "./compare-rows";
+import { compareRows, EXTRAS, NO, type ComparedType } from "./compare-rows";
 
 const AMENITY: Record<string, string> = {
   wifi: "Wi-Fi",
@@ -30,36 +30,43 @@ describe("compareRows", () => {
     makeType("c", ["banheira", "wifi", "sala"]),
   ];
 
-  it("sem detalhes, começa por hóspedes e o que todos têm", () => {
-    const [guests, shared] = compareRows(types);
+  it("sem detalhes, começa por hóspedes e termina no que só alguns têm", () => {
+    const [guests, extras] = compareRows(types);
 
-    expect(guests).toEqual({ label: "Hóspedes", kind: "text", values: ["Até 2", "Até 2", "Até 2"] });
-    expect(shared).toMatchObject({ label: "Em todas", kind: "shared", values: ["Wi-Fi", "Wi-Fi", "Wi-Fi"] });
+    expect(guests).toEqual({ label: "Hóspedes", values: ["Até 2", "Até 2", "Até 2"] });
+    expect(extras.label).toBe(EXTRAS);
   });
 
-  it("dá uma linha a cada amenidade restante, em ordem de nome", () => {
-    const rest = compareRows(types).slice(2);
+  it("junta numa linha só as amenidades que nem todos têm, em ordem de nome", () => {
+    const [, extras] = compareRows(types);
 
-    expect(rest.map(({ label }) => label)).toEqual(["Banheira", "Sala de estar", "Varanda"]);
-    expect(rest[0].values).toEqual([NO, YES, YES]);
-    expect(rest.every(({ kind }) => kind === "check")).toBe(true);
+    expect(extras.values).toEqual(["Varanda", "Banheira", "Banheira, Sala de estar"]);
   });
 
-  it("não traz a diária: ela fica no pé do cartão", () => {
-    expect(compareRows(types).map(({ label }) => label)).not.toContain("Diária");
+  it("deixa de fora o que todos têm e a diária", () => {
+    const text = compareRows(types).flatMap(({ label, values }) => [label, ...values]).join(" ");
+
+    expect(text).not.toContain("Wi-Fi");
+    expect(text).not.toContain("Diária");
   });
 
   it("funciona com qualquer número de tipos", () => {
-    expect(compareRows([types[0]])).toHaveLength(2);
-    expect(compareRows([...types, makeType("d", [])])[1].values).toEqual([NO, NO, NO, NO]);
-    expect(compareRows([])).toHaveLength(2);
+    expect(compareRows([types[0]])).toHaveLength(1);
+    // Com "d" sem nada, o Wi-Fi deixa de ser de todos e entra na linha.
+    expect(compareRows([...types, makeType("d", [])])[1].values).toEqual([
+      "Varanda, Wi-Fi",
+      "Banheira, Wi-Fi",
+      "Banheira, Sala de estar, Wi-Fi",
+      NO,
+    ]);
+    expect(compareRows([])).toHaveLength(1);
   });
 
   it("com detalhes, ganha área, cama, piscina e lá fora, na ordem do cartão", () => {
     const milos = [makeType("suite-falesia", ["wifi"]), makeType("villa-enseada", ["wifi"], 3)];
     const labels = compareRows(milos).map(({ label }) => label);
 
-    expect(labels).toEqual(["Área", "Hóspedes", "Cama", "Piscina", "Lá fora", "Em todas"]);
+    expect(labels).toEqual(["Área", "Hóspedes", "Cama", "Piscina", "Lá fora"]);
   });
 
   it("tira os valores dos detalhes de cada código, e a capacidade da API", () => {

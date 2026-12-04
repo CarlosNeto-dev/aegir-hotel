@@ -14,24 +14,28 @@ import {
   COMPACT_WIDTH,
   applyPose,
   blend,
+  closingPaths,
+  closingPose,
   createClosingState,
-  helixPaths,
-  helixPose,
   measureClosing,
   slotPose,
   type ClosingFrame,
+  type ClosingShape,
 } from "./closing-layout";
 import styles from "./FooterFragments.module.scss";
 
-/* Na régua única (sceneRun): os fragmentos chegam, a hélice gira, a mensagem fica. */
-const FOOTER_STEPS = 3;
+/* Na régua (sceneRun): os fragmentos chegam, a forma gira, a mensagem fica. Mais curto que um passo por parte: o fim não se arrasta. */
+const FOOTER_STEPS = 1.8;
 
 /* Quando cada fragmento pousa: um atrás do outro, na ordem da faixa. */
 function landingDelay(order: number) {
   return order * 0.015;
 }
 
-export default function FooterFragments() {
+/* A forma dos fragmentos antes de pousarem: a hélice (DNA) ou a concha. */
+type FooterFragmentsProps = { shape: ClosingShape };
+
+export default function FooterFragments({ shape }: FooterFragmentsProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const fragRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -43,6 +47,15 @@ export default function FooterFragments() {
   const { settings, ready } = useSettings();
   const pace = scrollPace(settings.speed);
   const paceRef = useRef<number>(pace);
+  // A forma é lida a cada quadro: trocar nos Ajustes redesenha sem montar a cena de novo.
+  const shapeRef = useRef<ClosingShape>(shape);
+  const redrawRef = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    if (shapeRef.current === shape) return;
+    shapeRef.current = shape;
+    redrawRef.current();
+  }, [shape]);
 
   // Os Ajustes (o provedor, pai deste) gravam a velocidade no <html> depois deste efeito: mede no quadro seguinte.
   useEffect(() => {
@@ -70,6 +83,13 @@ export default function FooterFragments() {
       let frame: ClosingFrame = measureClosing(message.offsetHeight);
       // "before" / "after": já desenhado parado fora da cena.
       let idle = "";
+      /*
+       * Longe do rodapé (mais de uma tela), o quadro nem mede nada. Medir aqui
+       * a cada quadro, depois de outra cena escrever estilos (a Ilha), forçava
+       * o navegador a refazer o layout no meio do quadro, e a rolagem caía de
+       * fps em qualquer ponto da página.
+       */
+      let near = true;
 
       /*
        * Desenha um quadro. Primeiro lê todas as medidas, depois escreve todos
@@ -77,6 +97,7 @@ export default function FooterFragments() {
        * navegador recalcular o layout a cada leitura (layout thrashing).
        */
       const render = () => {
+        if (!near && idle) return;
         /* A cena fica parada (sticky) no percurso; antes e depois ela rola junto com a página. */
         const shift = scene.getBoundingClientRect().top;
         const contentTop = content.getBoundingClientRect().top;
@@ -91,7 +112,7 @@ export default function FooterFragments() {
         const fade = 1 - clamp(travel * 4);
         message.style.opacity = String(fade);
 
-        const paths = helixPaths(frame, state);
+        const paths = closingPaths(shapeRef.current, frame, state);
         strandA?.setAttribute("d", paths.strandA);
         strandB?.setAttribute("d", paths.strandB);
         rungs?.setAttribute("d", paths.rungs);
@@ -102,7 +123,7 @@ export default function FooterFragments() {
           const slot = slots[order];
           const box = slotBoxes[order];
           if (!element || !slot || !box) return;
-          const from = helixPose(order, frame, state);
+          const from = closingPose(shapeRef.current, order, frame, state);
           from.y += shift;
           const amount = ease(clamp(travel * 1.35 - landingDelay(order)));
           const landed = amount >= 0.999;
@@ -134,6 +155,10 @@ export default function FooterFragments() {
         render();
       };
       gsap.ticker.add(flush);
+      redrawRef.current = () => {
+        idle = "";
+        requestRender();
+      };
 
       const remeasure = () => {
         center.style.paddingTop = "0px";
@@ -211,10 +236,21 @@ export default function FooterFragments() {
         onRefresh: remeasure,
       });
 
+      const watcher = new IntersectionObserver(
+        ([entry]) => {
+          near = entry.isIntersecting;
+          requestRender();
+        },
+        { rootMargin: "100% 0px" },
+      );
+      watcher.observe(wrap);
+
       remeasure();
       const stop = onScrollFrame(requestRender);
       return () => {
         stop();
+        watcher.disconnect();
+        redrawRef.current = () => undefined;
         gsap.ticker.remove(flush);
         ScrollTrigger.removeEventListener("refreshInit", setRun);
         wrap.style.removeProperty("--ft-run");
