@@ -9,11 +9,12 @@ import {
 } from "react";
 import { resetPassword } from "@/app/_shared/lib/api/endpoints/auth";
 import AccountField from "@/app/_shared/panels/account-panel/AccountField/AccountField";
-import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import {
-  readRecoveryToken,
-  validateStrongPassword,
-} from "../reset-password-utils";
+  checkPassword,
+  PASSWORD_RULE,
+} from "@/app/_shared/panels/account-panel/account-utils/account-rules";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
+import { readRecoveryToken } from "../reset-password-utils";
 import styles from "./ResetPasswordMain.module.scss";
 
 type ViewState = "form" | "invalidToken" | "success";
@@ -72,7 +73,7 @@ export default function ResetPasswordMain() {
     const formData = new FormData(event.currentTarget);
     const password = String(formData.get("password") ?? "");
     const confirmation = String(formData.get("confirmation") ?? "");
-    const validationError = validateStrongPassword(password);
+    const validationError = checkPassword(password);
 
     setPasswordError(validationError);
     setConfirmationError(null);
@@ -85,38 +86,21 @@ export default function ResetPasswordMain() {
     }
 
     setIsSubmitting(true);
-    try {
-      const result = await resetPassword(token, password);
+    const result = await resetPassword(token, password);
+    setIsSubmitting(false);
 
-      if (result.response.status === 204) {
-        setView("success");
-        return;
-      }
-
-      if (result.response.status === 400) {
-        setView("invalidToken");
-        return;
-      }
-
-      if (result.response.status === 422 && result.error) {
-        const detail = result.error.detail;
-        const message =
-          typeof detail === "string"
-            ? detail
-            : detail.find((item) => item.loc.includes("senha"))?.msg ??
-              detail[0]?.msg;
-        setPasswordError(
-          message || "Não foi possível validar a senha. Tente novamente.",
-        );
-        return;
-      }
-
-      setFormError("Não foi possível redefinir a senha. Tente novamente.");
-    } catch {
-      setFormError("Não foi possível conectar à API. Tente novamente.");
-    } finally {
-      setIsSubmitting(false);
+    if (result.ok) {
+      setView("success");
+      return;
     }
+
+    if (result.tokenRejected) {
+      setView("invalidToken");
+      return;
+    }
+
+    setPasswordError(result.errors.password ?? null);
+    setFormError(result.errors.form ?? null);
   }
 
   return (
@@ -178,18 +162,12 @@ export default function ResetPasswordMain() {
             onChange={handleChange}
             onSubmit={handleSubmit}
           >
-            <p className={styles.message}>
-              Sua senha precisa ter no mínimo 8 caracteres,{" "}
-              <strong>incluindo</strong> uma letra maiúscula, uma minúscula, um
-              número e um caractere especial.
-            </p>
-
             <AccountField
               name="password"
               label="Nova senha"
               type="password"
               autoComplete="new-password"
-              help="A senha precisa atender a todos os requisitos acima."
+              help={PASSWORD_RULE}
               required
               error={passwordError ?? undefined}
             />

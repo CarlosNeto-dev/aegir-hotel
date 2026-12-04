@@ -19,9 +19,9 @@ você faz aqui é o que roda.
 > - main: sete seções, um índice lateral e uma barra de progresso;
 > - um footer, Simples ou Fragmentos, escolhido nos Ajustes;
 > - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
->   API (#58); recuperação e redefinição de senha também usam a API (#60).
->   Sessões vencidas são renovadas automaticamente (#57); Criar conta chega
->   com a #59.
+>   API (#58), e a sessão vencida se renova sozinha (#57). Recuperação e
+>   redefinição de senha também usam a API (#60). Criar conta usa a API (#59)
+>   e depois abre o Entrar com o e-mail preenchido.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
 > pelo controle. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
@@ -198,9 +198,9 @@ obsoleto no Next 15.5.
 
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
-| `pnpm typecheck` | 2026-12-03 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-03 | ✅ 195 testes em 22 arquivos |
-| `pnpm build` | 2026-12-03 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-04 | ✅ (inclusive os testes) |
+| `pnpm test` | 2026-12-04 | ✅ 228 testes em 25 arquivos |
+| `pnpm build` | 2026-12-04 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
 | Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |

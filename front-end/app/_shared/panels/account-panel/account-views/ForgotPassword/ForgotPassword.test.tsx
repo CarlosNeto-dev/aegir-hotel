@@ -70,19 +70,26 @@ describe("ForgotPassword", () => {
   });
 
   it("vai para a tela de e-mail enviado quando a API responde 204", async () => {
-    requestPasswordReset.mockResolvedValue({ response: { status: 204 } });
+    requestPasswordReset.mockResolvedValue({ ok: true });
     submitEmail(" voce@email.com ");
 
     await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith("emailSent"));
     expect(requestPasswordReset).toHaveBeenCalledWith("voce@email.com");
   });
 
-  it("avisa que não conectou quando a requisição falha", async () => {
-    requestPasswordReset.mockRejectedValue(new TypeError("Failed to fetch"));
+  it("mostra a mensagem do pedido que falhou e destrava o botão", async () => {
+    requestPasswordReset.mockResolvedValue({
+      ok: false,
+      message: "Sem conexão com o servidor. Tente de novo.",
+    });
     submitEmail("voce@email.com");
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Não foi possível conectar à API. Tente novamente.",
+      "Sem conexão com o servidor. Tente de novo.",
+    );
+    expect(screen.getByRole("button", { name: "Enviar link" })).toHaveProperty(
+      "disabled",
+      false,
     );
   });
 });

@@ -22,6 +22,18 @@ type GuestView = Exclude<AccountView, "signedIn">;
 
 const SESSION_ENDED = "Sua sessão terminou. Entre de novo para continuar.";
 
+const ACCOUNT_CREATED = "Conta criada. Agora entre com a sua senha.";
+
+/*
+ * Ao trocar de tela, o foco vai para o primeiro campo vazio (depois do
+ * cadastro, a senha, porque o e-mail já vem preenchido) ou, sem campos, para
+ * o primeiro botão.
+ */
+function focusTarget(root: HTMLElement): HTMLElement | null {
+  const empty = Array.from(root.querySelectorAll("input")).find((input) => !input.value);
+  return empty ?? root.querySelector<HTMLElement>("input, button");
+}
+
 export default function AccountPanel() {
   const { layer, requestedAccountView, consumeAccountView, open } = usePanels();
   const { guest, signOut, sessionEndings } = useAuth();
@@ -30,6 +42,7 @@ export default function AccountPanel() {
   const [requestedGuestView, setRequestedGuestView] =
     useState<GuestView | null>(null);
   const [sessionEnded, setSessionEnded] = useState(false);
+  const [createdEmail, setCreatedEmail] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const navigated = useRef(false);
   const view: AccountView =
@@ -41,6 +54,7 @@ export default function AccountPanel() {
       setGuestView("signIn");
       setRequestedGuestView(null);
       setSessionEnded(false);
+      setCreatedEmail(null);
       consumeAccountView();
       return;
     }
@@ -67,17 +81,19 @@ export default function AccountPanel() {
 
   useEffect(() => {
     if (!navigated.current) return;
-    rootRef.current?.querySelector<HTMLElement>("input, button")?.focus();
+    if (rootRef.current) focusTarget(rootRef.current)?.focus();
   }, [view]);
 
   /*
    * A tela "signedIn" não é escolhida aqui: ela aparece sozinha quando o
    * AuthProvider recebe o usuário da API. Sair de lá (Sair) encerra a sessão.
+   * O e-mail só vem do cadastro que deu certo, para preencher o Entrar.
    */
-  function navigate(next: AccountView) {
+  function navigate(next: AccountView, email?: string) {
     navigated.current = true;
     setSessionEnded(false);
     setRequestedGuestView(null);
+    setCreatedEmail(email ?? null);
     if (next === "signedIn") return;
     if (guest) void signOut();
     setGuestView(next);
@@ -101,7 +117,14 @@ export default function AccountPanel() {
             {SESSION_ENDED}
           </p>
         )}
-        {view === "signIn" && <SignIn onNavigate={navigate} />}
+        {createdEmail && view === "signIn" && (
+          <p className={styles.notice} role="status">
+            {ACCOUNT_CREATED}
+          </p>
+        )}
+        {view === "signIn" && (
+          <SignIn onNavigate={navigate} initialEmail={createdEmail ?? undefined} />
+        )}
         {view === "signUp" && <SignUp onNavigate={navigate} />}
         {view === "forgotPassword" && <ForgotPassword onNavigate={navigate} />}
         {view === "emailSent" && <EmailSent onNavigate={navigate} />}
