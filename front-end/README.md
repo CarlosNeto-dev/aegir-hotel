@@ -49,6 +49,7 @@ front-end/
 │   └── scenes/                          # reserved for the 3D .glb files (empty for now)
 └── app/
     ├── layout.tsx                       # root: fonts, <html lang="pt-BR">, theme + Settings scripts, providers
+    ├── favicon.ico · apple-icon.png     # the site icon (Jörmungandr), read by Next on its own
     ├── (landing)/                       # landing  →  /
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (normal or TV landing)
     │   ├── landing-layout/

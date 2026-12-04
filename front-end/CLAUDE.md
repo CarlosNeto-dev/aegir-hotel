@@ -195,6 +195,10 @@ functions, props, SCSS classes, and route groups such as `(landing)`.
 layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR">, three inline
                               <head> scripts (theme + settings + TV marker), a <noscript> style that hides
                               the loader, every provider, global SCSS
+favicon.ico apple-icon.png    the site icon, Jörmungandr (Next adds the <link> tags itself). The
+                              .ico holds a simple ring-and-head silhouette at 16/32 px (the
+                              detailed mark is only a grey ring there) and the detailed mark at
+                              48 px; apple-icon.png is the detailed mark at 180 px
 (landing)/                    landing  ->  /
   page.tsx page.module.scss   SiteLoader + CatalogProvider > LandingScreen(tv=<TvLanding/>)
                               around ProgressBar, LandingMain, LandingFooter, ScrollCue
