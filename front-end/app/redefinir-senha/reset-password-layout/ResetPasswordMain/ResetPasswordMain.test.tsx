@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createElement } from "react";
+import { createElement, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { resetPassword, openAccountView } = vi.hoisted(() => ({
@@ -67,6 +67,24 @@ describe("ResetPasswordMain", () => {
     const successMessage = await screen.findByRole("status");
     expect(resetPassword).toHaveBeenCalledWith("link-token", "Senha-forte1");
     expect(document.activeElement).toBe(successMessage);
+  });
+
+  it("no Strict Mode (efeito rodando duas vezes) continua com o token do link", async () => {
+    resetPassword.mockResolvedValue({ response: { status: 204 } });
+    render(createElement(StrictMode, null, createElement(ResetPasswordMain)));
+
+    await screen.findByLabelText("Nova senha");
+    expect(
+      screen.queryByText("Token de recuperação inválido ou expirado."),
+    ).toBeNull();
+    expect(window.location.hash).toBe("");
+
+    fillPasswords("Senha#123");
+    fireEvent.submit(getForm());
+    await screen.findByText(
+      "Sua senha foi trocada. Agora entre com a nova senha.",
+    );
+    expect(resetPassword).toHaveBeenCalledWith("link-token", "Senha#123");
   });
 
   it("usa validação própria e não corta uma senha acima de 128 caracteres", async () => {

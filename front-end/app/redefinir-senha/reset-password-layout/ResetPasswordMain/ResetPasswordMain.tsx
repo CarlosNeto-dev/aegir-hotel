@@ -30,17 +30,25 @@ export default function ResetPasswordMain() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const feedbackRef = useRef<HTMLParagraphElement>(null);
+  /* undefined = o link ainda não foi lido; null = foi lido e não tinha token. */
+  const linkTokenRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    const recoveryToken = readRecoveryToken(window.location.hash);
-    setToken(recoveryToken);
-    if (window.location.hash) {
-      window.history.replaceState(
-        window.history.state,
-        "",
-        `${window.location.pathname}${window.location.search}`,
-      );
+    // No Strict Mode (dev) o React roda este efeito duas vezes, e a primeira
+    // apaga o #token da URL: a segunda reaproveita o que já foi lido.
+    if (linkTokenRef.current === undefined) {
+      linkTokenRef.current = readRecoveryToken(window.location.hash);
+      if (window.location.hash) {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${window.location.pathname}${window.location.search}`,
+        );
+      }
     }
+
+    const recoveryToken = linkTokenRef.current;
+    setToken(recoveryToken);
     if (!recoveryToken) setView("invalidToken");
     setTokenReady(true);
   }, []);
@@ -183,7 +191,6 @@ export default function ResetPasswordMain() {
               autoComplete="new-password"
               help="A senha precisa atender a todos os requisitos acima."
               required
-              minLength={8}
               error={passwordError ?? undefined}
             />
             <AccountField
@@ -192,7 +199,6 @@ export default function ResetPasswordMain() {
               type="password"
               autoComplete="new-password"
               required
-              minLength={8}
               error={confirmationError ?? undefined}
             />
 
