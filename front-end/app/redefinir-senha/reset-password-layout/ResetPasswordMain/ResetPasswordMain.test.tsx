@@ -53,7 +53,7 @@ afterEach(() => {
 
 describe("ResetPasswordMain", () => {
   it("limpa o fragmento sem perder o token em memória nem a query string", async () => {
-    resetPassword.mockResolvedValue({ response: { status: 204 } });
+    resetPassword.mockResolvedValue({ ok: true });
     render(createElement(ResetPasswordMain));
 
     await screen.findByLabelText("Nova senha");
@@ -70,7 +70,7 @@ describe("ResetPasswordMain", () => {
   });
 
   it("no Strict Mode (efeito rodando duas vezes) continua com o token do link", async () => {
-    resetPassword.mockResolvedValue({ response: { status: 204 } });
+    resetPassword.mockResolvedValue({ ok: true });
     render(createElement(StrictMode, null, createElement(ResetPasswordMain)));
 
     await screen.findByLabelText("Nova senha");
@@ -105,13 +105,13 @@ describe("ResetPasswordMain", () => {
 
     expect(password.value).toBe(tooLong);
     expect(
-      await screen.findByText("A senha deve conter no máximo 128 caracteres."),
+      await screen.findByText("A senha pode ter no máximo 128 caracteres."),
     ).toBeTruthy();
     expect(resetPassword).not.toHaveBeenCalled();
   });
 
   it("move o foco para a mensagem quando a API rejeita o token", async () => {
-    resetPassword.mockResolvedValue({ response: { status: 400 } });
+    resetPassword.mockResolvedValue({ ok: false, tokenRejected: true });
     render(createElement(ResetPasswordMain));
 
     await screen.findByLabelText("Nova senha");
@@ -128,10 +128,11 @@ describe("ResetPasswordMain", () => {
   it("mantém o token em memória após um 422 para permitir corrigir a senha", async () => {
     resetPassword
       .mockResolvedValueOnce({
-        response: { status: 422 },
-        error: { detail: "A senha não atende à política." },
+        ok: false,
+        tokenRejected: false,
+        errors: { password: "A senha não atende à política." },
       })
-      .mockResolvedValueOnce({ response: { status: 204 } });
+      .mockResolvedValueOnce({ ok: true });
     render(createElement(ResetPasswordMain));
 
     await screen.findByLabelText("Nova senha");

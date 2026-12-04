@@ -5,23 +5,14 @@ import { requestPasswordReset } from "@/app/_shared/lib/api/endpoints/auth";
 import AccountField from "../../AccountField/AccountField";
 import AccountShowcase from "../../AccountShowcase/AccountShowcase";
 import { FORGOT_PASSWORD_FIELDS } from "../../account-utils/account-fields";
+import { checkEmail } from "../../account-utils/account-rules";
 import type { AccountView } from "../../account-utils/account-views";
 import styles from "./ForgotPassword.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
-const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /* O formulário usa noValidate: quem explica o erro é o site, em português,
    e não o balão do navegador (que muda de idioma e some sozinho). */
-function checkEmail(email: string): string | null {
-  if (!email) return "Informe o e-mail.";
-  if (!EMAIL_FORMAT.test(email)) {
-    return "Digite um e-mail válido, como voce@email.com.";
-  }
-  return null;
-}
-
 export default function ForgotPassword({ onNavigate }: ViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -39,34 +30,15 @@ export default function ForgotPassword({ onNavigate }: ViewProps) {
     if (invalidEmail) return;
 
     setIsSubmitting(true);
-
-    let result: Awaited<ReturnType<typeof requestPasswordReset>>;
-    try {
-      result = await requestPasswordReset(email);
-    } catch {
-      setError("Não foi possível conectar à API. Tente novamente.");
-      setIsSubmitting(false);
-      return;
-    }
-
+    const result = await requestPasswordReset(email);
     setIsSubmitting(false);
-    if (result.response.status === 204) {
+
+    if (result.ok) {
       onNavigate("emailSent");
       return;
     }
 
-    const apiError = result.error;
-    if (!apiError) {
-      setError("Não foi possível solicitar o link. Tente novamente.");
-      return;
-    }
-
-    const detail = apiError.detail;
-    const message =
-      typeof detail === "string"
-        ? detail
-        : detail.map((item) => item.msg).join(" ");
-    setError(message || "Não foi possível solicitar o link. Tente novamente.");
+    setError(result.message);
   }
 
   return (

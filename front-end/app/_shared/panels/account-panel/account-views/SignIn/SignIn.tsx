@@ -8,7 +8,8 @@ import { SIGN_IN_FIELDS } from "../../account-utils/account-fields";
 import type { AccountView } from "../../account-utils/account-views";
 import styles from "./SignIn.module.scss";
 
-type ViewProps = { onNavigate: (view: AccountView) => void };
+/* initialEmail chega do cadastro: a conta acabou de ser criada com ele. */
+type ViewProps = { onNavigate: (view: AccountView) => void; initialEmail?: string };
 
 const EMPTY_FIELDS = "Preencha o e-mail e a senha.";
 
@@ -24,7 +25,7 @@ function readCredentials(form: HTMLFormElement): { email: string; password: stri
   };
 }
 
-export default function SignIn({ onNavigate }: ViewProps) {
+export default function SignIn({ onNavigate, initialEmail }: ViewProps) {
   const { signIn } = useAuth();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +61,11 @@ export default function SignIn({ onNavigate }: ViewProps) {
     <div className={styles.root}>
       <form className={styles.form} noValidate onSubmit={handleSubmit}>
         {SIGN_IN_FIELDS.map((field) => (
-          <AccountField key={field.name} {...field} />
+          <AccountField
+            key={field.name}
+            {...field}
+            defaultValue={field.name === "email" ? initialEmail : undefined}
+          />
         ))}
 
         {error && (

@@ -51,17 +51,28 @@
     }
   }
 
-  .help {
-    color: var(--color-grey);
-    font: 400 1.2rem/1.4 var(--font-body);
-
-    @include wide-or-tv {
-      font-size: 2rem;
-    }
+  // O campo recusado ganha a borda na cor de erro, mais grossa, e a frase vem
+  // com um traço ao lado: só a cor não basta para quem não a distingue.
+  .input[aria-invalid="true"] {
+    border-color: var(--color-error);
+    box-shadow: inset 0 0 0 1px var(--color-error);
   }
 
   .error {
+    padding-left: 1rem;
+    border-left: 2px solid var(--color-error);
     color: var(--color-error);
+    font: 500 1.25rem/1.4 var(--font-body);
+
+    @include wide-or-tv {
+      padding-left: 1.6rem;
+      border-left-width: 3px;
+      font-size: 2.1rem;
+    }
+  }
+
+  .help {
+    color: var(--color-grey);
     font: 400 1.2rem/1.4 var(--font-body);
 
     @include wide-or-tv {

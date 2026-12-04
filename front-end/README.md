@@ -19,8 +19,9 @@ here is what runs.
 > - main: seven sections, a side index and a progress bar;
 > - a footer, Simple or Fragments, chosen in Settings;
 > - the Settings and Account panels. Sign-in, the session on reload and sign-out
->   use the API (#58); password recovery and reset are connected (#60). Expired
->   sessions renew automatically (#57), while sign-up arrives with #59.
+>   use the API (#58), and an expired session is renewed by itself (#57).
+>   Password recovery and reset are connected (#60). Sign-up also uses the API
+>   (#59) and then opens Sign-in with the e-mail filled in.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
 > coverflow driven by the remote. `/acomodacoes` lists the accommodation types
@@ -200,9 +201,9 @@ deprecated in Next 15.5.
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-12-03 | ✅ (test files included) |
-| `pnpm test` | 2026-12-03 | ✅ 195 tests in 22 files |
-| `pnpm build` | 2026-12-03 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
+| `pnpm test` | 2026-12-04 | ✅ 228 tests in 25 files |
+| `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
 | `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |

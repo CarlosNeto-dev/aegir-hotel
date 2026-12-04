@@ -17,8 +17,12 @@ The last full check of `next build` and the standalone `node server.js` was on
   - the Settings panel;
   - the Account panel. Sign-in, the session on reload and sign-out use the API
     (#58, `AuthProvider` + `endpoints/auth.ts`), and an expired access token is
-    renewed by itself (#57, `core/session-refresh.ts`); sign-up (#59) is still
-    to come;
+    renewed by itself (#57, `core/session-refresh.ts`). Sign-up (#59) sends
+    name, e-mail and password to `POST /api/auth/register`, checks the API's
+    rules on blur (`account-utils/account-rules.ts`) and, on success, opens
+    Entrar with the e-mail filled in (sign-up does not sign in). Password
+    recovery (#60) uses the same password rule (`checkPassword`,
+    `PASSWORD_RULE`) on `/redefinir-senha`;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the sections, when either is true:
@@ -31,7 +35,10 @@ The last full check of `next build` and the standalone `node server.js` was on
   (`GET /api/catalogo/tipos-acomodacao`), as cards with photo, nightly rate,
   description, capacity and amenities (issue #62). It has loading, empty and
   error states (with "Tentar novamente"); without the backend it shows the error.
-- **`/pagamentos`, `/redefinir-senha`:** one-line placeholder pages (issues #30-#40).
+- **`/pagamentos`:** a one-line placeholder page (issues #30-#40).
+- **`/redefinir-senha`:** the password reset (#60). The e-mail link brings the
+  token in the fragment (`#token=…`); the page reads it and sends the new
+  password to `POST /api/auth/reset-password`.
 - **`/ambientes-3d`:** switched off. The folders exist but there is **no
   `page.tsx`**, so Next answers 404. Re-add `page.tsx` when the 3D scenes exist.
 - **No 3D hints anywhere** (no "Ver em 3D" badge, no "em breve"): photos are plain
@@ -72,8 +79,8 @@ The last full check of `next build` and the standalone `node server.js` was on
     `_shared/lib/api/endpoints/{bookings,chat,payments}.ts`;
   - `account-utils/social-items.ts`;
   - the `ambientes-3d` components and SCSS;
-  - the `PaymentsMain` and `ResetPasswordMain` components, and the `page.module.scss`
-    files of `pagamentos` and `redefinir-senha`.
+  - the `PaymentsMain` component, and the `page.module.scss` files of
+    `pagamentos` and `redefinir-senha`.
 - **Leftover empty folders, not tracked by git, safe to delete:**
   `_shared/settings-dock/`, `_shared/theme-toggle/`,
   `_shared/panels/settings-panel/SettingsButton/`. The real `SettingsButton` and
@@ -177,7 +184,8 @@ _shared/
                                               settings-script.ts
     account-panel/            AccountPanel/ AccountField/ AccountShowcase/
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
-                              account-utils/ account-fields.ts account-views.ts social-items.ts (empty)
+                              account-utils/ account-fields.ts account-views.ts account-rules.ts
+                                             social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
@@ -191,7 +199,8 @@ _shared/
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
-                                   endpoints/ accommodations.ts (catalogue) auth (login, me, logout)
+                                   endpoints/ accommodations.ts (catalogue) auth (login, register,
+                                              password reset, me, logout)
                                               bookings chat payments (empty)
                                    hooks/ useAccommodationTypes.ts
 _styles/                      GLOBAL SCSS only (see below)
@@ -270,6 +279,11 @@ Import with the alias and the full path to the component file, e.g.
   - The wrapper also translates the API's Portuguese fields into the English
     names the screens use (e.g. `toAccommodationType()`), so a screen never reads
     `schema.d.ts` names directly.
+  - The wrapper also reads the HTTP status, so a screen never checks
+    `response.status`: it gets a result already interpreted (`{ ok: true }`
+    or `{ ok: false, … }`, like every function in `endpoints/auth.ts`). A
+    `422` goes through one helper (`fieldErrors()`), which puts each `msg` on
+    the field named by the last `loc` item.
   - A screen that reads it gets a hook in `api/hooks/` (`useThing.ts`) with
     `{ data, error, loading, retry }`. It is a small hook on `useEffect`, not a
     data library (no React Query), to keep the dependencies as they are.
