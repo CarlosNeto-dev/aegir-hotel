@@ -13,7 +13,7 @@ import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { PHOTOS } from "@/app/_shared/lib/data/photos";
 import { gsap, ScrollTrigger } from "@/app/_shared/lib/gsap";
 import { headerBottom } from "@/app/_shared/lib/header-bottom";
-import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { prefersLessMotion, sceneRun } from "@/app/_shared/lib/motion";
 import { clamp, range } from "@/app/_shared/lib/scroll-frame";
 import { jumpTo } from "@/app/_shared/lib/section-nav";
 import {
@@ -59,6 +59,8 @@ const LAST = COUNT - 1;
 const PHONE_MAX = 720;
 const SPREAD_DONE = 0.985;
 const TIMELINE = sceneTimeline(COUNT);
+/* Na régua única, 10 unidades da linha do tempo são um passo: a pilha (~30 cópias) vale 3, a mesa se abrindo quase 1. */
+const UNITS_PER_STEP = 10;
 const JITTER = PHOTOS.map((_, index) => jitterFor(index));
 const SAY_DELAY_MS = 80;
 
@@ -283,6 +285,11 @@ export default function GallerySection() {
     layout();
     render();
 
+    // A seção ganha a altura do percurso antes de cada medição do ScrollTrigger.
+    const setRun = () => section.style.setProperty("--ga-run", `${sceneRun(TIMELINE.total / UNITS_PER_STEP)}px`);
+    setRun();
+    ScrollTrigger.addEventListener("refreshInit", setRun);
+
     const timeline = gsap.timeline({
       defaults: { ease: "none" },
       onUpdate: render,
@@ -328,6 +335,8 @@ export default function GallerySection() {
 
     return () => {
       section.removeEventListener("focusin", onFocusIn);
+      ScrollTrigger.removeEventListener("refreshInit", setRun);
+      section.style.removeProperty("--ga-run");
       timeline.scrollTrigger?.kill();
       timeline.kill();
       engine.current = null;
@@ -697,7 +706,6 @@ export default function GallerySection() {
       data-built={built ? "" : undefined}
       data-cue-off
       aria-labelledby="gallery-title"
-      style={{ "--ga-units": TIMELINE.total } as CSSProperties}
     >
       <div ref={stageRef} className={styles.stage}>
         <div className={styles.frame}>

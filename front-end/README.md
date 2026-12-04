@@ -218,7 +218,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
-| `pnpm test` | 2026-12-04 | ✅ 369 tests in 38 files |
+| `pnpm test` | 2026-12-04 | ✅ 372 tests in 38 files |
 | `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

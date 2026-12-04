@@ -1,7 +1,7 @@
 import { ISLAND, ISLAND_PLACES, SPOTS } from "@/app/_shared/lib/data/island";
 import { gsap, ScrollTrigger } from "@/app/_shared/lib/gsap";
 import { headerBottom } from "@/app/_shared/lib/header-bottom";
-import { savedPace } from "@/app/_shared/lib/motion";
+import { sceneRun } from "@/app/_shared/lib/motion";
 import { clamp, ease, lerp } from "@/app/_shared/lib/scroll-frame";
 import { anchorTop, focusSection, jumpTo, scrollNow, scrollToY, setHash } from "@/app/_shared/lib/section-nav";
 import { LOADER_DONE } from "@/app/_shared/overlays/SiteLoader/site-loader-script";
@@ -50,9 +50,9 @@ export type IslandMode = "pin" | "static";
 const LAST = SPOTS.length + 1;
 const HOLD = 0.38;
 const TAIL = 0.55;
-/* Rolagem por passo (fração da altura da tela): 16 passos ≈ 7 telas. */
-const STEP_VH = 0.45;
 const COMPACT = 720;
+/* Na régua única, cada ponto vale meio passo: o voo de um ponto ao outro é curto, e com um passo inteiro o mapa se arrastava. */
+const SPOT_STEP = 0.5;
 const BADGE_GAP = 15;
 const BLEND_MS = 600;
 /* A tela larga do SCSS: o cartão à esquerda, de cima a baixo. */
@@ -994,8 +994,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
 
   /* O percurso da cena presa, em px; vira a altura do ::after da seção. */
   function runLength() {
-    const unit = window.innerHeight * (window.innerWidth <= COMPACT ? STEP_VH * 0.85 : STEP_VH);
-    return Math.round(unit * (LAST + TAIL) * savedPace(1));
+    return sceneRun((LAST + TAIL) * SPOT_STEP);
   }
 
   function setTop() {

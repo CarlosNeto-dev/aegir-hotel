@@ -430,8 +430,9 @@ Import with the alias and the full path to the component file, e.g.
     `static`; the client picks the mode before the first paint.
   - The math (pile, contact sheet, captions, deck order) is pure and tested
     in `gallery-layout.ts`; the component only measures and writes styles.
-  - The section height comes from `sceneTimeline()` (`--ga-units` on the
-    section, 9.65svh per unit), so every step keeps the same scroll. The
+  - The section height is one screen plus `--ga-run` (px, set on
+    `refreshInit`): the `sceneTimeline()` total in steps of the shared ruler
+    (10 units per step, so the pile of copies is about 3 steps). The
     spread takes 8 units and a returning copy is opaque at 30 % of its path:
     with 4 units and a slow fade, the copies crossed the screen in a few
     frames, half transparent, and the table flickered on scroll up and down.
@@ -471,6 +472,15 @@ Import with the alias and the full path to the component file, e.g.
   the run, set on `refreshInit`), so nothing jumps when the scene starts or
   ends. The math lives in plain `.ts` files (`story-layout.ts`,
   `closing-layout.ts`), so the components only read state and write styles.
+- **One scroll ruler for every scene** (`sceneRun(steps)` in `lib/motion.ts`):
+  1.8 screens per step (20% less up to 720px), times the Settings speed
+  (Calma 1.4, Rápida 0.65), read from `data-speed` on `<html>`. A step is
+  one main change on screen: an Opening place (`PLACE_STEP` seconds), a
+  Suites turn (`STEP`), two Island spots, a Compare card, 10 Gallery units;
+  the Fragmentos footer is 3 steps. A scene only says how many steps it
+  has; never size a run in screens by hand. A speed change refreshes
+  ScrollTrigger on the next frame, because `SettingsProvider` (the parent)
+  writes `data-speed` after the scenes' effects run.
 - **Keyboard scrolling** (`smooth-scroll/keyboard-scroll.ts`, wired in
   `SmoothScrollProvider`): holding an arrow key gives a smooth, continuous
   velocity instead of the OS key-repeat stutter. A TV remote sends the same keys.

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { PLACES } from "@/app/_shared/lib/data/places";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
-import { savedPace, scrollPace } from "@/app/_shared/lib/motion";
+import { sceneRun, scrollPace } from "@/app/_shared/lib/motion";
 import { clamp, ease, onScrollFrame } from "@/app/_shared/lib/scroll-frame";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
 import PhotoFragment from "../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
@@ -23,6 +23,9 @@ import {
 } from "./closing-layout";
 import styles from "./FooterFragments.module.scss";
 
+/* Na régua única (sceneRun): os fragmentos chegam, a hélice gira, a mensagem fica. */
+const FOOTER_STEPS = 3;
+
 /* Quando cada fragmento pousa: um atrás do outro, na ordem da faixa. */
 function landingDelay(order: number) {
   return order * 0.015;
@@ -41,10 +44,12 @@ export default function FooterFragments() {
   const pace = scrollPace(settings.speed);
   const paceRef = useRef<number>(pace);
 
+  // Os Ajustes (o provedor, pai deste) gravam a velocidade no <html> depois deste efeito: mede no quadro seguinte.
   useEffect(() => {
     if (!ready || paceRef.current === pace) return;
     paceRef.current = pace;
-    ScrollTrigger.refresh();
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(frame);
   }, [ready, pace]);
 
   useGSAP(
@@ -57,7 +62,6 @@ export default function FooterFragments() {
       const helix = helixRef.current;
       if (!wrap || !scene || !center || !message || !content || !helix) return;
       const [strandA, strandB, rungs] = Array.from(helix.querySelectorAll("path"));
-      paceRef.current = savedPace(paceRef.current);
 
       const slots = PLACES.map((_, order) =>
         content.querySelector<HTMLElement>(`[data-slot="${order}"]`),
@@ -183,10 +187,7 @@ export default function FooterFragments() {
       }
       timeline.to({}, { duration: 0.4 }, LEAD + 2.8);
 
-      const length = () => {
-        const compact = window.innerWidth < COMPACT_WIDTH;
-        return window.innerHeight * 2 * (compact ? 0.8 : 1) * paceRef.current;
-      };
+      const length = () => sceneRun(FOOTER_STEPS);
 
       // O bloco ganha a altura do percurso; a cena, sticky dentro dele, fica parada nesse trecho.
       const setRun = () => wrap.style.setProperty("--ft-run", `${Math.round(length())}px`);

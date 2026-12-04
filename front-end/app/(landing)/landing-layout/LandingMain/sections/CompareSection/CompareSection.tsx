@@ -9,7 +9,7 @@ import { withDetails } from "@/app/_shared/lib/data/suite-details";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { headerBottom } from "@/app/_shared/lib/header-bottom";
 import { isTyping } from "@/app/_shared/lib/keyboard";
-import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { prefersLessMotion, sceneRun } from "@/app/_shared/lib/motion";
 import { CTA } from "@/app/_shared/lib/pages";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
@@ -47,9 +47,6 @@ const HEADER_GAP = 24;
 /* O cartão em foco sobe 10 px; nos outros só a foto esmaece, e o texto fica legível para comparar. */
 const LIFT = 10;
 const PHOTO_DIM = 0.72;
-/* A cena presa dura entre 0,6 e 1,1 tela de rolagem. */
-const PIN_MIN = 0.6;
-const PIN_MAX = 1.1;
 /* Tela larga e baixa (a 2560 x 1077): o cabeçalho vira uma coluna à esquerda da fila. */
 const WIDE_MIN = 1800;
 const WIDE_RATIO = 2;
@@ -183,10 +180,8 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
         return Math.max(0, last.offsetLeft + last.offsetWidth + padRight - stage.clientWidth);
       };
 
-      const pinLength = () => {
-        const height = window.innerHeight;
-        return Math.round(clamp(distance(), height * PIN_MIN, height * PIN_MAX));
-      };
+      // Um passo da régua por cartão que a fila traz ao foco.
+      const pinLength = () => sceneRun(Math.max(1, total - 1));
 
       // Antes de cada medição do ScrollTrigger: a escala e a altura da seção (tela + percurso).
       const setRun = () => {

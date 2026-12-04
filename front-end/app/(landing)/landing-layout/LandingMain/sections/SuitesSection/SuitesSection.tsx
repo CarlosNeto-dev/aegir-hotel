@@ -8,7 +8,7 @@ import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { guestFacts, withDetails } from "@/app/_shared/lib/data/suite-details";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { headerBottom as measureHeader } from "@/app/_shared/lib/header-bottom";
-import { prefersLessMotion, savedPace, scrollPace } from "@/app/_shared/lib/motion";
+import { prefersLessMotion, sceneRun, scrollPace } from "@/app/_shared/lib/motion";
 import { CTA } from "@/app/_shared/lib/pages";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
@@ -50,9 +50,6 @@ const FACTS_TRIM = 0.15;
  * aparecem. Com menos de 3 tipos não há giro: a seção vira a grade parada.
  */
 const SIDES = 3;
-
-/* A cena nasceu com 3 suítes em 4 telas (3,2 no celular): cada suíte mantém esse passo. */
-const BASE_SUITES = 3;
 
 /* As medidas que layout() escreve na seção; a limpeza apaga todas. */
 const LAYOUT_VARS = [
@@ -232,10 +229,12 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
   const suites = (catalog.data ?? []).map(withDetails);
   const turning = suites.length >= SIDES;
 
+  // Os Ajustes (o provedor, pai deste) gravam a velocidade no <html> depois deste efeito: mede no quadro seguinte.
   useEffect(() => {
     if (!ready || paceRef.current === pace) return;
     paceRef.current = pace;
-    ScrollTrigger.refresh();
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(frame);
   }, [ready, pace]);
 
   useGSAP(
@@ -252,8 +251,6 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
         refreshInPageOrder();
         return;
       }
-
-      paceRef.current = savedPace(paceRef.current);
 
       const articles = gsap.utils.toArray<HTMLElement>("[data-suite]", root);
       // Cópias de agora: num novo render o React zera os refs (null) antes desta limpeza rodar.
@@ -333,10 +330,8 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
 
       timeline.to({}, { duration: 0.4 });
 
-      const tail = timeline.duration() - (articles.length - 1) * STEP;
-      const stretch = timeline.duration() / ((BASE_SUITES - 1) * STEP + tail);
-      const run = () =>
-        Math.round(window.innerHeight * (window.innerWidth < COMPACT_WIDTH ? 3.2 : 4) * stretch * paceRef.current);
+      // Um passo da régua a cada suíte (STEP segundos da linha do tempo).
+      const run = () => sceneRun(timeline.duration() / STEP);
 
       // O percurso vira altura da seção antes de cada medição: o fim do gatilho é o quadro em que o palco solta.
       const setRun = () => root.style.setProperty("--su-run", `${run()}px`);

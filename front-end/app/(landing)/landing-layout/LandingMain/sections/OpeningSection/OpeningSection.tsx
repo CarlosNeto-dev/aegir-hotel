@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { HOTEL, RING_PLACES } from "@/app/_shared/lib/data/places";
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
-import { prefersLessMotion, savedPace, scrollPace } from "@/app/_shared/lib/motion";
+import { prefersLessMotion, sceneRun, scrollPace } from "@/app/_shared/lib/motion";
 import { setAnchor } from "@/app/_shared/lib/section-nav";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
 import { CTA } from "@/app/_shared/lib/pages";
@@ -92,6 +92,12 @@ function remeasureTriggers() {
   ScrollTrigger.refresh();
 }
 
+/* O anel gira 80° a cada lugar (PLACE_STEP), sem parar: a velocidade dele, em graus por segundo da linha do tempo. */
+const RING_SPEED = 80 / PLACE_STEP;
+
+/* O giro começa quando o texto de abertura sai. */
+const SPIN_START = 0.45;
+
 /*
  * Uma frase da abertura. Na cena, todas ficam empilhadas no meio da roda; no
  * modo parado, a de fechamento ("Agora, onde dormir.") vai para depois do
@@ -120,10 +126,12 @@ export default function OpeningSection() {
   const lessMotion = useMediaQuery(LESS_MOTION);
   const built = useRef(false);
 
+  // Os Ajustes (o provedor, pai deste) gravam a velocidade no <html> depois deste efeito: mede no quadro seguinte.
   useEffect(() => {
     if (!ready || paceRef.current === pace) return;
     paceRef.current = pace;
-    ScrollTrigger.refresh();
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(frame);
   }, [ready, pace]);
 
   useGSAP(
@@ -141,8 +149,6 @@ export default function OpeningSection() {
         built.current = true;
         return;
       }
-
-      paceRef.current = savedPace(paceRef.current);
 
       const count = RING_PLACES.length;
       const state = createState(count);
@@ -216,11 +222,7 @@ export default function OpeningSection() {
       timeline
         .to(state, { hero: 0, duration: 1.1, ease: "power3.inOut" }, 0.4)
         .to(state, { ring: 1, duration: 1.1, ease: "power2.out" }, 0.6)
-        .to(state, { angle: -30, duration: 1.2, ease: "power1.inOut" }, 0.45)
-        .to(state, { angle: 90, duration: 1.2, ease: "power1.inOut" }, 1.7)
-        .to(state, { tilt: 1, duration: 1.1, ease: "power2.inOut" }, 3.0)
-        .to(state, { angle: 210, duration: 1.6, ease: "power1.inOut" }, 3.0)
-        .to(state, { angle: 260, duration: 0.6 }, 4.6);
+        .to(state, { tilt: 1, duration: 1.1, ease: "power2.inOut" }, 3.0);
 
       const messageBoxes = gsap.utils.toArray<HTMLElement>("[data-message]", messages);
 
@@ -259,7 +261,6 @@ export default function OpeningSection() {
           at,
         );
         timeline.to(state, { side: photoOnLeft(index) ? 1 : 0, duration: 0.9, ease: "power2.inOut" }, at);
-        timeline.to(state, { angle: "+=80", duration: 1.6 }, at + 0.2);
         timeline.set(place, { autoAlpha: 1 }, at + 0.6);
         showText(timeline, title, at + 0.65);
         showRest(timeline, rest, at + 0.7);
@@ -271,9 +272,11 @@ export default function OpeningSection() {
 
       const closingAt = PLACE_START + places.length * PLACE_STEP;
       const closing = messageBoxes[MESSAGES.length];
-      timeline
-        .to(state, { mini: 0, duration: 1, ease: "power2.inOut" }, closingAt)
-        .to(state, { angle: "+=120", duration: 1.8, ease: "power1.inOut" }, closingAt);
+      timeline.to(state, { mini: 0, duration: 1, ease: "power2.inOut" }, closingAt);
+
+      // O anel gira o tempo todo, na mesma velocidade, do começo ao fim da cena: sem paradas entre um lugar e outro.
+      const spinEnd = closingAt + 2;
+      timeline.to(state, { angle: RING_SPEED * (spinEnd - SPIN_START), duration: spinEnd - SPIN_START }, SPIN_START);
 
       if (closing) {
         const text = closing.querySelector("[data-vanish]");
@@ -288,10 +291,8 @@ export default function OpeningSection() {
       timeline.to(state, { gone: 1, duration: 0.5 }, closingAt + 1.7);
       timeline.to({}, { duration: 0.1 }, closingAt + 2.2);
 
-      const length = () => {
-        const compact = window.innerWidth < COMPACT_WIDTH;
-        return window.innerHeight * timeline.duration() * (compact ? 0.75 : 1) * paceRef.current;
-      };
+      // Um passo da régua a cada lugar (PLACE_STEP segundos da linha do tempo).
+      const length = () => sceneRun(timeline.duration() / PLACE_STEP);
 
       /*
        * Sem pin: a seção tem a altura da cena (uma tela + o percurso da

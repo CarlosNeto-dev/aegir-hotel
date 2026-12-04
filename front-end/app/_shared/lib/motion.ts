@@ -12,3 +12,22 @@ export function savedPace(fallback: number) {
   const speed = document.documentElement.dataset.speed;
   return speed && speed in PACE ? PACE[speed as keyof typeof PACE] : fallback;
 }
+
+/*
+ * A régua única das cenas presas: quanto se rola por passo, em telas. Um
+ * passo é uma mudança principal na tela (um lugar da Abertura, um giro das
+ * Suítes, um ponto da Ilha, um cartão do Comparar). Cada cena só diz quantos
+ * passos tem; assim nenhuma corre nem se arrasta mais que as outras, e a
+ * velocidade dos Ajustes muda todas juntas.
+ */
+const STEP_SCREENS = 1.8;
+
+/* No celular a tela é baixa e o polegar rola pouco: o passo encolhe 20%. */
+const COMPACT_SCREEN = 720;
+const COMPACT_STEP = 0.8;
+
+/* A rolagem de uma cena de `steps` passos, em px, já na velocidade salva nos Ajustes. */
+export function sceneRun(steps: number): number {
+  const compact = window.innerWidth <= COMPACT_SCREEN ? COMPACT_STEP : 1;
+  return Math.round(window.innerHeight * STEP_SCREENS * compact * steps * savedPace(1));
+}

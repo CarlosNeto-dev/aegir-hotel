@@ -19,12 +19,10 @@
     @include fluid(padding-block, 7.2rem, 12rem, 22rem);
   }
 
-  // A altura vem da linha do tempo (--ga-units, do sceneTimeline): uma tela
-  // mais 9,65svh por unidade. Assim cada cópia empurrada pede a mesma rolagem,
-  // mesmo quando a linha do tempo muda.
+  // Uma tela mais o percurso (--ga-run, em px, da régua única: sceneRun).
   &[data-mode="scene"] {
-    height: calc(100vh + 9.65vh * var(--ga-units, 39.25));
-    height: calc(100svh + 9.65svh * var(--ga-units, 39.25));
+    height: calc(100vh + var(--ga-run, 240vh));
+    height: calc(100svh + var(--ga-run, 240svh));
   }
 }
 
