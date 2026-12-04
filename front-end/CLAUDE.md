@@ -60,12 +60,21 @@ before claiming the production image is green.
       only fades;
     - Entrar, Esqueci a senha and E-mail enviado show a short icon list
       (`AccountPerks`, prototype v4) instead of a photo. `AccountShowcase`
-      stays only in the signed-in view ("Próxima estadia");
+      stays only in the signed-in view ("Próxima estadia"). The backend
+      does not list a guest's bookings yet, so that card says "Nenhuma
+      estadia marcada" and invents no suite or dates;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
-  coverflow of the sections, when either is true:
-  - the device is a TV (`usePointerKind()` returns `"remote"`);
-  - the URL ends in `#tv`, which lets you preview it on any screen.
+  coverflow of the seven sections, when either is true:
+  - the device is a TV (`usePointerKind()` returns `"remote"`), unless the
+    Settings "Modo TV" switch turned it off;
+  - the URL ends in `#tv`, which lets you preview it on any screen (the
+    "Modo TV" switch adds or removes it).
+
+  "A ilha" is the one chapter that is not photo and text: its arc card is the
+  relief map (`IslandMini`), and its page is the map full screen (`TvIsland`),
+  where the camera flies from place to place and draws the route from the
+  hotel.
 
   The server always renders the normal landing; the swap happens under the
   loading screen. See [TV mode](#tv-mode).
@@ -208,6 +217,7 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
                               SuiteViewer/ (a suite's photos and details, by portal)
   landing-tv/                 LandingScreen/ (picks the TV or the normal landing)
                               TvLanding/ TvArc/ TvSection/ tv-chapters.ts
+                              TvIsland/ (+ tv-island.ts) IslandMini/ ("A ilha": the map)
 ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D route:
                               [ambiente]/ _r3f/SceneCanvas/ ambients-layout/AmbientsMain/
                               (SceneControls SceneInfo SceneLayout SceneTopBar), all empty
@@ -223,6 +233,7 @@ _shared/
   panels/                     PanelProvider/ SidePanel/
     settings-panel/           SettingsPanel/ SettingsProvider/
                               settings-sections/ Presets Pointer Letters Graphics Speed Accessibility
+                                                 Screen ("Modo TV")
                               settings-controls/ ColorPicker DemoVideo FontPicker PhotoShapePreview
                                                  PresetPicker SegmentedChoice SettingSwitch
                                                  ShapePicker TextSizePicker
@@ -574,16 +585,23 @@ Import with the alias and the full path to the component file, e.g.
   - For `"mouse"` / `"touch"`, the guess is confirmed by the first real touch or
     mouse move. Samsung phones with an S Pen report `pointer: fine`, so CSS
     alone gets them wrong.
-- **TV or not.** `lib/device/useTvMode.ts` (`useTvMode`) is true for
-  `"remote"` or a `#tv` hash, read through `lib/device/tv-preview.ts`
-  (`useSyncExternalStore` on `hashchange`, `popstate` and
+- **TV or not.** `lib/device/useTvMode.ts` (`useTvMode`) is true for a `#tv`
+  hash, or for `"remote"` when the switch did not turn it off. It reads one
+  value through `lib/device/tv-preview.ts` (`getTvRequest`: `"on"`, `"off"`
+  or `"auto"`, with `useSyncExternalStore` on `hashchange`, `popstate` and
   `URL_CHANGE_EVENT`, see below).
+- **The "Modo TV" switch** (Settings, section "Tela", only on `/`, in both
+  landings: it is the only way out of the TV). `setTvMode` in `tv-preview.ts`
+  adds or removes `#tv` with `replaceState` and, to switch a real TV off,
+  sets `data-tv-off` (`TV_OFF_ATTRIBUTE`) on `<html>`. Nothing is saved:
+  a reload goes back to what the device is. While a panel is open, the TV
+  arc does not take the focus.
 - **Other media queries.** `lib/device/useMediaQuery.ts` is the generic hook
   (e.g. the `CustomCursor` asks `(hover: hover) and (pointer: fine)`, a
   different fact from the pointer kind).
 - **TV styles: `data-tv` on `<html>`.** `lib/device/tv-script.ts` runs in the `<head>`
   before the first paint, on every route. It sets `data-tv` on a TV (decided
-  once) or with `#tv`. React never writes it: `useTvMode` starts as `false`
+  once, and not with `data-tv-off`) or with `#tv`. React never writes it: `useTvMode` starts as `false`
   and would make the page flash.
   - **Address changes.** `pushState` / `replaceState` fire no event, so the
     script wraps them to dispatch `URL_CHANGE_EVENT` (`"aegir:urlchange"`,

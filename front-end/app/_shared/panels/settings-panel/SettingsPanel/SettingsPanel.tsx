@@ -10,6 +10,7 @@ import GraphicsSection from "../settings-sections/GraphicsSection/GraphicsSectio
 import LettersSection from "../settings-sections/LettersSection/LettersSection";
 import PointerSection from "../settings-sections/PointerSection/PointerSection";
 import PresetsSection from "../settings-sections/PresetsSection/PresetsSection";
+import ScreenSection from "../settings-sections/ScreenSection/ScreenSection";
 import SpeedSection from "../settings-sections/SpeedSection/SpeedSection";
 import {
   getRouteSettings,
@@ -73,6 +74,7 @@ export default function SettingsPanel() {
                 )}
                 {id === "speed" && <SpeedSection />}
                 {id === "accessibility" && <AccessibilitySection tv={tv} />}
+                {id === "screen" && <ScreenSection tv={tv} />}
               </div>
             </section>
           );

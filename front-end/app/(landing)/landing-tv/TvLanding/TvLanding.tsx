@@ -5,6 +5,7 @@ import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { useCatalog } from "../../landing-layout/CatalogProvider/CatalogProvider";
 import TvArc from "../TvArc/TvArc";
+import TvIsland from "../TvIsland/TvIsland";
 import TvSection from "../TvSection/TvSection";
 import { tvChapters } from "../tv-chapters";
 import styles from "./TvLanding.module.scss";
@@ -31,9 +32,11 @@ function focusInCapsule(): boolean {
 
 /*
  * A landing na TV.
- * - Início: as seis seções num arco curvo. ◀ ▶ escolhe, OK (ou ▼) abre.
+ * - Início: as sete seções num arco curvo. ◀ ▶ escolhe, OK (ou ▼) abre.
  * - Seção: a página do lugar escolhido, com as informações da seção comum.
  *   ◀ ▶ troca o lugar, Voltar (ou ▲) volta para o arco.
+ * - "A ilha" tem a página própria: o mapa em tela cheia (TvIsland), com as
+ *   mesmas teclas.
  */
 export default function TvLanding() {
   const { layer } = usePanels();
@@ -119,7 +122,14 @@ export default function TvLanding() {
       <div className={styles.frame}>
         <p className={styles.brand}>Aegir</p>
 
-        {chapter ? (
+        {chapter?.id === "ilha" ? (
+          <TvIsland
+            chapter={chapter}
+            number={(view.chapter ?? 0) + 1}
+            index={item}
+            onChoose={(item) => setView((now) => ({ ...now, item }))}
+          />
+        ) : chapter ? (
           <TvSection
             chapter={chapter}
             number={(view.chapter ?? 0) + 1}
@@ -144,7 +154,9 @@ export default function TvLanding() {
               items={chapters}
               index={view.index}
               onChoose={chooseChapter}
-              active={!view.bar}
+              // Com um painel aberto (Ajustes ao ligar o Modo TV, por exemplo),
+              // o arco não puxa o foco; quando ele fecha, o foco volta ao cartão.
+              active={!view.bar && !layer}
               labelFor={(item) => `${item.label}: abrir a seção`}
             />
           </section>

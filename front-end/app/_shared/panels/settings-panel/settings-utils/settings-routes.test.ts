@@ -8,6 +8,7 @@ describe("getRouteSettings", () => {
     expect(route.label).toBe("Página inicial");
     expect(route.sections).toContain("presets");
     expect(route.sections).toContain("pointer");
+    expect(route.sections).toContain("screen");
   });
 
   it("dá só o essencial na página inicial da TV", () => {
@@ -15,6 +16,7 @@ describe("getRouteSettings", () => {
       "letters",
       "graphics",
       "accessibility",
+      "screen",
     ]);
   });
 
@@ -22,6 +24,11 @@ describe("getRouteSettings", () => {
     expect(getRouteSettings("/pagamentos/cartao").label).toBe("Pagamento");
     expect(getRouteSettings("/redefinir-senha").label).toBe("Redefinir senha");
     expect(getRouteSettings("/acomodacoes").label).toBe("Acomodações");
+  });
+
+  it("só mostra a chave do Modo TV na página inicial (a única com versão de TV)", () => {
+    expect(getRouteSettings("/pagamentos").sections).not.toContain("screen");
+    expect(getRouteSettings("/acomodacoes").sections).not.toContain("screen");
   });
 
   it("volta à página inicial numa rota desconhecida", () => {

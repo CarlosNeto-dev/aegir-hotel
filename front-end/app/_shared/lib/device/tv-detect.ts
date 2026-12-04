@@ -56,6 +56,14 @@ export const TV_USER_AGENT_MARKERS: readonly string[] = [
 export const PREVIEW_HASH = "#tv";
 
 /*
+ * A marca que a chave "Modo TV" dos Ajustes põe no <html> quando a pessoa
+ * desliga o modo TV numa TV de verdade: o aparelho continua sendo uma TV, mas
+ * a pista dele para de valer até a página recarregar (a escolha não fica
+ * salva). O #tv no endereço sempre liga, com ou sem a marca.
+ */
+export const TV_OFF_ATTRIBUTE = "data-tv-off";
+
+/*
  * O evento que avisa "o endereço mudou por pushState ou replaceState", que o
  * navegador não avisa sozinho (o hashchange só vem de navegação de verdade).
  * O tv-script.ts embrulha o history para disparar este evento; ele e o

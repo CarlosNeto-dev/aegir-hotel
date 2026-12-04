@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isTvDevice } from "./pointer-kind";
+import { setTvMode } from "./tv-preview";
 import { tvScript } from "./tv-script";
 
 type Device = {
@@ -92,6 +93,7 @@ afterEach(() => {
   history.pushState = nativePushState;
   history.replaceState = nativeReplaceState;
   document.documentElement.removeAttribute("data-tv");
+  document.documentElement.removeAttribute("data-tv-off");
   history.replaceState(null, "", "/");
 });
 
@@ -193,6 +195,30 @@ describe("tvScript", () => {
 
     goTo("");
     expect(marked()).toBe(true);
+  });
+
+  it("numa TV de verdade, a chave Modo TV desligada tira a marca, e ligada a devolve", () => {
+    fakeDevice({ userAgent: LG_TV_UA, maxTouchPoints: 1 });
+    runScript();
+
+    setTvMode(false);
+    expect(marked()).toBe(false);
+
+    setTvMode(true);
+    expect(marked()).toBe(true);
+  });
+
+  it("num computador, a chave Modo TV liga e desliga a marca pelo #tv", () => {
+    fakeDevice({});
+    runScript();
+
+    setTvMode(true);
+    expect(location.hash).toBe("#tv");
+    expect(marked()).toBe(true);
+
+    setTvMode(false);
+    expect(location.hash).toBe("");
+    expect(marked()).toBe(false);
   });
 
   it("se o matchMedia falhar, não quebra e o #tv continua valendo", () => {

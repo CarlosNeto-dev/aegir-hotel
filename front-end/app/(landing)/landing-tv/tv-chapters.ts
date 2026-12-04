@@ -10,6 +10,7 @@ import {
   STAY,
   type InfoRow,
 } from "@/app/_shared/lib/data/hotel-info";
+import { ISLAND, SPOTS } from "@/app/_shared/lib/data/island";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { PHOTOS } from "@/app/_shared/lib/data/photos";
 import { PLACE_NOTES } from "@/app/_shared/lib/data/place-notes";
@@ -25,10 +26,12 @@ import {
 
 /*
  * O conteúdo da landing na TV, em dois níveis:
- * 1. as seis seções, num coverflow curvo;
+ * 1. as sete seções, num coverflow curvo;
  * 2. a página de uma seção: cada "fragmento" (lugar, tipo de acomodação,
  *    hora do dia, foto) com as mesmas informações da seção comum —
  *    descrição, destaques, números e a linha prática.
+ * "A ilha" é a exceção: o cartão dela no arco é o mapa (visual "map") e a
+ * página dela é o mapa em tela cheia (TvIsland), não foto e texto.
  * Tudo vem dos mesmos dados das seções normais; os tipos de acomodação vêm
  * do catálogo da API.
  */
@@ -42,6 +45,8 @@ export type TvItem = {
   highlights?: readonly string[];
   facts?: readonly InfoRow[];
   note?: string;
+  /* "map": o cartão do arco desenha o mapa da ilha (IslandMini) no lugar da foto. */
+  visual?: "map";
 };
 
 export type TvChapter = TvItem & {
@@ -109,7 +114,34 @@ const stayItems: readonly TvItem[] = [
   note: `${CONTACT.email} · ${CONTACT.phone}`,
 }));
 
-/* Os seis capítulos. "Onde dormir" muda com o catálogo. */
+/*
+ * A ilha: a visão geral e um item por lugar, na ordem de SPOTS (do mais perto
+ * ao mais longe). O TvIsland conta com isso: o item n é o SPOTS[n − 1].
+ */
+const islandItems: readonly TvItem[] = [
+  {
+    id: "ilha-geral",
+    label: "Milos",
+    kicker: "Visão geral",
+    text: ISLAND.note,
+    src: photoSrc(ISLAND.map.light),
+    facts: ISLAND.facts.map(([label, value]) => [label, value] as const),
+  },
+  ...SPOTS.map((spot) => ({
+    id: `ilha-${spot.id}`,
+    label: spot.name,
+    kicker: coastKicker(spot.coast),
+    text: spot.summary,
+    src: photoSrc(spot.photo),
+    note: spot.fact,
+  })),
+];
+
+function coastKicker(coast: string) {
+  return coast === "baía" ? ISLAND.bay.name : `Costa ${coast}`;
+}
+
+/* Os sete capítulos, na ordem da landing comum. "Onde dormir" muda com o catálogo. */
 export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
   const typeItems = catalogItems(catalog);
 
@@ -165,6 +197,17 @@ export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
           note: PLACE_NOTES[moment.placeId],
         };
       }),
+    },
+    {
+      id: "ilha",
+      label: "A ilha",
+      kicker: `${capitalize(numberWords(SPOTS.length))} lugares indicados`,
+      title: ISLAND.title[0].trim(),
+      accent: ISLAND.title[1],
+      text: "O mapa de relevo de Milos, com o caminho do hotel até cada praia, vila e ruína que os anfitriões indicam.",
+      src: photoSrc(ISLAND.map.light),
+      visual: "map",
+      items: islandItems,
     },
     {
       id: "galeria",

@@ -24,7 +24,8 @@ você faz aqui é o que roda.
 >   e depois abre o Entrar com o e-mail preenchido.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
-> pelo controle. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
+> pelo controle (a chave "Modo TV" dos Ajustes liga e desliga). Nela, "A ilha"
+> é o mapa em tela cheia. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
 > `/pagamentos` é um placeholder, `/redefinir-senha` está conectada à API de
 > recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
 > Veja
@@ -55,7 +56,7 @@ front-end/
     │   │   │                            #   mapa de Milos, Gallery: pilha de cópias + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (hélice · concha) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (fotos + detalhes)
-    │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
+    │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
     ├── acomodacoes/                     # /acomodacoes (o catálogo da API, em cartões)
     ├── pagamentos/                      # /pagamentos (placeholder)

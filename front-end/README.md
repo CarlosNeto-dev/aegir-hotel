@@ -24,7 +24,8 @@ here is what runs.
 >   (#59) and then opens Sign-in with the e-mail filled in.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
-> coverflow driven by the remote. `/acomodacoes` lists the accommodation types
+> coverflow driven by the remote (the Settings "Modo TV" switch turns it on and
+> off). There, "A ilha" is the map full screen. `/acomodacoes` lists the accommodation types
 > from the API catalogue. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
 > `/ambientes-3d` is switched off until the 3D scenes exist. See
@@ -55,7 +56,7 @@ front-end/
     │   │   │                            #   Milos map, Gallery: pile of prints + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (helix · shell) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
-    │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
+    │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
     ├── acomodacoes/                     # /acomodacoes (the API catalogue, as cards)
     ├── pagamentos/                      # /pagamentos (placeholder)

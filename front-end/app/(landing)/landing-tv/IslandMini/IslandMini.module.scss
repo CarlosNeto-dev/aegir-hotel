@@ -1,0 +1,64 @@
+// O mapa pequeno dentro do cartão do arco (medidas em --w, a largura do
+// cartão, como o resto do TvArc). A caixa da ilha fica no meio, na altura do
+// cartão; a imagem passa da caixa e preenche o cartão inteiro.
+.root {
+  --deep: #d0d9e0;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--deep);
+
+  :global(:root[data-theme="dark"]) & {
+    --deep: #0e1115;
+  }
+}
+
+.box {
+  position: absolute;
+  top: 8%;
+  bottom: 22%;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.map {
+  position: absolute;
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+
+.dark {
+  display: none;
+}
+
+:global(:root[data-theme="dark"]) {
+  .map:not(.dark) {
+    display: none;
+  }
+
+  .dark {
+    display: block;
+  }
+}
+
+// Um ponto por lugar: tinta com uma borda de papel, para aparecer no relevo.
+.spot,
+.hotel {
+  position: absolute;
+  width: calc(var(--w) * 0.024);
+  height: calc(var(--w) * 0.024);
+  border: calc(var(--w) * 0.005) solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-ink);
+  translate: -50% -50%;
+}
+
+// O hotel: um losango maior, o ponto de onde saem todos os caminhos.
+.hotel {
+  width: calc(var(--w) * 0.036);
+  height: calc(var(--w) * 0.036);
+  border-radius: calc(var(--w) * 0.004);
+  background: var(--color-tide);
+  rotate: 45deg;
+}

@@ -106,6 +106,13 @@
   &:focus-visible {
     outline: none;
   }
+
+  // O cartão de "A ilha" é o mapa (IslandMini), com uma moldura fina de papel
+  // por dentro, como uma carta náutica: o único cartão do arco que não é foto.
+  &[data-visual="map"] {
+    outline: calc(var(--w) * 0.006) solid var(--color-paper);
+    outline-offset: calc(var(--w) * -0.035);
+  }
 }
 
 .cardText {
