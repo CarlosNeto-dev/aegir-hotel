@@ -382,8 +382,8 @@ Import with the alias and the full path to the component file, e.g.
   - "Sol a sol" moments: `day-moments.ts` (`DAY_START` / `DAY_END` come from
     the first and last moment).
   - Address, contact, policies, the opening hours (`BREAKFAST`, `SPA_HOURS`…,
-    written with `hoursText()`) and the hotel constants (season, check-in,
-    drive times): `hotel-info.ts`.
+    written with `hoursText()`) and the hotel constants (check-in, drive
+    times): `hotel-info.ts`.
   - The short note under each place and suite (`PLACE_NOTES`,
     `SUITE_NOTES`): `place-notes.ts`, built from those hours, never typed
     twice. A suite note never carries the capacity (that is the API's).
