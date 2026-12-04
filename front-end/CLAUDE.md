@@ -376,13 +376,22 @@ Import with the alias and the full path to the component file, e.g.
 - **Gallery** (`LandingMain/sections/GallerySection/`): the photos of
   `photos.ts` as a pile of printed copies. No filters.
   - Three modes (`data-mode` on the section): `scene` (tablet and desktop: a
-    sticky stage in a 440svh section; the scroll scrubs a GSAP timeline that
+    sticky stage in a tall section; the scroll scrubs a GSAP timeline that
     pushes one copy per step, then spreads them on the table), `phone`
     (up to 720px: a deck you drag, Anterior / Próxima and "Ver todas") and
     `static` (reduced motion and no JS: the grid). The server renders
     `static`; the client picks the mode before the first paint.
   - The math (pile, contact sheet, captions, deck order) is pure and tested
     in `gallery-layout.ts`; the component only measures and writes styles.
+  - The section height comes from `sceneTimeline()` (`--ga-units` on the
+    section, 9.65svh per unit), so every step keeps the same scroll. The
+    spread takes 8 units and a returning copy is opaque at 30 % of its path:
+    with 4 units and a slow fade, the copies crossed the screen in a few
+    frames, half transparent, and the table flickered on scroll up and down.
+  - The `.lift` shadow (the hand lifting a copy) has no layer of its own, so
+    changing its opacity repaints the whole copy. It lives only in the pile
+    (`lift` is 0 once the table opens); fading it during the spread repainted
+    30 copies per frame and dropped frames.
   - Tab into a stacked copy jumps the scene to the open table first.
   - `GalleryDetail/` opens by portal with `useModalFocus` and `holdScroll`.
     The copy flies from its place and back; arrows and swipe change photo.

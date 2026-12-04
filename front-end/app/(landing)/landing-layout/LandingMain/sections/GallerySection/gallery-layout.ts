@@ -11,6 +11,13 @@ export const PRINT_ASPECT = 0.032 + (0.968 * 2) / 3;
 /* Na abertura da mesa as cópias saem em cascata: a última começa em K / (1 + K). */
 const CASCADE = 0.55;
 
+/*
+ * A cópia que volta para a mesa já está opaca neste ponto do caminho. Se a
+ * opacidade subisse junto com o caminho todo, várias cópias meio
+ * transparentes se cruzariam, uma por cima da outra (o efeito de fantasma).
+ */
+const OPAQUE_AT = 0.3;
+
 export type PrintJitter = {
   /* Rotação na pilha (±1,5° a 3°, alternando o lado). */
   rot: number;
@@ -50,6 +57,11 @@ export type PrintPose = {
   r: number;
   s: number;
   o: number;
+  /*
+   * A sombra da mão que levanta a cópia: só na pilha. Ela não tem camada
+   * própria, então mudar a opacidade dela redesenha a cópia inteira; na
+   * abertura da mesa isso seria 30 cópias redesenhadas por quadro.
+   */
   lift: number;
   /* A cópia aceita clique (está no topo da pilha ou na mesa aberta). */
   live: boolean;
@@ -85,12 +97,14 @@ function inOut(t: number): number {
 /*
  * A linha do tempo da cena, em unidades: uma por cópia empurrada, depois a
  * mesa se abre (spread) e fica um tempo parada (hold) antes de a seção sair.
+ * A abertura leva 8 unidades: com 4, as cópias cruzavam a tela inteira em
+ * poucos quadros e a mesa piscava quando a rolagem ia e voltava.
  */
 export function sceneTimeline(count: number) {
   const last = count - 1;
   const lead = 0.4;
   const spreadAt = lead + last + 0.25;
-  const spread = 4;
+  const spread = 8;
   const hold = 1.6;
   return { lead, last, spreadAt, spread, hold, total: spreadAt + spread + hold };
 }
@@ -186,8 +200,8 @@ export function scenePose(
     y = lerp(y, cell.y, k);
     r = lerp(r, cell.r, k);
     s = lerp(s, cell.s, k);
-    o = lerp(o, 1, k);
-    lift *= 1 - k;
+    o = lerp(o, 1, range(k, 0, OPAQUE_AT));
+    lift = 0;
   }
 
   const live = spread >= 0.985 || (spread < 0.02 && o > 0.9 && depth > -0.3 && depth < 0.7);

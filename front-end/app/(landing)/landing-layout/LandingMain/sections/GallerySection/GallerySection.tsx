@@ -697,6 +697,7 @@ export default function GallerySection() {
       data-built={built ? "" : undefined}
       data-cue-off
       aria-labelledby="gallery-title"
+      style={{ "--ga-units": TIMELINE.total } as CSSProperties}
     >
       <div ref={stageRef} className={styles.stage}>
         <div className={styles.frame}>

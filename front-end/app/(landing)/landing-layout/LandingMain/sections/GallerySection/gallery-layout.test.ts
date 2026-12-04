@@ -67,7 +67,30 @@ describe("gallery-layout", () => {
     const timeline = sceneTimeline(COUNT);
 
     expect(timeline.last).toBe(COUNT - 1);
-    expect(timeline.total).toBeCloseTo(0.4 + 30 + 0.25 + 4 + 1.6);
+    expect(timeline.total).toBeCloseTo(0.4 + 30 + 0.25 + 8 + 1.6);
+  });
+
+  it("a cópia que volta para a mesa fica opaca no começo do caminho", () => {
+    const geo = geometry();
+    const timeline = sceneTimeline(COUNT);
+    const pushed = scenePose(0, timeline.last, 0, geo, jitter);
+    const early = scenePose(0, timeline.last, 0.3, geo, jitter);
+
+    expect(pushed.o).toBe(0);
+    expect(early.o).toBe(1);
+    expect(early.x).not.toBeCloseTo(geo.cells[0].x);
+  });
+
+  it("a sombra de levantar só existe na pilha, nunca na mesa abrindo", () => {
+    const geo = geometry();
+    const timeline = sceneTimeline(COUNT);
+
+    expect(scenePose(0, timeline.last, 0, geo, jitter).lift).toBe(1);
+    for (const spread of [0.01, 0.3, 0.7, 1]) {
+      for (let index = 0; index < COUNT; index += 1) {
+        expect(scenePose(index, timeline.last, spread, geo, jitter).lift).toBe(0);
+      }
+    }
   });
 
   it("no começo só a cópia de cima aceita clique, quase reta e sem sombra", () => {
