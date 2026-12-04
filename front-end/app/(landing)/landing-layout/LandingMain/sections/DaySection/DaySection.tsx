@@ -10,7 +10,7 @@ import {
 import { getPlace } from "@/app/_shared/lib/data/places";
 import { clamp, lerp, onScrollFrame, range } from "@/app/_shared/lib/scroll-frame";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import { PLACE_NOTES } from "@/app/_shared/lib/data/hotel-info";
+import { PLACE_NOTES } from "@/app/_shared/lib/data/place-notes";
 import { numberWords } from "@/app/_shared/lib/data/number-words";
 import styles from "./DaySection.module.scss";
 

@@ -1,5 +1,6 @@
 import { JOURNEY_PLACES } from "@/app/_shared/lib/data/places";
 import FactList from "../../main-utils/FactList/FactList";
+import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import VanishText from "../../main-utils/VanishText/VanishText";
 import { photoOnLeft } from "../OpeningSection/story-layout";
 import styles from "./JourneySection.module.scss";
@@ -8,6 +9,12 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
+/*
+ * Os lugares do percurso. Na cena, a foto de cada um é a da roda, que voa
+ * até o lado do texto; no modo parado (movimento reduzido) não há roda, então
+ * cada lugar mostra a própria foto. Ela está sempre no HTML e o CSS decide
+ * (media query), para o servidor já mandar o layout certo.
+ */
 export default function JourneySection() {
   return (
     <div id="percurso" className={styles.root}>
@@ -22,6 +29,13 @@ export default function JourneySection() {
             data-photo={photoOnLeft(ringIndex) ? "left" : "right"}
             aria-label={place.title}
           >
+            <PhotoFragment
+              className={styles.photo}
+              photo={place.photo}
+              shard={place.shard}
+              alt=""
+              sizes="(min-width: 900px) 40vw, 92vw"
+            />
             <div className={styles.content}>
               <span className={styles.kicker} data-reveal>
                 {pad(index + 1)} · {place.kicker}

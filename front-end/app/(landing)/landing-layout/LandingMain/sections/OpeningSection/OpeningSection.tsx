@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { HOTEL, RING_PLACES } from "@/app/_shared/lib/data/places";
+import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
-import { savedPace, scrollPace } from "@/app/_shared/lib/motion";
+import { prefersLessMotion, savedPace, scrollPace } from "@/app/_shared/lib/motion";
 import { setAnchor } from "@/app/_shared/lib/section-nav";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
-import { CTA } from "@/app/_shared/site-header/header-utils/header-items";
+import { CTA } from "@/app/_shared/lib/pages";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
@@ -20,10 +21,12 @@ import {
   PLACES_LABEL,
   PLACE_START,
   PLACE_STEP,
+  type OpeningMessage,
 } from "./opening-timeline";
 import {
   COMPACT_WIDTH,
   applyPose,
+  clearCompactHero,
   createState,
   fragmentPose,
   measureStory,
@@ -34,7 +37,13 @@ import styles from "./OpeningSection.module.scss";
 
 type Timeline = gsap.core.Timeline;
 
+type MessageText = Pick<OpeningMessage, "kicker" | "parts">;
+
 const MIN_BAND = 70;
+const LESS_MOTION = "(prefers-reduced-motion: reduce)";
+
+/* As variáveis que o remeasure escreve no palco e que o revert do GSAP não conhece. */
+const STAGE_VARS = ["--text-top", "--text-bottom", "--text-width", "--text-near", "--text-far"];
 
 function px(value: number) {
   return `${value.toFixed(1)}px`;
@@ -73,6 +82,32 @@ function hideRest(timeline: Timeline, targets: Element[], at: number) {
   );
 }
 
+/*
+ * A altura da abertura mudou (entrou ou saiu do modo parado): os gatilhos de
+ * baixo (o pin da Suítes, o rodapé) foram medidos com a altura velha. O sort
+ * vem antes, para a ordem dos gatilhos seguir a da página.
+ */
+function remeasureTriggers() {
+  ScrollTrigger.sort();
+  ScrollTrigger.refresh();
+}
+
+/*
+ * Uma frase da abertura. Na cena, todas ficam empilhadas no meio da roda; no
+ * modo parado, a de fechamento ("Agora, onde dormir.") vai para depois do
+ * percurso, que é onde ela faz sentido lida de cima para baixo.
+ */
+function MessageBox({ message, className = "" }: { message: MessageText; className?: string }) {
+  return (
+    <div className={`${styles.message} ${className}`} data-message>
+      <span className={styles.messageKicker} data-kicker>
+        {message.kicker}
+      </span>
+      <VanishText className={styles.messageText} parts={message.parts} />
+    </div>
+  );
+}
+
 export default function OpeningSection() {
   const rootRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -82,6 +117,8 @@ export default function OpeningSection() {
   const { settings, ready } = useSettings();
   const pace = scrollPace(settings.speed);
   const paceRef = useRef<number>(pace);
+  const lessMotion = useMediaQuery(LESS_MOTION);
+  const built = useRef(false);
 
   useEffect(() => {
     if (!ready || paceRef.current === pace) return;
@@ -96,6 +133,15 @@ export default function OpeningSection() {
       const heroText = heroRef.current;
       const messages = messagesRef.current;
       if (!root || !stage || !heroText || !messages) return;
+
+      // A tela é a fonte da verdade: na hidratação o lessMotion ainda vem do servidor (false).
+      if (prefersLessMotion()) {
+        stage.dataset.ready = "";
+        if (built.current) remeasureTriggers();
+        built.current = true;
+        return;
+      }
+
       paceRef.current = savedPace(paceRef.current);
 
       const count = RING_PLACES.length;
@@ -149,7 +195,19 @@ export default function OpeningSection() {
       remeasure();
       stage.dataset.ready = "";
 
-      const timeline = gsap.timeline({ defaults: { ease: "none" }, paused: true, onUpdate: render });
+      /*
+       * O inert do texto inicial segue o tempo da cena, não o evento de
+       * rolagem: num salto pela cortina, o scrub chega ao tempo certo depois
+       * do scroll, e o texto ficaria inerte de volta ao topo.
+       */
+      const timeline = gsap.timeline({
+        defaults: { ease: "none" },
+        paused: true,
+        onUpdate: () => {
+          render();
+          heroText.inert = timeline.time() > 0.6;
+        },
+      });
       const heroTitle = heroText.querySelector("[data-vanish]");
       const heroRest = gsap.utils.toArray<HTMLElement>("[data-hero-rest]", heroText);
 
@@ -235,18 +293,27 @@ export default function OpeningSection() {
         return window.innerHeight * timeline.duration() * (compact ? 0.75 : 1) * paceRef.current;
       };
 
+      /*
+       * Sem pin: a seção tem a altura da cena (uma tela + o percurso da
+       * rolagem, em --op-run) e o palco fica grudado no topo com sticky. O
+       * pin do GSAP pulava alguns pixels ao prender e soltar, e o
+       * pin-spacer mudava a página por fora do React. O refreshInit roda
+       * antes de cada refresh, então a altura acompanha a velocidade e o
+       * tamanho da tela.
+       */
+      const setRun = () => {
+        root.style.setProperty("--op-run", `${Math.round(length())}px`);
+      };
+      setRun();
+      ScrollTrigger.addEventListener("refreshInit", setRun);
+
       const trigger = ScrollTrigger.create({
         trigger: root,
         start: "top top",
-        end: () => `+=${length()}`,
-        pin: true,
-        pinSpacing: true,
+        end: () => `+=${Math.round(length())}`,
         scrub: window.innerWidth < COMPACT_WIDTH ? 0.35 : 0.6,
         animation: timeline,
         onRefresh: remeasure,
-        onUpdate: () => {
-          heroText.inert = timeline.time() > 0.6;
-        },
       });
 
       const toTime = (time: number) =>
@@ -255,16 +322,36 @@ export default function OpeningSection() {
       const dropOpening = setAnchor("abertura", () => trigger.start);
       const dropJourney = setAnchor("percurso", () => toTime(timeline.labels[PLACES_LABEL] + 0.3));
 
+      // Montada de novo (o sistema voltou a permitir movimento): entra na ordem certa dos gatilhos.
+      if (built.current) remeasureTriggers();
+      built.current = true;
+
       return () => {
         dropOpening();
         dropJourney();
+        ScrollTrigger.removeEventListener("refreshInit", setRun);
+        root.style.removeProperty("--op-run");
+
+        // O revert do GSAP desfaz só o que o GSAP escreveu; o resto é desfeito aqui.
+        fragments.current.forEach((element) => element?.removeAttribute("style"));
+        places.forEach((place) => delete place.dataset.fit);
+        STAGE_VARS.forEach((name) => stage.style.removeProperty(name));
+        messages.style.removeProperty("--message-width");
+        clearCompactHero(heroText);
+        heroText.inert = false;
+        delete stage.dataset.ready;
       };
     },
-    { scope: rootRef },
+    { scope: rootRef, dependencies: [lessMotion], revertOnUpdate: true },
   );
 
   return (
-    <section ref={rootRef} id="abertura" className={styles.root} aria-label="Abertura e percurso">
+    <section
+      ref={rootRef}
+      id="abertura"
+      className={styles.root}
+      aria-label="Abertura e percurso"
+    >
       <div ref={stageRef} className={styles.stage}>
         <div ref={heroRef} className={styles.hero}>
           <span className={styles.heroSlot} data-hero-slot aria-hidden="true" />
@@ -287,9 +374,13 @@ export default function OpeningSection() {
               Descobrir
             </SectionLink>
           </div>
-          <p className={styles.facts} data-hero-rest>
-            {HERO_TEXT.facts}
-          </p>
+          <PhotoFragment
+            className={styles.heroPhoto}
+            photo={HOTEL.photo}
+            shard={HOTEL.shard}
+            alt=""
+            sizes="(min-width: 900px) 46vw, 92vw"
+          />
         </div>
 
         <div className={styles.ring} aria-hidden="true">
@@ -300,6 +391,7 @@ export default function OpeningSection() {
                 fragments.current[index] = element;
               }}
               className={styles.fragment}
+              data-hero-photo={index === 0 ? "" : undefined}
             >
               <PhotoFragment
                 className={styles.photo}
@@ -313,18 +405,15 @@ export default function OpeningSection() {
         </div>
 
         <div ref={messagesRef} className={styles.messages}>
-          {[...MESSAGES, CLOSING_MESSAGE].map((message) => (
-            <div key={message.kicker} className={styles.message} data-message>
-              <span className={styles.messageKicker} data-kicker>
-                {message.kicker}
-              </span>
-              <VanishText className={styles.messageText} parts={message.parts} />
-            </div>
+          {MESSAGES.map((message) => (
+            <MessageBox key={message.kicker} message={message} />
           ))}
+          <MessageBox message={CLOSING_MESSAGE} className={styles.closingInScene} />
         </div>
 
         <JourneySection />
 
+        <MessageBox message={CLOSING_MESSAGE} className={styles.closingAfter} />
       </div>
     </section>
   );

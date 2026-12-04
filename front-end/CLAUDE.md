@@ -51,11 +51,11 @@ The last full check of `next build` and the standalone `node server.js` was on
     `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event; the
     accommodation catalogue (`[data-catalog="ready"]`, set by `LandingMain` and
     `TvLanding` when the fetch ends, with data or an error).
-    - Suites and Compare depend on that catalogue, and the Suites pin
-      only exists after it. `useHashScroll(ready)` also waits for it before
+    - Suites and Compare depend on that catalogue, and their scroll scenes
+      only exist after it. `useHashScroll(ready)` also waits for it before
       jumping to `/#anchor`.
-    - The Suites pin is created after the footer's pin, so Suites calls
-      `ScrollTrigger.sort()` before `refresh()`. Otherwise the footer is
+    - The Suites and Compare triggers are created after the footer's pin,
+      so both call `ScrollTrigger.sort()` before `refresh()`. Otherwise the footer is
       measured first and starts too early, on top of the Gallery.
   - It lasts 1.8 s minimum, on purpose, even on a fast network. On a slow one
     it follows the real load; 8 s (`MAX_SECONDS`) is only a safety cap for a
@@ -186,11 +186,11 @@ _shared/
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
-                              keyboard.ts
+                              keyboard.ts pages.ts
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
-                                    suite-details.ts hotel-counts.ts island.ts
+                                    suite-details.ts place-notes.ts hotel-counts.ts island.ts
                                     number-words.ts photo-paths.ts
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
@@ -297,14 +297,19 @@ Import with the alias and the full path to the component file, e.g.
   - Gallery photos: `photos.ts`.
   - "Sol a sol" moments: `day-moments.ts` (`DAY_START` / `DAY_END` come from
     the first and last moment).
-  - Address, contact, hours, policies and the hotel constants (season,
-    check-in, drive times): `hotel-info.ts`.
+  - Address, contact, policies, the opening hours (`BREAKFAST`, `SPA_HOURS`…,
+    written with `hoursText()`) and the hotel constants (season, check-in,
+    drive times): `hotel-info.ts`.
+  - The short note under each place and suite (`PLACE_NOTES`,
+    `SUITE_NOTES`): `place-notes.ts`, built from those hours and from
+    `suite-details.ts`, never typed twice.
   - "A ilha" (Milos spots, routes, map frame): `island.ts`.
   - Counts written in words ("seis lugares"): `numberWords()` in
     `number-words.ts`, always from the data length.
-  - Nav items: `site-header/header-utils/header-items.ts`. The same file
-    holds `CTA`: every "Reservar" (header, hero, Suites, Compare, footer)
-    goes to `/acomodacoes` through `next/link`, never `SectionLink`, which
+  - Nav items: `site-header/header-utils/header-items.ts`.
+  - Page paths and the booking button: `lib/pages.ts` (`PAGES`, `CTA`).
+    Every "Reservar" (header, hero, Suites, Compare, footer) goes to
+    `PAGES.accommodations` through `next/link`, never `SectionLink`, which
     only scrolls to a section.
   - The TV chapters (`landing-tv/tv-chapters.ts`) read the same data; they never
     copy it.
@@ -314,9 +319,17 @@ Import with the alias and the full path to the component file, e.g.
       Suites and Compare, so one error and one "Tentar novamente" cover
       both. The TV fetches its own in `TvLanding` and builds its
       chapters with `tvChapters(catalog)`.
-    - The count comes from the API, never from the text. Suites shows a prism
-      with 3 or more types and plain cards with fewer (the prism radius needs
-      3 faces). Compare rows come from `compare-rows.ts`.
+    - The count comes from the API, never from the text (3 or 6 types both
+      work).
+    - Suites: with 3 or more types, a 3-sided prism in a sticky stage that
+      turns 120° per suite; with fewer types, or with reduced motion, a
+      still grid (`data-static` / the `less-motion` mixin).
+    - Compare: one card per type, in three modes on `data-mode`: `pin`
+      (sticky row moved by the scroll, wide screens), `carousel` (up to
+      720 px, or when the card does not fit the height) and `grid` (reduced
+      motion). The rows come from `compare-rows.ts`: only "Hóspedes" is
+      required (API); Área, Cama, Piscina and Lá fora appear when some type
+      has them in `suite-details.ts`. The nightly rate is in the card foot.
   - Photo URLs always go through `photoSrc()` / `thumbSrc()`. The one exception
     is the API's `foto_url` (`/acomodacoes`, the landing and the TV), which is
     used as it comes (`PhotoFragment src`, `TvItem.src`).
@@ -331,7 +344,10 @@ Import with the alias and the full path to the component file, e.g.
 - **Section navigation** (`lib/section-nav.ts`): every link to a section goes
   through `SectionLink` → `scrollToSection` → `goToSection`. That updates the hash
   and, for far jumps, plays the `SectionCurtain` ("Indo para …").
-- **Scroll-driven scenes** use GSAP ScrollTrigger with `pin` + `scrub`. The math
+- **Scroll-driven scenes** use GSAP ScrollTrigger with `scrub`.
+  Only the footer fragments use `pin`; Opening, Suites and Compare use CSS
+  `position: sticky` instead (the section height is the screen plus the run,
+  set on `refreshInit`), so nothing jumps when the scene starts or ends. The math
   lives in plain `.ts` files (`story-layout.ts`, `closing-layout.ts`), so the
   components only read state and write styles.
 - **Keyboard scrolling** (`smooth-scroll/keyboard-scroll.ts`, wired in

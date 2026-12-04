@@ -1,4 +1,4 @@
-import { PLACE_LINE, POOL_LENGTH_M } from "@/app/_shared/lib/data/hotel-info";
+import { PLACE_LINE } from "@/app/_shared/lib/data/hotel-info";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { JOURNEY_PLACES } from "@/app/_shared/lib/data/places";
 import type { TextPart } from "../../main-utils/VanishText/VanishText";
@@ -6,7 +6,6 @@ import type { TextPart } from "../../main-utils/VanishText/VanishText";
 export const HERO_TEXT = {
   kicker: PLACE_LINE,
   lead: "Numa falésia voltada para o oeste, as suítes e vilas descem em terraços até uma enseada de areia clara, com o Spa Termal encaixado na rocha e o sol se pondo no mar.",
-  facts: `Terraços do alto da falésia à areia · funicular até a praia · piscina principal de ${POOL_LENGTH_M} m com borda infinita`,
 } as const;
 
 export type OpeningMessage = {

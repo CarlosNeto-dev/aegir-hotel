@@ -10,7 +10,8 @@ import {
   type InfoRow,
 } from "@/app/_shared/lib/data/hotel-info";
 import { PLACES } from "@/app/_shared/lib/data/places";
-import { CTA, NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
+import { CTA } from "@/app/_shared/lib/pages";
+import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import PhotoFragment from "../../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
 import { TEAM } from "../credits";

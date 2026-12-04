@@ -1,9 +1,8 @@
-import type { PlaceId } from "./places";
-
 /*
- * As informações práticas do hotel, num lugar só. Cada número mora numa
- * constante, e os textos (aqui, em places.ts e em suite-details.ts) leem
- * dela: mudar o horário do check-in muda todas as frases juntas.
+ * As informações práticas do hotel, num lugar só. Cada número e cada horário
+ * mora numa constante, e os textos (aqui, em places.ts, place-notes.ts e
+ * suite-details.ts) leem dela: mudar o horário do check-in muda todas as
+ * frases juntas.
  */
 
 export type InfoRow = readonly [label: string, value: string];
@@ -19,6 +18,32 @@ export const POOL_LENGTH_M = 35;
 export const SPA_ROOMS = 9;
 /* Unidades da Suíte Falésia adaptadas, sem degraus. */
 export const ADAPTED_UNITS = 4;
+
+/* Os anfitriões, o serviço de quarto e o anfitrião da Residência. */
+export const ALWAYS = "24 horas";
+
+/*
+ * Os horários de cada lugar. A tabela de Horários (rodapé e TV) e as notas
+ * dos lugares (place-notes.ts) escrevem as frases a partir deles.
+ */
+export const BREAKFAST = { from: "7h", to: "11h" } as const;
+export const ALL_DAY = { from: "7h", to: "22h30" } as const;
+export const BEACH_LUNCH = { from: "12h", to: "17h" } as const;
+export const BEACH_SERVICE = { from: "9h", to: "19h" } as const;
+export const DINNER = { from: "19h", to: "23h" } as const;
+export const SUNSET_BAR = { from: "17h", to: "1h" } as const;
+export const POOL_HOURS = { from: "7h", to: "21h" } as const;
+export const SPA_HOURS = { from: "9h", to: "21h" } as const;
+export const CASA_DO_MAR_HOURS = { from: "10h", to: "18h" } as const;
+export const TASTING_AT = "18h";
+export const CASA_DO_MAR_TOUR_AT = "17h";
+
+export type Opening = { readonly from: string; readonly to: string };
+
+/* "7h às 21h". Com 1h o artigo vai para o singular: "17h à 1h". */
+export function hoursText({ from, to }: Opening): string {
+  return `${from} ${to === "1h" ? "à" : "às"} ${to}`;
+}
 
 export const PLACE_LINE = "Costa sudoeste de Milos · Cíclades, Grécia";
 
@@ -49,16 +74,16 @@ export const ARRIVAL: readonly InfoRow[] = [
 ];
 
 export const HOURS: readonly InfoRow[] = [
-  ["Anfitriões", "24 horas"],
-  ["Restaurante do dia", "7h às 22h30 · café da manhã até as 11h"],
-  ["Beach Club da Enseada", "almoço das 12h às 17h"],
-  ["Restaurante de assinatura", "jantar das 19h às 23h"],
-  ["Bar do Pôr do Sol", "17h à 1h"],
-  ["Adega", "degustação às 18h · jantar sob reserva"],
-  ["Piscina principal", "7h às 21h"],
-  ["Spa Termal", "9h às 21h, com hora marcada"],
-  ["Casa do Mar", "10h às 18h"],
-  ["Serviço de quarto", "24 horas"],
+  ["Anfitriões", ALWAYS],
+  ["Restaurante do dia", `${hoursText(ALL_DAY)} · café da manhã até as ${BREAKFAST.to}`],
+  ["Beach Club da Enseada", `almoço das ${hoursText(BEACH_LUNCH)}`],
+  ["Restaurante de assinatura", `jantar das ${hoursText(DINNER)}`],
+  ["Bar do Pôr do Sol", hoursText(SUNSET_BAR)],
+  ["Adega", `degustação às ${TASTING_AT} · jantar sob reserva`],
+  ["Piscina principal", hoursText(POOL_HOURS)],
+  ["Spa Termal", `${hoursText(SPA_HOURS)}, com hora marcada`],
+  ["Casa do Mar", hoursText(CASA_DO_MAR_HOURS)],
+  ["Serviço de quarto", ALWAYS],
 ];
 
 export const POLICIES: readonly InfoRow[] = [
@@ -68,26 +93,3 @@ export const POLICIES: readonly InfoRow[] = [
   ["Acessibilidade", `${ADAPTED_UNITS} unidades da Suíte Falésia adaptadas e rotas sem degraus pelo funicular`],
   ["Antes ou depois", "lounge e vestiário para quem chega cedo ou sai tarde"],
 ];
-
-/* Uma linha útil por lugar: o que a pessoa precisa saber para usar. */
-export const PLACE_NOTES: Record<PlaceId, string> = {
-  hotel: `Aberto de ${SEASON} · check-in a partir das ${CHECK_IN}`,
-  arrival: `${AIRPORT_DRIVE_MIN} min de carro do aeroporto de Milos · heliponto e píer`,
-  lobby: "Anfitriões 24 horas · check-in feito na suíte",
-  pool: "Aberta das 7h às 21h · toalhas no deck",
-  restaurant: "Jantar das 19h às 23h · reserva recomendada",
-  spa: "9h às 21h · tratamentos com hora marcada",
-  lookout: "Bar do Pôr do Sol · das 17h à 1h",
-  "suite-falesia": "Para 2 adultos + 1 berço · café da manhã incluído",
-  "suite-falesia-piscina": "Para 2 adultos · só para adultos",
-  "villa-enseada": "Até 3 hóspedes · piscina infinita privativa",
-  "villa-familia": "Até 5 hóspedes · dois quartos, cada um com banho",
-  "pavilhao-praia": "Para 2 adultos · acesso direto à areia",
-  "residencia-aegir": "Até 6 hóspedes · anfitrião 24 horas",
-  "beach-club": "Almoço das 12h às 17h · serviço de praia das 9h às 19h",
-  "all-day": "Café da manhã das 7h às 11h · incluído",
-  cellar: "Degustação às 18h · jantar privativo sob reserva",
-  "casa-do-mar": "Aberta das 10h às 18h · visita guiada às 17h",
-  terraces: "Onde ficam as suítes e as vilas",
-  aerial: "Funicular do topo à praia, sem degraus",
-};

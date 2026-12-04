@@ -12,8 +12,21 @@ const PLACE_RATIO = 0.72;
 const ASIDE_ROOM = 40;
 const CAPSULE_ROOM = 96;
 const MINI_ROW_COMPACT = 64;
-const MINI_ROW = 84;
 const DEG = Math.PI / 180;
+
+/*
+ * A roda pequena que fica no alto enquanto um lugar está aberto. A altura
+ * dela não é mais uma faixa fixa: sai do miniReach, que mede quanto as fotos
+ * da frente e as de trás passam do centro com a perspectiva (RING_DEPTH).
+ * MINI_GAP é a folga até a foto do lugar (6% da tela, nunca menos de 32 px)
+ * e MINI_SAFETY cobre o arredondamento da sombra e da borda.
+ */
+const RING_DEPTH = 1900;
+const MINI_SCALE = 0.15;
+const MINI_TOP = 16;
+const MINI_GAP = 0.06;
+const MINI_GAP_MIN = 32;
+const MINI_SAFETY = 1.08;
 
 export type StoryState = {
   hero: number;
@@ -98,7 +111,7 @@ function placeCompactHero(heroText: HTMLElement, stageTop: number, maxWidth: num
 
   delete heroText.dataset.tight;
   let room = fit();
-  for (const level of ["facts", "lead", "discover"]) {
+  for (const level of ["lead", "discover"]) {
     if (room >= HERO_MIN) break;
     heroText.dataset.tight = level;
     room = fit();
@@ -110,7 +123,7 @@ function placeCompactHero(heroText: HTMLElement, stageTop: number, maxWidth: num
   return { top, height: imageH };
 }
 
-function clearCompactHero(heroText: HTMLElement) {
+export function clearCompactHero(heroText: HTMLElement) {
   const slot = heroText.querySelector<HTMLElement>("[data-hero-slot]");
   if (slot) slot.style.height = "";
   delete heroText.dataset.tight;
@@ -153,6 +166,22 @@ function stackedPlaces(
   };
 }
 
+/*
+ * Quanto a roda pequena passa do centro para cima (fotos de trás, que a
+ * perspectiva aproxima) e para baixo (fotos da frente, que ela aumenta).
+ * Com isso a roda cabe entre o header e a foto do lugar em qualquer tela,
+ * em vez de uma faixa fixa que sobrava no monitor largo e faltava no baixo.
+ */
+function miniReach(orbit: number, fragH: number): { up: number; down: number } {
+  const edge = (near: number) =>
+    (0.2 * orbit * near + (fragH * near * 1.05) / 2) * MINI_SCALE * MINI_SAFETY;
+
+  return {
+    up: edge(RING_DEPTH / (RING_DEPTH + orbit)),
+    down: edge(RING_DEPTH / (RING_DEPTH - orbit)),
+  };
+}
+
 export function measureStory({
   stage,
   heroText,
@@ -175,7 +204,6 @@ export function measureStory({
     const fragW = Math.min(112, width * 0.25, avail * 0.3, ((2 * Math.PI * radius) / count) * 0.78);
 
     const { top: heroTop, height: heroH } = placeCompactHero(heroText, stageTop, width - gutter * 2, height);
-
 
     return {
       compact,
@@ -226,7 +254,10 @@ export function measureStory({
   const free = virtualW - (gutter / unit) * 2 - ASIDE_ROOM - textWidth - gap;
   const textTop = headerBottom / unit + 32;
   const textBottom = 48;
-  const photoTop = headerBottom / unit + 16 + MINI_ROW;
+  const orbit = Math.min(virtualW * 0.32, 480);
+  const reach = miniReach(orbit, fragW * FRAGMENT_RATIO);
+  const ringGap = Math.max(MINI_GAP_MIN, virtualH * MINI_GAP);
+  const photoTop = headerBottom / unit + MINI_TOP + reach.up + reach.down + ringGap;
   const photoBottom = virtualH - textBottom;
   const placeH = Math.min(photoBottom - photoTop, free * PLACE_RATIO);
   const placeW = Math.min(free, placeH / PLACE_RATIO);
@@ -234,6 +265,9 @@ export function measureStory({
   const leftEdge = gutter / unit + ASIDE_ROOM + spare;
   const rightEdge = virtualW - gutter / unit - spare;
   const placeY = (photoTop + photoBottom) / 2;
+  const placeTop = placeY - placeH / 2;
+  const ringFree = placeTop - headerBottom / unit - reach.up - reach.down;
+  const miniY = placeTop - Math.max(ringGap, ringFree / 2) - reach.down;
 
   const place = Array.from({ length: count }, (_, index): Box => ({
     x: (photoOnLeft(index) ? leftEdge + placeW / 2 : rightEdge - placeW / 2) * unit,
@@ -259,10 +293,10 @@ export function measureStory({
     cy: ringMiddle * unit,
     radius: radius * unit,
     radiusX: radiusX * unit,
-    orbit: Math.min(virtualW * 0.32, 480) * unit,
+    orbit: orbit * unit,
     miniLeft: (leftEdge + 100) * unit,
     miniRight: (rightEdge - 100) * unit,
-    miniY: (headerBottom / unit + 16 + MINI_ROW / 2) * unit,
+    miniY: miniY * unit,
     hero: {
       x: width - gutter - heroW / 2,
       y: Math.max(headerBottom + (heroW * HERO_RATIO) / 2 + 16, height * 0.52),
@@ -284,7 +318,7 @@ export function measureStory({
           gutter,
           headerBottom,
           count,
-          Math.min(virtualW * 0.32, 480) * unit,
+          orbit * unit,
           fragW * FRAGMENT_RATIO * unit,
         )
       : {}),
@@ -299,9 +333,9 @@ function ringPose(index: number, frame: StoryFrame, state: StoryState): Pose {
   const x = lerp(frame.radiusX, frame.orbit, tilt) * Math.cos(angle);
   const z = -radius * Math.sin(angle) * tilt;
   const y = lerp(frame.radius * Math.sin(angle), 0, tilt) - tilt * 0.2 * radius * Math.sin(angle);
-  const depth = (frame.compact ? 900 : 1900) * frame.unit;
+  const depth = (frame.compact ? 900 : RING_DEPTH) * frame.unit;
   const near = depth / (depth - z);
-  const miniScale = lerp(1, frame.stacked ? STACKED_MINI : 0.15, state.mini);
+  const miniScale = lerp(1, frame.stacked ? STACKED_MINI : MINI_SCALE, state.mini);
   const miniX = lerp(frame.miniRight, frame.miniLeft, state.side);
   const cx = lerp(frame.cx, miniX, state.mini);
   const cy = lerp(frame.cy, frame.miniY, state.mini);

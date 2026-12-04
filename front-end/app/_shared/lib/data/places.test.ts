@@ -2,9 +2,9 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DAY_END, DAY_MOMENTS, DAY_START, formatHour } from "./day-moments";
-import { PLACE_NOTES } from "./hotel-info";
 import { ISLAND } from "./island";
 import { PHOTOS } from "./photos";
+import { PLACE_NOTES } from "./place-notes";
 import {
   HOTEL,
   JOURNEY_PLACES,

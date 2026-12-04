@@ -6,13 +6,13 @@ import {
   CONTACT,
   HOURS,
   PLACE_LINE,
-  PLACE_NOTES,
   POLICIES,
   STAY,
   type InfoRow,
 } from "@/app/_shared/lib/data/hotel-info";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { PHOTOS } from "@/app/_shared/lib/data/photos";
+import { PLACE_NOTES } from "@/app/_shared/lib/data/place-notes";
 import {
   formatPrice,
   getPlace,

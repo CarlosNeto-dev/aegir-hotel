@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CTA, NAV_ITEMS, NAV_LEFT, NAV_RIGHT } from "./header-items";
+import { NAV_ITEMS, NAV_LEFT, NAV_RIGHT } from "./header-items";
 
 describe("NAV_ITEMS", () => {
   it("leva cada item à âncora da própria seção", () => {
@@ -10,12 +10,6 @@ describe("NAV_ITEMS", () => {
 
   it("não tem mais a seção de reserva", () => {
     expect(NAV_ITEMS.map(({ id }) => id)).not.toContain("reserva");
-  });
-});
-
-describe("CTA", () => {
-  it("leva o Reservar à página das acomodações, não a uma âncora", () => {
-    expect(CTA.href).toBe("/acomodacoes");
   });
 });
 

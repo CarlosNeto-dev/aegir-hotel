@@ -53,13 +53,6 @@ export type SectionId = (typeof NAV_ITEMS)[number]["id"];
 
 export const BRAND = { label: "Aegir", href: "#abertura" } as const;
 
-/*
- * Todo "Reservar" do site leva à página das acomodações, que lista os tipos
- * da API. É uma página, não uma seção: use com o Link do Next, nunca com o
- * SectionLink.
- */
-export const CTA = { label: "Reservar", href: "/acomodacoes" } as const;
-
 export const ACTIONS = {
   account: { label: "Entrar", controls: "painel-conta" },
   settings: { label: "Ajustes", controls: "painel-ajustes" },

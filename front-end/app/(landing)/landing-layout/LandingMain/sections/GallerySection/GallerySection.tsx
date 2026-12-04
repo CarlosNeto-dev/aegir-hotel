@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { PHOTO_FILTERS, PHOTOS, type PhotoFilterId } from "@/app/_shared/lib/data/photos";
-import { PLACE_NOTES } from "@/app/_shared/lib/data/hotel-info";
+import { PLACE_NOTES } from "@/app/_shared/lib/data/place-notes";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { getPlace } from "@/app/_shared/lib/data/places";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
@@ -24,7 +24,7 @@ export default function GallerySection() {
   const photos = PHOTOS.filter((photo) => filter === "all" || photo.category === filter);
 
   return (
-    <section id="galeria" className={styles.root} aria-labelledby="gallery-title">
+    <section id="galeria" className={styles.root} data-cue-off aria-labelledby="gallery-title">
       <SectionHeading
         id="gallery-title"
         kicker="Galeria"

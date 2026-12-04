@@ -11,7 +11,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { CTA, NAV_ITEMS } from "../header-utils/header-items";
+import { CTA } from "@/app/_shared/lib/pages";
+import { NAV_ITEMS } from "../header-utils/header-items";
 import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
 import {
   IconChevronLeft,

@@ -64,9 +64,9 @@ front-end/
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
-    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
+    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, suite-details, photos, day-moments, hotel-info, hotel-counts, island…)
+    │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
     │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
@@ -100,12 +100,14 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
    - Galeria: `photos.ts`.
    - "Sol a sol": `day-moments.ts`.
    - Endereço, contato, horários e políticas: `hotel-info.ts`.
+   - A nota curta de cada lugar e de cada suíte: `place-notes.ts`.
    - "A ilha" (Milos): `island.ts`.
    - Itens do menu: `header-items.ts`.
+   - Caminhos das páginas e o botão "Reservar": `pages.ts`.
    - Tipos de acomodação e diárias: o catálogo da API
      (`useAccommodationTypes()`), em `/acomodacoes`, nas seções Suítes e
      Comparação da landing, e na TV. Todo "Reservar" leva a `/acomodacoes`
-     (`CTA` em `header-items.ts`).
+     (`CTA` em `pages.ts`).
    - A landing da TV lê esses mesmos dados.
 5. **`_shared/lib/api/` é o único lugar que conversa com o backend.** Use o
    `client` de `core/client.ts`; componentes nunca chamam `fetch` direto.

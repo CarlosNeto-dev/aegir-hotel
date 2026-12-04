@@ -1,4 +1,5 @@
 import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
+import { PAGES } from "@/app/_shared/lib/pages";
 
 export type SettingsSectionId =
   | "presets"
@@ -67,17 +68,17 @@ const ROUTES = [
     sections: ["presets", "pointer", "letters", "graphics", "speed", "accessibility"],
   },
   {
-    match: (pathname: string) => pathname.startsWith("/pagamentos"),
+    match: (pathname: string) => pathname.startsWith(PAGES.payments),
     label: "Pagamento",
     sections: ["pointer"],
   },
   {
-    match: (pathname: string) => pathname.startsWith("/redefinir-senha"),
+    match: (pathname: string) => pathname.startsWith(PAGES.resetPassword),
     label: "Redefinir senha",
     sections: ["pointer"],
   },
   {
-    match: (pathname: string) => pathname.startsWith("/acomodacoes"),
+    match: (pathname: string) => pathname.startsWith(PAGES.accommodations),
     label: "Acomodações",
     sections: ["pointer", "accessibility"],
   },

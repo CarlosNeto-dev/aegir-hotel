@@ -90,10 +90,24 @@ $compact: 899px;
   }
 }
 
-// Sem JavaScript (08.10): os lugares do percurso saem do absolute (um em
-// cima do outro, esperando o GSAP) e ficam numa coluna, todos visíveis.
-.root {
+/*
+ * O percurso parado: sem JavaScript (08.10), ou com movimento reduzido. Os
+ * lugares saem do absolute (um em cima do outro, esperando o GSAP) e ficam
+ * numa coluna, todos visíveis. A media query já vale no HTML do servidor:
+ * quem pediu menos movimento nunca vê a cena antes da coluna.
+ */
+@mixin still {
   @include no-js {
+    @content;
+  }
+
+  @include less-motion {
+    @content;
+  }
+}
+
+.root {
+  @include still {
     position: static;
     display: flex;
     flex-direction: column;
@@ -102,11 +116,56 @@ $compact: 899px;
   }
 
   .place {
-    @include no-js {
+    @include still {
       position: static;
+      gap: 2.4rem;
       width: auto;
       max-width: 62rem;
       visibility: visible;
+    }
+  }
+
+  /*
+   * A foto de cada lugar só aparece com movimento reduzido (na cena, quem voa
+   * até o texto é a foto da roda). Com display: none, a imagem lazy nem baixa.
+   */
+  .photo {
+    display: none;
+    width: 100%;
+    aspect-ratio: 1 / 0.72;
+    pointer-events: none;
+
+    @include less-motion {
+      display: block;
+    }
+  }
+
+  // Lado a lado a partir de 900px, alternando como na cena.
+  @include less-motion {
+    @media (min-width: #{$compact + 1}) {
+      .place {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, clamp(36rem, 34vw, 60rem));
+        align-items: center;
+        gap: clamp(4.4rem, 4.5vw, 9.6rem);
+        max-width: none;
+
+        &[data-photo="right"] {
+          grid-template-columns: minmax(0, clamp(36rem, 34vw, 60rem)) minmax(0, 1fr);
+
+          .photo {
+            order: 2;
+          }
+        }
+      }
+
+      .summary {
+        display: none;
+      }
+
+      .description {
+        display: block;
+      }
     }
   }
 }

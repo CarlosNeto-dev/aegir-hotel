@@ -51,17 +51,20 @@ export default function VanishText({
           <Wrapper key={groupIndex} aria-hidden="true">
             {group.words.map((word, wordIndex) => (
               <span key={wordIndex}>
-                <span className={styles.word}>
-                  {word.map(({ char, index }) => (
-                    <span
-                      key={index}
-                      className={styles.char}
-                      style={{ "--i": index } as CSSProperties}
-                    >
-                      {char}
-                    </span>
-                  ))}
-                </span>
+                {/* Parte que começa com espaço (" de chegar ao mar.") gera uma palavra vazia: sem caixa para ela, o espaço some na quebra de linha como texto comum. */}
+                {word.length > 0 && (
+                  <span className={styles.word}>
+                    {word.map(({ char, index }) => (
+                      <span
+                        key={index}
+                        className={styles.char}
+                        style={{ "--i": index } as CSSProperties}
+                      >
+                        {char}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 {wordIndex < group.words.length - 1 ? " " : ""}
               </span>
             ))}

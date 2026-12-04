@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CTA } from "../header-items";
+import { CTA } from "@/app/_shared/lib/pages";
 import styles from "./HeaderCta.module.scss";
 
 export default function HeaderCta() {

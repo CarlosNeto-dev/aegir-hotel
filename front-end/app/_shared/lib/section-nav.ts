@@ -9,6 +9,10 @@ export const JUMP_EVENT = "aegir:jump";
 
 const FAR_SCREENS = 1.5;
 
+/* Redes de segurança da cortina: o salto sai até 800 ms e a navegação se solta até 2,4 s, mesmo que a cortina falhe. */
+const JUMP_GUARD_MS = 800;
+const DONE_GUARD_MS = 2400;
+
 const anchors = new Map<string, Anchor>();
 let lenis: Lenis | null = null;
 let curtain: Curtain | null = null;
@@ -90,9 +94,18 @@ function focusSection(id: string): void {
   section.focus({ preventScroll: true });
 }
 
+/*
+ * Vai para a seção: atualiza o #hash, leva o foco e rola. Perto, rolagem
+ * suave; longe (mais de 1,5 tela), a cortina; com menos movimento, salto
+ * seco. Devolve false quando a seção não existe (o link segue normal).
+ * Enquanto uma cortina está no ar, um novo pedido é ignorado antes de mexer
+ * no hash ou no foco: senão o endereço e o foco apontariam para uma seção
+ * aonde a página não vai.
+ */
 export function goToSection(id: string, label: string) {
   const y = anchorTop(id);
   if (y === null) return false;
+  if (moving) return true;
 
   setHash(id);
   focusSection(id);
@@ -109,10 +122,32 @@ export function goToSection(id: string, label: string) {
     return true;
   }
 
-  if (moving) return true;
   moving = true;
-  curtain(label, () => jumpTo(y), () => {
+
+  let jumped = false;
+  let finished = false;
+
+  // A página pode ter mudado de altura enquanto a cortina subia: mede de novo na hora do salto.
+  const jump = () => {
+    if (jumped) return;
+    jumped = true;
+    jumpTo(anchorTop(id) ?? y);
+  };
+
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    jump();
     moving = false;
-  });
+  };
+
+  window.setTimeout(jump, JUMP_GUARD_MS);
+  window.setTimeout(done, DONE_GUARD_MS);
+
+  try {
+    curtain(label, jump, done);
+  } catch {
+    done();
+  }
   return true;
 }

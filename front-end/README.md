@@ -64,9 +64,9 @@ front-end/
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (session from the API) · GuestAvatar/
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
-    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom
+    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
-    │                                    #   data/ (places, suite-details, photos, day-moments, hotel-info, hotel-counts, island…)
+    │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
     │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
@@ -100,12 +100,14 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    - Gallery: `photos.ts`.
    - "Sol a sol": `day-moments.ts`.
    - Address, contact, hours and policies: `hotel-info.ts`.
+   - The short note under each place and suite: `place-notes.ts`.
    - "A ilha" (Milos): `island.ts`.
    - Menu items: `header-items.ts`.
+   - Page paths and the "Reservar" button: `pages.ts`.
    - Accommodation types and nightly rates: the API catalogue
      (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites
      and Compare sections, and on the TV. Every "Reservar" goes to
-     `/acomodacoes` (`CTA` in `header-items.ts`).
+     `/acomodacoes` (`CTA` in `pages.ts`).
    - The TV landing reads the same data.
 5. **`_shared/lib/api/` is the only place that talks to the backend.** Use the
    `client` from `core/client.ts`; components never call `fetch` directly.

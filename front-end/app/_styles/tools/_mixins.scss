@@ -134,6 +134,14 @@
   }
 }
 
+// O contrário do motion-ok. Vale já no HTML do servidor, antes do React
+// saber da preferência: use quando o layout muda com movimento reduzido.
+@mixin less-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
 // Só sem JavaScript. O script do <head> (layout.tsx) marca data-js no <html>
 // antes da primeira pintura; sem a marca, o GSAP nunca vai rodar, então as
 // cenas que esperam a animação (escondidas ou empilhadas em absolute) ganham
