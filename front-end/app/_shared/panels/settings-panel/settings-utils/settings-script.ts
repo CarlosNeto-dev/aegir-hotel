@@ -38,6 +38,8 @@ function readSettings(
     delete saved.photoCut;
     // "Reduzir movimento" saiu dos Ajustes: o pedido vem só do sistema.
     delete saved.reduceMotion;
+    // A barra de progresso saiu dos Ajustes: no computador o aside faz o papel dela.
+    delete saved.progressBar;
     // Madeira, Areia e Terracota saíram: a cor salva volta para o padrão.
     const colorKeys = ["cursorColor", "touchColor", "focusColor"];
     for (let i = 0; i < colorKeys.length; i++) {
@@ -68,7 +70,6 @@ export function applySettings(settings: Settings) {
   root.dataset.focus = settings.focus;
   root.dataset.textSize = settings.textSize;
   root.dataset.speed = settings.speed;
-  root.dataset.progressBar = settings.progressBar ? "on" : "off";
   root.dataset.photoShape = settings.photoShape;
   root.dataset.footer = settings.footer;
   root.dataset.font = settings.font;

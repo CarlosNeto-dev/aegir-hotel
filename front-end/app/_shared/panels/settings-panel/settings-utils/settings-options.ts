@@ -58,12 +58,12 @@ export const PRESET_OPTIONS = [
   {
     id: "medium",
     label: "Médio",
-    summary: "Barra de progresso e rolagem suave, sem o efeito das letras.",
+    summary: "Rolagem suave, sem o efeito das letras.",
   },
   {
     id: "heavy",
     label: "Pesado",
-    summary: "Barra de progresso, rolagem suave e o efeito das letras.",
+    summary: "Rolagem suave e o efeito das letras.",
   },
 ] as const;
 
@@ -120,11 +120,6 @@ export const PHOTO_SHAPE_OPTIONS = [
 
 export const GRAPHICS_SWITCHES = [
   {
-    id: "progressBar",
-    label: "Barra de progresso",
-    summary: "A linha no topo da página. Sem ela, fica só o índice lateral.",
-  },
-  {
     id: "smoothScroll",
     label: "Rolagem suave",
     summary: "A roda do mouse desliza e para devagar, em vez de pular.",
@@ -162,7 +157,7 @@ export type Settings = {
 
 export type PresetValues = Pick<
   Settings,
-  "cursor" | "letters" | "photoShape" | "progressBar" | "smoothScroll" | "speed"
+  "cursor" | "letters" | "photoShape" | "smoothScroll" | "speed"
 >;
 
 export const PRESETS: Record<PresetId, PresetValues> = {
@@ -170,7 +165,6 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     cursor: "system",
     letters: false,
     photoShape: "rounded",
-    progressBar: false,
     smoothScroll: false,
     speed: "fast",
   },
@@ -178,7 +172,6 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     cursor: "system",
     letters: false,
     photoShape: "rounded",
-    progressBar: true,
     smoothScroll: true,
     speed: "normal",
   },
@@ -186,7 +179,6 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     cursor: "system",
     letters: true,
     photoShape: "rounded",
-    progressBar: true,
     smoothScroll: true,
     speed: "normal",
   },

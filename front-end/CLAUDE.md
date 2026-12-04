@@ -13,7 +13,14 @@ before claiming the production image is green.
 - **Landing `/` is built.** It has:
   - a header for mobile, desktop and TV;
   - main: 6 sections (Opening with Journey inside, Suites, Compare, Day,
-    Island, Gallery), plus the aside and the progress bar;
+    Island, Gallery), plus the aside (desktop, from 1100px) and the
+    progress bar (only below 1100px; it has no Settings switch). The aside
+    (`aside/MainAside/`) is a "fio de luz": a hairline from the first to the
+    last stop (one per section) that fills with the scroll of the whole page
+    (`aside-light.ts`, pure and tested, on the same `READING_LINE` as the
+    header); each stop turns dark when the fill reaches it. Only the stops
+    take clicks; a label shows on hover or focus. Reduced motion: the fill
+    jumps from stop to stop;
   - a footer, simple or "Fragmentos" (chosen in Settings). The practical
     info (Estadia, Como chegar, Horários) is a WAI-ARIA tab list
     (`footer-utils/FooterInfo/`: automatic activation, arrows / Home / End,
@@ -168,7 +175,7 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
                               main-utils/ PhotoFragment VanishText FactList
                                           SectionHeading DetailsButton fit-text.ts
                               main-hooks/ useHashScroll useInView
-                              aside/MainAside/
+                              aside/MainAside/ (+ aside-light.ts)
     LandingFooter/            FooterFragments/ (+ closing-layout.ts: the DNA helix)
                               footer-utils/ FooterContent/ FooterInfo/ (the info tabs)
                                             FooterLegal/ credits.ts

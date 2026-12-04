@@ -116,13 +116,21 @@ describe("loadSettings com Ajustes salvos", () => {
     expect(settings).not.toHaveProperty("reduceMotion");
     expect(settings.font).toBe("easy");
   });
+
+  it('apaga o antigo "progressBar", que saiu dos Ajustes', () => {
+    save({ progressBar: false, font: "easy" });
+
+    const settings = loadSettings();
+
+    expect(settings).not.toHaveProperty("progressBar");
+    expect(settings.font).toBe("easy");
+  });
 });
 
 describe("applySettings", () => {
   const custom: Settings = {
     ...DEFAULT_SETTINGS,
     cursor: "ring",
-    progressBar: false,
     cursorColor: "moss",
     focusColor: "sea",
   };
@@ -132,7 +140,6 @@ describe("applySettings", () => {
     const root = document.documentElement;
 
     expect(root.dataset.cursor).toBe("ring");
-    expect(root.dataset.progressBar).toBe("off");
     expect(root.dataset.font).toBe("classic");
     expect(root.hasAttribute("data-high-contrast")).toBe(false);
     const style = root.style;
@@ -158,7 +165,6 @@ describe("settingsScript", () => {
 
     expect(root.dataset.font).toBe("modern");
     expect(root.dataset.speed).toBe("fast");
-    expect(root.dataset.progressBar).toBe("on");
   });
 
   it("migra Ajustes antigos sem depender de nenhum import", () => {
