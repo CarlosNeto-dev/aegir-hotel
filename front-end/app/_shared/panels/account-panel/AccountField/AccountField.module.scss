@@ -61,7 +61,7 @@
   }
 
   .error {
-    color: var(--color-error, #a32626);
+    color: var(--color-error);
     font: 400 1.2rem/1.4 var(--font-body);
 
     @include wide-or-tv {

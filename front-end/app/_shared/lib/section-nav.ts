@@ -38,11 +38,7 @@ export function setAnchor(id: string, anchor: Anchor) {
 }
 
 export function setHash(id: string) {
-  if (
-    hashLocked ||
-    window.location.hash.startsWith("#token=") ||
-    window.location.hash === `#${id}`
-  ) {
+  if (hashLocked || window.location.hash === `#${id}`) {
     return;
   }
   window.history.replaceState(window.history.state, "", `#${id}`);

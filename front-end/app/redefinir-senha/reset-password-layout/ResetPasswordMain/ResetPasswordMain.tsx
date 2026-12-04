@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { resetPassword } from "@/app/_shared/lib/api/endpoints/auth";
 import AccountField from "@/app/_shared/panels/account-panel/AccountField/AccountField";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
@@ -23,13 +29,25 @@ export default function ResetPasswordMain() {
   );
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const recoveryToken = readRecoveryToken(window.location.hash);
     setToken(recoveryToken);
+    if (window.location.hash) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}${window.location.search}`,
+      );
+    }
     if (!recoveryToken) setView("invalidToken");
     setTokenReady(true);
   }, []);
+
+  useEffect(() => {
+    if (view !== "form") feedbackRef.current?.focus();
+  }, [view]);
 
   function handleChange(event: ChangeEvent<HTMLFormElement>) {
     if (!(event.target instanceof HTMLInputElement)) return;
@@ -107,7 +125,12 @@ export default function ResetPasswordMain() {
 
         {tokenReady && view === "invalidToken" && (
           <>
-            <p className={styles.message} role="alert">
+            <p
+              ref={feedbackRef}
+              className={styles.message}
+              role="alert"
+              tabIndex={-1}
+            >
               Token de recuperação inválido ou expirado.
             </p>
             <button
@@ -122,7 +145,12 @@ export default function ResetPasswordMain() {
 
         {view === "success" && (
           <>
-            <p className={styles.message} role="status">
+            <p
+              ref={feedbackRef}
+              className={styles.message}
+              role="status"
+              tabIndex={-1}
+            >
               Sua senha foi trocada. Agora entre com a nova senha.
             </p>
             <button
@@ -138,6 +166,7 @@ export default function ResetPasswordMain() {
         {tokenReady && token && view === "form" && (
           <form
             className={styles.form}
+            noValidate
             onChange={handleChange}
             onSubmit={handleSubmit}
           >
@@ -155,7 +184,6 @@ export default function ResetPasswordMain() {
               help="A senha precisa atender a todos os requisitos acima."
               required
               minLength={8}
-              maxLength={128}
               error={passwordError ?? undefined}
             />
             <AccountField
@@ -165,7 +193,6 @@ export default function ResetPasswordMain() {
               autoComplete="new-password"
               required
               minLength={8}
-              maxLength={128}
               error={confirmationError ?? undefined}
             />
 
