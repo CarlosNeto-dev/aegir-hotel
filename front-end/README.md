@@ -52,7 +52,7 @@ front-end/
     │   ├── landing-layout/
     │   │   ├── CatalogProvider/         #   the one catalogue fetch (+ useCatalog)
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
-    │   │   │                            #   Gallery) · main-utils/ · main-hooks/ · aside/
+    │   │   │                            #   Gallery: pile of prints + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (DNA helix) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
@@ -104,7 +104,7 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
      main photo and description live only in the API.
    - Hotel totals (keys, categories): `hotel-counts.ts`, from the catalogue,
      never hard-coded.
-   - Gallery: `photos.ts`.
+   - Gallery: `photos.ts` (no filters; the pile and the detail read it).
    - "Sol a sol": `day-moments.ts`.
    - Address, contact, hours and policies: `hotel-info.ts`.
    - The short note under each place and suite: `place-notes.ts`.
@@ -218,7 +218,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
-| `pnpm test` | 2026-12-04 | ✅ 301 tests in 32 files |
+| `pnpm test` | 2026-12-04 | ✅ 312 tests in 33 files |
 | `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

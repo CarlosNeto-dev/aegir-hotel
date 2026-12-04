@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-03: `tsc --noEmit`, `vitest run` and `next build` pass)
+## State (checked 2026-12-04: `tsc --noEmit`, `vitest run` and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -154,7 +154,8 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
     CatalogProvider/          the one catalogue fetch of the landing (+ useCatalog)
     LandingMain/              sections/ Opening (renders Journey inside it;
                                         + story-layout.ts, opening-timeline.ts)
-                                        Suites Compare Day Gallery
+                                        Suites Compare Day Gallery (+ GalleryDetail/
+                                        GalleryPaper/ gallery-layout.ts)
                               main-utils/ PhotoFragment VanishText FactList
                                           SectionHeading DetailsButton fit-text.ts
                               main-hooks/ useHashScroll useInView
@@ -372,6 +373,21 @@ Import with the alias and the full path to the component file, e.g.
   - Scroll: `holdScroll(true)` in `section-nav.ts` stops Lenis and sets
     `overflow: hidden` on `<html>`. `SmoothScrollProvider` checks `isHeld()`,
     so a panel that closes meanwhile does not restart the page scroll.
+- **Gallery** (`LandingMain/sections/GallerySection/`): the photos of
+  `photos.ts` as a pile of printed copies. No filters.
+  - Three modes (`data-mode` on the section): `scene` (tablet and desktop: a
+    sticky stage in a 440svh section; the scroll scrubs a GSAP timeline that
+    pushes one copy per step, then spreads them on the table), `phone`
+    (up to 720px: a deck you drag, Anterior / Próxima and "Ver todas") and
+    `static` (reduced motion and no JS: the grid). The server renders
+    `static`; the client picks the mode before the first paint.
+  - The math (pile, contact sheet, captions, deck order) is pure and tested
+    in `gallery-layout.ts`; the component only measures and writes styles.
+  - Tab into a stacked copy jumps the scene to the open table first.
+  - `GalleryDetail/` opens by portal with `useModalFocus` and `holdScroll`.
+    The copy flies from its place and back; arrows and swipe change photo.
+    `returnFocus` sends the focus to the photo that is open at close time
+    (not the one that opened it).
 - **Settings** live in `settings-options.ts` (options, defaults, presets).
   - `settings-script.ts` applies them as `data-*` attributes on `<html>`: once
     inline in `<head>` (no flash), and again by `SettingsProvider` on every change.
@@ -463,7 +479,7 @@ Import with the alias and the full path to the component file, e.g.
   - "Back" arrives as `Escape` / `Backspace` / `BrowserBack` / `GoBack`, or as key
     code `10009` (Samsung) / `461` (LG). One source for it: `isBackKey` in
     `lib/keyboard.ts`, also used by `useModalFocus` (`lib/dialog/`, for
-    `SidePanel` and `SuiteViewer`). `isTyping` is shared by `SidePanel` and
+    `SidePanel`, `SuiteViewer` and `GalleryDetail`). `isTyping` is shared by `SidePanel` and
     `keyboard-scroll.ts`. `Backspace` never counts inside a text field;
   - focus can climb to the Theme/Settings capsule
     (`[data-settings-capsule] button`).

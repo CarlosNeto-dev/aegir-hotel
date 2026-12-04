@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { isBackKey } from "../keyboard";
 
 type ModalFocus = {
@@ -12,6 +12,12 @@ type ModalFocus = {
   /* Quem recebe o foco ao abrir (o "Fechar", em geral). */
   initial: RefObject<HTMLElement | null>;
   onClose: () => void;
+  /*
+   * Para onde o foco volta ao fechar, lido na hora de fechar. Sem ele (ou se
+   * ele não achar ninguém), volta para quem abriu. A Galeria usa: depois de
+   * trocar de foto dentro do detalhe, o foco volta para a foto atual.
+   */
+  returnFocus?: () => HTMLElement | null;
 };
 
 const FOCUSABLE =
@@ -76,7 +82,14 @@ function trapTab(event: KeyboardEvent, panel: HTMLElement): void {
  * fica preso no painel; Esc (ou o "Voltar" do controle) fecha; ao fechar, o
  * foco volta para quem abriu, sem rolar a página.
  */
-export function useModalFocus({ open, root, panel, initial, onClose }: ModalFocus): void {
+export function useModalFocus({ open, root, panel, initial, onClose, returnFocus }: ModalFocus): void {
+  // Num ref, para a versão mais nova valer sem refazer o efeito de abrir.
+  const returnTo = useRef(returnFocus);
+
+  useEffect(() => {
+    returnTo.current = returnFocus;
+  });
+
   useEffect(() => {
     if (!open || !root.current) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -85,7 +98,8 @@ export function useModalFocus({ open, root, panel, initial, onClose }: ModalFocu
 
     return () => {
       restoreOutside();
-      requestAnimationFrame(() => previous?.focus({ preventScroll: true }));
+      const target = returnTo.current?.() ?? previous;
+      requestAnimationFrame(() => target?.focus({ preventScroll: true }));
     };
   }, [open, root, initial]);
 

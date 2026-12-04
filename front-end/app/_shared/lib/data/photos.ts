@@ -1,26 +1,12 @@
 import type { PlaceId } from "./places";
 
-export type PhotoCategory = "outside" | "common" | "suites";
-
 export type Photo = {
   file: string;
   placeId: PlaceId;
   title: string;
   kicker: string;
   caption: string;
-  category: PhotoCategory;
-  /* A foto é do fim de tarde: a Galeria mostra o selo "Pôr do sol". */
-  sunset?: boolean;
 };
-
-export const PHOTO_FILTERS = [
-  { id: "all", label: "Todas" },
-  { id: "outside", label: "Exterior" },
-  { id: "common", label: "Áreas comuns" },
-  { id: "suites", label: "Suítes" },
-] as const;
-
-export type PhotoFilterId = (typeof PHOTO_FILTERS)[number]["id"];
 
 /* Toda foto do hotel, uma vez cada. A legenda diz o que a foto mostra. */
 export const PHOTOS: readonly Photo[] = [
@@ -31,8 +17,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "O hotel",
     caption:
       "O hotel inteiro visto do alto, com o sol descendo no mar: os terraços das vilas e as suas piscinas, a enseada com o Beach Club e o píer, e o edifício principal no topo da falésia.",
-    category: "outside",
-    sunset: true,
   },
   {
     file: "aerial-view",
@@ -41,7 +25,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "De cima",
     caption:
       "De cima, em pleno dia: a piscina principal no alto, as vilas com piscina, o trilho do funicular descendo a falésia e a enseada de água clara.",
-    category: "outside",
   },
   {
     file: "cliff-terraces",
@@ -50,7 +33,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Do mar",
     caption:
       "O hotel visto da água, no fim da tarde: os volumes de cal subindo a falésia em degraus e, na areia, os guarda-sóis do Beach Club.",
-    category: "outside",
   },
   {
     file: "night-cliff",
@@ -59,7 +41,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Da enseada",
     caption:
       "O hotel à noite, visto da enseada: as suítes acesas com luz baixa, as piscinas iluminadas, o céu estrelado e o reflexo na água parada.",
-    category: "outside",
   },
   {
     file: "arrival-pavilion",
@@ -68,7 +49,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Alto da falésia",
     caption:
       "O pátio de cascalho entre oliveiras e o pavilhão de chegada, com a primeira faixa de mar aparecendo no vão do meio.",
-    category: "outside",
   },
   {
     file: "funicular",
@@ -77,7 +57,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Do topo à praia",
     caption:
       "A cabine de vidro e bronze descendo a falésia entre oliveiras, com a enseada lá embaixo: o píer, o barco e os guarda-sóis do Beach Club.",
-    category: "outside",
   },
   {
     file: "materials-detail",
@@ -86,7 +65,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "De perto",
     caption:
       "De perto: a cal alisada à mão encontrando a pedra vulcânica, a porta de carvalho e a maçaneta de bronze escovado, na luz rasante da tarde.",
-    category: "outside",
   },
   {
     file: "lobby",
@@ -95,7 +73,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Edifício principal",
     caption:
       "O lobby de pé-direito duplo: o bloco de pedra dos anfitriões à esquerda, os sofás de linho à direita e o vão aberto para o espelho d’água e o mar.",
-    category: "common",
   },
   {
     file: "main-pool",
@@ -104,8 +81,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Terraço da piscina",
     caption:
       "A borda infinita da piscina principal com o sol tocando o horizonte, e as espreguiçadeiras com toalhas enroladas ao longo do deck.",
-    category: "common",
-    sunset: true,
   },
   {
     file: "all-day-terrace",
@@ -114,7 +89,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Restaurante do dia",
     caption:
       "O balcão de pedra do café da manhã, com pão, figos, tomates e iogurte, debaixo da pérgola de junco e de frente para a enseada.",
-    category: "common",
   },
   {
     file: "beach-club",
@@ -123,7 +97,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Enseada",
     caption:
       "A areia da enseada em pleno dia: espreguiçadeiras debaixo dos guarda-sóis de lona, a pérgola do almoço e gente nadando na água clara.",
-    category: "common",
   },
   {
     file: "electric-boat-kleftiko",
@@ -132,7 +105,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Barco do hotel",
     caption:
       "O barco elétrico do hotel ancorado em Kleftiko, entre os arcos de rocha branca, com dois hóspedes nadando na água turquesa.",
-    category: "common",
   },
   {
     file: "signature-restaurant",
@@ -141,7 +113,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Jantar",
     caption:
       "O terraço do restaurante ao anoitecer: mesas redondas com toalha de linho e velas, a oliveira iluminada e o último brilho do céu sobre o mar.",
-    category: "common",
   },
   {
     file: "wine-cellar",
@@ -150,7 +121,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Na rocha",
     caption:
       "A sala escavada na rocha: a mesa de carvalho posta à luz de velas, as estantes de bronze com os vinhos e a escada de pedra ao fundo.",
-    category: "common",
   },
   {
     file: "thermal-spa",
@@ -159,7 +129,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Spa Termal",
     caption:
       "A piscina termal dentro da rocha, com o vapor sobre a água, as espreguiçadeiras com toalhas dobradas e a abertura para o mar.",
-    category: "common",
   },
   {
     file: "spa-room",
@@ -168,7 +137,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Spa Termal",
     caption:
       "Uma das salas de casal: duas macas cobertas de linho e o vidro aberto para um pátio murado, com uma oliveira.",
-    category: "common",
   },
   {
     file: "casa-do-mar",
@@ -177,7 +145,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Ciência do mar",
     caption:
       "A sala de observação: a bióloga diante da janela submersa, com a pradaria de posidônia e os cardumes do outro lado do vidro, e os microscópios na mesa.",
-    category: "common",
   },
   {
     file: "pergola-lookout",
@@ -186,8 +153,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Bar do Pôr do Sol",
     caption:
       "O bar debaixo da pérgola com o sol entrando no mar, os sofás baixos e, na encosta, os terraços das suítes acendendo.",
-    category: "common",
-    sunset: true,
   },
   {
     file: "suite-cliff",
@@ -196,7 +161,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Terraços altos",
     caption:
       "Vista da cama: o vidro aberto, o terraço de pedra com duas espreguiçadeiras e o mar, com a TV que mostra arte na parede lateral.",
-    category: "suites",
   },
   {
     file: "suite-bathroom",
@@ -205,7 +169,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Suíte Falésia",
     caption:
       "A banheira de pedra junto da janela, o chuveiro de teto atrás do vidro canelado, as duas cubas e a porta de carvalho da cabine do vaso.",
-    category: "suites",
   },
   {
     file: "suite-cliff-pool",
@@ -214,8 +177,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Terraços do meio",
     caption:
       "O terraço ao pôr do sol: a piscina de imersão no piso de pedra, as duas espreguiçadeiras de carvalho, o muro baixo com alecrim e o mar.",
-    category: "suites",
-    sunset: true,
   },
   {
     file: "suite-cliff-pool-interior",
@@ -223,7 +184,6 @@ export const PHOTOS: readonly Photo[] = [
     title: "O quarto da Suíte com Piscina",
     kicker: "Suíte Falésia com Piscina",
     caption: "A cama king com o banco aos pés, a poltrona junto ao vidro e, lá fora, as espreguiçadeiras e a piscina.",
-    category: "suites",
   },
   {
     file: "villa-cove",
@@ -232,8 +192,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Sobre a enseada",
     caption:
       "O deck ao pôr do sol: a piscina infinita, a mesa debaixo da pérgola, o sofá à sombra da oliveira e o quarto aceso.",
-    category: "suites",
-    sunset: true,
   },
   {
     file: "villa-living",
@@ -242,7 +200,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Villa Enseada",
     caption:
       "A sala com a parede de vidro recolhida: o sofá de linho, a mesa baixa de pedra e a piscina no mesmo nível do piso.",
-    category: "suites",
   },
   {
     file: "villa-family",
@@ -251,7 +208,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Jardins da encosta",
     caption:
       "A vila vista do jardim: os dois volumes de cal, a pérgola com a mesa de jantar e o sofá entre eles, a piscina, a lavanda e a falésia ao fundo.",
-    category: "suites",
   },
   {
     file: "villa-family-bedroom",
@@ -260,7 +216,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Villa Família",
     caption:
       "Duas camas de solteiro de frente para a janela, a oliveira e o mar; à direita, a porta do banho próprio do quarto.",
-    category: "suites",
   },
   {
     file: "beach-pavilion",
@@ -268,7 +223,6 @@ export const PHOTOS: readonly Photo[] = [
     title: "Pavilhão da Praia",
     kicker: "Na areia",
     caption: "O pavilhão visto da água: o quarto aberto para o deck, a piscina com borda de pedra e a falésia atrás.",
-    category: "suites",
   },
   {
     file: "beach-pavilion-interior",
@@ -276,7 +230,6 @@ export const PHOTOS: readonly Photo[] = [
     title: "O quarto do Pavilhão da Praia",
     kicker: "Pavilhão da Praia",
     caption: "Da cama: o vidro aberto inteiro para a areia e a água clara da enseada, com a cortina de linho de lado.",
-    category: "suites",
   },
   {
     file: "residence-aegir",
@@ -285,8 +238,6 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Ponta da falésia",
     caption:
       "O terraço ao pôr do sol: a piscina de 18 metros na borda da falésia, a mesa longa debaixo da pérgola e o sofá de pedra.",
-    category: "suites",
-    sunset: true,
   },
   {
     file: "residence-living",
@@ -295,7 +246,5 @@ export const PHOTOS: readonly Photo[] = [
     kicker: "Residência Aegir",
     caption:
       "A sala e a cozinha de chef: a ilha de pedra vulcânica, a mesa de carvalho e o vidro aberto para a piscina e o mar.",
-    category: "suites",
-    sunset: true,
   },
 ];

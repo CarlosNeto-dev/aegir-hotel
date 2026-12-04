@@ -89,6 +89,26 @@ describe("useModalFocus", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("ao fechar, usa o returnFocus quando ele acha alguém", () => {
+    const { get, refs } = makePage();
+    const other = document.createElement("button");
+    document.body.appendChild(other);
+    let target: HTMLElement | null = other;
+    const { rerender } = renderHook(
+      ({ open }) => useModalFocus({ open, ...refs, onClose: vi.fn(), returnFocus: () => target }),
+      { initialProps: { open: true } },
+    );
+
+    rerender({ open: false });
+    expect(document.activeElement).toBe(other);
+
+    target = null;
+    get("opener").focus();
+    rerender({ open: true });
+    rerender({ open: false });
+    expect(document.activeElement).toBe(get("opener"));
+  });
+
   it("fechado, não mexe em nada", () => {
     const { get, refs } = makePage();
     renderHook(() => useModalFocus({ open: false, ...refs, onClose: vi.fn() }));

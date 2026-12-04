@@ -52,7 +52,7 @@ front-end/
     │   ├── landing-layout/
     │   │   ├── CatalogProvider/         #   a busca única do catálogo (+ useCatalog)
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day,
-    │   │   │                            #   Gallery) · main-utils/ · main-hooks/ · aside/
+    │   │   │                            #   Gallery: pilha de cópias + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (hélice de DNA) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (fotos + detalhes)
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/
@@ -102,7 +102,7 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
      foto principal e descrição vivem só na API.
    - Totais do hotel (chaves, categorias): `hotel-counts.ts`, a partir do
      catálogo, nunca fixos no texto.
-   - Galeria: `photos.ts`.
+   - Galeria: `photos.ts` (sem filtros; a pilha e o detalhe leem daqui).
    - "Sol a sol": `day-moments.ts`.
    - Endereço, contato, horários e políticas: `hotel-info.ts`.
    - A nota curta de cada lugar e de cada suíte: `place-notes.ts`.
@@ -215,7 +215,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-04 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-04 | ✅ 301 testes em 32 arquivos |
+| `pnpm test` | 2026-12-04 | ✅ 312 testes em 33 arquivos |
 | `pnpm build` | 2026-12-04 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

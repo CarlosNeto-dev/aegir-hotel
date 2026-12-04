@@ -2,178 +2,470 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+// A Galeria é uma pilha de cópias sobre a mesa. Três modos (data-mode):
+// - scene (tablet e computador): palco sticky numa seção alta; a rolagem
+//   empurra a cópia de cima e, no fim, as cópias se espalham na mesa;
+// - phone (até 720px): a pilha que se arrasta, botões e "Ver todas";
+// - static (menos movimento e sem JS): a prova de contato parada, em grade.
+// A cena não usa o pin do GSAP: quem segura o palco é o sticky do navegador,
+// então não há salto no começo nem no fim.
 .root {
-  display: flex;
-  flex-direction: column;
-  padding-inline: var(--gutter);
-  @include fluid(gap, 2.8rem, 4.8rem, 8.8rem);
-  @include fluid(padding-block, 7.2rem, 12rem, 22rem);
+  position: relative;
+  display: block;
 
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.8rem;
-
-    @include from-wide {
-      gap: 1.6rem;
-    }
+  &[data-mode="static"],
+  &[data-mode="phone"] {
+    padding-inline: var(--gutter);
+    @include fluid(padding-block, 7.2rem, 12rem, 22rem);
   }
 
-  .filter {
-    @include row-center;
-    gap: 0.8rem;
-    border: 1px solid var(--color-line);
-    border-radius: $pill;
-    background: none;
-    color: var(--color-grey);
-    cursor: pointer;
-    font-family: var(--font-body);
-    font-weight: 400;
-    line-height: 1;
-    transition:
-      background 0.25s linear,
-      border-color 0.25s linear,
-      color 0.25s linear;
-    @include fluid(padding, 1rem, 1.1rem, 2rem);
-    @include fluid(padding-inline, 1.5rem, 1.8rem, 3.2rem);
-    @include fluid(font-size, 1.25rem, 1.3rem, 2.3rem);
-
-    span {
-      font-family: var(--font-mono);
-      font-size: 0.75em;
-      opacity: 0.7;
-    }
-
-    @media (hover: hover) {
-      &:hover {
-        border-color: var(--color-ink);
-        color: var(--color-ink);
-      }
-    }
-
-    &[aria-pressed="true"] {
-      border-color: var(--color-ink);
-      background: var(--color-ink);
-      color: var(--color-paper);
-    }
-
-    &:focus-visible {
-      @include focus-ring;
-    }
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    @include fluid(gap, 2.8rem, 4.4rem, 8rem);
-    @include fluid(column-gap, 1.4rem, 3.2rem, 5.6rem);
-
-    @include from-tablet {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    @include from-desktop {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    li {
-      animation: appear calc(0.6s * var(--pace)) var(--ease) both;
-      animation-delay: calc(var(--i) * 0.04s * var(--pace));
-    }
-  }
-
-  .card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    color: var(--color-ink);
-    @include fluid(gap, 0.8rem, 1rem, 1.8rem);
-
-    &:focus-visible {
-      @include focus-ring;
-      border-radius: 1.2rem;
-    }
-  }
-
-  .media {
-    position: relative;
-    display: block;
-    aspect-ratio: 10 / 7;
-    margin-bottom: 0.6rem;
-  }
-
-  .photo {
-    width: 100%;
-    height: 100%;
-    transition:
-      clip-path calc(0.6s * var(--pace)) var(--ease),
-      transform calc(0.6s * var(--pace)) var(--ease);
-  }
-
-  @media (hover: hover) {
-    .card:hover .photo {
-      clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%, 0 50%);
-      transform: scale(1.02);
-    }
-  }
-
-  .badges {
-    position: absolute;
-    bottom: -0.6rem;
-    left: 0.8rem;
-    display: flex;
-    gap: 0.4rem;
-  }
-
-  .badge {
-    padding: 0.5rem 0.8rem;
-    border-radius: $pill;
-    background: var(--color-ink);
-    color: var(--color-paper);
-    font-family: var(--font-mono);
-    line-height: 1;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    @include fluid(font-size, 0.8rem, 0.9rem, 1.5rem);
-  }
-
-  .meta {
-    @include field-label;
-  }
-
-  .title {
-    font-family: var(--font-title);
-    line-height: 1.15;
-    @include fluid(font-size, 1.7rem, 2.2rem, 3.8rem);
-  }
-
-  .caption {
-    display: -webkit-box;
-    overflow: hidden;
-    color: var(--color-grey);
-    font-family: var(--font-body);
-    line-height: 1.5;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
-    @include fluid(font-size, 1.2rem, 1.3rem, 2.2rem);
-  }
-
-  .note {
-    margin-top: auto;
-    padding-top: 0.8rem;
-    border-top: 1px solid var(--color-line);
-    color: var(--color-sand);
-    font-family: var(--font-mono);
-    line-height: 1.45;
-    letter-spacing: 0.06em;
-    @include fluid(font-size, 1rem, 1.1rem, 1.9rem);
+  &[data-mode="scene"] {
+    height: 440vh;
+    height: 440svh;
   }
 }
 
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(calc(2.4rem * var(--move)));
+.stage {
+  position: relative;
+
+  .root[data-mode="static"] &,
+  .root[data-mode="phone"] & {
+    display: flex;
+    flex-direction: column;
+    @include fluid(gap, 2.8rem, 4.8rem, 8.8rem);
   }
+
+  .root[data-mode="scene"] & {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    overflow: clip;
+  }
+}
+
+// A moldura do texto. Fora da cena ela some (display: contents) e os filhos
+// entram direto na coluna do palco.
+.frame {
+  .root[data-mode="static"] &,
+  .root[data-mode="phone"] & {
+    display: contents;
+  }
+
+  .root[data-mode="scene"] & {
+    position: absolute;
+    z-index: 2;
+    top: var(--ga-top, 9.6rem);
+    right: var(--gutter);
+    bottom: var(--ga-bottom, 3.2rem);
+    left: var(--gutter);
+    display: grid;
+    pointer-events: none;
+  }
+}
+
+.headbox {
+  min-width: 0;
+}
+
+// Regiões só medidas: a pilha e a prova de contato são desenhadas pela mesa.
+.pile,
+.sheet {
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.hint {
+  @include field-label;
+  line-height: 1.5;
+}
+
+// O contador "07 / 30" e a linha fina de progresso.
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  @include fluid(margin-bottom, 1.6rem, 2.4rem, 4rem);
+}
+
+.count {
+  flex: none;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  @include fluid(font-size, 1rem, 1.1rem, 1.9rem);
+}
+
+.line {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  overflow: hidden;
+  background: var(--color-line);
+
+  span {
+    position: absolute;
+    inset: 0;
+    background: var(--color-ink);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+}
+
+// As legendas ficam empilhadas na mesma célula: a caixa mede a mais alta,
+// então trocar de legenda nunca mexe no layout.
+.capstack {
+  display: grid;
+}
+
+.cap {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  @include fluid(gap, 1rem, 1.4rem, 2.4rem);
+
+  &[data-on] {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.capKicker {
+  @include kicker;
+}
+
+.capTitle {
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  @include fluid(font-size, 2.4rem, 3.2rem, 5.6rem);
+}
+
+.capText {
+  max-width: 44ch;
+  text-wrap: pretty;
+  @include copy;
+
+  // Na cena empilhada (palco sticky) a legenda tem de caber na tela, então
+  // ela corta em 3 linhas. No celular a página corre e a legenda cresce.
+  .root[data-mode="scene"] .stage[data-layout="stacked"] & {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
+// ---- a mesa: as cópias soltas ---------------------------------------------
+
+.table {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // Antes de a pilha ser montada (fontes, medidas), as cópias não aparecem.
+  .root:not([data-built]) & {
+    visibility: hidden;
+  }
+
+  .root[data-mode="static"] & {
+    display: none;
+  }
+
+  .root[data-mode="scene"] & {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+  }
+
+  .root[data-mode="phone"] & {
+    position: relative;
+    order: 1;
+    width: 100%;
+    aspect-ratio: 1.42;
+    margin-block: -0.4rem;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+.print {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ga-pw, 60rem);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+
+  &[data-live],
+  .root[data-mode="phone"] &[data-top] {
+    pointer-events: auto;
+  }
+
+  .root[data-mode="scene"] & {
+    will-change: transform, opacity;
+  }
+
+  .root[data-mode="phone"] & img {
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+}
+
+.printButton,
+.thumbButton {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.2rem;
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+
+  // A cópia que está voando no detalhe some do lugar (o foco continua nela).
+  &[data-away] {
+    opacity: 0;
+  }
+}
+
+// O anel do site, compensado pela escala da cópia: na prova de contato ela
+// fica a ~1/4 do tamanho e o anel encolheria junto.
+.printButton:focus-visible {
+  outline: calc(var(--focus-width) * var(--ga-inv, 1)) solid var(--color-focus);
+  outline-offset: calc(var(--focus-offset) * var(--ga-inv, 1));
+  box-shadow: 0 0 0 calc(var(--focus-width) * var(--ga-inv, 1)) var(--color-focus-halo);
+}
+
+.thumbButton:focus-visible {
+  @include focus-ring;
+}
+
+// A sombra maior de quando a mão levanta a cópia (só a opacidade anima).
+.lift {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.2rem;
+  box-shadow: 0 3.2rem 6.4rem -2.4rem rgba(var(--color-shadow-rgb), 0.42);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.printPaper {
+  transition: transform calc(0.45s * var(--pace)) var(--ease);
+
+  @media (hover: hover) {
+    .stage[data-spread] .printButton:hover & {
+      transform: translateY(-1.2%) scale(1.03);
+    }
+  }
+}
+
+// ---- a grade: a prova de contato parada e o "Ver todas" do celular --------
+
+.grid {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  @include fluid(gap, 1.6rem, 2.8rem, 5.6rem);
+
+  &[hidden],
+  .root[data-mode="scene"] & {
+    display: none;
+  }
+
+  .root[data-mode="static"] & {
+    order: 2;
+  }
+
+  .root[data-mode="phone"] & {
+    order: 4;
+  }
+
+  @include from-tablet {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @include from-desktop {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @include from-wide {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.thumb {
+  min-width: 0;
+  transform: rotate(var(--r, 0deg));
+}
+
+// ---- celular: botões e "Ver todas" ----------------------------------------
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+
+  .root[data-mode="static"] &,
+  .root[data-mode="scene"] & {
+    display: none;
+  }
+
+  .root[data-mode="phone"] & {
+    order: 3;
+  }
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+.step {
+  gap: 0.8rem;
+  @include pill-button(outline);
+
+  svg {
+    flex: none;
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+}
+
+.more {
+  display: inline-flex;
+  align-items: baseline;
+  align-self: flex-start;
+  gap: 0.8rem;
+  @include text-button;
+
+  span {
+    color: var(--color-grey);
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+}
+
+// ---- onde cada parte fica em cada modo ------------------------------------
+
+.root[data-mode="static"] {
+  .pile,
+  .sheet,
+  .caps {
+    display: none;
+  }
+
+  .hint {
+    order: 1;
+    margin-top: -1.2rem;
+  }
+}
+
+.root[data-mode="phone"] {
+  .headbox {
+    order: 0;
+  }
+
+  .caps {
+    order: 2;
+  }
+
+  .pile,
+  .sheet,
+  .hint {
+    display: none;
+  }
+}
+
+.root[data-mode="scene"] .hint {
+  opacity: 0;
+}
+
+// Lado a lado (telas largas): título e legenda à esquerda, pilha à direita.
+// A prova de contato ocupa a largura toda, abaixo do título.
+.stage[data-layout="side"] {
+  .frame {
+    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    @include fluid(column-gap, 4rem, 6.4rem, 12rem);
+  }
+
+  .headbox {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+
+  .hint {
+    grid-area: 1 / 2 / 2 / 3;
+    align-self: end;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .caps {
+    grid-area: 2 / 1 / 3 / 2;
+    align-self: end;
+  }
+
+  .pile {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .sheet {
+    grid-area: 2 / 1 / 3 / 3;
+    @include fluid(margin-top, 2.4rem, 3.2rem, 5.6rem);
+  }
+}
+
+// Empilhado (tablet em pé, janelas estreitas): título, pilha, legenda.
+.stage[data-layout="stacked"] {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .headbox {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+
+  .pile {
+    grid-area: 2 / 1 / 3 / 2;
+    margin-block: 2.4rem;
+  }
+
+  .caps {
+    grid-area: 3 / 1 / 4 / 2;
+  }
+
+  .hint {
+    grid-area: 3 / 1 / 4 / 2;
+    align-self: end;
+  }
+
+  .sheet {
+    grid-area: 2 / 1 / 4 / 2;
+    margin-bottom: 4rem;
+    @include fluid(margin-top, 2.4rem, 3.2rem, 5.6rem);
+  }
+}
+
+.hidden {
+  @include visually-hidden;
 }
