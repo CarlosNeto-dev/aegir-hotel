@@ -4,7 +4,6 @@ import {
   CHECK_OUT,
   POOL_LENGTH_M,
   PORT_DRIVE_MIN,
-  SEASON,
   SPA_ROOMS,
 } from "./hotel-info";
 import { capitalize, numberWords } from "./number-words";
@@ -55,7 +54,7 @@ const HOTEL_PLACE = {
   headline: ["Todo dia termina ", "no mar."],
   summary:
     "Volumes baixos de cal descem a falésia em terraços, do pavilhão de chegada até uma enseada de areia clara, na costa sudoeste de Milos.",
-  description: `O Aegir fica numa falésia voltada para o oeste, na costa sudoeste de Milos. No alto está o pavilhão de chegada; abaixo dele, o edifício principal, com o lobby aberto, os restaurantes e o Spa Termal encaixado na rocha. As suítes e vilas descem em terraços, e a cobertura de cada uma é o terraço de quem está acima. Lá embaixo, a enseada tem o Beach Club e o píer. Um funicular liga o topo à praia. O hotel abre de ${SEASON}.`,
+  description: `O Aegir fica numa falésia voltada para o oeste, na costa sudoeste de Milos. No alto está o pavilhão de chegada; abaixo dele, o edifício principal, com o lobby aberto, os restaurantes e o Spa Termal encaixado na rocha. As suítes e vilas descem em terraços, e a cobertura de cada uma é o terraço de quem está acima. Lá embaixo, a enseada tem o Beach Club e o píer. Um funicular liga o topo à praia. O hotel abre o ano todo.`,
   highlights: [
     "Suítes e vilas em terraços sobre a enseada",
     "Enseada com Beach Club e píer",
@@ -65,7 +64,6 @@ const HOTEL_PLACE = {
   ],
   facts: [
     ["Onde", "costa sudoeste de Milos"],
-    ["Temporada", SEASON],
     ["Arquitetura", "moderno-cicládica"],
     ["Fachada", "voltada para o oeste"],
   ],
@@ -228,7 +226,7 @@ const JOURNEY = [
     facts: [
       ["Bar", "das 17h à 1h"],
       ["Vista", "oeste, sobre a enseada"],
-      ["Poente", `no mar, de ${SEASON}`],
+      ["Poente", "no mar"],
       ["Acesso", "pelo funicular ou pelos terraços"],
     ],
     shard: SHARDS.lookout,

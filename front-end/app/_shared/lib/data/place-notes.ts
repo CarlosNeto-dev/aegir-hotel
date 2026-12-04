@@ -10,7 +10,6 @@ import {
   DINNER,
   hoursText,
   POOL_HOURS,
-  SEASON,
   SPA_HOURS,
   SUNSET_BAR,
   TASTING_AT,
@@ -41,7 +40,7 @@ const SUITE_NOTES = Object.fromEntries(
  * horários não são escritos aqui: vêm de hotel-info.ts.
  */
 export const PLACE_NOTES: Record<PlaceId, string> = {
-  hotel: `Aberto de ${SEASON} · check-in a partir das ${CHECK_IN}`,
+  hotel: `Aberto o ano todo · check-in a partir das ${CHECK_IN}`,
   arrival: `${AIRPORT_DRIVE_MIN} min de carro do aeroporto de Milos · heliponto e píer`,
   lobby: `Anfitriões ${ALWAYS} · check-in feito na suíte`,
   pool: `Aberta das ${hoursText(POOL_HOURS)} · toalhas no deck`,

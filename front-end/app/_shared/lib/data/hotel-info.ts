@@ -7,7 +7,6 @@
 
 export type InfoRow = readonly [label: string, value: string];
 
-export const SEASON = "abril a outubro";
 export const CHECK_IN = "15h";
 export const CHECK_OUT = "12h";
 export const MIN_NIGHTS = 3;
@@ -87,7 +86,6 @@ export const HOURS: readonly InfoRow[] = [
 ];
 
 export const POLICIES: readonly InfoRow[] = [
-  ["Temporada", `aberto de ${SEASON}`],
   ["Cancelamento", `sem custo até ${CANCEL_DAYS} dias antes da chegada`],
   ["Crianças", "bem-vindas; a Suíte Falésia com Piscina é só para adultos"],
   ["Acessibilidade", `${ADAPTED_UNITS} unidades da Suíte Falésia adaptadas e rotas sem degraus pelo funicular`],
