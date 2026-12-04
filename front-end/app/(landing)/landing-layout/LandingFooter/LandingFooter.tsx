@@ -13,7 +13,7 @@ export default function LandingFooter() {
   const animated = ready && settings.footer === "fragments" && !lessMotion;
 
   return (
-    <footer id="rodape" className={styles.root} aria-label="Rodapé">
+    <footer id="rodape" className={styles.root} aria-label="Rodapé" data-seam-line="">
       {animated ? <FooterFragments /> : <FooterContent />}
     </footer>
   );

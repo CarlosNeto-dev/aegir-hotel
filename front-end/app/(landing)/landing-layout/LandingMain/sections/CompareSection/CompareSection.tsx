@@ -431,6 +431,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
     <section
       ref={rootRef}
       className={styles.root}
+      data-seam-fill=""
       data-in-view={inView ? "" : undefined}
       data-cue-off
       aria-labelledby="compare-title"

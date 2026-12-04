@@ -4,8 +4,17 @@
 .root {
   position: relative;
 
-  .scene {
+  // O bloco tem a altura do percurso (--ft-run, do JS) e a cena fica parada
+  // (sticky) dentro dele. Nenhum ancestral pode ter overflow hidden ou auto.
+  .frag {
     position: relative;
+    height: calc(100vh + var(--ft-run, 0px));
+    height: calc(100svh + var(--ft-run, 0px));
+  }
+
+  .scene {
+    position: sticky;
+    top: 0;
     height: 100vh; // navegador sem svh fica com esta
     height: 100svh;
     overflow: hidden;

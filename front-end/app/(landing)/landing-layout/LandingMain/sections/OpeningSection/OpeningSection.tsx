@@ -84,7 +84,7 @@ function hideRest(timeline: Timeline, targets: Element[], at: number) {
 
 /*
  * A altura da abertura mudou (entrou ou saiu do modo parado): os gatilhos de
- * baixo (o pin da Suítes, o rodapé) foram medidos com a altura velha. O sort
+ * baixo (Suítes, Ilha, rodapé) foram medidos com a altura velha. O sort
  * vem antes, para a ordem dos gatilhos seguir a da página.
  */
 function remeasureTriggers() {

@@ -30,6 +30,7 @@ function landingDelay(order: number) {
 
 export default function FooterFragments() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const fragRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const centerRef = useRef<HTMLDivElement>(null);
   const helixRef = useRef<SVGSVGElement>(null);
@@ -48,12 +49,13 @@ export default function FooterFragments() {
 
   useGSAP(
     () => {
+      const wrap = fragRef.current;
       const scene = sceneRef.current;
       const center = centerRef.current;
       const message = messageRef.current;
       const content = contentRef.current;
       const helix = helixRef.current;
-      if (!scene || !center || !message || !content || !helix) return;
+      if (!wrap || !scene || !center || !message || !content || !helix) return;
       const [strandA, strandB, rungs] = Array.from(helix.querySelectorAll("path"));
       paceRef.current = savedPace(paceRef.current);
 
@@ -62,6 +64,8 @@ export default function FooterFragments() {
       );
       const state = createClosingState();
       let frame: ClosingFrame = measureClosing(message.offsetHeight);
+      // "before" / "after": já desenhado parado fora da cena.
+      let idle = "";
 
       /*
        * Desenha um quadro. Primeiro lê todas as medidas, depois escreve todos
@@ -69,12 +73,17 @@ export default function FooterFragments() {
        * navegador recalcular o layout a cada leitura (layout thrashing).
        */
       const render = () => {
-        /* A cena está fixa durante o pin; antes e depois ela rola junto com a página. */
+        /* A cena fica parada (sticky) no percurso; antes e depois ela rola junto com a página. */
         const shift = scene.getBoundingClientRect().top;
         const contentTop = content.getBoundingClientRect().top;
-        const slotBoxes = slots.map((slot) => slot?.getBoundingClientRect() ?? null);
-
         const travel = clamp((frame.height - contentTop) / (frame.height * 0.85));
+
+        /* Fora da cena e já desenhado assim: nada muda, poupa o quadro. */
+        const zone = shift >= frame.height && state.build <= 0 ? "before" : travel >= 1 ? "after" : "";
+        if (zone && zone === idle) return;
+        idle = zone;
+
+        const slotBoxes = slots.map((slot) => slot?.getBoundingClientRect() ?? null);
         const fade = 1 - clamp(travel * 4);
         message.style.opacity = String(fade);
 
@@ -94,8 +103,10 @@ export default function FooterFragments() {
           const amount = ease(clamp(travel * 1.35 - landingDelay(order)));
           const landed = amount >= 0.999;
 
-          if (landed) slot.dataset.landed = "";
-          else delete slot.dataset.landed;
+          if (landed !== slot.hasAttribute("data-landed")) {
+            if (landed) slot.dataset.landed = "";
+            else delete slot.dataset.landed;
+          }
 
           const pose = amount > 0 ? blend(from, slotPose(box), amount) : from;
           if (amount > 0) pose.opacity = Math.max(pose.opacity, amount);
@@ -124,6 +135,7 @@ export default function FooterFragments() {
         center.style.paddingTop = "0px";
         frame = measureClosing(message.offsetHeight);
         center.style.paddingTop = `${frame.messageTop.toFixed(1)}px`;
+        idle = "";
         render();
       };
 
@@ -136,13 +148,21 @@ export default function FooterFragments() {
         onUpdate: requestRender,
       });
 
+      /*
+       * A cena começa a se montar enquanto ainda sobe para a tela (a entrada,
+       * LEAD), não só quando encosta no topo: a frase e a hélice já aparecem
+       * quando as últimas fotos da seção de cima saem, sem uma tela vazia no
+       * meio. LEAD vale uma altura de tela no ritmo padrão (o percurso parado
+       * tem 2 telas para 3,2 unidades).
+       */
+      const LEAD = 1.6;
       // Os fragmentos se juntam numa dupla hélice, que gira enquanto a pessoa rola.
       timeline
-        .fromTo(state, { build: 0 }, { build: 1, duration: 1.4, ease: "power2.out" }, 0)
+        .fromTo(state, { build: 0 }, { build: 1, duration: 1.8, ease: "power2.out" }, 0.5)
         .fromTo(
           state,
           { twist: 0 },
-          { twist: Math.PI * 1.6, duration: 2.8, ease: "power1.inOut" },
+          { twist: Math.PI * 1.6, duration: LEAD + 2.8, ease: "power1.inOut" },
           0,
         );
       if (kicker) {
@@ -150,7 +170,7 @@ export default function FooterFragments() {
           kicker,
           { autoAlpha: 0, y: 16 },
           { autoAlpha: 1, y: 0, duration: 0.4 },
-          0.3,
+          0.45,
         );
       }
       if (text) {
@@ -158,22 +178,33 @@ export default function FooterFragments() {
           text,
           { "--in": 0 },
           { "--in": 1, duration: 0.6, ease: "power2.out" },
-          0.35,
+          0.55,
         );
       }
-      timeline.to({}, { duration: 0.4 }, 2.8);
+      timeline.to({}, { duration: 0.4 }, LEAD + 2.8);
 
       const length = () => {
         const compact = window.innerWidth < COMPACT_WIDTH;
         return window.innerHeight * 2 * (compact ? 0.8 : 1) * paceRef.current;
       };
 
+      // O bloco ganha a altura do percurso; a cena, sticky dentro dele, fica parada nesse trecho.
+      const setRun = () => wrap.style.setProperty("--ft-run", `${Math.round(length())}px`);
+      setRun();
+      ScrollTrigger.addEventListener("refreshInit", setRun);
+
+      /*
+       * Sticky, não o pin do GSAP: com a rolagem nativa, o pin (fixed trocado
+       * na thread principal) dava um pulo de alguns px ao prender e ao soltar.
+       * O trigger é o bloco (que nunca prende): começa quando ele aparece
+       * embaixo (a entrada) e termina no fim do percurso parado.
+       */
       ScrollTrigger.create({
-        trigger: scene,
-        start: "top top",
-        end: () => `+=${length()}`,
-        pin: true,
-        pinSpacing: true,
+        trigger: wrap,
+        start: "top bottom",
+        end: () => `+=${Math.round(window.innerHeight + length())}`,
+        // A última cena da página: medida depois de todas as outras.
+        refreshPriority: -100,
         scrub: window.innerWidth < COMPACT_WIDTH ? 0.35 : 0.6,
         animation: timeline,
         onRefresh: remeasure,
@@ -184,6 +215,8 @@ export default function FooterFragments() {
       return () => {
         stop();
         gsap.ticker.remove(flush);
+        ScrollTrigger.removeEventListener("refreshInit", setRun);
+        wrap.style.removeProperty("--ft-run");
         slots.forEach((slot) => {
           if (slot) delete slot.dataset.landed;
         });
@@ -194,13 +227,15 @@ export default function FooterFragments() {
 
   return (
     <div ref={rootRef} className={styles.root}>
-      <div ref={sceneRef} className={styles.scene}>
-        <div ref={centerRef} className={styles.center} aria-hidden="true">
-          <div ref={messageRef} className={styles.message}>
-            <span className={styles.messageKicker} data-kicker>
-              {CLOSING_MESSAGE.kicker}
-            </span>
-            <VanishText className={styles.messageText} parts={CLOSING_MESSAGE.parts} />
+      <div ref={fragRef} className={styles.frag}>
+        <div ref={sceneRef} className={styles.scene}>
+          <div ref={centerRef} className={styles.center} aria-hidden="true">
+            <div ref={messageRef} className={styles.message}>
+              <span className={styles.messageKicker} data-kicker>
+                {CLOSING_MESSAGE.kicker}
+              </span>
+              <VanishText className={styles.messageText} parts={CLOSING_MESSAGE.parts} />
+            </div>
           </div>
         </div>
       </div>

@@ -14,7 +14,12 @@ before claiming the production image is green.
   - a header for mobile, desktop and TV;
   - main: 6 sections (Opening with Journey inside, Suites, Compare, Day,
     Island, Gallery), plus the aside and the progress bar;
-  - a footer, simple or "Fragmentos" (chosen in Settings);
+  - a footer, simple or "Fragmentos" (chosen in Settings). The practical
+    info (Estadia, Como chegar, Horários) is a WAI-ARIA tab list
+    (`footer-utils/FooterInfo/`: automatic activation, arrows / Home / End,
+    a 300 ms crossfade; below 880px the box animates to the new height).
+    "Fragmentos" is a sticky scene in a wrapper of one screen plus the run
+    (`--ft-run`, set on `refreshInit`), not a GSAP pin;
   - the Settings panel;
   - the Account panel. Sign-in, the session on reload and sign-out use the API
     (#58, `AuthProvider` + `endpoints/auth.ts`), and an expired access token is
@@ -61,9 +66,11 @@ before claiming the production image is green.
     - Suites and Compare depend on that catalogue, and their scroll scenes
       only exist after it. `useHashScroll(ready)` also waits for it before
       jumping to `/#anchor`.
-    - The Suites and Compare triggers are created after the footer's pin,
-      so both call `ScrollTrigger.sort()` before `refresh()`. Otherwise the footer is
-      measured first and starts too early, on top of the Gallery.
+    - Suites, Compare, Opening and Island call `ScrollTrigger.sort()`
+      before `refresh()`, so the triggers are measured in page order: the
+      Island changes its own height in its `onRefreshInit`, and everything
+      below it must be measured after that. The footer trigger has
+      `refreshPriority: -100`, so it is always measured last.
   - It lasts 1.8 s minimum, on purpose, even on a fast network. On a slow one
     it follows the real load; 8 s (`MAX_SECONDS`) is only a safety cap for a
     stuck network.
@@ -163,7 +170,8 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
                               main-hooks/ useHashScroll useInView
                               aside/MainAside/
     LandingFooter/            FooterFragments/ (+ closing-layout.ts: the DNA helix)
-                              footer-utils/ FooterContent/ FooterLegal/ credits.ts
+                              footer-utils/ FooterContent/ FooterInfo/ (the info tabs)
+                                            FooterLegal/ credits.ts
     overlays/                 ProgressBar/ ScrollCue/ ("Role para baixo")
                               SuiteViewer/ (a suite's photos and details, by portal)
   landing-tv/                 LandingScreen/ (picks the TV or the normal landing)
@@ -200,6 +208,7 @@ _shared/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
                               keyboard.ts pages.ts
+                              theme/ theme-switch.ts (the theme change: circle reveal)
                               dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
@@ -432,19 +441,29 @@ Import with the alias and the full path to the component file, e.g.
   - `settings-script.ts` applies them as `data-*` attributes on `<html>`: once
     inline in `<head>` (no flash), and again by `SettingsProvider` on every change.
   - They are saved in `localStorage["settings"]` (`SETTINGS_KEY`).
-  - The theme is separate: `localStorage["theme"]`, `light` by default, applied by
-    the inline theme script in `layout.tsx`.
+  - The theme is separate: `localStorage["theme"]`, applied by the inline
+    theme script in `layout.tsx`. With nothing saved, it follows the system
+    (`prefers-color-scheme`), and `ThemeToggle` keeps following system changes
+    until the visitor picks one.
+  - The change goes through `switchTheme()` (`lib/theme/theme-switch.ts`):
+    - a circle that grows from the clicked control (View Transitions,
+      `clip-path` on `::view-transition-new(root)`);
+    - without the API, a crossfade (`data-theme-fade`);
+    - instant with reduced motion, a hidden tab or on the TV.
+    While it runs, every `[data-theme-control]` gets `aria-disabled` and
+    another request is ignored. A click on another control, a wheel or a
+    touch ends it at once (the click is passed on).
   - SCSS reacts through `:global(:root[data-…]) &` selectors and
     `_styles/base/_settings.scss`.
 - **Section navigation** (`lib/section-nav.ts`): every link to a section goes
   through `SectionLink` → `scrollToSection` → `goToSection`. That updates the hash
   and, for far jumps, plays the `SectionCurtain` ("Indo para …").
 - **Scroll-driven scenes** use GSAP ScrollTrigger with `scrub`.
-  Only the footer fragments use `pin`; Opening, Suites and Compare use CSS
-  `position: sticky` instead (the section height is the screen plus the run,
-  set on `refreshInit`), so nothing jumps when the scene starts or ends. The math
-  lives in plain `.ts` files (`story-layout.ts`, `closing-layout.ts`), so the
-  components only read state and write styles.
+  No scene uses a GSAP `pin`: Opening, Suites, Compare, Island and the footer
+  fragments use CSS `position: sticky` (the section height is the screen plus
+  the run, set on `refreshInit`), so nothing jumps when the scene starts or
+  ends. The math lives in plain `.ts` files (`story-layout.ts`,
+  `closing-layout.ts`), so the components only read state and write styles.
 - **Keyboard scrolling** (`smooth-scroll/keyboard-scroll.ts`, wired in
   `SmoothScrollProvider`): holding an arrow key gives a smooth, continuous
   velocity instead of the OS key-repeat stutter. A TV remote sends the same keys.
@@ -551,12 +570,19 @@ Import with the alias and the full path to the component file, e.g.
 - `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
 - plain `.ts` modules.
 
+**Seams** (`base/_seams.scss`): a section with its own background marks itself
+`data-seam-fill` (the colour in `--seam-fill`, in its module) and gets a
+gradient that starts and ends on the paper; `data-seam-line` makes the 1px top
+rule fade at both ends; `data-seam="fade" | "top" | "bottom"` masks a child that
+paints a full background. No hard colour change between sections.
+
 Classes are camelCase. SCSS uses nesting that follows the HTML, `&` for states, `$`
 variables and mixins with arguments. Each module `@use`s only what it needs.
 
 ```
 main.scss                     single entry, imported ONCE from layout.tsx
 base/    _index _root _reset _typography _scroll _settings _skip-link _tv
+         _seams (soft joins between sections) _theme-switch (the reveal)
 tools/   _variables _mixins _breakpoints
 ```
 

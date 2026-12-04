@@ -1,0 +1,45 @@
+// A troca de tema (lib/theme/theme-switch.ts).
+//
+// Revelação em círculo: o script chama document.startViewTransition e anima o
+// clip-path da tela nova de circle(0) a circle(R), com o centro no controle
+// clicado. Aqui só desligamos o esmaecer padrão do navegador e deixamos o
+// primeiro quadro já fechado no ponto de origem (sem um quadro da tela nova
+// inteira antes da animação).
+:root[data-theme-wipe]::view-transition {
+  pointer-events: none;
+}
+
+:root[data-theme-wipe]::view-transition-old(root),
+:root[data-theme-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme-wipe]::view-transition-old(root) {
+  z-index: 1;
+}
+
+:root[data-theme-wipe]::view-transition-new(root) {
+  z-index: 2;
+  clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 50%));
+}
+
+// O controle de tema travado enquanto a troca roda.
+[data-theme-control][aria-disabled="true"] {
+  cursor: progress;
+}
+
+// Sem View Transitions: as cores esmaecem juntas por um instante.
+:root[data-theme-fade],
+:root[data-theme-fade] *,
+:root[data-theme-fade] *::before,
+:root[data-theme-fade] *::after {
+  transition:
+    background-color 0.32s var(--ease),
+    color 0.32s var(--ease),
+    border-color 0.32s var(--ease),
+    fill 0.32s var(--ease),
+    stroke 0.32s var(--ease),
+    box-shadow 0.32s var(--ease) !important;
+  transition-delay: 0s !important;
+}

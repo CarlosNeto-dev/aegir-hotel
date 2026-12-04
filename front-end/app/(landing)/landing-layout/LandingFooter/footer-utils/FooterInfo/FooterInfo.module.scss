@@ -1,0 +1,176 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+// As informações práticas em abas: só uma lista por vez, em duas colunas
+// compactas a partir de 880px, com rótulo e valor na mesma linha. Antes eram
+// quatro listas lado a lado (até 23 linhas com divisórias).
+$two-columns: 880px;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 2.4rem;
+}
+
+// A aba: o rótulo mono do rodapé, sem fundo; a escolhida ganha o traço.
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  @include fluid(font-size, 0.95rem, 1rem, 1.7rem);
+  transition: color 0.25s var(--ease);
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0.4rem;
+    left: 0;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.3s var(--ease);
+  }
+
+  &[aria-selected="true"] {
+    color: var(--color-ink);
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  // Menos movimento: o traço aparece na hora (a cor ainda esmaece).
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
+  }
+
+  // No toque, a área de toque chega a 44px (a linha fica no mesmo lugar).
+  @media (pointer: coarse) {
+    min-height: 4.4rem;
+
+    &::after {
+      bottom: 0.8rem;
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-ink);
+    }
+  }
+}
+
+// As listas empilhadas na mesma célula: a caixa tem a altura da mais alta e
+// nada abaixo pula ao trocar de aba. As escondidas usam visibility (e não
+// hidden, que tiraria a lista da grade).
+.panels {
+  display: grid;
+}
+
+.panel {
+  grid-area: 1 / 1;
+  align-self: start;
+  border-radius: 0.4rem;
+
+  &[data-off] {
+    visibility: hidden;
+  }
+
+  // Enquanto a lista velha some, ela fica visível (só imagem) e sem clique.
+  &[data-leaving] {
+    visibility: visible;
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: 0.2rem;
+    box-shadow: var(--focus-halo);
+  }
+}
+
+// Coluna única: reservar a altura de Horários deixava ~270px vazios embaixo
+// de Estadia. Aqui a caixa segue a aba escolhida, e o script anima a altura.
+@media (max-width: #{$two-columns - 0.02px}) {
+  .panel[data-off]:not([data-leaving]) {
+    display: none;
+  }
+
+  .panels[data-resizing] {
+    overflow: clip;
+    overflow-clip-margin: 0.6rem;
+  }
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+
+  // Duas colunas: a leitura desce a primeira e depois a segunda.
+  @media (min-width: $two-columns) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--ft-half, 2), auto);
+    grid-auto-flow: column;
+    column-gap: 4rem;
+  }
+
+  @include from-desktop {
+    column-gap: 6.4rem;
+  }
+
+  // Linha leve: rótulo e valor lado a lado.
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.7fr);
+    align-items: baseline;
+    column-gap: 1.6rem;
+    padding-block: 0.8rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
+  }
+
+  dt {
+    color: var(--color-grey);
+    font-family: var(--font-mono);
+    line-height: 1.4;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    @include fluid(font-size, 0.95rem, 1rem, 1.7rem);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    line-height: 1.45;
+    @include fluid(font-size, 1.25rem, 1.3rem, 2.2rem);
+  }
+}

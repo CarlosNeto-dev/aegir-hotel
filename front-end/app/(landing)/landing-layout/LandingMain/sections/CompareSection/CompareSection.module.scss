@@ -22,6 +22,8 @@ $grid-three: 1100px;
   --cp-side: clamp(36rem, 26vw, 68rem);
   position: relative;
   background: var(--color-white);
+  // A emenda (_seams.scss) troca o fundo por papel → branco → papel.
+  --seam-fill: var(--color-white);
   @include fluid(padding-block, 7.2rem, 12rem, 22rem);
 
   // Fora do pin o invólucro não existe para o layout: a seção é a coluna.

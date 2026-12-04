@@ -1,0 +1,254 @@
+import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
+
+/*
+ * A troca de tema. O tema novo se espalha como um círculo que nasce do centro
+ * do controle clicado e cresce até o canto mais longe da tela (View
+ * Transitions: o navegador fotografa a tela antiga e a nova, viva, aparece por
+ * um clip-path circle()). Sem a API, as cores esmaecem juntas. Com menos
+ * movimento, na TV ou com a aba escondida, troca na hora.
+ *
+ * Enquanto a troca roda, o tema fica travado: switchTheme devolve false, e os
+ * controles ([data-theme-control]) ganham aria-disabled até o fim.
+ */
+
+export type Theme = "light" | "dark";
+
+export const THEME_KEY = "theme";
+export const THEME_CONTROL = "[data-theme-control]";
+
+const REVEAL_MS = 900;
+const REVEAL_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+const FADE_MS = 320;
+
+// O que recebe clique durante a revelação (o Chrome manda todo clique para o <html>).
+const WIPE_CONTROL =
+  "a[href], button, input, select, textarea, label, summary, [role='button'], [role='tab'], [tabindex]:not([tabindex='-1'])";
+
+type Wipe = { transition: ViewTransition; finish: () => void; animation: Animation | null };
+
+let wipe: Wipe | null = null;
+let fadeTimer = 0;
+let busy = false;
+const busyListeners = new Set<(busy: boolean) => void>();
+
+export function currentTheme(): Theme {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+/* O tema salvo, ou null quando a pessoa nunca escolheu (aí vale o do sistema). */
+export function savedTheme(): Theme | null {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === "dark" || saved === "light" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function systemTheme(): Theme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+export function isThemeBusy() {
+  return busy;
+}
+
+export function onThemeBusy(listener: (busy: boolean) => void) {
+  busyListeners.add(listener);
+  return () => {
+    busyListeners.delete(listener);
+  };
+}
+
+function setBusy(on: boolean) {
+  busy = on;
+  document.querySelectorAll(THEME_CONTROL).forEach((control) => {
+    if (on) control.setAttribute("aria-disabled", "true");
+    else control.removeAttribute("aria-disabled");
+  });
+  busyListeners.forEach((listener) => listener(on));
+}
+
+/* Muda o tema já, sem animação. `save: false` quando é o sistema que mudou. */
+export function applyTheme(value: Theme, save = true) {
+  document.documentElement.dataset.theme = value;
+  if (!save) return;
+  try {
+    localStorage.setItem(THEME_KEY, value);
+  } catch {
+    // Sem armazenamento (modo privado): vale só nesta visita.
+  }
+}
+
+/* De onde o círculo nasce: o centro do controle; sem ele, o centro da tela. */
+function revealOrigin(origin?: Element | null) {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const box = origin?.getBoundingClientRect();
+  const x = box?.width ? box.left + box.width / 2 : width / 2;
+  const y = box?.height ? box.top + box.height / 2 : height / 2;
+  const cx = Math.min(Math.max(x, 0), width);
+  const cy = Math.min(Math.max(y, 0), height);
+  // Até o canto mais distante: no fim o círculo cobre a tela inteira.
+  const radius = Math.ceil(Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))) + 2;
+  return { x: Math.round(cx), y: Math.round(cy), radius };
+}
+
+function endFade() {
+  window.clearTimeout(fadeTimer);
+  fadeTimer = 0;
+  document.documentElement.removeAttribute("data-theme-fade");
+  setBusy(false);
+}
+
+function crossfade(value: Theme) {
+  const root = document.documentElement;
+  root.setAttribute("data-theme-fade", "");
+  setBusy(true);
+  // A transição precisa valer antes de as cores mudarem.
+  void root.offsetWidth;
+  applyTheme(value);
+  fadeTimer = window.setTimeout(endFade, FADE_MS + 60);
+}
+
+/* O controle que está sob o ponto, pela geometria (testar o ponto logo depois de pular a transição trava o Chrome). */
+function controlAt(x: number, y: number) {
+  let found: HTMLElement | null = null;
+  document.querySelectorAll<HTMLElement>(WIPE_CONTROL).forEach((node) => {
+    if ((node as HTMLButtonElement).disabled || node.closest("[inert], [aria-hidden='true']")) return;
+    const box = node.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) return;
+    if (getComputedStyle(node).visibility === "hidden") return;
+    // Na ordem do documento, o último que contém o ponto é o mais interno ou o que flutua por cima.
+    found = node;
+  });
+  return found as HTMLElement | null;
+}
+
+/*
+ * Um clique em outro controle (ou uma rolagem) durante a revelação termina a
+ * troca na hora e repassa o clique a ele. Um clique num controle de tema é
+ * ignorado: a revelação segue até o fim.
+ */
+function onWipeClick(event: MouseEvent) {
+  if (!wipe || event.target !== document.documentElement) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const control = controlAt(event.clientX, event.clientY);
+  if (control?.closest(THEME_CONTROL)) return;
+  settleTheme();
+  control?.click();
+}
+
+function onWipeInterrupt() {
+  if (wipe) settleTheme();
+}
+
+function listenWipe(on: boolean) {
+  if (on) {
+    window.addEventListener("click", onWipeClick, true);
+    window.addEventListener("wheel", onWipeInterrupt, { capture: true, passive: true });
+    window.addEventListener("touchstart", onWipeInterrupt, { capture: true, passive: true });
+  } else {
+    window.removeEventListener("click", onWipeClick, true);
+    window.removeEventListener("wheel", onWipeInterrupt, true);
+    window.removeEventListener("touchstart", onWipeInterrupt, true);
+  }
+}
+
+function circleReveal(value: Theme, origin?: Element | null) {
+  const root = document.documentElement;
+  let done = false;
+  const update = () => {
+    if (done) return;
+    done = true;
+    applyTheme(value);
+  };
+
+  const spot = revealOrigin(origin);
+  const at = ` at ${spot.x}px ${spot.y}px)`;
+  root.style.setProperty("--reveal-x", `${spot.x}px`);
+  root.style.setProperty("--reveal-y", `${spot.y}px`);
+  root.setAttribute("data-theme-wipe", "");
+  setBusy(true);
+
+  let transition: ViewTransition;
+  try {
+    transition = document.startViewTransition(update);
+  } catch {
+    root.removeAttribute("data-theme-wipe");
+    update();
+    setBusy(false);
+    return;
+  }
+
+  const current: Wipe = { transition, finish: update, animation: null };
+  wipe = current;
+  listenWipe(true);
+
+  transition.ready
+    .then(() => {
+      if (wipe !== current) return;
+      current.animation = root.animate(
+        { clipPath: [`circle(0px${at}`, `circle(${spot.radius}px${at}`] },
+        {
+          duration: REVEAL_MS * savedPace(1),
+          easing: REVEAL_EASE,
+          fill: "forwards",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+    })
+    .catch(() => {});
+
+  transition.finished
+    .catch(() => {})
+    .then(() => {
+      update();
+      if (wipe === current) {
+        wipe = null;
+        listenWipe(false);
+        root.removeAttribute("data-theme-wipe");
+      }
+      // A trava só cai quando esta revelação acabou de verdade.
+      if (!wipe && !fadeTimer) setBusy(false);
+    });
+}
+
+/* Termina na hora a revelação (ou o esmaecer) que estiver no ar. */
+export function settleTheme() {
+  if (wipe) {
+    const running = wipe;
+    wipe = null;
+    listenWipe(false);
+    running.finish();
+    // Desfeita antes de pular: viva, a animação se prenderia à tela nova da próxima revelação.
+    running.animation?.cancel();
+    try {
+      running.transition.skipTransition();
+    } catch {
+      // Já tinha acabado.
+    }
+    document.documentElement.removeAttribute("data-theme-wipe");
+  }
+  if (fadeTimer) endFade();
+}
+
+/*
+ * Troca o tema a partir de um controle (o círculo nasce do centro dele).
+ * Devolve false quando ignorou o pedido: outra troca ainda está no ar.
+ */
+export function switchTheme(next: Theme, origin?: Element | null): boolean {
+  if (busy) return false;
+  if (next === currentTheme()) {
+    applyTheme(next);
+    return true;
+  }
+  const instant =
+    prefersLessMotion() || document.hidden || document.documentElement.hasAttribute("data-tv");
+  if (instant) applyTheme(next);
+  else if (typeof document.startViewTransition === "function") circleReveal(next, origin);
+  else crossfade(next);
+  return true;
+}

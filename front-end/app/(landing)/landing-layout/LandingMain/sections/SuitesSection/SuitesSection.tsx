@@ -74,9 +74,9 @@ const LAYOUT_VARS = [
 
 /*
  * A altura desta seção muda (o catálogo chegou, falhou, a cena montou ou
- * desmontou), e ela nasce depois do pin do rodapé. O sort() põe os
- * gatilhos na ordem da página antes de medir; sem ele, o rodapé seria
- * medido antes e começaria cedo demais, por cima da Galeria.
+ * desmontou), e ela nasce depois de gatilhos que ficam abaixo dela. O
+ * sort() põe os gatilhos na ordem da página antes de medir: a Ilha muda a
+ * própria altura no onRefreshInit, e quem vem depois dela precisa medir depois.
  */
 function refreshInPageOrder(): void {
   ScrollTrigger.sort();
@@ -385,6 +385,7 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
       ref={rootRef}
       id="suites"
       className={styles.root}
+      data-seam-line=""
       data-static={turning ? undefined : ""}
       data-cue-off
       aria-labelledby="suites-title"
