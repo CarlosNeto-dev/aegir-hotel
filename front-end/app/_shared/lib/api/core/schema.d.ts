@@ -164,6 +164,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/aparencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar aparência
+         * @description Devolve a foto de perfil, a capa e a frase do usuário da sessão. Uma imagem nula usa o padrão do site; uma imagem enviada traz o instante do envio e é lida na rota da própria imagem.
+         */
+        get: operations["consultar_aparencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Alterar aparência
+         * @description Altera só os campos enviados. `foto_perfil` e `capa` recebem o código de uma imagem pronta, que substitui a imagem enviada do mesmo tipo; `null` volta ao padrão do site. A frase vazia ou `null` é apagada.
+         */
+        patch: operations["alterar_aparencia"];
+        trace?: never;
+    };
+    "/api/aparencia/foto-perfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler foto de perfil enviada
+         * @description Devolve em WebP a foto de perfil enviada pelo usuário da sessão.
+         */
+        get: operations["ler_foto_perfil"];
+        /**
+         * Enviar foto de perfil
+         * @description Recebe a foto de perfil como corpo binário, em JPEG, PNG ou WebP, de até 100 KB. O servidor reduz o lado maior a 320 px e grava de novo em WebP, sem metadados, substituindo a escolha anterior.
+         */
+        put: operations["enviar_foto_perfil"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/aparencia/capa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler capa enviada
+         * @description Devolve em WebP a capa enviada pelo usuário da sessão.
+         */
+        get: operations["ler_capa"];
+        /**
+         * Enviar capa
+         * @description Recebe a capa como corpo binário, em JPEG, PNG ou WebP, de até 300 KB. O servidor reduz o lado maior a 960 px e grava de novo em WebP, sem metadados, substituindo a escolha anterior.
+         */
+        put: operations["enviar_capa"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalogo/tipos-acomodacao": {
         parameters: {
             query?: never;
@@ -184,10 +256,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reservas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar reservas
+         * @description Lista as reservas do cliente da sessão, de todos os status, da mais recente para a mais antiga, em páginas. `tamanho` vai de 1 a 50, com padrão 10. Para a página seguinte, envie em `cursor` o `proximo_cursor` da página atual; ele é nulo na última página. Valores em dinheiro são strings decimais com 2 casas.
+         */
+        get: operations["listar_reservas"];
+        put?: never;
+        /**
+         * Solicitar reserva
+         * @description Cria uma reserva pendente para o cliente da sessão. O cliente escolhe o tipo de acomodação pelo código, as datas e a quantidade de hóspedes; o sistema escolhe uma acomodação livre do tipo no período e contrata a diária de catálogo. O check-in é hoje ou depois, no fuso do hotel, e o check-out não conta como noite: uma reserva pode começar no dia em que outra termina. A quantidade de hóspedes acima da capacidade do tipo responde 422 em `quantidade_hospedes`. Valores em dinheiro são strings decimais com 2 casas.
+         */
+        post: operations["solicitar_reserva"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reservas/{reserva_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar reserva
+         * @description Cancela uma reserva do cliente da sessão e libera o período da acomodação. Uma reserva pendente é cancelada a qualquer momento; uma confirmada, até o prazo de cancelamento, 72 horas antes do horário de check-in (14h da data de check-in, no fuso do hotel). Depois do prazo, só a recepção cancela a reserva. Reservas já canceladas ou com check-in ou check-out realizado não são canceladas. O cancelamento não gera reembolso.
+         */
+        post: operations["cancelar_reserva"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AlteracaoAparencia
+         * @description Only the fields sent change; `null` goes back to the default of the site.
+         * @example {
+         *       "foto_perfil": "serpent",
+         *       "frase": "De volta a Milos todo verão."
+         *     }
+         */
+        AlteracaoAparencia: {
+            /**
+             * Foto Perfil
+             * @description Código da imagem pronta para a foto de perfil; `null` volta ao padrão e apaga a imagem enviada.
+             */
+            foto_perfil?: string | null;
+            /**
+             * Capa
+             * @description Código da imagem pronta para a capa; `null` volta ao padrão e apaga a imagem enviada.
+             */
+            capa?: string | null;
+            /**
+             * Frase
+             * @description Frase do usuário, de até 80 caracteres, sem os espaços das pontas; vazia ou `null` apaga a frase.
+             */
+            frase?: string | null;
+        };
         /** Amenidade */
         Amenidade: {
             /**
@@ -205,6 +346,18 @@ export interface components {
              * @description Descrição da amenidade.
              */
             descricao: string;
+        };
+        /** Aparencia */
+        Aparencia: {
+            /** @description Foto de perfil escolhida; nula quando vale o padrão do site. */
+            foto_perfil: components["schemas"]["ImagemEscolhida"] | null;
+            /** @description Capa escolhida; nula quando vale o padrão do site. */
+            capa: components["schemas"]["ImagemEscolhida"] | null;
+            /**
+             * Frase
+             * @description Frase do usuário, de até 80 caracteres.
+             */
+            frase: string | null;
         };
         /**
          * AutenticacaoUsuario
@@ -262,6 +415,19 @@ export interface components {
              */
             status: "ok";
         };
+        /** ImagemEscolhida */
+        ImagemEscolhida: {
+            /**
+             * Imagem Pronta
+             * @description Código da imagem pronta; nulo quando a imagem foi enviada.
+             */
+            imagem_pronta: string | null;
+            /**
+             * Enviada Em
+             * @description Instante do envio da imagem; nulo para imagem pronta. Muda a cada envio e serve para renovar a cópia em cache.
+             */
+            enviada_em: string | null;
+        };
         /**
          * Perfil
          * @enum {string}
@@ -287,6 +453,59 @@ export interface components {
              * @description Senha de 8 a 128 caracteres, com ao menos uma letra maiúscula, uma letra minúscula, um número e um símbolo (caractere que não seja letra, número ou espaço).
              */
             senha: string;
+        };
+        /** Reserva */
+        Reserva: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Identificador da reserva.
+             */
+            id: string;
+            /** @description Status da reserva. */
+            status: components["schemas"]["StatusReserva"];
+            /**
+             * Data Check In
+             * Format: date
+             * @description Data de entrada, a primeira noite.
+             */
+            data_check_in: string;
+            /**
+             * Data Check Out
+             * Format: date
+             * @description Data de saída, que não conta como noite.
+             */
+            data_check_out: string;
+            /**
+             * Quantidade Hospedes
+             * @description Número de pessoas que ocupam a acomodação durante a estadia.
+             */
+            quantidade_hospedes: number;
+            /**
+             * Diaria Contratada
+             * @description Preço por noite acordado na reserva, em reais, como string decimal com 2 casas.
+             */
+            diaria_contratada: string;
+            /** @description Tipo da acomodação reservada. */
+            tipo_acomodacao: components["schemas"]["TipoAcomodacaoReservado"];
+            /**
+             * Valor Total
+             * @description Valor da estadia: noites vezes a diária contratada, em reais, como string decimal com 2 casas.
+             */
+            readonly valor_total: string;
+        };
+        /** ReservasPage */
+        ReservasPage: {
+            /**
+             * Itens
+             * @description Reservas da página, da mais recente para a mais antiga.
+             */
+            itens: components["schemas"]["Reserva"][];
+            /**
+             * Proximo Cursor
+             * @description Identificador da última reserva da página, para pedir a próxima; nulo quando não há mais reservas.
+             */
+            proximo_cursor: string | null;
         };
         /** Sessao */
         Sessao: {
@@ -318,6 +537,44 @@ export interface components {
              */
             email: string;
         };
+        /**
+         * SolicitacaoReserva
+         * @example {
+         *       "codigo": "suite-falesia",
+         *       "data_check_in": "2026-12-20",
+         *       "data_check_out": "2026-12-24",
+         *       "quantidade_hospedes": 2
+         *     }
+         */
+        SolicitacaoReserva: {
+            /**
+             * Codigo
+             * @description Código do tipo de acomodação desejado.
+             */
+            codigo: string;
+            /**
+             * Data Check In
+             * Format: date
+             * @description Data de entrada, hoje ou depois, no fuso do hotel.
+             */
+            data_check_in: string;
+            /**
+             * Data Check Out
+             * Format: date
+             * @description Data de saída, depois do check-in.
+             */
+            data_check_out: string;
+            /**
+             * Quantidade Hospedes
+             * @description Número de hóspedes, até a capacidade do tipo.
+             */
+            quantidade_hospedes: number;
+        };
+        /**
+         * StatusReserva
+         * @enum {string}
+         */
+        StatusReserva: "PENDENTE" | "CONFIRMADA" | "CANCELADA" | "CHECK_IN_REALIZADO" | "CHECK_OUT_REALIZADO";
         /** TipoAcomodacao */
         TipoAcomodacao: {
             /**
@@ -361,6 +618,24 @@ export interface components {
              * @description Amenidades oferecidas, por nome.
              */
             amenidades: components["schemas"]["Amenidade"][];
+        };
+        /** TipoAcomodacaoReservado */
+        TipoAcomodacaoReservado: {
+            /**
+             * Codigo
+             * @description Código do tipo de acomodação reservado.
+             */
+            codigo: string;
+            /**
+             * Nome
+             * @description Nome do tipo de acomodação reservado.
+             */
+            nome: string;
+            /**
+             * Foto Url
+             * @description Endereço da foto do tipo de acomodação.
+             */
+            foto_url: string;
         };
         /** Usuario */
         Usuario: {
@@ -738,6 +1013,343 @@ export interface operations {
             };
         };
     };
+    consultar_aparencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aparência do usuário. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "foto_perfil": {
+                     *         "imagem_pronta": "serpent"
+                     *       },
+                     *       "capa": {
+                     *         "enviada_em": "2026-12-04T21:30:00Z"
+                     *       },
+                     *       "frase": "De volta a Milos todo verão."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Aparencia"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alterar_aparencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlteracaoAparencia"];
+            };
+        };
+        responses: {
+            /** @description Aparência alterada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "foto_perfil": {
+                     *         "imagem_pronta": "serpent"
+                     *       },
+                     *       "capa": {
+                     *         "enviada_em": "2026-12-04T21:30:00Z"
+                     *       },
+                     *       "frase": "De volta a Milos todo verão."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Aparencia"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Imagem pronta não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    ler_foto_perfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Foto de perfil em WebP. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Nenhuma imagem enviada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enviar_foto_perfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Aparência com a foto de perfil enviada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "foto_perfil": {
+                     *         "imagem_pronta": "serpent"
+                     *       },
+                     *       "capa": {
+                     *         "enviada_em": "2026-12-04T21:30:00Z"
+                     *       },
+                     *       "frase": "De volta a Milos todo verão."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Aparencia"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A imagem passa do limite: 100 KB na foto de perfil e 300 KB na capa. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A imagem deve ser JPEG, PNG ou WebP. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Não foi possível ler a imagem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ler_capa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Capa em WebP. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Nenhuma imagem enviada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enviar_capa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Aparência com a capa enviada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "foto_perfil": {
+                     *         "imagem_pronta": "serpent"
+                     *       },
+                     *       "capa": {
+                     *         "enviada_em": "2026-12-04T21:30:00Z"
+                     *       },
+                     *       "frase": "De volta a Milos todo verão."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Aparencia"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A imagem passa do limite: 100 KB na foto de perfil e 300 KB na capa. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A imagem deve ser JPEG, PNG ou WebP. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Não foi possível ler a imagem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     listar_tipos_acomodacao: {
         parameters: {
             query?: never;
@@ -757,23 +1369,274 @@ export interface operations {
                      * @example [
                      *       {
                      *         "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
-                     *         "nome": "Suíte Duna",
-                     *         "codigo": "duna",
-                     *         "descricao": "Suíte de casal com varanda voltada para as dunas.",
+                     *         "nome": "Suíte Falésia",
+                     *         "codigo": "suite-falesia",
+                     *         "descricao": "60 m² na falésia, com terraço de 25 m² voltado para o poente.",
                      *         "capacidade": 2,
-                     *         "diaria_catalogo": "1280.00",
-                     *         "foto_url": "/photos/suite-dune.webp",
+                     *         "diaria_catalogo": "8700.00",
+                     *         "foto_url": "/photos/suite-cliff.webp",
                      *         "amenidades": [
                      *           {
-                     *             "nome": "Ar-condicionado",
-                     *             "codigo": "ar-condicionado",
-                     *             "descricao": "Ar-condicionado com controle individual."
+                     *             "nome": "Terraço",
+                     *             "codigo": "terraco",
+                     *             "descricao": "Terraço de 25 m² com duas espreguiçadeiras de carvalho."
                      *           }
                      *         ]
                      *       }
                      *     ]
                      */
                     "application/json": components["schemas"]["TipoAcomodacao"][];
+                };
+            };
+        };
+    };
+    listar_reservas: {
+        parameters: {
+            query?: {
+                /** @description Quantidade de reservas por página. */
+                tamanho?: number;
+                /** @description `proximo_cursor` da página anterior; omita para a primeira página. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de reservas do cliente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "itens": [
+                     *         {
+                     *           "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *           "status": "PENDENTE",
+                     *           "data_check_in": "2026-12-20",
+                     *           "data_check_out": "2026-12-24",
+                     *           "quantidade_hospedes": 2,
+                     *           "diaria_contratada": "8700.00",
+                     *           "valor_total": "34800.00",
+                     *           "tipo_acomodacao": {
+                     *             "codigo": "suite-falesia",
+                     *             "nome": "Suíte Falésia",
+                     *             "foto_url": "/photos/suite-cliff.webp"
+                     *           }
+                     *         }
+                     *       ],
+                     *       "proximo_cursor": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReservasPage"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Acesso não permitido para o seu perfil. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    solicitar_reserva: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitacaoReserva"];
+            };
+        };
+        responses: {
+            /** @description Reserva pendente criada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *       "status": "PENDENTE",
+                     *       "data_check_in": "2026-12-20",
+                     *       "data_check_out": "2026-12-24",
+                     *       "quantidade_hospedes": 2,
+                     *       "diaria_contratada": "8700.00",
+                     *       "valor_total": "34800.00",
+                     *       "tipo_acomodacao": {
+                     *         "codigo": "suite-falesia",
+                     *         "nome": "Suíte Falésia",
+                     *         "foto_url": "/photos/suite-cliff.webp"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Reserva"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Acesso não permitido para o seu perfil. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Tipo de acomodação não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Nenhuma acomodação livre no período. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    cancelar_reserva: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da reserva. */
+                reserva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reserva cancelada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *       "status": "CANCELADA",
+                     *       "data_check_in": "2026-12-20",
+                     *       "data_check_out": "2026-12-24",
+                     *       "quantidade_hospedes": 2,
+                     *       "diaria_contratada": "8700.00",
+                     *       "valor_total": "34800.00",
+                     *       "tipo_acomodacao": {
+                     *         "codigo": "suite-falesia",
+                     *         "nome": "Suíte Falésia",
+                     *         "foto_url": "/photos/suite-cliff.webp"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Reserva"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Acesso não permitido para o seu perfil. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Reserva não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A reserva não pode ser cancelada. Prazo de cancelamento encerrado. Fale com a recepção. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
                 };
             };
         };
