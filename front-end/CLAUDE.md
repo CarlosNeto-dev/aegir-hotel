@@ -276,7 +276,8 @@ _shared/
                                                  PresetPicker SegmentedChoice SettingSwitch
                                                  ShapePicker TextSizePicker
                               settings-utils/ settings-options.ts settings-routes.ts
-                                              settings-script.ts
+                                              settings-script.ts account-settings.ts
+                              settings-hooks/ useAccountSettings.ts (Settings + theme ↔ account)
     account-panel/            AccountPanel/ AccountField/ AccountPerks/ FeedbackButton/
                               ProfilePhrase/ ProfilePicker/ (cover and photo choice)
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
@@ -304,6 +305,7 @@ _shared/
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
                                               password reset, me, logout)
+                                              preferences.ts (GET/PATCH /api/preferencias)
                                               bookings chat payments (empty)
                                    hooks/ useAccommodationTypes.ts
 _styles/                      GLOBAL SCSS only (see below)
@@ -576,6 +578,30 @@ Import with the alias and the full path to the component file, e.g.
     While it runs, every `[data-theme-control]` gets `aria-disabled` and
     another request is ignored. A click on another control, a wheel or a
     touch ends it at once (the click is passed on).
+  - `applyTheme` tells `onThemeChange` listeners the new theme and whether it
+    was a choice (`saved`) or only the system changing. `ThemeToggle` listens
+    so its icon follows a change it did not make.
+  - **Signed in, the account keeps them too** (`GET` / `PATCH
+    /api/preferencias`, `endpoints/preferences.ts`), through
+    `settings-hooks/useAccountSettings.ts`, called by `SettingsProvider`
+    (so `AuthProvider` wraps `SettingsProvider` in `layout.tsx`).
+    - The account keeps the theme and every Settings key in `ACCOUNT_KEYS`
+      (`account-settings.ts`). Smooth scroll, letters and speed stay on the
+      device: they depend on its power, not on the person.
+    - On sign-in, the account wins: what it has chosen replaces the device's
+      value (and lands in `localStorage` as usual); what it has not chosen
+      (`null`) gets the device's value in one `PATCH`. An account theme
+      plays the circle from the screen centre, like a click; until it lands,
+      the sync reads the target theme, so the old one is never sent back.
+    - Then each change sends only what differs from the account. One `PATCH`
+      at a time: changes made meanwhile leave together after it. A failure
+      is not retried; the next change carries everything still missing.
+    - A system theme change (`saved: false`) is never sent. Signed out,
+      nothing talks to the API, and the device keeps the last copy.
+    - The panel foot says where the choices live (`savedWhere` in
+      `SettingsPanel.tsx`): this browser when signed out; signed in, the
+      account, and that scroll, letters and speed stay in the browser (on the
+      TV, which shows none of those three, only the account).
   - SCSS reacts through `:global(:root[data-…]) &` selectors and
     `_styles/base/_settings.scss`.
 - **Section navigation** (`lib/section-nav.ts`): every link to a section goes
