@@ -32,6 +32,7 @@ Planned for later, and already accounted for in the stack and the container setu
 >   and Account panels.
 > - On a TV (or with `#tv` at the end of the address) the landing becomes a curved
 >   coverflow, so nobody has to scroll a long page with a remote.
+> - `/minhas-reservas` lists the signed-in guest's bookings.
 > - `/pagamentos` is a placeholder. `/redefinir-senha` handles password resets
 >   through the recovery API.
 > - `/ambientes-3d` is switched off until the 3D scenes exist.
