@@ -93,9 +93,11 @@ before claiming the production image is green.
     - the `SidePanel` body keeps `scrollbar-gutter: stable both-edges`: the
       tall avatar picker made the scrollbar appear and the content narrow
       for a moment;
-    - the profile (phrase, cover, photo) lives in the account, through
+    - the profile (phrase, cover, avatar) lives in the account, through
       `endpoints/appearance.ts` (`GET`/`PATCH /api/aparencia`, and a binary
-      `PUT`/`GET` per image on `/foto-perfil` and `/capa`, backend ADR 0023).
+      `PUT`/`GET` per image on `/avatar` and `/capa`, backend ADR 0023).
+      Each image comes as `{ codigo }` (preset), `{ enviada_em }` (uploaded)
+      or `null` (site default); `"codigo" in image` tells the two apart.
       `auth/guest-profile.ts` is pure (types, `toProfile`,
       `toAppearanceChange`); `auth/profile-store.ts` holds the state of the
       signed-in account:

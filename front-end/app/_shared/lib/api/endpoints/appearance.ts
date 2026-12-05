@@ -3,7 +3,7 @@ import type { components } from "../core/schema";
 
 type ApiAppearance = components["schemas"]["Aparencia"];
 
-type ApiImage = components["schemas"]["ImagemEscolhida"];
+type ApiImage = components["schemas"]["ImagemPronta"] | components["schemas"]["ImagemEnviada"];
 
 /* As duas imagens da aparência, com os nomes da tela. */
 export type ImageKind = "avatar" | "cover";
@@ -46,7 +46,7 @@ export type ImageFailure = "too-large" | "unsupported" | "unreadable" | "failed"
 export type ImageResult = { ok: true } | { ok: false; failure: ImageFailure };
 
 const IMAGE_PATHS = {
-  avatar: "/api/aparencia/foto-perfil",
+  avatar: "/api/aparencia/avatar",
   cover: "/api/aparencia/capa",
 } as const;
 
@@ -56,17 +56,20 @@ const IMAGE_FAILURES: Partial<Record<number, ImageFailure>> = {
   422: "unreadable",
 };
 
-/* Uma imagem da API para a tela: pronta, enviada ou nenhuma. */
+/*
+ * Uma imagem da API para a tela: pronta, enviada ou nenhuma. As duas formas
+ * não têm um campo em comum; a chave presente (`codigo`) diz qual é qual.
+ */
 function toChosenImage(api: ApiImage | null): ChosenImage | null {
-  if (api?.imagem_pronta) return { preset: api.imagem_pronta };
-  if (api?.enviada_em) return { uploadedAt: api.enviada_em };
-  return null;
+  if (api === null) return null;
+  if ("codigo" in api) return { preset: api.codigo };
+  return { uploadedAt: api.enviada_em };
 }
 
 /* A fronteira com a API: nomes em português lá, em inglês na tela. */
 export function toAppearance(api: ApiAppearance): Appearance {
   return {
-    avatar: toChosenImage(api.foto_perfil),
+    avatar: toChosenImage(api.avatar),
     cover: toChosenImage(api.capa),
     phrase: api.frase ?? "",
   };
@@ -78,7 +81,7 @@ export function toAppearance(api: ApiAppearance): Appearance {
  */
 function toPatchBody(change: AppearanceChange): components["schemas"]["AlteracaoAparencia"] {
   const body: components["schemas"]["AlteracaoAparencia"] = {};
-  if (change.avatar !== undefined) body.foto_perfil = change.avatar;
+  if (change.avatar !== undefined) body.avatar = change.avatar;
   if (change.cover !== undefined) body.capa = change.cover;
   if (change.phrase !== undefined) body.frase = change.phrase;
   return body;

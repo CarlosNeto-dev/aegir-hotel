@@ -173,7 +173,7 @@ export interface paths {
         };
         /**
          * Consultar aparência
-         * @description Devolve a foto de perfil, a capa e a frase do usuário da sessão. Uma imagem nula usa o padrão do site; uma imagem enviada traz o instante do envio e é lida na rota da própria imagem.
+         * @description Devolve o avatar, a capa e a frase do usuário da sessão. Uma imagem nula usa o padrão do site. Uma imagem pronta traz o código. Uma imagem enviada traz o instante do envio e é lida na rota da própria imagem.
          */
         get: operations["consultar_aparencia"];
         put?: never;
@@ -183,12 +183,12 @@ export interface paths {
         head?: never;
         /**
          * Alterar aparência
-         * @description Altera só os campos enviados. `foto_perfil` e `capa` recebem o código de uma imagem pronta, que substitui a imagem enviada do mesmo tipo; `null` volta ao padrão do site. A frase vazia ou `null` é apagada.
+         * @description Altera só os campos enviados. `avatar` e `capa` recebem o código de uma imagem pronta, que substitui a imagem enviada do mesmo tipo; `null` volta ao padrão do site. A frase vazia ou `null` é apagada.
          */
         patch: operations["alterar_aparencia"];
         trace?: never;
     };
-    "/api/aparencia/foto-perfil": {
+    "/api/aparencia/avatar": {
         parameters: {
             query?: never;
             header?: never;
@@ -196,15 +196,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Ler foto de perfil enviada
-         * @description Devolve em WebP a foto de perfil enviada pelo usuário da sessão.
+         * Ler avatar enviado
+         * @description Devolve em WebP o avatar enviado pelo usuário da sessão.
          */
-        get: operations["ler_foto_perfil"];
+        get: operations["ler_avatar"];
         /**
-         * Enviar foto de perfil
-         * @description Recebe a foto de perfil como corpo binário, em JPEG, PNG ou WebP, de até 100 KB. O servidor reduz o lado maior a 320 px e grava de novo em WebP, sem metadados, substituindo a escolha anterior.
+         * Enviar avatar
+         * @description Recebe o avatar como corpo binário, em JPEG, PNG ou WebP, de até 100 KB. O servidor reduz o lado maior a 320 px e regrava a imagem em WebP, sem metadados. A imagem nova substitui a escolha anterior.
          */
-        put: operations["enviar_foto_perfil"];
+        put: operations["enviar_avatar"];
         post?: never;
         delete?: never;
         options?: never;
@@ -226,7 +226,7 @@ export interface paths {
         get: operations["ler_capa"];
         /**
          * Enviar capa
-         * @description Recebe a capa como corpo binário, em JPEG, PNG ou WebP, de até 300 KB. O servidor reduz o lado maior a 960 px e grava de novo em WebP, sem metadados, substituindo a escolha anterior.
+         * @description Recebe a capa como corpo binário, em JPEG, PNG ou WebP, de até 300 KB. O servidor reduz o lado maior a 960 px e regrava a imagem em WebP, sem metadados. A imagem nova substitui a escolha anterior.
          */
         put: operations["enviar_capa"];
         post?: never;
@@ -234,6 +234,30 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/preferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar preferências
+         * @description Devolve as preferências do usuário da sessão. Uma preferência nula nunca foi escolhida: vale a do aparelho.
+         */
+        get: operations["consultar_preferencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Alterar preferências
+         * @description Altera só as preferências enviadas; `null` apaga a escolha, que volta a seguir o aparelho. Cada preferência aceita só os códigos das opções do site; um código desconhecido responde 422.
+         */
+        patch: operations["alterar_preferencias"];
         trace?: never;
     };
     "/api/catalogo/tipos-acomodacao": {
@@ -308,16 +332,16 @@ export interface components {
          * AlteracaoAparencia
          * @description Only the fields sent change; `null` goes back to the default of the site.
          * @example {
-         *       "foto_perfil": "serpent",
+         *       "avatar": "serpent",
          *       "frase": "De volta a Milos todo verão."
          *     }
          */
         AlteracaoAparencia: {
             /**
-             * Foto Perfil
-             * @description Código da imagem pronta para a foto de perfil; `null` volta ao padrão e apaga a imagem enviada.
+             * Avatar
+             * @description Código da imagem pronta para o avatar; `null` volta ao padrão e apaga a imagem enviada.
              */
-            foto_perfil?: string | null;
+            avatar?: string | null;
             /**
              * Capa
              * @description Código da imagem pronta para a capa; `null` volta ao padrão e apaga a imagem enviada.
@@ -328,6 +352,82 @@ export interface components {
              * @description Frase do usuário, de até 80 caracteres, sem os espaços das pontas; vazia ou `null` apaga a frase.
              */
             frase?: string | null;
+        };
+        /**
+         * AlteracaoPreferencias
+         * @description The same fields as the preferências; only the ones sent change.
+         * @example {
+         *       "alto_contraste": true,
+         *       "fonte": "easy",
+         *       "tema": "dark"
+         *     }
+         */
+        AlteracaoPreferencias: {
+            /**
+             * Tema
+             * @description Tema claro ou escuro.
+             */
+            tema?: ("light" | "dark") | null;
+            /**
+             * Cursor
+             * @description Forma do cursor.
+             */
+            cursor?: ("system" | "circle" | "ring" | "dot" | "ring-dot" | "crosshair" | "diamond" | "trail") | null;
+            /**
+             * Cor Cursor
+             * @description Cor do cursor.
+             */
+            cor_cursor?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Efeito Toque
+             * @description Efeito desenhado onde a tela é tocada.
+             */
+            efeito_toque?: ("none" | "wave" | "ring" | "dot" | "spark") | null;
+            /**
+             * Cor Toque
+             * @description Cor do efeito de toque.
+             */
+            cor_toque?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Foco
+             * @description Moldura do elemento com o foco do teclado.
+             */
+            foco?: ("frame" | "thick" | "glow" | "fill") | null;
+            /**
+             * Cor Foco
+             * @description Cor da moldura do foco.
+             */
+            cor_foco?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Fonte
+             * @description Par de fontes do site.
+             */
+            fonte?: ("classic" | "elegant" | "modern" | "easy") | null;
+            /**
+             * Tamanho Texto
+             * @description Tamanho do texto.
+             */
+            tamanho_texto?: ("normal" | "large" | "larger") | null;
+            /**
+             * Alto Contraste
+             * @description Textos secundários e bordas mais fortes.
+             */
+            alto_contraste?: boolean | null;
+            /**
+             * Foco Reforcado
+             * @description Moldura do foco mais grossa.
+             */
+            foco_reforcado?: boolean | null;
+            /**
+             * Rodape
+             * @description Desenho do rodapé.
+             */
+            rodape?: ("simple" | "fragments" | "shell") | null;
+            /**
+             * Formato Fotos
+             * @description Formato das fotos do site.
+             */
+            formato_fotos?: ("rounded" | "square" | "arch" | "fragment") | null;
         };
         /** Amenidade */
         Amenidade: {
@@ -349,10 +449,16 @@ export interface components {
         };
         /** Aparencia */
         Aparencia: {
-            /** @description Foto de perfil escolhida; nula quando vale o padrão do site. */
-            foto_perfil: components["schemas"]["ImagemEscolhida"] | null;
-            /** @description Capa escolhida; nula quando vale o padrão do site. */
-            capa: components["schemas"]["ImagemEscolhida"] | null;
+            /**
+             * Avatar
+             * @description Avatar escolhido: uma imagem pronta ou uma imagem enviada. Nulo quando vale o padrão do site.
+             */
+            avatar: components["schemas"]["ImagemPronta"] | components["schemas"]["ImagemEnviada"] | null;
+            /**
+             * Capa
+             * @description Capa escolhida: uma imagem pronta ou uma imagem enviada. Nula quando vale o padrão do site.
+             */
+            capa: components["schemas"]["ImagemPronta"] | components["schemas"]["ImagemEnviada"] | null;
             /**
              * Frase
              * @description Frase do usuário, de até 80 caracteres.
@@ -415,24 +521,99 @@ export interface components {
              */
             status: "ok";
         };
-        /** ImagemEscolhida */
-        ImagemEscolhida: {
-            /**
-             * Imagem Pronta
-             * @description Código da imagem pronta; nulo quando a imagem foi enviada.
-             */
-            imagem_pronta: string | null;
+        /** ImagemEnviada */
+        ImagemEnviada: {
             /**
              * Enviada Em
-             * @description Instante do envio da imagem; nulo para imagem pronta. Muda a cada envio e serve para renovar a cópia em cache.
+             * Format: date-time
+             * @description Instante do envio da imagem. Muda a cada envio e serve para renovar a cópia em cache.
              */
-            enviada_em: string | null;
+            enviada_em: string;
+        };
+        /** ImagemPronta */
+        ImagemPronta: {
+            /**
+             * Codigo
+             * @description Código da imagem pronta.
+             */
+            codigo: string;
         };
         /**
          * Perfil
          * @enum {string}
          */
         Perfil: "CLIENTE" | "RECEPCIONISTA";
+        /**
+         * Preferencias
+         * @description Every preferência is null until chosen: then the device decides.
+         */
+        Preferencias: {
+            /**
+             * Tema
+             * @description Tema claro ou escuro.
+             */
+            tema?: ("light" | "dark") | null;
+            /**
+             * Cursor
+             * @description Forma do cursor.
+             */
+            cursor?: ("system" | "circle" | "ring" | "dot" | "ring-dot" | "crosshair" | "diamond" | "trail") | null;
+            /**
+             * Cor Cursor
+             * @description Cor do cursor.
+             */
+            cor_cursor?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Efeito Toque
+             * @description Efeito desenhado onde a tela é tocada.
+             */
+            efeito_toque?: ("none" | "wave" | "ring" | "dot" | "spark") | null;
+            /**
+             * Cor Toque
+             * @description Cor do efeito de toque.
+             */
+            cor_toque?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Foco
+             * @description Moldura do elemento com o foco do teclado.
+             */
+            foco?: ("frame" | "thick" | "glow" | "fill") | null;
+            /**
+             * Cor Foco
+             * @description Cor da moldura do foco.
+             */
+            cor_foco?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Fonte
+             * @description Par de fontes do site.
+             */
+            fonte?: ("classic" | "elegant" | "modern" | "easy") | null;
+            /**
+             * Tamanho Texto
+             * @description Tamanho do texto.
+             */
+            tamanho_texto?: ("normal" | "large" | "larger") | null;
+            /**
+             * Alto Contraste
+             * @description Textos secundários e bordas mais fortes.
+             */
+            alto_contraste?: boolean | null;
+            /**
+             * Foco Reforcado
+             * @description Moldura do foco mais grossa.
+             */
+            foco_reforcado?: boolean | null;
+            /**
+             * Rodape
+             * @description Desenho do rodapé.
+             */
+            rodape?: ("simple" | "fragments" | "shell") | null;
+            /**
+             * Formato Fotos
+             * @description Formato das fotos do site.
+             */
+            formato_fotos?: ("rounded" | "square" | "arch" | "fragment") | null;
+        };
         /**
          * RedefinicaoSenha
          * @example {
@@ -1030,8 +1211,8 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "foto_perfil": {
-                     *         "imagem_pronta": "serpent"
+                     *       "avatar": {
+                     *         "codigo": "serpent"
                      *       },
                      *       "capa": {
                      *         "enviada_em": "2026-12-04T21:30:00Z"
@@ -1074,8 +1255,8 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "foto_perfil": {
-                     *         "imagem_pronta": "serpent"
+                     *       "avatar": {
+                     *         "codigo": "serpent"
                      *       },
                      *       "capa": {
                      *         "enviada_em": "2026-12-04T21:30:00Z"
@@ -1124,7 +1305,7 @@ export interface operations {
             };
         };
     };
-    ler_foto_perfil: {
+    ler_avatar: {
         parameters: {
             query?: never;
             header?: never;
@@ -1133,7 +1314,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Foto de perfil em WebP. */
+            /** @description Avatar em WebP. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1164,7 +1345,7 @@ export interface operations {
             };
         };
     };
-    enviar_foto_perfil: {
+    enviar_avatar: {
         parameters: {
             query?: never;
             header?: never;
@@ -1179,7 +1360,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Aparência com a foto de perfil enviada. */
+            /** @description Aparência com o avatar enviado. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1187,8 +1368,8 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "foto_perfil": {
-                     *         "imagem_pronta": "serpent"
+                     *       "avatar": {
+                     *         "codigo": "serpent"
                      *       },
                      *       "capa": {
                      *         "enviada_em": "2026-12-04T21:30:00Z"
@@ -1208,7 +1389,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description A imagem passa do limite: 100 KB na foto de perfil e 300 KB na capa. */
+            /** @description A imagem passa do limite: 100 KB no avatar e 300 KB na capa. A imagem em WebP passa do limite: 100 KB no avatar e 300 KB na capa. */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -1226,7 +1407,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Não foi possível ler a imagem. */
+            /** @description Não foi possível ler a imagem. A imagem passa do limite de 4096 × 4096 pixels. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1300,8 +1481,8 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "foto_perfil": {
-                     *         "imagem_pronta": "serpent"
+                     *       "avatar": {
+                     *         "codigo": "serpent"
                      *       },
                      *       "capa": {
                      *         "enviada_em": "2026-12-04T21:30:00Z"
@@ -1321,7 +1502,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description A imagem passa do limite: 100 KB na foto de perfil e 300 KB na capa. */
+            /** @description A imagem passa do limite: 100 KB no avatar e 300 KB na capa. A imagem em WebP passa do limite: 100 KB no avatar e 300 KB na capa. */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -1339,13 +1520,121 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Não foi possível ler a imagem. */
+            /** @description Não foi possível ler a imagem. A imagem passa do limite de 4096 × 4096 pixels. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    consultar_preferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preferências do usuário. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "tema": "dark",
+                     *       "cursor": "ring",
+                     *       "cor_cursor": "sea",
+                     *       "foco": "frame",
+                     *       "cor_foco": "ink",
+                     *       "fonte": "easy",
+                     *       "tamanho_texto": "large",
+                     *       "alto_contraste": true,
+                     *       "foco_reforcado": false,
+                     *       "formato_fotos": "rounded"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Preferencias"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alterar_preferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlteracaoPreferencias"];
+            };
+        };
+        responses: {
+            /** @description Preferências alteradas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "tema": "dark",
+                     *       "cursor": "ring",
+                     *       "cor_cursor": "sea",
+                     *       "foco": "frame",
+                     *       "cor_foco": "ink",
+                     *       "fonte": "easy",
+                     *       "tamanho_texto": "large",
+                     *       "alto_contraste": true,
+                     *       "foco_reforcado": false,
+                     *       "formato_fotos": "rounded"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Preferencias"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
                 };
             };
         };

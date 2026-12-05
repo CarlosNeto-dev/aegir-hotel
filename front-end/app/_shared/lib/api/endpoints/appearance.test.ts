@@ -15,8 +15,8 @@ import {
 } from "./appearance";
 
 const API_APPEARANCE = {
-  foto_perfil: { imagem_pronta: "serpent", enviada_em: null },
-  capa: { imagem_pronta: null, enviada_em: "2026-12-04T21:30:00Z" },
+  avatar: { codigo: "serpent" },
+  capa: { enviada_em: "2026-12-04T21:30:00Z" },
   frase: "De volta a Milos todo verão.",
 };
 
@@ -36,7 +36,7 @@ describe("toAppearance", () => {
   });
 
   it("nulo vira o padrão do site e a frase vazia", () => {
-    expect(toAppearance({ foto_perfil: null, capa: null, frase: null })).toEqual({
+    expect(toAppearance({ avatar: null, capa: null, frase: null })).toEqual({
       avatar: null,
       cover: null,
       phrase: "",
@@ -68,7 +68,7 @@ describe("changeAppearance", () => {
     patch.mockResolvedValue({ response: { status: 200, ok: true } });
 
     expect(await changeAppearance({ avatar: "moon", cover: null })).toEqual({ ok: true });
-    expect(patch).toHaveBeenCalledWith("/api/aparencia", { body: { foto_perfil: "moon", capa: null } });
+    expect(patch).toHaveBeenCalledWith("/api/aparencia", { body: { avatar: "moon", capa: null } });
   });
 
   it("uma recusa ou a rede caída viram ok: false", async () => {
@@ -89,7 +89,7 @@ describe("sendImage", () => {
     expect(await sendImage("avatar", image)).toEqual({ ok: true });
 
     const [path, init] = put.mock.calls[0];
-    expect(path).toBe("/api/aparencia/foto-perfil");
+    expect(path).toBe("/api/aparencia/avatar");
     expect(init.headers).toEqual({ "Content-Type": "image/webp" });
     expect(init.bodySerializer(init.body)).toBe(image);
   });
