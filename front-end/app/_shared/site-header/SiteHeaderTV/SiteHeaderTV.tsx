@@ -7,7 +7,7 @@ import styles from "./SiteHeaderTV.module.scss";
 
 export default function SiteHeaderTV() {
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-tv-header="">
       <div className={styles.account}>
         <HeaderAccount variant="tv" />
       </div>

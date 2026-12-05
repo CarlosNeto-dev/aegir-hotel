@@ -30,7 +30,9 @@ here is what runs.
 > from the API catalogue. `/minhas-reservas` lists the signed-in guest's
 > bookings. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
-> `/ambientes-3d` is switched off until the 3D scenes exist. See
+> `/ambientes-3d` is switched off until the 3D scenes exist. The header follows
+> the route: account tabs on `/minhas-reservas` and `/pagamentos`, only the
+> brand on `/redefinir-senha`. See
 > [Current status](#-current-status).
 
 ---
@@ -66,7 +68,7 @@ front-end/
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
-    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ Desktop/ TV/ · header-hooks/ · header-utils/
+    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ · header-hooks/ · header-utils/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
     │   ├── settings-capsule/            #   fixed Theme + Settings capsule
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
@@ -223,7 +225,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-05 | ✅ (test files included) |
-| `pnpm test` | 2026-12-05 | ✅ 470 tests in 51 files |
+| `pnpm test` | 2026-12-05 | ✅ 516 tests in 58 files |
 | `pnpm build` | 2026-12-05 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

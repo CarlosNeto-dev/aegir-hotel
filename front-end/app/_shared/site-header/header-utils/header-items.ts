@@ -1,3 +1,4 @@
+import { PAGES } from "@/app/_shared/lib/pages";
 import { DAY_END, DAY_START, formatHour } from "@/app/_shared/lib/data/day-moments";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { PHOTOS } from "@/app/_shared/lib/data/photos";
@@ -65,8 +66,18 @@ export const BRAND = { label: "Aegir", href: "#abertura" } as const;
 
 export const ACTIONS = {
   account: { label: "Entrar", controls: "painel-conta" },
+  accountData: { label: "Dados da conta", controls: "painel-conta" },
   settings: { label: "Ajustes", controls: "painel-ajustes" },
 } as const;
+
+/*
+ * As abas do header nas páginas da conta. São páginas (Link do Next); os
+ * "Dados da conta" ficam fora daqui porque abrem o painel, não uma página.
+ */
+export const ACCOUNT_TABS = [
+  { id: "bookings", label: "Minhas reservas", href: PAGES.myBookings },
+  { id: "payments", label: "Pagamentos", href: PAGES.payments },
+] as const;
 
 /* O header da TV divide o menu em dois lados da marca; com número ímpar, a esquerda leva um a mais. */
 const TV_SPLIT = Math.ceil(NAV_ITEMS.length / 2);

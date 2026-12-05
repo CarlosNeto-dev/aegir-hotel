@@ -291,10 +291,12 @@ minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBooki
 pagamentos/                   /pagamentos            (payments-layout/PaymentsMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
 _shared/
-  site-header/                SiteHeaderLayout/ SiteHeaderMobile/ SiteHeaderDesktop/ SiteHeaderTV/
-                              header-hooks/ ActiveSectionProvider useActiveSection
-                                            useHeaderHidden scroll-to-section
-                              header-utils/ header-items.ts HeaderAccount HeaderBrand HeaderCta
+  site-header/                SiteHeaderLayout/ SiteHeaderMobile/ SiteHeaderMobileAccount/
+                              SiteHeaderDesktop/ SiteHeaderTV/
+                              header-hooks/ ActiveSectionProvider useActiveSection usePillIndicator
+                                            useHeaderHidden useMenuFocus scroll-to-section
+                              header-utils/ header-items.ts header-routes.ts AccountTabs
+                                            HeaderAccount HeaderBrand HeaderCta
                                             HeaderIcons HeaderNavList LequeHint SectionLink
   panels/                     PanelProvider/ SidePanel/
     settings-panel/           SettingsPanel/ SettingsProvider/
@@ -456,6 +458,28 @@ Import with the alias and the full path to the component file, e.g.
   - Counts written in words ("seis lugares"): `numberWords()` in
     `number-words.ts`, always from the data length.
   - Nav items: `site-header/header-utils/header-items.ts`.
+  - Which header each route gets (#37): `site-header/header-utils/header-routes.ts`
+    (`getHeaderVersion`, `showsAccount`), in the shape of `settings-routes.ts`,
+    matched by `startsWith`:
+    - `landing` (the sections; also every route without a rule, like
+      `/acomodacoes`);
+    - `account` (`/minhas-reservas`, `/pagamentos`): `AccountTabs` (Minhas
+      reservas, Pagamentos as links; "Dados da conta" a button that toggles
+      the Account panel) inside the same desktop pill, with the active page
+      marked by `aria-current="page"` and the same sliding pill
+      (`usePillIndicator`, shared with `HeaderNavList`). Where the landing
+      shows its mobile header (below 880px, and up to 1023px with Grande or
+      Maior text), `SiteHeaderMobileAccount` shows instead and opens a plain
+      list rather than the fan of section cards. Both mobile menus share the
+      keyboard rules (focus on open, Esc, Tab trap, focus back to the button,
+      close on desktop width) in `header-hooks/useMenuFocus.ts`. On a TV these
+      pages keep the desktop pill at 1.5x (no TV header there);
+    - `brand` (`/redefinir-senha`): only AEGIR, no tabs, CTA or account.
+    - The account circle (`HeaderAccount`) shows on `/` exactly and on the
+      `account` routes, never on `/acomodacoes`.
+    - The TV look of the shared pieces (brand, links, Reservar) is scoped with
+      the `in-tv-header` mixin (`SiteHeaderTV` marks its root `data-tv-header`),
+      not `on-tv`, so the desktop pill on a TV keeps its own size.
   - Page paths and the booking button: `lib/pages.ts` (`PAGES`, `CTA`).
     Every "Reservar" (header, hero, Suites, Compare, footer) goes to
     `PAGES.accommodations` through `next/link`, never `SectionLink`, which
