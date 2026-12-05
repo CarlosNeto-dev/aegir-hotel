@@ -20,8 +20,14 @@
     }
   }
 
+  /* Na TV, a landing tem o header da TV. As páginas da conta não têm versão de TV: usam esta pílula, com o tamanho do monitor largo. */
   @include on-tv {
     display: none;
+
+    &[data-version="account"] {
+      @include row-center;
+      zoom: 1.5;
+    }
   }
 
   /* No monitor largo, o mesmo header fica 1,5x maior, como a cápsula, para combinar com o resto da página. É zoom, e não transform: o zoom muda o espaço ocupado, então a pílula do SiteHeaderLayout cresce junto e o header-bottom.ts mede a altura certa. */
