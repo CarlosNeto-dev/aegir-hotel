@@ -1,0 +1,253 @@
+@use "sass:math";
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+/*
+ * O postal foi desenhado num quadro de 820 x 520 (protótipo C): a frente com
+ * 420 de largura e o verso com 470. Cada medida vira uma fração da largura do
+ * postal (cqw), então ele encolhe inteiro com a coluna, sem zoom. A frente e o
+ * verso têm cada um a sua escala (--front, --back: a largura da face em cqw),
+ * porque no celular as duas faces ficam empilhadas, quase na largura toda.
+ */
+@function card($px) {
+  @return calc(#{math.div($px, 820) * 100} * 1cqw);
+}
+
+@function front($px) {
+  @return calc(var(--front) * 1cqw * #{math.div($px, 420)});
+}
+
+@function back($px) {
+  @return calc(var(--back) * 1cqw * #{math.div($px, 470)});
+}
+
+.root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(2.4rem, 4.5svh, 4rem);
+  text-align: center;
+
+  @include wide-or-tv {
+    gap: clamp(3.2rem, 4.5svh, 6.4rem);
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6rem;
+
+  @include wide-or-tv {
+    gap: 2.4rem;
+  }
+}
+
+.lead {
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.4;
+  @include fluid(font-size, 1.8rem, 2.2rem, 3.6rem);
+}
+
+.sub {
+  @include copy;
+  max-width: 52rem;
+
+  @include wide-or-tv {
+    max-width: 88rem;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.2rem;
+  margin-top: 0.8rem;
+
+  @include wide-or-tv {
+    gap: 2rem;
+  }
+}
+
+// O pill-button ocupa a largura toda (serve aos painéis); aqui fica do tamanho do texto.
+.primary {
+  @include pill-button(solid);
+  width: auto;
+}
+
+.secondary {
+  @include pill-button(outline);
+  width: auto;
+}
+
+/*
+ * O palco do postal ocupa a altura que sobra abaixo do texto (flex: 1), e o
+ * postal, absoluto dentro dele, mede a altura pelo palco (height em %) e a
+ * largura pela proporção. Assim a página vazia cabe numa tela só, sem
+ * rolagem; abaixo de 22rem de palco (tela baixa) o postal para de encolher e
+ * a página rola. Com cqh não dava: a altura do palco, vinda de um flex dentro
+ * de outro, ainda não existia quando o postal pedia a medida (dava 0). No
+ * celular as faces ficam empilhadas e a página rola normalmente.
+ */
+.stage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+
+  @include from-tablet {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 22rem;
+  }
+}
+
+// Celular: as duas faces empilhadas, o verso por cima do pé da foto.
+.postcard {
+  --front: 88;
+  --back: 92;
+  position: relative;
+  width: min(36rem, 100%);
+  container-type: inline-size;
+  text-align: left;
+
+  // 92%: sobra um respiro para as pontas dos cartões tortos.
+  @include from-tablet {
+    --front: #{math.div(420, 820) * 100};
+    --back: #{math.div(470, 820) * 100};
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: auto;
+    max-width: 100%;
+    height: min(92%, #{56rem * math.div(520, 820)});
+    aspect-ratio: 820 / 520;
+    translate: -50% 0;
+  }
+
+  @include wide-or-tv {
+    height: min(92%, #{96rem * math.div(520, 820)});
+  }
+}
+
+.front,
+.back {
+  box-shadow:
+    0 card(30) card(60) card(-30) var(--color-shadow),
+    0 2px 6px var(--color-shadow),
+    0 0 0 1px var(--color-line);
+}
+
+.front {
+  width: calc(var(--front) * 1cqw);
+  padding: front(14) front(14) front(46);
+  background: var(--color-white);
+  rotate: -4deg;
+
+  @include from-tablet {
+    position: absolute;
+    top: card(30);
+    left: card(10);
+    rotate: -5deg;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 392 / 300;
+    object-fit: cover;
+  }
+
+  p {
+    margin: front(12) front(2) 0;
+    color: var(--color-ink);
+    font-family: var(--font-title);
+    font-size: front(17);
+    font-style: italic;
+  }
+}
+
+/*
+ * No celular o verso fica pequeno: as letras têm um piso (max), senão o
+ * "AEGIR · MILOS" e as linhas viravam pontinhos.
+ */
+.back {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: back(22);
+  width: calc(var(--back) * 1cqw);
+  aspect-ratio: 470 / 320;
+  margin: -5% 0 0 auto;
+  padding: back(28);
+  background: var(--color-paper);
+  rotate: 2deg;
+
+  @include from-tablet {
+    position: absolute;
+    top: card(90);
+    right: 0;
+    margin: 0;
+    rotate: 3deg;
+  }
+}
+
+.message {
+  color: var(--color-grey);
+  font-family: var(--font-title);
+  font-size: max(back(18), 1.3rem);
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.divider {
+  background: var(--color-line);
+}
+
+.stamp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: back(72);
+  height: back(88);
+  margin-left: auto;
+  border: max(back(1.5), 1px) dashed var(--color-line-strong);
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  font-size: max(back(9), 0.8rem);
+  letter-spacing: 0.2em;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: back(26);
+  margin-top: back(28);
+  padding: 0;
+  list-style: none;
+
+  li {
+    height: max(back(20), 1.4rem);
+    border-bottom: 1px solid var(--color-line-strong);
+    color: var(--color-grey);
+    font-family: var(--font-mono);
+    font-size: max(back(12), 0.9rem);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+}
+
+.imprint {
+  position: absolute;
+  bottom: back(16);
+  left: back(28);
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  font-size: max(back(8.5), 0.8rem);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
