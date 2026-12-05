@@ -1,9 +1,16 @@
 import type Lenis from "lenis";
+import { LOADER_DONE } from "../overlays/SiteLoader/site-loader-script";
 import { ScrollTrigger } from "./gsap";
 import { prefersLessMotion } from "./motion";
 
 type Anchor = () => number;
-type Curtain = (label: string, jump: () => void, done: () => void) => void;
+
+/*
+ * A cortina cobre a tela, chama jump() coberta e avisa done() no fim. Numa
+ * troca de página vem também hold: a cortina fica fechada até ele resolver
+ * (a página nova pronta), senão ela abriria sobre uma tela ainda vazia.
+ */
+type Curtain = (label: string, jump: () => void, done: () => void, hold?: Promise<void>) => void;
 
 export const JUMP_EVENT = "aegir:jump";
 
@@ -12,6 +19,13 @@ const FAR_SCREENS = 1.5;
 /* Redes de segurança da cortina: o salto sai até 800 ms e a navegação se solta até 2,4 s, mesmo que a cortina falhe. */
 const JUMP_GUARD_MS = 800;
 const DONE_GUARD_MS = 2400;
+
+/* Numa troca de página, a cortina espera a página nova no máximo 8 s (o mesmo teto da tela de carregamento). */
+const READY_GUARD_MS = 8000;
+
+/* A landing está pronta quando o catálogo chegou (com dados ou erro): é a mesma marca que a tela de carregamento espera. */
+const LANDING_READY = '[data-catalog="ready"]';
+const READY_POLL_MS = 100;
 
 const anchors = new Map<string, Anchor>();
 let lenis: Lenis | null = null;
@@ -206,4 +220,86 @@ export function goToSection(id: string, label: string) {
     done();
   }
   return true;
+}
+
+/*
+ * Resolve quando a landing está no endereço e com o catálogo pronto. Olha de
+ * tempos em tempos em vez de ouvir o React: quem pede é uma página que já
+ * saiu da tela, e a landing não sabe que alguém está esperando.
+ */
+export function landingReady(): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (window.location.pathname === "/" && document.querySelector(LANDING_READY)) {
+        resolve();
+        return;
+      }
+      window.setTimeout(check, READY_POLL_MS);
+    };
+    check();
+  });
+}
+
+/*
+ * Troca de página com a cortina das seções: ela sobe, a rota muda com a tela
+ * coberta (navigate) e ela só desce quando whenReady() resolve, ou depois de
+ * 8 s. Devolve false quando não há cortina ou o movimento está reduzido: aí o
+ * link segue sozinho, como um link comum. Um pedido com a cortina no ar é
+ * ignorado.
+ */
+export function goToPage(
+  href: string,
+  label: string,
+  navigate: (href: string) => void,
+  whenReady: () => Promise<void>,
+): boolean {
+  if (moving) return true;
+  if (prefersLessMotion() || !curtain) return false;
+
+  moving = true;
+
+  let jumped = false;
+  let finished = false;
+  let release = (): void => undefined;
+  const hold = new Promise<void>((resolve) => (release = resolve));
+
+  const jump = () => {
+    if (jumped) return;
+    jumped = true;
+    navigate(href);
+    void whenReady().then(release);
+  };
+
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    jump();
+    release();
+    moving = false;
+  };
+
+  window.setTimeout(jump, JUMP_GUARD_MS);
+  window.setTimeout(release, READY_GUARD_MS);
+  window.setTimeout(done, READY_GUARD_MS + DONE_GUARD_MS);
+
+  try {
+    curtain(label, jump, done, hold);
+  } catch {
+    done();
+  }
+  return true;
+}
+
+/*
+ * Ida de outra página para a landing, atrás da cortina. A cortina faz as vezes
+ * da tela de carregamento: sem marcar o loader como feito, quem abriu o site
+ * direto numa página de conta veria a cortina descer e a tela de carregamento
+ * começar logo em seguida.
+ */
+export function goToLanding(label: string, push: (href: string) => void): boolean {
+  const navigate = (href: string) => {
+    document.documentElement.dataset.siteLoader = LOADER_DONE;
+    push(href);
+  };
+  return goToPage("/", label, navigate, landingReady);
 }

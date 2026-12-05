@@ -22,6 +22,7 @@ Current state (checked 2026-12-04):
 - On a TV, or with `#tv` at the end of the URL, the long page is replaced by a
   curved coverflow (`(landing)/landing-tv/`).
 - `/acomodacoes` lists the accommodation types from the API catalogue.
+- `/minhas-reservas` lists the signed-in guest's bookings from the API (#154).
 - `/redefinir-senha` resets the password through the API (#60).
 - `/pagamentos` is a placeholder.
 - `/ambientes-3d` has no `page.tsx`. It stays switched off until the 3D exists.

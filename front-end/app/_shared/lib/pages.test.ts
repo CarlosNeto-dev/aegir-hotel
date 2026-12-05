@@ -5,6 +5,7 @@ describe("PAGES", () => {
   it("aponta para as pastas de rota do app", () => {
     expect(PAGES).toEqual({
       accommodations: "/acomodacoes",
+      myBookings: "/minhas-reservas",
       payments: "/pagamentos",
       resetPassword: "/redefinir-senha",
     });
