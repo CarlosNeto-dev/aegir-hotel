@@ -74,7 +74,7 @@ front-end/
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
     │                                    #   dialog/ (useModalFocus: inert outside, Tab trap, Esc, focus back)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations · hooks/useAccommodationTypes)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance · hooks/useAccommodationTypes)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
