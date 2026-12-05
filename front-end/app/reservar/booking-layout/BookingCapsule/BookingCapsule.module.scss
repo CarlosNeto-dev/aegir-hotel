@@ -1,0 +1,132 @@
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// O texto secundário da cápsula: a tinta com 78%, legível sobre o vidro claro.
+$muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
+
+.root {
+  position: fixed;
+  left: 50%;
+  bottom: 2.8rem;
+  z-index: $z-aside;
+  display: flex;
+  align-items: stretch;
+  max-width: calc(100vw - 2 * var(--gutter));
+  min-height: 8.8rem;
+  padding: 0.8rem 1rem 0.8rem 0.8rem;
+  border: 1px solid var(--color-glass-edge);
+  border-radius: $pill;
+  background: color-mix(in srgb, var(--color-white) 82%, transparent);
+  box-shadow: 0 2.4rem 6rem -2.4rem var(--color-shadow);
+  color: var(--color-ink);
+  translate: -50% 0;
+  @include backdrop(blur($blur) saturate(1.2));
+
+  .label {
+    display: block;
+    margin-bottom: 0.6rem;
+    color: $muted;
+    font: 500 1.15rem/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  // Os quatro blocos, separados por um fio fino.
+  .field,
+  .dates,
+  .guests,
+  .total {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  > * + * {
+    border-left: 1px solid var(--color-line);
+  }
+
+  .suite,
+  .date {
+    display: grid;
+    align-content: center;
+    height: 100%;
+    padding: 0 2.4rem;
+    border: 0;
+    border-radius: $pill;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s linear;
+
+    &[aria-expanded="true"] {
+      background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+      }
+    }
+  }
+
+  .suite {
+    padding-left: 2.8rem;
+  }
+
+  .name {
+    font: 400 1.8rem/1.15 var(--font-title);
+    white-space: nowrap;
+  }
+
+  .rate {
+    margin-top: 0.3rem;
+    color: $muted;
+    font: 400 1.3rem/1.3 var(--font-body);
+    white-space: nowrap;
+  }
+
+  .value {
+    font: 500 1.6rem/1.2 var(--font-body);
+    white-space: nowrap;
+
+    &[data-empty] {
+      color: $muted;
+      font-weight: 400;
+    }
+  }
+
+  .guests {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 2.4rem;
+  }
+
+  .total {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 16rem;
+    margin: 0;
+    padding: 0 2.4rem;
+  }
+
+  // Os popovers abrem acima da cápsula: o calendário centrado nas duas datas,
+  // a lista de suítes alinhada ao começo do campo.
+  .popover {
+    position: absolute;
+    bottom: calc(100% + 2rem);
+    left: 50%;
+    translate: -50% 0;
+
+    &[data-align="start"] {
+      left: 0;
+      translate: none;
+    }
+  }
+}
