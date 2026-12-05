@@ -164,6 +164,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/preferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar preferências
+         * @description Devolve as preferências do usuário da sessão. Uma preferência nula nunca foi escolhida: vale a do aparelho.
+         */
+        get: operations["consultar_preferencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Alterar preferências
+         * @description Altera só as preferências enviadas; `null` apaga a escolha, que volta a seguir o aparelho. Cada preferência aceita só os códigos das opções do site; um código desconhecido responde 422.
+         */
+        patch: operations["alterar_preferencias"];
+        trace?: never;
+    };
     "/api/catalogo/tipos-acomodacao": {
         parameters: {
             query?: never;
@@ -184,10 +208,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reservas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar reservas
+         * @description Lista as reservas do cliente da sessão, de todos os status, da mais recente para a mais antiga, em páginas. `tamanho` vai de 1 a 50, com padrão 10. Para a página seguinte, envie em `cursor` o `proximo_cursor` da página atual; ele é nulo na última página. Valores em dinheiro são strings decimais com 2 casas.
+         */
+        get: operations["listar_reservas"];
+        put?: never;
+        /**
+         * Solicitar reserva
+         * @description Cria uma reserva pendente para o cliente da sessão. O cliente escolhe o tipo de acomodação pelo código, as datas e a quantidade de hóspedes; o sistema escolhe uma acomodação livre do tipo no período e contrata a diária de catálogo. O check-in é hoje ou depois, no fuso do hotel, e o check-out não conta como noite: uma reserva pode começar no dia em que outra termina. A quantidade de hóspedes acima da capacidade do tipo responde 422 em `quantidade_hospedes`. Valores em dinheiro são strings decimais com 2 casas.
+         */
+        post: operations["solicitar_reserva"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reservas/{reserva_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar reserva
+         * @description Cancela uma reserva do cliente da sessão e libera o período da acomodação. Uma reserva pendente é cancelada a qualquer momento; uma confirmada, até o prazo de cancelamento, 72 horas antes do horário de check-in (14h da data de check-in, no fuso do hotel). Depois do prazo, só a recepção cancela a reserva. Reservas já canceladas ou com check-in ou check-out realizado não são canceladas. O cancelamento não gera reembolso.
+         */
+        post: operations["cancelar_reserva"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AlteracaoPreferencias
+         * @description The same fields as the preferências; only the ones sent change.
+         * @example {
+         *       "alto_contraste": true,
+         *       "fonte": "easy",
+         *       "tema": "dark"
+         *     }
+         */
+        AlteracaoPreferencias: {
+            /**
+             * Tema
+             * @description Tema claro ou escuro.
+             */
+            tema?: ("light" | "dark") | null;
+            /**
+             * Cursor
+             * @description Forma do cursor.
+             */
+            cursor?: ("system" | "circle" | "ring" | "dot" | "ring-dot" | "crosshair" | "diamond" | "trail") | null;
+            /**
+             * Cor Cursor
+             * @description Cor do cursor.
+             */
+            cor_cursor?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Efeito Toque
+             * @description Efeito desenhado onde a tela é tocada.
+             */
+            efeito_toque?: ("none" | "wave" | "ring" | "dot" | "spark") | null;
+            /**
+             * Cor Toque
+             * @description Cor do efeito de toque.
+             */
+            cor_toque?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Foco
+             * @description Moldura do elemento com o foco do teclado.
+             */
+            foco?: ("frame" | "thick" | "glow" | "fill") | null;
+            /**
+             * Cor Foco
+             * @description Cor da moldura do foco.
+             */
+            cor_foco?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Fonte
+             * @description Par de fontes do site.
+             */
+            fonte?: ("classic" | "elegant" | "modern" | "easy") | null;
+            /**
+             * Tamanho Texto
+             * @description Tamanho do texto.
+             */
+            tamanho_texto?: ("normal" | "large" | "larger") | null;
+            /**
+             * Alto Contraste
+             * @description Textos secundários e bordas mais fortes.
+             */
+            alto_contraste?: boolean | null;
+            /**
+             * Foco Reforcado
+             * @description Moldura do foco mais grossa.
+             */
+            foco_reforcado?: boolean | null;
+            /**
+             * Rodape
+             * @description Desenho do rodapé.
+             */
+            rodape?: ("simple" | "fragments" | "shell") | null;
+            /**
+             * Formato Fotos
+             * @description Formato das fotos do site.
+             */
+            formato_fotos?: ("rounded" | "square" | "arch" | "fragment") | null;
+        };
         /** Amenidade */
         Amenidade: {
             /**
@@ -268,6 +412,77 @@ export interface components {
          */
         Perfil: "CLIENTE" | "RECEPCIONISTA";
         /**
+         * Preferencias
+         * @description Every preferência is null until chosen: then the device decides.
+         */
+        Preferencias: {
+            /**
+             * Tema
+             * @description Tema claro ou escuro.
+             */
+            tema?: ("light" | "dark") | null;
+            /**
+             * Cursor
+             * @description Forma do cursor.
+             */
+            cursor?: ("system" | "circle" | "ring" | "dot" | "ring-dot" | "crosshair" | "diamond" | "trail") | null;
+            /**
+             * Cor Cursor
+             * @description Cor do cursor.
+             */
+            cor_cursor?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Efeito Toque
+             * @description Efeito desenhado onde a tela é tocada.
+             */
+            efeito_toque?: ("none" | "wave" | "ring" | "dot" | "spark") | null;
+            /**
+             * Cor Toque
+             * @description Cor do efeito de toque.
+             */
+            cor_toque?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Foco
+             * @description Moldura do elemento com o foco do teclado.
+             */
+            foco?: ("frame" | "thick" | "glow" | "fill") | null;
+            /**
+             * Cor Foco
+             * @description Cor da moldura do foco.
+             */
+            cor_foco?: ("ink" | "moss" | "sea") | null;
+            /**
+             * Fonte
+             * @description Par de fontes do site.
+             */
+            fonte?: ("classic" | "elegant" | "modern" | "easy") | null;
+            /**
+             * Tamanho Texto
+             * @description Tamanho do texto.
+             */
+            tamanho_texto?: ("normal" | "large" | "larger") | null;
+            /**
+             * Alto Contraste
+             * @description Textos secundários e bordas mais fortes.
+             */
+            alto_contraste?: boolean | null;
+            /**
+             * Foco Reforcado
+             * @description Moldura do foco mais grossa.
+             */
+            foco_reforcado?: boolean | null;
+            /**
+             * Rodape
+             * @description Desenho do rodapé.
+             */
+            rodape?: ("simple" | "fragments" | "shell") | null;
+            /**
+             * Formato Fotos
+             * @description Formato das fotos do site.
+             */
+            formato_fotos?: ("rounded" | "square" | "arch" | "fragment") | null;
+        };
+        /**
          * RedefinicaoSenha
          * @example {
          *       "senha": "Senha-de-exemplo1",
@@ -287,6 +502,59 @@ export interface components {
              * @description Senha de 8 a 128 caracteres, com ao menos uma letra maiúscula, uma letra minúscula, um número e um símbolo (caractere que não seja letra, número ou espaço).
              */
             senha: string;
+        };
+        /** Reserva */
+        Reserva: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Identificador da reserva.
+             */
+            id: string;
+            /** @description Status da reserva. */
+            status: components["schemas"]["StatusReserva"];
+            /**
+             * Data Check In
+             * Format: date
+             * @description Data de entrada, a primeira noite.
+             */
+            data_check_in: string;
+            /**
+             * Data Check Out
+             * Format: date
+             * @description Data de saída, que não conta como noite.
+             */
+            data_check_out: string;
+            /**
+             * Quantidade Hospedes
+             * @description Número de pessoas que ocupam a acomodação durante a estadia.
+             */
+            quantidade_hospedes: number;
+            /**
+             * Diaria Contratada
+             * @description Preço por noite acordado na reserva, em reais, como string decimal com 2 casas.
+             */
+            diaria_contratada: string;
+            /** @description Tipo da acomodação reservada. */
+            tipo_acomodacao: components["schemas"]["TipoAcomodacaoReservado"];
+            /**
+             * Valor Total
+             * @description Valor da estadia: noites vezes a diária contratada, em reais, como string decimal com 2 casas.
+             */
+            readonly valor_total: string;
+        };
+        /** ReservasPage */
+        ReservasPage: {
+            /**
+             * Itens
+             * @description Reservas da página, da mais recente para a mais antiga.
+             */
+            itens: components["schemas"]["Reserva"][];
+            /**
+             * Proximo Cursor
+             * @description Identificador da última reserva da página, para pedir a próxima; nulo quando não há mais reservas.
+             */
+            proximo_cursor: string | null;
         };
         /** Sessao */
         Sessao: {
@@ -318,6 +586,44 @@ export interface components {
              */
             email: string;
         };
+        /**
+         * SolicitacaoReserva
+         * @example {
+         *       "codigo": "suite-falesia",
+         *       "data_check_in": "2026-12-20",
+         *       "data_check_out": "2026-12-24",
+         *       "quantidade_hospedes": 2
+         *     }
+         */
+        SolicitacaoReserva: {
+            /**
+             * Codigo
+             * @description Código do tipo de acomodação desejado.
+             */
+            codigo: string;
+            /**
+             * Data Check In
+             * Format: date
+             * @description Data de entrada, hoje ou depois, no fuso do hotel.
+             */
+            data_check_in: string;
+            /**
+             * Data Check Out
+             * Format: date
+             * @description Data de saída, depois do check-in.
+             */
+            data_check_out: string;
+            /**
+             * Quantidade Hospedes
+             * @description Número de hóspedes, até a capacidade do tipo.
+             */
+            quantidade_hospedes: number;
+        };
+        /**
+         * StatusReserva
+         * @enum {string}
+         */
+        StatusReserva: "PENDENTE" | "CONFIRMADA" | "CANCELADA" | "CHECK_IN_REALIZADO" | "CHECK_OUT_REALIZADO";
         /** TipoAcomodacao */
         TipoAcomodacao: {
             /**
@@ -361,6 +667,24 @@ export interface components {
              * @description Amenidades oferecidas, por nome.
              */
             amenidades: components["schemas"]["Amenidade"][];
+        };
+        /** TipoAcomodacaoReservado */
+        TipoAcomodacaoReservado: {
+            /**
+             * Codigo
+             * @description Código do tipo de acomodação reservado.
+             */
+            codigo: string;
+            /**
+             * Nome
+             * @description Nome do tipo de acomodação reservado.
+             */
+            nome: string;
+            /**
+             * Foto Url
+             * @description Endereço da foto do tipo de acomodação.
+             */
+            foto_url: string;
         };
         /** Usuario */
         Usuario: {
@@ -738,6 +1062,114 @@ export interface operations {
             };
         };
     };
+    consultar_preferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preferências do usuário. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "tema": "dark",
+                     *       "cursor": "ring",
+                     *       "cor_cursor": "sea",
+                     *       "foco": "frame",
+                     *       "cor_foco": "ink",
+                     *       "fonte": "easy",
+                     *       "tamanho_texto": "large",
+                     *       "alto_contraste": true,
+                     *       "foco_reforcado": false,
+                     *       "formato_fotos": "rounded"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Preferencias"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alterar_preferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlteracaoPreferencias"];
+            };
+        };
+        responses: {
+            /** @description Preferências alteradas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "tema": "dark",
+                     *       "cursor": "ring",
+                     *       "cor_cursor": "sea",
+                     *       "foco": "frame",
+                     *       "cor_foco": "ink",
+                     *       "fonte": "easy",
+                     *       "tamanho_texto": "large",
+                     *       "alto_contraste": true,
+                     *       "foco_reforcado": false,
+                     *       "formato_fotos": "rounded"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Preferencias"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
     listar_tipos_acomodacao: {
         parameters: {
             query?: never;
@@ -757,23 +1189,274 @@ export interface operations {
                      * @example [
                      *       {
                      *         "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
-                     *         "nome": "Suíte Duna",
-                     *         "codigo": "duna",
-                     *         "descricao": "Suíte de casal com varanda voltada para as dunas.",
+                     *         "nome": "Suíte Falésia",
+                     *         "codigo": "suite-falesia",
+                     *         "descricao": "60 m² na falésia, com terraço de 25 m² voltado para o poente.",
                      *         "capacidade": 2,
-                     *         "diaria_catalogo": "1280.00",
-                     *         "foto_url": "/photos/suite-dune.webp",
+                     *         "diaria_catalogo": "8700.00",
+                     *         "foto_url": "/photos/suite-cliff.webp",
                      *         "amenidades": [
                      *           {
-                     *             "nome": "Ar-condicionado",
-                     *             "codigo": "ar-condicionado",
-                     *             "descricao": "Ar-condicionado com controle individual."
+                     *             "nome": "Terraço",
+                     *             "codigo": "terraco",
+                     *             "descricao": "Terraço de 25 m² com duas espreguiçadeiras de carvalho."
                      *           }
                      *         ]
                      *       }
                      *     ]
                      */
                     "application/json": components["schemas"]["TipoAcomodacao"][];
+                };
+            };
+        };
+    };
+    listar_reservas: {
+        parameters: {
+            query?: {
+                /** @description Quantidade de reservas por página. */
+                tamanho?: number;
+                /** @description `proximo_cursor` da página anterior; omita para a primeira página. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de reservas do cliente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "itens": [
+                     *         {
+                     *           "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *           "status": "PENDENTE",
+                     *           "data_check_in": "2026-12-20",
+                     *           "data_check_out": "2026-12-24",
+                     *           "quantidade_hospedes": 2,
+                     *           "diaria_contratada": "8700.00",
+                     *           "valor_total": "34800.00",
+                     *           "tipo_acomodacao": {
+                     *             "codigo": "suite-falesia",
+                     *             "nome": "Suíte Falésia",
+                     *             "foto_url": "/photos/suite-cliff.webp"
+                     *           }
+                     *         }
+                     *       ],
+                     *       "proximo_cursor": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReservasPage"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Acesso não permitido para o seu perfil. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    solicitar_reserva: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitacaoReserva"];
+            };
+        };
+        responses: {
+            /** @description Reserva pendente criada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *       "status": "PENDENTE",
+                     *       "data_check_in": "2026-12-20",
+                     *       "data_check_out": "2026-12-24",
+                     *       "quantidade_hospedes": 2,
+                     *       "diaria_contratada": "8700.00",
+                     *       "valor_total": "34800.00",
+                     *       "tipo_acomodacao": {
+                     *         "codigo": "suite-falesia",
+                     *         "nome": "Suíte Falésia",
+                     *         "foto_url": "/photos/suite-cliff.webp"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Reserva"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Acesso não permitido para o seu perfil. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Tipo de acomodação não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Nenhuma acomodação livre no período. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    cancelar_reserva: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da reserva. */
+                reserva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reserva cancelada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *       "status": "CANCELADA",
+                     *       "data_check_in": "2026-12-20",
+                     *       "data_check_out": "2026-12-24",
+                     *       "quantidade_hospedes": 2,
+                     *       "diaria_contratada": "8700.00",
+                     *       "valor_total": "34800.00",
+                     *       "tipo_acomodacao": {
+                     *         "codigo": "suite-falesia",
+                     *         "nome": "Suíte Falésia",
+                     *         "foto_url": "/photos/suite-cliff.webp"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Reserva"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Acesso não permitido para o seu perfil. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Reserva não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A reserva não pode ser cancelada. Prazo de cancelamento encerrado. Fale com a recepção. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
                 };
             };
         };
