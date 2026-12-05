@@ -74,7 +74,9 @@ before claiming the production image is green.
       default), 12 line icons ("Traço único"), 8 night-sky icons ("Céu de
       Milos", drawn in `auth/ProfileIcon/`, listed in `profile-catalog.ts`)
       or an upload. Uploads are JPG/PNG/WebP up to 5 MB, shrunk in the
-      browser to WebP (`photo-upload.ts`). Esc closes the picker, not the
+      browser to WebP (`photo-upload.ts`, `UPLOAD_LIMITS`: 320 px / 100 KB
+      for the photo, 960 px / 300 KB for the cover, the API limits; the
+      quality drops until it fits). Esc closes the picker, not the
       panel;
     - these swaps are never a hard cut (`account-hooks/useSwapMotion.ts`,
       `account-utils/swap-motion.ts`). What is on screen becomes a frozen,
@@ -91,12 +93,27 @@ before claiming the production image is green.
     - the `SidePanel` body keeps `scrollbar-gutter: stable both-edges`: the
       tall avatar picker made the scrollbar appear and the content narrow
       for a moment;
-    - the profile (phrase, cover, photo) lives in `localStorage`, one key
-      per account (`profile:<hash of the e-mail>`, `auth/guest-profile.ts`),
-      until the backend has the fields. Anything bad in storage falls back
-      to the default, and an upload must be a `data:image/(png|jpeg|webp)`
-      URL. `useGuestProfile` (`useSyncExternalStore`) keeps the header
-      avatar and the panel in step;
+    - the profile (phrase, cover, avatar) lives in the account, through
+      `endpoints/appearance.ts` (`GET`/`PATCH /api/aparencia`, and a binary
+      `PUT`/`GET` per image on `/avatar` and `/capa`, backend ADR 0023).
+      Each image comes as `{ codigo }` (preset), `{ enviada_em }` (uploaded)
+      or `null` (site default); `"codigo" in image` tells the two apart.
+      `auth/guest-profile.ts` is pure (types, `toProfile`,
+      `toAppearanceChange`); `auth/profile-store.ts` holds the state of the
+      signed-in account:
+      - one read per account (the header and the panel share it); until it
+        answers, the default (initials, automatic cover);
+      - a change shows at once and goes back if the API refuses (only the
+        parts not changed again meanwhile); `beforeRevert` lets `SignedIn`
+        play the soft swap on the way back too;
+      - an uploaded image is read through the client (so the 401 refresh
+        works), never by `<img src="/api/...">`, and shown from a `blob:`
+        URL, released 2 s after it leaves the screen;
+      - an unknown preset code falls back to the default;
+      - the old `profile:*` keys of `localStorage` (#160) are deleted once
+        per visit.
+      `useGuestProfile` (`useSyncExternalStore`) keeps the header avatar and
+      the panel in step. A refused phrase or image shows an alert line;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the seven sections, when either is true:
@@ -318,7 +335,8 @@ _shared/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
                               GuestAvatar/ ProfileIcon/ auth-utils.ts (Guest + toGuest)
-                              guest-profile.ts profile-catalog.ts useGuestProfile.ts
+                              guest-profile.ts profile-store.ts profile-catalog.ts
+                              useGuestProfile.ts
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
@@ -333,7 +351,7 @@ _shared/
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
-                                              password reset, me, logout)
+                                              password reset, me, logout) appearance (profile)
                                               bookings (the guest's, by cursor)
                                               chat payments (empty)
                                    hooks/ useAccommodationTypes.ts useBookings.ts

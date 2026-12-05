@@ -1,15 +1,22 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { DEFAULT_PROFILE, type GuestProfile, type ProfileChange } from "./guest-profile";
 import {
-  DEFAULT_PROFILE,
+  loadProfile,
   readProfile,
+  saveProfile,
   subscribeProfile,
-  writeProfile,
-  type GuestProfile,
-} from "./guest-profile";
+  type SaveFailure,
+} from "./profile-store";
 
-/* No servidor não existe armazenamento: o perfil padrão (as iniciais). */
+/* Salva uma mudança; devolve null quando deu certo, ou o motivo da recusa. */
+export type UpdateProfile = (
+  change: ProfileChange,
+  beforeRevert?: () => void,
+) => Promise<SaveFailure | null>;
+
+/* No servidor não há conta lida: o perfil padrão (as iniciais). */
 function serverProfile(): GuestProfile {
   return DEFAULT_PROFILE;
 }
@@ -17,16 +24,18 @@ function serverProfile(): GuestProfile {
 /*
  * O perfil de quem entrou (frase, capa e foto), o mesmo no header e no
  * painel: os dois leem a mesma loja, e uma mudança num redesenha o outro.
- * update grava só o que mudou e devolve false quando o navegador recusou.
+ * O perfil vem da conta, na API; até ele chegar, vale o padrão.
  */
-export function useGuestProfile(
-  email: string,
-): [GuestProfile, (change: Partial<GuestProfile>) => boolean] {
+export function useGuestProfile(email: string): [GuestProfile, UpdateProfile] {
   const read = useCallback(() => readProfile(email), [email]);
   const profile = useSyncExternalStore(subscribeProfile, read, serverProfile);
 
-  const update = useCallback(
-    (change: Partial<GuestProfile>) => writeProfile(email, { ...readProfile(email), ...change }),
+  useEffect(() => {
+    void loadProfile(email);
+  }, [email]);
+
+  const update = useCallback<UpdateProfile>(
+    (change, beforeRevert) => saveProfile(email, change, beforeRevert),
     [email],
   );
 
