@@ -59,10 +59,43 @@ before claiming the production image is green.
       leaving. To or from the signed-in view, with less motion or on TV, it
       only fades;
     - Entrar, Esqueci a senha and E-mail enviado show a short icon list
-      (`AccountPerks`, prototype v4) instead of a photo. `AccountShowcase`
-      stays only in the signed-in view ("Próxima estadia"). The backend
-      does not list a guest's bookings yet, so that card says "Nenhuma
-      estadia marcada" and invents no suite or dates;
+      (`AccountPerks`, prototype v4) instead of a photo;
+    - the signed-in view (`SignedIn`, prototype "Tudo no centro") has a
+      cover, the profile photo on its bottom edge, the name, a profile
+      phrase (`ProfilePhrase`, up to 80 characters, Enter or blur saves,
+      Esc cancels) and four cards: Suas estadias, Pagamentos feitos, Dados
+      da conta and Sair. A card's small line (`account-summary.ts`) shows
+      only real data; the API does not list bookings or payments yet, so
+      today the cards show only their titles;
+    - "Trocar capa" and the photo open `ProfilePicker` in place of the
+      cards (not over them). Cover: automatic (day photo in light, night
+      photo in dark), 7 Aegir photos or an upload. Photo: the initials (the
+      default), 12 line icons ("Traço único"), 8 night-sky icons ("Céu de
+      Milos", drawn in `auth/ProfileIcon/`, listed in `profile-catalog.ts`)
+      or an upload. Uploads are JPG/PNG/WebP up to 5 MB, shrunk in the
+      browser to WebP (`photo-upload.ts`). Esc closes the picker, not the
+      panel;
+    - these swaps are never a hard cut (`account-hooks/useSwapMotion.ts`,
+      `account-utils/swap-motion.ts`). What is on screen becomes a frozen,
+      inert copy in a layer of that part, before React swaps the content.
+      Cards ↔ picker: the old fades in 200 ms while the new grows (97% →
+      100%) from the clicked button; closing, the picker copy fades and
+      shrinks back to it. Cover and photo: the new one waits until its image
+      can be drawn, then settles in (104% / 92% → 100%) over the old copy,
+      which leaves only when covered. A click mid-swap freezes that frame,
+      so nothing jumps or blinks. Less motion or TV: a 200 ms fade. A
+      circle reveal was tried and dropped: clipping boxes of different
+      heights left the old cards showing under a short picker. The cards
+      sink a little while pressed (`scale: 0.97`);
+    - the `SidePanel` body keeps `scrollbar-gutter: stable both-edges`: the
+      tall avatar picker made the scrollbar appear and the content narrow
+      for a moment;
+    - the profile (phrase, cover, photo) lives in `localStorage`, one key
+      per account (`profile:<hash of the e-mail>`, `auth/guest-profile.ts`),
+      until the backend has the fields. Anything bad in storage falls back
+      to the default, and an upload must be a `data:image/(png|jpeg|webp)`
+      URL. `useGuestProfile` (`useSyncExternalStore`) keeps the header
+      avatar and the panel in step;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the seven sections, when either is true:
@@ -244,15 +277,18 @@ _shared/
                                                  ShapePicker TextSizePicker
                               settings-utils/ settings-options.ts settings-routes.ts
                                               settings-script.ts
-    account-panel/            AccountPanel/ AccountField/ AccountPerks/ AccountShowcase/
-                              FeedbackButton/
+    account-panel/            AccountPanel/ AccountField/ AccountPerks/ FeedbackButton/
+                              ProfilePhrase/ ProfilePicker/ (cover and photo choice)
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
+                              account-hooks/ useSwapMotion.ts (the soft swaps of SignedIn)
                               account-utils/ account-fields.ts account-views.ts account-rules.ts
-                                             form-feedback.ts page-turn.ts social-items.ts (empty)
+                                             form-feedback.ts page-turn.ts account-summary.ts
+                                             photo-upload.ts swap-motion.ts social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
-                              GuestAvatar/ auth-utils.ts (Guest + toGuest)
+                              GuestAvatar/ ProfileIcon/ auth-utils.ts (Guest + toGuest)
+                              guest-profile.ts profile-catalog.ts useGuestProfile.ts
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
