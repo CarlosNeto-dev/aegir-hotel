@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import { usePanels } from "../../PanelProvider/PanelProvider";
 import SidePanel from "../../SidePanel/SidePanel";
 import { ACTIONS } from "../../../site-header/header-utils/header-items";
@@ -20,6 +21,20 @@ import { usePointerKind } from "@/app/_shared/lib/device/usePointerKind";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import styles from "./SettingsPanel.module.scss";
 
+const SAVED_HERE = "As escolhas ficam salvas neste navegador.";
+
+/* Logado, a conta guarda quase tudo; o que depende da força do aparelho fica nele (useAccountSettings). */
+const SAVED_IN_ACCOUNT = "Salvas na sua conta. Rolagem, letras e velocidade ficam neste navegador.";
+
+/* A TV não mostra rolagem, letras nem velocidade: lá, a frase não fala delas. */
+const SAVED_IN_ACCOUNT_TV = "As escolhas ficam salvas na sua conta.";
+
+/* Onde as escolhas ficam guardadas, para quem está logado ou não, na TV ou não. */
+function savedWhere(signedIn: boolean, tv: boolean): string {
+  if (!signedIn) return SAVED_HERE;
+  return tv ? SAVED_IN_ACCOUNT_TV : SAVED_IN_ACCOUNT;
+}
+
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
@@ -33,6 +48,7 @@ export default function SettingsPanel() {
   // Na landing da TV não há rolagem, cursor nem rodapé: ficam só os ajustes
   // que mudam alguma coisa lá (fonte, formato das fotos e acessibilidade).
   const route = getRouteSettings(pathname, tv);
+  const { guest } = useAuth();
   const [hasOpened, setHasOpened] = useState(false);
 
   useEffect(() => {
@@ -45,7 +61,7 @@ export default function SettingsPanel() {
       id={ACTIONS.settings.controls}
       eyebrow={route.label}
       title={ACTIONS.settings.label}
-      foot={<p>As escolhas ficam salvas neste navegador.</p>}
+      foot={<p>{savedWhere(Boolean(guest), tv)}</p>}
     >
       <div className={styles.root}>
         {route.sections.map((id, index) => {

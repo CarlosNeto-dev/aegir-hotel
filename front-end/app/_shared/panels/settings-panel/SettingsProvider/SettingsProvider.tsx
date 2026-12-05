@@ -17,6 +17,7 @@ import {
   type PresetId,
   type Settings,
 } from "../settings-utils/settings-options";
+import { useAccountSettings } from "../settings-hooks/useAccountSettings";
 import { applySettings, loadSettings } from "../settings-utils/settings-script";
 
 type SettingsContextValue = {
@@ -37,6 +38,8 @@ export default function SettingsProvider({ children }: { children: ReactNode }) 
     setSettings(loadSettings());
     setReady(true);
   }, []);
+
+  useAccountSettings(settings, ready, setSettings);
 
   useEffect(() => {
     if (!ready) return;

@@ -31,6 +31,11 @@ let fadeTimer = 0;
 let busy = false;
 const busyListeners = new Set<(busy: boolean) => void>();
 
+/* `saved` diz se foi escolha da pessoa (vai para o localStorage) ou só o sistema mudando. */
+type ThemeListener = (theme: Theme, saved: boolean) => void;
+
+const themeListeners = new Set<ThemeListener>();
+
 export function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
@@ -60,6 +65,17 @@ export function onThemeBusy(listener: (busy: boolean) => void) {
   };
 }
 
+/*
+ * Quem precisa saber que o tema mudou, venha de onde vier: o ThemeToggle
+ * (o ícone) e a conta, que guarda a escolha. Devolve a função que desliga.
+ */
+export function onThemeChange(listener: ThemeListener): () => void {
+  themeListeners.add(listener);
+  return () => {
+    themeListeners.delete(listener);
+  };
+}
+
 function setBusy(on: boolean) {
   busy = on;
   document.querySelectorAll(THEME_CONTROL).forEach((control) => {
@@ -72,12 +88,14 @@ function setBusy(on: boolean) {
 /* Muda o tema já, sem animação. `save: false` quando é o sistema que mudou. */
 export function applyTheme(value: Theme, save = true) {
   document.documentElement.dataset.theme = value;
-  if (!save) return;
-  try {
-    localStorage.setItem(THEME_KEY, value);
-  } catch {
-    // Sem armazenamento (modo privado): vale só nesta visita.
+  if (save) {
+    try {
+      localStorage.setItem(THEME_KEY, value);
+    } catch {
+      // Sem armazenamento (modo privado): vale só nesta visita.
+    }
   }
+  themeListeners.forEach((listener) => listener(value, save));
 }
 
 /* De onde o círculo nasce: o centro do controle; sem ele, o centro da tela. */

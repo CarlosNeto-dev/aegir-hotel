@@ -135,8 +135,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#conteudo" className="skip-link">
           Pular para o conteúdo
         </a>
-        <SettingsProvider>
-          <AuthProvider>
+        <AuthProvider>
+          <SettingsProvider>
             <PanelProvider>
               <SmoothScrollProvider>
                 <ActiveSectionProvider>
@@ -151,8 +151,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 </ActiveSectionProvider>
               </SmoothScrollProvider>
             </PanelProvider>
-          </AuthProvider>
-        </SettingsProvider>
+          </SettingsProvider>
+        </AuthProvider>
       </body>
     </html>
   );
