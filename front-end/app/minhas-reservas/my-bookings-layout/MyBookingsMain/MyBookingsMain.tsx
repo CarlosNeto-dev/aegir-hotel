@@ -1,7 +1,11 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
+import type {
+  Booking,
+  CancelBookingResult,
+} from "@/app/_shared/lib/api/endpoints/bookings";
 import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
@@ -19,12 +23,79 @@ const TEXT = {
   loadMore: "Carregar mais",
   loadingMore: "Carregando…",
   moreError: "Não foi possível carregar mais reservas. Tente de novo.",
+  cancel: "Cancelar reserva",
+  confirmCancel: "Cancelar esta reserva? O cancelamento não gera reembolso.",
+  confirm: "Confirmar cancelamento",
+  back: "Voltar",
+  canceling: "Cancelando…",
 } as const;
 
+type BookingCardProps = {
+  booking: Booking;
+  onCancel: (id: string) => Promise<CancelBookingResult>;
+};
+
 /* Um cartão por reserva. A foto e o nome do tipo vêm prontos da API. */
-function BookingCard({ booking }: { booking: Booking }) {
+function BookingCard({ booking, onCancel }: BookingCardProps) {
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const cancelInFlight = useRef(false);
+  const confirmationPromptRef = useRef<HTMLParagraphElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const confirmationWasOpen = useRef(false);
+  const focusStatusAfterSuccess = useRef(false);
+  const canCancel =
+    booking.status === "PENDENTE" || booking.status === "CONFIRMADA";
+
+  useEffect(() => {
+    if (confirming) {
+      confirmationWasOpen.current = true;
+      confirmationPromptRef.current?.focus();
+      return;
+    }
+
+    if (!confirmationWasOpen.current) return;
+
+    if (focusStatusAfterSuccess.current) {
+      if (booking.status !== "CANCELADA") return;
+      focusStatusAfterSuccess.current = false;
+      statusRef.current?.focus();
+    } else {
+      cancelButtonRef.current?.focus();
+    }
+
+    confirmationWasOpen.current = false;
+  }, [booking.status, confirming]);
+
+  async function handleConfirmCancel() {
+    if (cancelInFlight.current) return;
+
+    cancelInFlight.current = true;
+    setCancelling(true);
+    setCancelError(null);
+
+    try {
+      const result = await onCancel(booking.id);
+      if (result.ok) {
+        focusStatusAfterSuccess.current = true;
+      } else {
+        setCancelError(result.message);
+      }
+      setConfirming(false);
+    } finally {
+      cancelInFlight.current = false;
+      setCancelling(false);
+    }
+  }
+
   return (
-    <article className={styles.card} data-status={booking.status}>
+    <article
+      className={styles.card}
+      data-status={booking.status}
+      aria-busy={cancelling || undefined}
+    >
       <img
         className={styles.photo}
         src={booking.accommodation.photoUrl}
@@ -34,7 +105,9 @@ function BookingCard({ booking }: { booking: Booking }) {
       />
 
       <div className={styles.body}>
-        <p className={styles.status}>{STATUS_LABELS[booking.status]}</p>
+        <p ref={statusRef} className={styles.status} tabIndex={-1}>
+          {STATUS_LABELS[booking.status]}
+        </p>
         <h2 className={styles.name}>{booking.accommodation.name}</h2>
 
         <dl className={styles.facts}>
@@ -55,6 +128,58 @@ function BookingCard({ booking }: { booking: Booking }) {
             <dd>{formatPrice(booking.total)}</dd>
           </div>
         </dl>
+
+        {canCancel && (
+          <div className={styles.cancel}>
+            {confirming ? (
+              <>
+                <p
+                  ref={confirmationPromptRef}
+                  className={styles.cancelPrompt}
+                  tabIndex={-1}
+                >
+                  {TEXT.confirmCancel}
+                </p>
+                <div className={styles.cancelActions}>
+                  <button
+                    type="button"
+                    className={styles.cancelConfirm}
+                    onClick={handleConfirmCancel}
+                    disabled={cancelling}
+                  >
+                    {cancelling ? TEXT.canceling : TEXT.confirm}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.action}
+                    onClick={() => setConfirming(false)}
+                    disabled={cancelling}
+                  >
+                    {TEXT.back}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button
+                ref={cancelButtonRef}
+                type="button"
+                className={styles.action}
+                onClick={() => {
+                  setCancelError(null);
+                  setConfirming(true);
+                }}
+                disabled={cancelling}
+              >
+                {TEXT.cancel}
+              </button>
+            )}
+            {cancelError && (
+              <p className={styles.cancelError} role="alert">
+                {cancelError}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
@@ -109,7 +234,7 @@ export default function MyBookingsMain() {
         <ul className={styles.list}>
           {data.map((booking) => (
             <li key={booking.id}>
-              <BookingCard booking={booking} />
+              <BookingCard booking={booking} onCancel={bookings.cancelBooking} />
             </li>
           ))}
         </ul>
