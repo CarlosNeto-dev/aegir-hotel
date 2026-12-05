@@ -304,6 +304,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reservas/proxima": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar próxima estadia
+         * @description Devolve a próxima estadia do cliente da sessão: a reserva pendente ou confirmada com o check-in mais próximo, de hoje em diante, no fuso do hotel. Responde 204 sem corpo quando não há próxima estadia. Valores em dinheiro são strings decimais com 2 casas.
+         */
+        get: operations["consultar_proxima_estadia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reservas/{reserva_id}/cancelar": {
         parameters: {
             query?: never;
@@ -1842,6 +1862,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    consultar_proxima_estadia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Próxima estadia do cliente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *       "status": "PENDENTE",
+                     *       "data_check_in": "2026-12-20",
+                     *       "data_check_out": "2026-12-24",
+                     *       "quantidade_hospedes": 2,
+                     *       "diaria_contratada": "8700.00",
+                     *       "valor_total": "34800.00",
+                     *       "tipo_acomodacao": {
+                     *         "codigo": "suite-falesia",
+                     *         "nome": "Suíte Falésia",
+                     *         "foto_url": "/photos/suite-cliff.webp"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Reserva"];
+                };
+            };
+            /** @description O cliente não tem próxima estadia. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Acesso não permitido para o seu perfil. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

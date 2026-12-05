@@ -69,7 +69,7 @@ front-end/
     ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
     ├── _shared/                         # compartilhado por todas as rotas
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ · header-hooks/ · header-utils/
-    │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
+    │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ (também guardados na conta, quando logado) · account-panel/
     │   ├── settings-capsule/            #   cápsula fixa de Tema + Ajustes
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/ · ProfileIcon/ · perfil (frase, capa, foto)

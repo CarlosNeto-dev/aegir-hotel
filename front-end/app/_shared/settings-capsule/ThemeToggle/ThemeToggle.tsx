@@ -6,6 +6,7 @@ import {
   currentTheme,
   isThemeBusy,
   onThemeBusy,
+  onThemeChange,
   savedTheme,
   switchTheme,
   systemTheme,
@@ -52,6 +53,8 @@ export default function ThemeToggle() {
     setTheme(currentTheme());
     setBusy(isThemeBusy());
     const stopBusy = onThemeBusy(setBusy);
+    // A conta também troca o tema (no login): o ícone acompanha.
+    const stopTheme = onThemeChange((next) => setTheme(next));
 
     // Sem escolha salva, o tema segue o do sistema, também quando ele muda.
     const system = window.matchMedia("(prefers-color-scheme: dark)");
@@ -64,6 +67,7 @@ export default function ThemeToggle() {
     system.addEventListener("change", follow);
     return () => {
       stopBusy();
+      stopTheme();
       system.removeEventListener("change", follow);
     };
   }, []);
