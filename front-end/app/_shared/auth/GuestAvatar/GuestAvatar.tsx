@@ -22,7 +22,7 @@ export default function GuestAvatar({ guest, className = "" }: GuestAvatarProps)
   if (avatar.kind === "upload") {
     return (
       <span className={`${styles.root} ${className}`} data-kind="photo" aria-hidden="true">
-        {/* Uma data URL do próprio navegador: o next/image não teria o que otimizar. */}
+        {/* Um endereço blob: deste navegador: o next/image não teria o que otimizar. */}
         <img className={styles.photo} src={avatar.src} alt="" />
       </span>
     );

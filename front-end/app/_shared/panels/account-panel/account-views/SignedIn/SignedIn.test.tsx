@@ -2,9 +2,17 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readProfile } from "@/app/_shared/auth/guest-profile";
 
 const GUEST = { name: "Ana Souza", email: "ana@email.com", profile: "hospede" };
+
+const api = vi.hoisted(() => ({
+  fetchAppearance: vi.fn(),
+  changeAppearance: vi.fn(),
+  sendImage: vi.fn(),
+  fetchImage: vi.fn(),
+}));
+
+vi.mock("@/app/_shared/lib/api/endpoints/appearance", () => api);
 
 vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
   useAuth: () => ({ guest: GUEST }),
@@ -16,27 +24,31 @@ vi.mock("next/image", () => ({
     createElement("img", { src, alt, className }),
 }));
 
-import SignedIn from "./SignedIn";
-
 const onNavigate = vi.fn();
 
 function openAvatarPicker() {
   fireEvent.click(screen.getByRole("button", { name: "Trocar foto de perfil" }));
 }
 
-beforeEach(() => {
-  localStorage.clear();
+// A loja do perfil guarda estado no módulo: cada teste importa um SignedIn novo.
+beforeEach(async () => {
+  vi.resetModules();
   onNavigate.mockReset();
+  api.fetchAppearance.mockResolvedValue({ ok: true, appearance: { avatar: null, cover: null, phrase: "" } });
+  api.changeAppearance.mockResolvedValue({ ok: true });
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
     callback(0);
     return 0;
   });
-  render(createElement(SignedIn, { onNavigate }));
+  const { default: SignedIn } = await import("./SignedIn");
+  await act(async () => {
+    render(createElement(SignedIn, { onNavigate }));
+  });
 });
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
+  vi.clearAllMocks();
 });
 
 describe("SignedIn", () => {
@@ -61,14 +73,27 @@ describe("SignedIn", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(1 + 12 + 8);
   });
 
-  it("escolher um ícone grava na hora e marca o rádio", () => {
+  it("escolher um ícone salva na conta e marca o rádio", async () => {
     openAvatarPicker();
 
-    const moon = screen.getByRole("radio", { name: "Lua" });
-    fireEvent.click(moon);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("radio", { name: "Lua" }));
+    });
 
-    expect(readProfile(GUEST.email).avatar).toEqual({ kind: "icon", id: "moon" });
+    expect(api.changeAppearance).toHaveBeenCalledWith({ avatar: "moon" });
     expect((screen.getByRole("radio", { name: "Lua" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("a API recusou: a escolha volta e o aviso diz para tentar de novo", async () => {
+    api.changeAppearance.mockResolvedValue({ ok: false });
+    openAvatarPicker();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("radio", { name: "Lua" }));
+    });
+
+    expect((screen.getByRole("radio", { name: "Iniciais" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("alert").textContent).toBe("Não deu para salvar agora. Tente de novo.");
   });
 
   it("Esc fecha a escolha sem passar o Esc adiante (o painel fica aberto)", () => {
@@ -99,14 +124,14 @@ describe("a frase do perfil", () => {
     return screen.getByLabelText("Frase do perfil") as HTMLInputElement;
   }
 
-  it("Enter salva a frase limpa e devolve o foco ao botão", () => {
+  it("Enter salva a frase limpa e devolve o foco ao botão", async () => {
     const input = editPhrase();
     fireEvent.change(input, { target: { value: "  Sempre   no mar " } });
-    act(() => {
+    await act(async () => {
       fireEvent.submit(input.form as HTMLFormElement);
     });
 
-    expect(readProfile(GUEST.email).phrase).toBe("Sempre no mar");
+    expect(api.changeAppearance).toHaveBeenCalledWith({ phrase: "Sempre no mar" });
     const button = screen.getByRole("button", { name: "Editar a frase do perfil: Sempre no mar" });
     expect(document.activeElement).toBe(button);
   });
@@ -119,9 +144,22 @@ describe("a frase do perfil", () => {
     fireEvent.change(input, { target: { value: "Rascunho" } });
     fireEvent.keyDown(input, { key: "Escape" });
 
-    expect(readProfile(GUEST.email).phrase).toBe("");
+    expect(api.changeAppearance).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Escrever uma frase no perfil" })).toBeTruthy();
     expect(panelEsc).not.toHaveBeenCalled();
     document.removeEventListener("keydown", panelEsc);
+  });
+
+  it("a API recusou: a frase antiga volta e um aviso aparece", async () => {
+    api.changeAppearance.mockResolvedValue({ ok: false });
+    const input = editPhrase();
+    fireEvent.change(input, { target: { value: "Mar" } });
+
+    await act(async () => {
+      fireEvent.submit(input.form as HTMLFormElement);
+    });
+
+    expect(screen.getByRole("button", { name: "Escrever uma frase no perfil" })).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Não deu para salvar a frase. Tente de novo.");
   });
 });
