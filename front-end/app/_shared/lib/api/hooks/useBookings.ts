@@ -123,6 +123,12 @@ export function useBookings(): BookingsResult {
             booking.id === id ? result.booking : booking,
           ) ?? null,
       }));
+    } else if (
+      !result.ok &&
+      (result.status === 404 || result.status === 409) &&
+      generation.current === current
+    ) {
+      setAttempt((count) => count + 1);
     }
 
     return result;

@@ -112,6 +112,17 @@ describe("fetchBookings", () => {
       expect(await cancelBooking(API_BOOKING.id)).toEqual({
         ok: false,
         message: "Prazo de cancelamento encerrado. Fale com a recepção.",
+        status,
+      });
+    });
+
+    it.each([404, 409])("mantém o status HTTP %i sem detalhe da API", async (status) => {
+      post.mockResolvedValue({ error: {}, response: { status } });
+
+      expect(await cancelBooking(API_BOOKING.id)).toEqual({
+        ok: false,
+        message: "Não foi possível cancelar a reserva. Tente de novo.",
+        status,
       });
     });
 

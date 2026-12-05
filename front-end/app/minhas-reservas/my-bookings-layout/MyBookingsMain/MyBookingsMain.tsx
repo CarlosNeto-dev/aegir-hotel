@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import type {
   Booking,
@@ -24,7 +24,6 @@ const TEXT = {
   loadingMore: "Carregando…",
   moreError: "Não foi possível carregar mais reservas. Tente de novo.",
   cancel: "Cancelar reserva",
-  confirmCancel: "Cancelar esta reserva? O cancelamento não gera reembolso.",
   confirm: "Confirmar cancelamento",
   back: "Voltar",
   canceling: "Cancelando…",
@@ -40,6 +39,7 @@ function BookingCard({ booking, onCancel }: BookingCardProps) {
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const confirmationPromptId = useId();
   const cancelInFlight = useRef(false);
   const confirmationPromptRef = useRef<HTMLParagraphElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
@@ -48,6 +48,21 @@ function BookingCard({ booking, onCancel }: BookingCardProps) {
   const focusStatusAfterSuccess = useRef(false);
   const canCancel =
     booking.status === "PENDENTE" || booking.status === "CONFIRMADA";
+  const bookingContext = [
+    booking.accommodation.name,
+    `check-in ${formatDay(booking.checkIn)}`,
+    `check-out ${formatDay(booking.checkOut)}`,
+  ].join(", ");
+  const cancelButtonName = `${TEXT.cancel}: ${bookingContext}`;
+  const confirmButtonName = `${
+    cancelling ? TEXT.canceling : TEXT.confirm
+  }: ${bookingContext}`;
+  const confirmationPrompt = [
+    `Deseja cancelar a reserva da acomodação ${booking.accommodation.name}?`,
+    `Check-in: ${formatDay(booking.checkIn)}.`,
+    `Check-out: ${formatDay(booking.checkOut)}.`,
+    "O cancelamento não gera reembolso.",
+  ].join(" ");
 
   useEffect(() => {
     if (confirming) {
@@ -58,15 +73,16 @@ function BookingCard({ booking, onCancel }: BookingCardProps) {
 
     if (!confirmationWasOpen.current) return;
 
-    if (focusStatusAfterSuccess.current) {
-      if (booking.status !== "CANCELADA") return;
-      focusStatusAfterSuccess.current = false;
+    const focusStatus =
+      focusStatusAfterSuccess.current && booking.status === "CANCELADA";
+    focusStatusAfterSuccess.current = false;
+    confirmationWasOpen.current = false;
+
+    if (focusStatus) {
       statusRef.current?.focus();
     } else {
       cancelButtonRef.current?.focus();
     }
-
-    confirmationWasOpen.current = false;
   }, [booking.status, confirming]);
 
   async function handleConfirmCancel() {
@@ -135,25 +151,32 @@ function BookingCard({ booking, onCancel }: BookingCardProps) {
               <>
                 <p
                   ref={confirmationPromptRef}
+                  id={confirmationPromptId}
                   className={styles.cancelPrompt}
                   tabIndex={-1}
                 >
-                  {TEXT.confirmCancel}
+                  {confirmationPrompt}
                 </p>
                 <div className={styles.cancelActions}>
                   <button
                     type="button"
                     className={styles.cancelConfirm}
                     onClick={handleConfirmCancel}
-                    disabled={cancelling}
+                    aria-label={confirmButtonName}
+                    aria-describedby={confirmationPromptId}
+                    aria-disabled={cancelling || undefined}
                   >
                     {cancelling ? TEXT.canceling : TEXT.confirm}
                   </button>
                   <button
                     type="button"
                     className={styles.action}
-                    onClick={() => setConfirming(false)}
-                    disabled={cancelling}
+                    onClick={() => {
+                      if (cancelInFlight.current) return;
+                      setConfirming(false);
+                    }}
+                    aria-describedby={confirmationPromptId}
+                    aria-disabled={cancelling || undefined}
                   >
                     {TEXT.back}
                   </button>
@@ -164,11 +187,13 @@ function BookingCard({ booking, onCancel }: BookingCardProps) {
                 ref={cancelButtonRef}
                 type="button"
                 className={styles.action}
+                aria-label={cancelButtonName}
                 onClick={() => {
+                  if (cancelInFlight.current) return;
                   setCancelError(null);
                   setConfirming(true);
                 }}
-                disabled={cancelling}
+                aria-disabled={cancelling || undefined}
               >
                 {TEXT.cancel}
               </button>

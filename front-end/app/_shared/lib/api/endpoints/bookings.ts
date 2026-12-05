@@ -25,7 +25,8 @@ export type Booking = {
 
 export type CancelBookingResult =
   | { ok: true; booking: Booking }
-  | { ok: false; message: string };
+  | { ok: false; message: string; status: 404 | 409 }
+  | { ok: false; message: string; status?: never };
 
 /* Uma página da lista. nextCursor é null na última. */
 export type BookingsPage = { bookings: Booking[]; nextCursor: string | null };
@@ -83,11 +84,15 @@ export async function cancelBooking(id: string): Promise<CancelBookingResult> {
       return { ok: true, booking: toBooking(data) };
     }
 
-    if (
-      (response.status === 404 || response.status === 409) &&
-      typeof error?.detail === "string"
-    ) {
-      return { ok: false, message: error.detail };
+    if (response.status === 404 || response.status === 409) {
+      return {
+        ok: false,
+        message:
+          typeof error?.detail === "string"
+            ? error.detail
+            : CANCEL_BOOKING_FALLBACK,
+        status: response.status,
+      };
     }
 
     return { ok: false, message: CANCEL_BOOKING_FALLBACK };

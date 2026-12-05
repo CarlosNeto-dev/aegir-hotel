@@ -48,6 +48,14 @@ vi.mock("@/app/_shared/lib/api/hooks/useBookings", () => ({
 
 import MyBookingsMain from "./MyBookingsMain";
 
+const BOOKING_CONTEXT =
+  "Suíte Falésia, check-in 20/12/2026, check-out 24/12/2026";
+const CANCEL_BUTTON_NAME = `Cancelar reserva: ${BOOKING_CONTEXT}`;
+const CONFIRM_BUTTON_NAME = `Confirmar cancelamento: ${BOOKING_CONTEXT}`;
+const CANCELING_BUTTON_NAME = `Cancelando…: ${BOOKING_CONTEXT}`;
+const CONFIRMATION_PROMPT =
+  "Deseja cancelar a reserva da acomodação Suíte Falésia? Check-in: 20/12/2026. Check-out: 24/12/2026. O cancelamento não gera reembolso.";
+
 function makeBooking(id: string, status: BookingStatus): Booking {
   return {
     id,
@@ -103,38 +111,43 @@ describe("MyBookingsMain cancellation", () => {
       "CHECK_OUT_REALIZADO",
     ]);
 
-    expect(
-      screen.getAllByRole("button", { name: "Cancelar reserva" }),
-    ).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: CANCEL_BUTTON_NAME })).toHaveLength(
+      2,
+    );
   });
 
   it("closes confirmation with Voltar without calling the API", async () => {
     renderBookings(["PENDENTE"]);
-    const cancelButton = screen.getByRole("button", { name: "Cancelar reserva" });
+    const cancelButton = screen.getByRole("button", {
+      name: CANCEL_BUTTON_NAME,
+    });
     fireEvent.click(cancelButton);
 
-    const prompt = screen.getByText(
-      "Cancelar esta reserva? O cancelamento não gera reembolso.",
-    );
+    const prompt = screen.getByText(CONFIRMATION_PROMPT);
+    const confirmButton = screen.getByRole("button", {
+      name: CONFIRM_BUTTON_NAME,
+    });
+    expect(confirmButton.getAttribute("aria-describedby")).toBe(prompt.id);
+    expect(
+      screen.getByRole("button", { name: "Voltar" }).getAttribute("aria-describedby"),
+    ).toBe(prompt.id);
     expect(prompt).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(prompt));
 
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
     expect(
-      screen.queryByText(
-        "Cancelar esta reserva? O cancelamento não gera reembolso.",
-      ),
+      screen.queryByText(CONFIRMATION_PROMPT),
     ).toBeNull();
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Cancelar reserva" }),
+        screen.getByRole("button", { name: CANCEL_BUTTON_NAME }),
       ),
     );
     expect(bookings.cancelBooking).not.toHaveBeenCalled();
   });
 
-  it("disables card buttons while cancelling and displays the API detail", async () => {
+  it("keeps focus and blocks repeated actions while cancelling", async () => {
     let resolveCancellation!: (result: CancelBookingResult) => void;
     bookings.cancelBooking.mockReturnValue(
       new Promise<CancelBookingResult>((resolve) => {
@@ -143,19 +156,25 @@ describe("MyBookingsMain cancellation", () => {
     );
     renderBookings(["CONFIRMADA"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar reserva" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Confirmar cancelamento" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
+    const confirmButton = screen.getByRole("button", {
+      name: CONFIRM_BUTTON_NAME,
+    });
+    confirmButton.focus();
+    fireEvent.click(confirmButton);
 
+    const cancelingButton = screen.getByRole("button", {
+      name: CANCELING_BUTTON_NAME,
+    });
+    expect(cancelingButton.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(cancelingButton);
     expect(
-      (screen.getByRole("button", { name: "Cancelando…" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Voltar" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+      screen.getByRole("button", { name: "Voltar" }).getAttribute("aria-disabled"),
+    ).toBe("true");
+    fireEvent.click(cancelingButton);
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(bookings.cancelBooking).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(CONFIRMATION_PROMPT)).toBeTruthy();
 
     await act(async () => {
       resolveCancellation({
@@ -170,46 +189,72 @@ describe("MyBookingsMain cancellation", () => {
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Cancelar reserva" }),
+        screen.getByRole("button", { name: CANCEL_BUTTON_NAME }),
       ),
     );
     expect(bookings.cancelBooking).toHaveBeenCalledWith("booking-0");
   });
 
   it("moves focus to the cancelled status after a successful cancellation", async () => {
-    bookings.cancelBooking.mockResolvedValue({
-      ok: true,
-      booking: makeBooking("booking-0", "CANCELADA"),
+    const cancelled = makeBooking("booking-0", "CANCELADA");
+    let updateBookingsView = () => {};
+    bookings.cancelBooking.mockImplementation(() => {
+      bookings.data = [cancelled];
+      updateBookingsView();
+      return Promise.resolve({ ok: true, booking: cancelled });
     });
-    const { rerender } = renderBookings(["PENDENTE"]);
+    const view = renderBookings(["PENDENTE"]);
+    updateBookingsView = () => view.rerender(<MyBookingsMain />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar reserva" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Confirmar cancelamento" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
+    fireEvent.click(screen.getByRole("button", { name: CONFIRM_BUTTON_NAME }));
 
     await waitFor(() =>
       expect(bookings.cancelBooking).toHaveBeenCalledWith("booking-0"),
     );
     await waitFor(() =>
       expect(
-        screen.queryByRole("button", { name: "Confirmar cancelamento" }),
+        screen.queryByRole("button", { name: CONFIRM_BUTTON_NAME }),
       ).toBeNull(),
     );
 
-    bookings.data = [makeBooking("booking-0", "CANCELADA")];
-    rerender(<MyBookingsMain />);
     const status = await screen.findByText("Cancelada");
     await waitFor(() => expect(document.activeElement).toBe(status));
     expect(
-      screen.queryByRole("button", { name: "Cancelar reserva" }),
+      screen.queryByRole("button", { name: CANCEL_BUTTON_NAME }),
     ).toBeNull();
     expect(
-      screen.queryByText(
-        "Cancelar esta reserva? O cancelamento não gera reembolso.",
-      ),
+      screen.queryByText(CONFIRMATION_PROMPT),
     ).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(bookings.cancelBooking).toHaveBeenCalledWith("booking-0");
+  });
+
+  it("clears pending focus refs when a success response does not update the card", async () => {
+    bookings.cancelBooking.mockResolvedValue({
+      ok: true,
+      booking: makeBooking("booking-0", "CANCELADA"),
+    });
+    renderBookings(["PENDENTE"]);
+
+    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
+    fireEvent.click(screen.getByRole("button", { name: CONFIRM_BUTTON_NAME }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: CANCEL_BUTTON_NAME }),
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByText(CONFIRMATION_PROMPT)),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: CANCEL_BUTTON_NAME }),
+      ),
+    );
   });
 });
