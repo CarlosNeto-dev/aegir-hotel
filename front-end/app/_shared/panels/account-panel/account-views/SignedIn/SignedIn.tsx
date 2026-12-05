@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import type { AccountView } from "../../account-utils/account-views";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
@@ -9,8 +10,10 @@ import GuestAvatar from "@/app/_shared/auth/GuestAvatar/GuestAvatar";
 import { AUTO_COVER } from "@/app/_shared/auth/profile-catalog";
 import { useGuestProfile } from "@/app/_shared/auth/useGuestProfile";
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
+import { PAGES } from "@/app/_shared/lib/pages";
+import { usePanels } from "../../../PanelProvider/PanelProvider";
 import { useSwapMotion } from "../../account-hooks/useSwapMotion";
-import { paymentSummary, staySummary, type StayCounts } from "../../account-utils/account-summary";
+import { paymentSummary } from "../../account-utils/account-summary";
 import ProfilePhrase from "../../ProfilePhrase/ProfilePhrase";
 import ProfilePicker, { type PickerMode } from "../../ProfilePicker/ProfilePicker";
 import styles from "./SignedIn.module.scss";
@@ -25,12 +28,12 @@ type Tile = {
 };
 
 /*
- * O histórico de quem entrou. O back-end ainda não lista as reservas nem os
- * pagamentos de uma conta, então não há número para mostrar: os cards de
- * estadias e pagamentos ficam só com o título, sem inventar nada. Quando a
- * API listar, esta função lê de lá e as linhas pequenas aparecem sozinhas.
+ * Os pagamentos de quem entrou. O back-end ainda não lista os pagamentos de
+ * uma conta, então não há número para mostrar: o card fica só com o título,
+ * sem inventar nada. Quando a API listar, esta função lê de lá e a linha
+ * pequena aparece sozinha.
  */
-function guestHistory(): { stays: StayCounts; payments: number } | null {
+function paidCount(): number | null {
   return null;
 }
 
@@ -86,6 +89,8 @@ function Cover({ choice }: { choice: CoverChoice }) {
  */
 export default function SignedIn({ onNavigate }: ViewProps) {
   const { guest } = useAuth();
+  const { close } = usePanels();
+  const router = useRouter();
   const [profile, update] = useGuestProfile(guest?.email ?? "");
   const [picking, setPicking] = useState<PickerMode | null>(null);
   const coverButton = useRef<HTMLButtonElement>(null);
@@ -96,13 +101,21 @@ export default function SignedIn({ onNavigate }: ViewProps) {
 
   if (!guest) return null;
 
-  const history = guestHistory();
   const tiles: Tile[] = [
-    { id: "stays", label: "Suas estadias", summary: staySummary(history?.stays ?? null), icon: <Icon d={ICONS.stays} /> },
-    { id: "payments", label: "Pagamentos feitos", summary: paymentSummary(history?.payments ?? null), icon: <Icon d={ICONS.payments} /> },
+    { id: "stays", label: "Minhas reservas", summary: "Datas, tipo de acomodação e status de cada reserva.", icon: <Icon d={ICONS.stays} /> },
+    { id: "payments", label: "Pagamentos feitos", summary: paymentSummary(paidCount()), icon: <Icon d={ICONS.payments} /> },
     { id: "account", label: "Dados da conta", summary: "Nome, e-mail e senha", icon: <Icon d={ICONS.account} /> },
     { id: "signOut", label: "Sair", summary: "Encerrar sessão", icon: <Icon d={ICONS.signOut} /> },
   ];
+
+  // "Sair" volta ao Entrar; "Minhas reservas" é uma página, então o painel fecha antes de ir.
+  function openTile(id: Tile["id"]) {
+    if (id === "signOut") onNavigate("signIn");
+    if (id === "stays") {
+      close();
+      router.push(PAGES.myBookings);
+    }
+  }
 
   // A escolha nasce do botão clicado; trocar de uma escolha para a outra também.
   function openPicker(mode: PickerMode, opener: HTMLElement) {
@@ -192,7 +205,7 @@ export default function SignedIn({ onNavigate }: ViewProps) {
                   <button
                     type="button"
                     className={styles.tile}
-                    onClick={tile.id === "signOut" ? () => onNavigate("signIn") : undefined}
+                    onClick={() => openTile(tile.id)}
                   >
                     <span className={styles.chip}>{tile.icon}</span>
                     {tile.id !== "signOut" && (

@@ -27,8 +27,11 @@ você faz aqui é o que roda.
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
 > pelo controle (a chave "Modo TV" dos Ajustes liga e desliga). Nela, "A ilha"
 > é o mapa em tela cheia. `/acomodacoes` lista os tipos de acomodação do catálogo da API.
+> `/minhas-reservas` lista as reservas do hóspede logado.
 > `/pagamentos` é um placeholder, `/redefinir-senha` está conectada à API de
 > recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
+> O header segue a rota: abas da conta em `/minhas-reservas` e `/pagamentos`, e
+> só a marca em `/redefinir-senha`.
 > Veja
 > [Estado atual](#-estado-atual).
 
@@ -61,10 +64,11 @@ front-end/
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
     ├── acomodacoes/                     # /acomodacoes (o catálogo da API, em cartões)
+    ├── minhas-reservas/                 # /minhas-reservas (as reservas do hóspede, vindas da API)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
     ├── _shared/                         # compartilhado por todas as rotas
-    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ Desktop/ TV/ · header-hooks/ · header-utils/
+    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ · header-hooks/ · header-utils/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
     │   ├── settings-capsule/            #   cápsula fixa de Tema + Ajustes
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
@@ -74,12 +78,12 @@ front-end/
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
     │                                    #   dialog/ (useModalFocus: resto inerte, Tab preso, Esc, foco de volta)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance · hooks/useAccommodationTypes)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
 
 Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
-`_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/{bookings,chat,payments}.ts`,
+`_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/{chat,payments}.ts`,
 `account-utils/social-items.ts` e os componentes de `ambientes-3d` e `pagamentos`.
 
 ### 📐 Regras de estrutura
@@ -217,9 +221,9 @@ obsoleto no Next 15.5.
 
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
-| `pnpm typecheck` | 2026-12-04 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-04 | ✅ 392 testes em 40 arquivos |
-| `pnpm build` | 2026-12-04 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-05 | ✅ (inclusive os testes) |
+| `pnpm test` | 2026-12-05 | ✅ 516 testes em 58 arquivos |
+| `pnpm build` | 2026-12-05 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
 | Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |

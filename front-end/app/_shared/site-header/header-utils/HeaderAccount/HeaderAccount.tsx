@@ -6,6 +6,7 @@ import { firstName } from "../../../auth/auth-utils";
 import GuestAvatar from "../../../auth/GuestAvatar/GuestAvatar";
 import { usePanels } from "../../../panels/PanelProvider/PanelProvider";
 import { ACTIONS } from "../header-items";
+import { showsAccount } from "../header-routes";
 import { IconUser } from "../HeaderIcons/HeaderIcons";
 import styles from "./HeaderAccount.module.scss";
 
@@ -25,7 +26,7 @@ export default function HeaderAccount({ variant = "header", className = "" }: He
   const { layer, toggle } = usePanels();
   const { guest, status } = useAuth();
 
-  if (pathname !== "/") return null;
+  if (!showsAccount(pathname)) return null;
 
   return (
     <button

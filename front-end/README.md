@@ -27,9 +27,12 @@ here is what runs.
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
 > coverflow driven by the remote (the Settings "Modo TV" switch turns it on and
 > off). There, "A ilha" is the map full screen. `/acomodacoes` lists the accommodation types
-> from the API catalogue. `/pagamentos` is a placeholder,
+> from the API catalogue. `/minhas-reservas` lists the signed-in guest's
+> bookings. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
-> `/ambientes-3d` is switched off until the 3D scenes exist. See
+> `/ambientes-3d` is switched off until the 3D scenes exist. The header follows
+> the route: account tabs on `/minhas-reservas` and `/pagamentos`, only the
+> brand on `/redefinir-senha`. See
 > [Current status](#-current-status).
 
 ---
@@ -61,10 +64,11 @@ front-end/
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
     ├── acomodacoes/                     # /acomodacoes (the API catalogue, as cards)
+    ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
-    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ Desktop/ TV/ · header-hooks/ · header-utils/
+    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ · header-hooks/ · header-utils/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
     │   ├── settings-capsule/            #   fixed Theme + Settings capsule
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
@@ -74,12 +78,12 @@ front-end/
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
     │                                    #   dialog/ (useModalFocus: inert outside, Tab trap, Esc, focus back)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance · hooks/useAccommodationTypes)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
-`_shared/lib/api/endpoints/{bookings,chat,payments}.ts`,
+`_shared/lib/api/endpoints/{chat,payments}.ts`,
 `account-utils/social-items.ts`, and the components of `ambientes-3d` and
 `pagamentos`.
 
@@ -220,9 +224,9 @@ deprecated in Next 15.5.
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-12-04 | ✅ (test files included) |
-| `pnpm test` | 2026-12-04 | ✅ 392 tests in 40 files |
-| `pnpm build` | 2026-12-04 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-05 | ✅ (test files included) |
+| `pnpm test` | 2026-12-05 | ✅ 516 tests in 58 files |
+| `pnpm build` | 2026-12-05 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
 | `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |

@@ -32,6 +32,7 @@ um **banco de dados** e ferramentas em **Python** para o pipeline de assets/dado
 >   Ajustes e de Conta.
 > - Na TV (ou com `#tv` no fim do endereço), a landing vira um coverflow curvo, e
 >   ninguém precisa rolar uma página comprida com o controle.
+> - `/minhas-reservas` lista as reservas do hóspede logado.
 > - `/pagamentos` ainda é um placeholder. A rota `/redefinir-senha` faz a
 >   redefinição de senha pela API de recuperação.
 > - `/ambientes-3d` está desligada até as cenas 3D existirem.

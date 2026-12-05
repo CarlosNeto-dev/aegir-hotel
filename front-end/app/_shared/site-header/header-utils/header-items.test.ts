@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { NAV_ITEMS, NAV_LEFT, NAV_RIGHT } from "./header-items";
+import { ACCOUNT_TABS, ACTIONS, NAV_ITEMS, NAV_LEFT, NAV_RIGHT } from "./header-items";
+
+describe("ACCOUNT_TABS", () => {
+  it("as abas da conta apontam para as páginas da conta", () => {
+    expect(ACCOUNT_TABS.map((tab) => [tab.label, tab.href])).toEqual([
+      ["Minhas reservas", "/minhas-reservas"],
+      ["Pagamentos", "/pagamentos"],
+    ]);
+  });
+
+  it("Dados da conta abre o mesmo painel do círculo da conta", () => {
+    expect(ACTIONS.accountData).toEqual({ label: "Dados da conta", controls: ACTIONS.account.controls });
+  });
+});
 
 describe("NAV_ITEMS", () => {
   it("leva cada item à âncora da própria seção", () => {

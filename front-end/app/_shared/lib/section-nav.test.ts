@@ -153,3 +153,109 @@ describe("goToSection", () => {
     expect(jumped).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("goToPage", () => {
+  it("sem cortina no ar, devolve false e deixa o link seguir sozinho", async () => {
+    fakeWindow();
+    const { goToPage } = await freshModule();
+    const navigate = vi.fn();
+
+    expect(goToPage("/", "O hotel", navigate, () => Promise.resolve())).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("com movimento reduzido, devolve false: a troca é seca, como um link comum", async () => {
+    fakeWindow(true);
+    const { goToPage, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+
+    expect(goToPage("/", "O hotel", vi.fn(), () => Promise.resolve())).toBe(false);
+    expect(curtain).not.toHaveBeenCalled();
+  });
+
+  it("navega com a tela coberta e só solta a cortina quando a página nova está pronta", async () => {
+    fakeWindow();
+    const { goToPage, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    const navigate = vi.fn();
+    let pageReady = (): void => undefined;
+    const whenReady = () => new Promise<void>((resolve) => (pageReady = resolve));
+
+    expect(goToPage("/", "O hotel", navigate, whenReady)).toBe(true);
+
+    const [label, jump, , hold] = curtain.mock.calls[0] as [string, () => void, () => void, Promise<void>];
+    expect(label).toBe("O hotel");
+    expect(navigate).not.toHaveBeenCalled();
+
+    jump();
+    jump();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith("/");
+
+    let released = false;
+    void hold.then(() => (released = true));
+    await Promise.resolve();
+    expect(released).toBe(false);
+
+    pageReady();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(released).toBe(true);
+  });
+
+  it("ignora um segundo pedido enquanto a cortina está no ar", async () => {
+    fakeWindow();
+    const { goToPage, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+
+    goToPage("/", "O hotel", vi.fn(), () => Promise.resolve());
+    expect(goToPage("/", "O hotel", vi.fn(), () => Promise.resolve())).toBe(true);
+    expect(curtain).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("landingReady", () => {
+  it("espera a landing estar no endereço e com o catálogo pronto", async () => {
+    fakeWindow();
+    const { landingReady } = await freshModule();
+    window.history.replaceState(null, "", "/minhas-reservas");
+
+    let ready = false;
+    void landingReady().then(() => (ready = true));
+
+    window.history.replaceState(null, "", "/");
+    const main = document.createElement("main");
+    main.setAttribute("data-catalog", "loading");
+    document.body.append(main);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(ready).toBe(false);
+
+    main.setAttribute("data-catalog", "ready");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(ready).toBe(true);
+    main.remove();
+  });
+});
+
+describe("goToLanding", () => {
+  it("a cortina faz as vezes da tela de carregamento: ela é marcada como feita antes da troca", async () => {
+    fakeWindow();
+    const { goToLanding, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    delete document.documentElement.dataset.siteLoader;
+    let loaderAtPush: string | undefined;
+    const push = vi.fn(() => (loaderAtPush = document.documentElement.dataset.siteLoader));
+
+    expect(goToLanding("O hotel", push)).toBe(true);
+    const [label, jump] = curtain.mock.calls[0] as [string, () => void];
+    jump();
+
+    expect(label).toBe("O hotel");
+    expect(push).toHaveBeenCalledWith("/");
+    expect(loaderAtPush).toBe("done");
+    delete document.documentElement.dataset.siteLoader;
+  });
+});

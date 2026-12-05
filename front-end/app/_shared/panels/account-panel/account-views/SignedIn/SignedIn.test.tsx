@@ -14,8 +14,18 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/app/_shared/lib/api/endpoints/appearance", () => api);
 
+const { close, push } = vi.hoisted(() => ({ close: vi.fn(), push: vi.fn() }));
+
 vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
   useAuth: () => ({ guest: GUEST }),
+}));
+
+vi.mock("../../../PanelProvider/PanelProvider", () => ({
+  usePanels: () => ({ close }),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
 }));
 
 /* O next/image precisa do servidor do Next; aqui basta um <img> comum. */
@@ -34,6 +44,8 @@ function openAvatarPicker() {
 beforeEach(async () => {
   vi.resetModules();
   onNavigate.mockReset();
+  close.mockReset();
+  push.mockReset();
   api.fetchAppearance.mockResolvedValue({ ok: true, appearance: { avatar: null, cover: null, phrase: "" } });
   api.changeAppearance.mockResolvedValue({ ok: true });
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -54,7 +66,7 @@ afterEach(() => {
 describe("SignedIn", () => {
   it("mostra o nome e os quatro cards, sem resumo inventado", () => {
     expect(screen.getByText("Ana Souza")).toBeTruthy();
-    for (const label of ["Suas estadias", "Pagamentos feitos", "Dados da conta", "Sair"]) {
+    for (const label of ["Minhas reservas", "Pagamentos feitos", "Dados da conta", "Sair"]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
     expect(screen.queryByText(/próxima|passada|pagos?/)).toBeNull();
@@ -65,11 +77,21 @@ describe("SignedIn", () => {
     expect(onNavigate).toHaveBeenCalledWith("signIn");
   });
 
+  it("Minhas reservas fecha o painel e abre a página das reservas", () => {
+    expect(screen.getByText("Datas, tipo de acomodação e status de cada reserva.")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Minhas reservas"));
+
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/minhas-reservas");
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
   it("a foto de perfil abre a escolha no lugar dos cards", () => {
     openAvatarPicker();
 
     expect(screen.getByRole("heading", { name: "Trocar foto de perfil" })).toBeTruthy();
-    expect(screen.queryByText("Suas estadias")).toBeNull();
+    expect(screen.queryByText("Minhas reservas")).toBeNull();
     expect(screen.getAllByRole("radio")).toHaveLength(1 + 12 + 8);
   });
 
@@ -104,7 +126,7 @@ describe("SignedIn", () => {
     fireEvent.keyDown(screen.getByRole("radio", { name: "Lua" }), { key: "Escape" });
 
     expect(screen.queryByRole("heading", { name: "Trocar foto de perfil" })).toBeNull();
-    expect(screen.getByText("Suas estadias")).toBeTruthy();
+    expect(screen.getByText("Minhas reservas")).toBeTruthy();
     expect(panelEsc).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Trocar foto de perfil" }));
     document.removeEventListener("keydown", panelEsc);
