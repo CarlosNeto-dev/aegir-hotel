@@ -74,7 +74,9 @@ before claiming the production image is green.
       default), 12 line icons ("Traço único"), 8 night-sky icons ("Céu de
       Milos", drawn in `auth/ProfileIcon/`, listed in `profile-catalog.ts`)
       or an upload. Uploads are JPG/PNG/WebP up to 5 MB, shrunk in the
-      browser to WebP (`photo-upload.ts`). Esc closes the picker, not the
+      browser to WebP (`photo-upload.ts`, `UPLOAD_LIMITS`: 320 px / 100 KB
+      for the photo, 960 px / 300 KB for the cover, the API limits; the
+      quality drops until it fits). Esc closes the picker, not the
       panel;
     - these swaps are never a hard cut (`account-hooks/useSwapMotion.ts`,
       `account-utils/swap-motion.ts`). What is on screen becomes a frozen,
@@ -91,12 +93,27 @@ before claiming the production image is green.
     - the `SidePanel` body keeps `scrollbar-gutter: stable both-edges`: the
       tall avatar picker made the scrollbar appear and the content narrow
       for a moment;
-    - the profile (phrase, cover, photo) lives in `localStorage`, one key
-      per account (`profile:<hash of the e-mail>`, `auth/guest-profile.ts`),
-      until the backend has the fields. Anything bad in storage falls back
-      to the default, and an upload must be a `data:image/(png|jpeg|webp)`
-      URL. `useGuestProfile` (`useSyncExternalStore`) keeps the header
-      avatar and the panel in step;
+    - the profile (phrase, cover, avatar) lives in the account, through
+      `endpoints/appearance.ts` (`GET`/`PATCH /api/aparencia`, and a binary
+      `PUT`/`GET` per image on `/avatar` and `/capa`, backend ADR 0023).
+      Each image comes as `{ codigo }` (preset), `{ enviada_em }` (uploaded)
+      or `null` (site default); `"codigo" in image` tells the two apart.
+      `auth/guest-profile.ts` is pure (types, `toProfile`,
+      `toAppearanceChange`); `auth/profile-store.ts` holds the state of the
+      signed-in account:
+      - one read per account (the header and the panel share it); until it
+        answers, the default (initials, automatic cover);
+      - a change shows at once and goes back if the API refuses (only the
+        parts not changed again meanwhile); `beforeRevert` lets `SignedIn`
+        play the soft swap on the way back too;
+      - an uploaded image is read through the client (so the 401 refresh
+        works), never by `<img src="/api/...">`, and shown from a `blob:`
+        URL, released 2 s after it leaves the screen;
+      - an unknown preset code falls back to the default;
+      - the old `profile:*` keys of `localStorage` (#160) are deleted once
+        per visit.
+      `useGuestProfile` (`useSyncExternalStore`) keeps the header avatar and
+      the panel in step. A refused phrase or image shows an alert line;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the seven sections, when either is true:
@@ -309,7 +326,8 @@ _shared/
                                                  PresetPicker SegmentedChoice SettingSwitch
                                                  ShapePicker TextSizePicker
                               settings-utils/ settings-options.ts settings-routes.ts
-                                              settings-script.ts
+                                              settings-script.ts account-settings.ts
+                              settings-hooks/ useAccountSettings.ts (Settings + theme ↔ account)
     account-panel/            AccountPanel/ AccountField/ AccountPerks/ FeedbackButton/
                               ProfilePhrase/ ProfilePicker/ (cover and photo choice)
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
@@ -321,7 +339,8 @@ _shared/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
                               GuestAvatar/ ProfileIcon/ auth-utils.ts (Guest + toGuest)
-                              guest-profile.ts profile-catalog.ts useGuestProfile.ts
+                              guest-profile.ts profile-store.ts profile-catalog.ts
+                              useGuestProfile.ts
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
@@ -336,7 +355,8 @@ _shared/
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
-                                              password reset, me, logout)
+                                              password reset, me, logout) appearance (profile)
+                                              preferences.ts (GET/PATCH /api/preferencias)
                                               bookings (the guest's, by cursor, cancel)
                                               chat payments (empty)
                                    hooks/ useAccommodationTypes.ts useBookings.ts
@@ -632,6 +652,30 @@ Import with the alias and the full path to the component file, e.g.
     While it runs, every `[data-theme-control]` gets `aria-disabled` and
     another request is ignored. A click on another control, a wheel or a
     touch ends it at once (the click is passed on).
+  - `applyTheme` tells `onThemeChange` listeners the new theme and whether it
+    was a choice (`saved`) or only the system changing. `ThemeToggle` listens
+    so its icon follows a change it did not make.
+  - **Signed in, the account keeps them too** (`GET` / `PATCH
+    /api/preferencias`, `endpoints/preferences.ts`), through
+    `settings-hooks/useAccountSettings.ts`, called by `SettingsProvider`
+    (so `AuthProvider` wraps `SettingsProvider` in `layout.tsx`).
+    - The account keeps the theme and every Settings key in `ACCOUNT_KEYS`
+      (`account-settings.ts`). Smooth scroll, letters and speed stay on the
+      device: they depend on its power, not on the person.
+    - On sign-in, the account wins: what it has chosen replaces the device's
+      value (and lands in `localStorage` as usual); what it has not chosen
+      (`null`) gets the device's value in one `PATCH`. An account theme
+      plays the circle from the screen centre, like a click; until it lands,
+      the sync reads the target theme, so the old one is never sent back.
+    - Then each change sends only what differs from the account. One `PATCH`
+      at a time: changes made meanwhile leave together after it. A failure
+      is not retried; the next change carries everything still missing.
+    - A system theme change (`saved: false`) is never sent. Signed out,
+      nothing talks to the API, and the device keeps the last copy.
+    - The panel foot says where the choices live (`savedWhere` in
+      `SettingsPanel.tsx`): this browser when signed out; signed in, the
+      account, and that scroll, letters and speed stay in the browser (on the
+      TV, which shows none of those three, only the account).
   - SCSS reacts through `:global(:root[data-…]) &` selectors and
     `_styles/base/_settings.scss`.
 - **Section navigation** (`lib/section-nav.ts`): every link to a section goes

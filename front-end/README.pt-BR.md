@@ -69,7 +69,7 @@ front-end/
     ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
     ├── _shared/                         # compartilhado por todas as rotas
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ · header-hooks/ · header-utils/
-    │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
+    │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ (também guardados na conta, quando logado) · account-panel/
     │   ├── settings-capsule/            #   cápsula fixa de Tema + Ajustes
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/ · ProfileIcon/ · perfil (frase, capa, foto)
@@ -78,7 +78,7 @@ front-end/
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
     │                                    #   dialog/ (useModalFocus: resto inerte, Tab preso, Esc, foco de volta)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, bookings · hooks/useAccommodationTypes, useBookings)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
 

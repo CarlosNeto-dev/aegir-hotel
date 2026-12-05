@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import type { AccountView } from "../../account-utils/account-views";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import type { CoverChoice, GuestProfile } from "@/app/_shared/auth/guest-profile";
+import type { CoverChoice, ProfileChange } from "@/app/_shared/auth/guest-profile";
 import GuestAvatar from "@/app/_shared/auth/GuestAvatar/GuestAvatar";
 import { AUTO_COVER } from "@/app/_shared/auth/profile-catalog";
 import { useGuestProfile } from "@/app/_shared/auth/useGuestProfile";
@@ -65,7 +65,7 @@ const ICONS = {
  */
 function Cover({ choice }: { choice: CoverChoice }) {
   if (choice.kind === "upload") {
-    // Uma data URL do próprio navegador: o next/image não teria o que otimizar.
+    // Um endereço blob: deste navegador: o next/image não teria o que otimizar.
     return <img className={styles.coverImage} src={choice.src} alt="" />;
   }
 
@@ -85,7 +85,7 @@ function Cover({ choice }: { choice: CoverChoice }) {
  * A conta de quem entrou, como no protótipo escolhido (04, "Tudo no
  * centro"): a capa, a foto de perfil no meio da borda dela, o nome e a
  * frase; embaixo, quatro cards. A capa e a foto abrem a escolha no lugar
- * dos cards. O perfil fica neste navegador até o back-end ter os campos.
+ * dos cards. O perfil vem da conta, na API (useGuestProfile).
  */
 export default function SignedIn({ onNavigate }: ViewProps) {
   const { guest } = useAuth();
@@ -132,16 +132,19 @@ export default function SignedIn({ onNavigate }: ViewProps) {
   }
 
   // A capa ou a foto nova entra por cima da antiga, que esmaece por baixo.
-  function changeProfile(change: Partial<GuestProfile>, origin?: Element | null): boolean {
-    if (change.cover) coverSwap.prepare(origin, "enter");
-    if (change.avatar) avatarSwap.prepare(origin, "enter");
+  // Se a API recusar, a volta para a antiga é suave do mesmo jeito.
+  function changeProfile(change: ProfileChange, origin?: Element | null) {
+    const prepare = () => {
+      if (change.cover) coverSwap.prepare(origin, "enter");
+      if (change.avatar) avatarSwap.prepare(origin, "enter");
+    };
 
-    const saved = update(change);
-    if (!saved) {
-      coverSwap.cancel();
-      avatarSwap.cancel();
-    }
-    return saved;
+    prepare();
+    return update(change, prepare);
+  }
+
+  async function savePhrase(phrase: string): Promise<boolean> {
+    return (await update({ phrase })) === null;
   }
 
   return (
@@ -181,7 +184,7 @@ export default function SignedIn({ onNavigate }: ViewProps) {
           </span>
         </button>
         <p className={styles.name}>{guest.name}</p>
-        <ProfilePhrase value={profile.phrase} onSave={(phrase) => update({ phrase })} />
+        <ProfilePhrase value={profile.phrase} onSave={savePhrase} />
       </div>
 
       <div className={styles.stage}>
