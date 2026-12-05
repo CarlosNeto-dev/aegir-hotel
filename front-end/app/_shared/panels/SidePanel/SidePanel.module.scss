@@ -105,12 +105,18 @@ $gutter: 2.4rem;
     }
   }
 
+  /*
+   * O espaço da barra de rolagem fica reservado sempre, dos dois lados: uma
+   * parte alta (a escolha da foto de perfil) faz a barra aparecer, e sem a
+   * reserva o conteúdo encolheria de repente e voltaria ao fechar.
+   */
   .body {
     display: flex;
     flex: 1;
     flex-direction: column;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-gutter: stable both-edges;
     padding: 0.8rem max($gutter, env(safe-area-inset-right, 0px)) 0.8rem
       max($gutter, env(safe-area-inset-left, 0px));
 

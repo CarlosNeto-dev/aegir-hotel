@@ -68,7 +68,7 @@ front-end/
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ · account-panel/
     │   ├── settings-capsule/            #   cápsula fixa de Tema + Ajustes
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
-    │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/
+    │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/ · ProfileIcon/ · perfil (frase, capa, foto)
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)

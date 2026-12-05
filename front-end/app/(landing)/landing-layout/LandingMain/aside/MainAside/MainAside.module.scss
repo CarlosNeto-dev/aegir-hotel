@@ -28,10 +28,10 @@
   }
 }
 
-// A faixa: o fio corre em --x; à direita fica o número da seção atual.
+// A faixa: o fio corre em --x, no meio dela (a largura é a das paradas).
 .track {
   position: relative;
-  width: 6rem;
+  width: calc(var(--x) * 2);
   height: clamp(28rem, 52svh, 46rem);
 
   // O fio inteiro, exatamente da primeira à última parada.
@@ -56,19 +56,7 @@
   background: var(--color-ink);
 }
 
-.number {
-  position: absolute;
-  top: calc(var(--at, 0) * 100%);
-  left: calc(var(--x) + 1.6rem);
-  color: var(--color-ink);
-  font-family: var(--font-title);
-  font-size: 1.8rem;
-  font-style: italic;
-  line-height: 1;
-  translate: 0 -55%;
-}
-
-// As paradas, por cima do número (o rótulo aberto não fica atrás dele).
+// As paradas, por cima do fio.
 .list {
   position: absolute;
   inset: 0;

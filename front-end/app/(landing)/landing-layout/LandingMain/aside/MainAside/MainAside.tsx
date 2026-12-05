@@ -52,12 +52,9 @@ export default function MainAside() {
 
   return (
     <nav ref={rootRef} className={styles.root} aria-label="Onde você está na página" style={COUNT}>
-      {/* A faixa inteira (fio, paradas e número) é o que a Ilha evita ao pôr os nomes do mapa. */}
+      {/* A faixa inteira (fio e paradas) é o que a Ilha evita ao pôr os nomes do mapa. */}
       <div className={styles.track} data-aside-dot="">
         <span className={styles.trail} aria-hidden="true" />
-        <span className={styles.number} aria-hidden="true">
-          {pad(active + 1)}
-        </span>
 
         <ol className={styles.list}>
           {NAV_ITEMS.map((item, index) => (
