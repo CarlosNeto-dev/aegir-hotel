@@ -772,8 +772,10 @@
     width: 3.2rem;
   }
 
+  // Apertado, o número estreita na proporção do tamanho dele (85%), não para
+  // um valor fixo: na tela larga, 3rem deixava o número em pé, quase sem ar.
   .index[data-compact] & {
-    width: 3rem;
+    width: max(3rem, calc(var(--il-dot) * 0.85));
   }
 
   @media (hover: hover) {
