@@ -42,6 +42,15 @@ $wide: 2560px;
   }
 }
 
+// Dentro do header da TV (o SiteHeaderTV marca a raiz com data-tv-header).
+// As peças do header (marca, links, Reservar) usam isto, e não on-tv: na TV,
+// as páginas da conta usam a pílula do computador, com o tamanho dela.
+@mixin in-tv-header {
+  :global([data-tv-header]) & {
+    @content;
+  }
+}
+
 // O que cresce nos dois: no monitor grande e na TV.
 @mixin wide-or-tv {
   @include from-wide {
