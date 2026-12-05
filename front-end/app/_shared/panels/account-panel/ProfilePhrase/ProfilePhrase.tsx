@@ -6,10 +6,12 @@ import styles from "./ProfilePhrase.module.scss";
 
 type ProfilePhraseProps = {
   value: string;
-  onSave: (phrase: string) => void;
+  onSave: (phrase: string) => Promise<boolean>;
 };
 
 const PLACEHOLDER = "Escreva uma frase sobre você";
+
+const NOT_SAVED = "Não deu para salvar a frase. Tente de novo.";
 
 function IconPen() {
   return (
@@ -22,11 +24,13 @@ function IconPen() {
 /*
  * A frase do perfil, embaixo do nome. Parada, é um botão com o texto e o
  * lápis; ao clicar vira um campo de até 80 letras, com a contagem. Enter ou
- * sair do campo salva, Esc desiste (sem fechar o painel junto).
+ * sair do campo salva, Esc desiste (sem fechar o painel junto). Se a API
+ * recusar, a frase antiga volta e um aviso diz para tentar de novo.
  */
 export default function ProfilePhrase({ value, onSave }: ProfilePhraseProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [failed, setFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
@@ -42,16 +46,21 @@ export default function ProfilePhrase({ value, onSave }: ProfilePhraseProps) {
 
   function start() {
     finished.current = false;
+    setFailed(false);
     setDraft(value);
     setEditing(true);
   }
 
+  async function save(phrase: string) {
+    setFailed(!(await onSave(phrase)));
+  }
+
   // O campo some ao terminar, e o navegador pode mandar um blur nessa hora:
   // o segundo término (um Esc seguido do blur) é ignorado.
-  function finish(save: boolean) {
+  function finish(shouldSave: boolean) {
     if (finished.current) return;
     finished.current = true;
-    if (save) onSave(cleanPhrase(draft));
+    if (shouldSave && cleanPhrase(draft) !== value) void save(cleanPhrase(draft));
     returnFocus.current = true;
     setEditing(false);
   }
@@ -95,16 +104,23 @@ export default function ProfilePhrase({ value, onSave }: ProfilePhraseProps) {
   }
 
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className={styles.root}
-      data-empty={value ? undefined : ""}
-      aria-label={value ? `Editar a frase do perfil: ${value}` : "Escrever uma frase no perfil"}
-      onClick={start}
-    >
-      <span className={styles.text}>{value || PLACEHOLDER}</span>
-      <IconPen />
-    </button>
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={styles.root}
+        data-empty={value ? undefined : ""}
+        aria-label={value ? `Editar a frase do perfil: ${value}` : "Escrever uma frase no perfil"}
+        onClick={start}
+      >
+        <span className={styles.text}>{value || PLACEHOLDER}</span>
+        <IconPen />
+      </button>
+      {failed && (
+        <p className={styles.error} role="alert">
+          {NOT_SAVED}
+        </p>
+      )}
+    </>
   );
 }

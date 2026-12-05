@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { initials, type Guest } from "@/app/_shared/auth/auth-utils";
-import type { GuestProfile } from "@/app/_shared/auth/guest-profile";
+import type { GuestProfile, ProfileChange } from "@/app/_shared/auth/guest-profile";
 import {
   AUTO_COVER,
   COVER_PHOTOS,
@@ -12,15 +12,10 @@ import {
   type ProfileIconId,
 } from "@/app/_shared/auth/profile-catalog";
 import ProfileIcon from "@/app/_shared/auth/ProfileIcon/ProfileIcon";
+import type { SaveFailure } from "@/app/_shared/auth/profile-store";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { thumbSrc } from "@/app/_shared/lib/data/photo-paths";
-import {
-  AVATAR_SIDE,
-  checkUpload,
-  COVER_SIDE,
-  shrinkPhoto,
-  UPLOAD_HINT,
-} from "../account-utils/photo-upload";
+import { checkUpload, shrinkPhoto, UPLOAD_HINT, UPLOAD_LIMITS } from "../account-utils/photo-upload";
 import styles from "./ProfilePicker.module.scss";
 
 export type PickerMode = "cover" | "avatar";
@@ -29,7 +24,7 @@ type ProfilePickerProps = {
   mode: PickerMode;
   guest: Pick<Guest, "name">;
   profile: GuestProfile;
-  onChange: (change: Partial<GuestProfile>, origin?: Element | null) => boolean;
+  onChange: (change: ProfileChange, origin?: Element | null) => Promise<SaveFailure | null>;
   onClose: () => void;
 };
 
@@ -38,8 +33,13 @@ const TITLES: Record<PickerMode, string> = {
   avatar: "Trocar foto de perfil",
 };
 
-const NOT_SAVED = "Não deu para guardar a foto neste navegador. Tente uma foto menor.";
-const NOT_READ = "Não deu para abrir esta foto. Tente outra.";
+/* Cada recusa diz o que fazer em seguida, sem culpar a pessoa. */
+const FAILURES: Record<SaveFailure, string> = {
+  "too-large": "A foto ficou pesada demais, mesmo reduzida. Tente outra.",
+  unsupported: "Use uma foto em JPG, PNG ou WebP.",
+  unreadable: "Não deu para abrir esta foto. Tente outra.",
+  failed: "Não deu para salvar agora. Tente de novo.",
+};
 
 /* A escolha atual como o valor do rádio marcado ("icon:wave", "photo:main-pool"...). */
 function currentValue(mode: PickerMode, profile: GuestProfile): string {
@@ -52,7 +52,7 @@ function currentValue(mode: PickerMode, profile: GuestProfile): string {
 }
 
 /* O valor de um rádio de volta para a mudança do perfil. */
-function changeFor(mode: PickerMode, value: string): Partial<GuestProfile> {
+function changeFor(mode: PickerMode, value: string): ProfileChange {
   const [kind, id] = value.split(":");
   if (mode === "cover") {
     return kind === "photo"
@@ -94,9 +94,11 @@ export default function ProfilePicker({ mode, guest, profile, onChange, onClose 
     titleRef.current?.focus();
   }, [mode]);
 
-  function choose(next: string, origin: Element | null) {
+  // A escolha aparece na hora; se a API recusar, ela volta e o aviso explica.
+  async function choose(next: string, origin: Element | null) {
     setError(null);
-    onChange(changeFor(mode, next), origin);
+    const failure = await onChange(changeFor(mode, next), origin);
+    if (failure) setError(FAILURES[failure]);
   }
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -115,13 +117,12 @@ export default function ProfilePicker({ mode, guest, profile, onChange, onClose 
     setBusy(true);
     setError(null);
     try {
-      const src = await shrinkPhoto(file, mode === "cover" ? COVER_SIDE : AVATAR_SIDE);
-      const change: Partial<GuestProfile> =
-        mode === "cover" ? { cover: { kind: "upload", src } } : { avatar: { kind: "upload", src } };
-      const saved = onChange(change, origin);
-      if (!saved) setError(NOT_SAVED);
+      const image = await shrinkPhoto(file, UPLOAD_LIMITS[mode]);
+      const upload = { kind: "upload", image } as const;
+      const failure = await onChange(mode === "cover" ? { cover: upload } : { avatar: upload }, origin);
+      if (failure) setError(FAILURES[failure]);
     } catch {
-      setError(NOT_READ);
+      setError(FAILURES.unreadable);
     } finally {
       setBusy(false);
     }
@@ -143,7 +144,7 @@ export default function ProfilePicker({ mode, guest, profile, onChange, onClose 
         value={optionValue}
         checked={value === optionValue}
         aria-label={label}
-        onChange={(event) => choose(optionValue, event.currentTarget.closest("label"))}
+        onChange={(event) => void choose(optionValue, event.currentTarget.closest("label"))}
       />
     );
   }
@@ -158,7 +159,7 @@ export default function ProfilePicker({ mode, guest, profile, onChange, onClose 
         onChange={handleFile}
       />
       {uploaded.kind === "upload" ? (
-        // Uma data URL do próprio navegador: o next/image não teria o que otimizar.
+        // Um endereço blob: deste navegador: o next/image não teria o que otimizar.
         <img className={styles.uploadPreview} data-shape={mode} src={uploaded.src} alt="" />
       ) : (
         <span className={styles.uploadIcon}>

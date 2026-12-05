@@ -24,11 +24,13 @@ describe("getRouteSettings", () => {
     expect(getRouteSettings("/pagamentos/cartao").label).toBe("Pagamento");
     expect(getRouteSettings("/redefinir-senha").label).toBe("Redefinir senha");
     expect(getRouteSettings("/acomodacoes").label).toBe("Acomodações");
+    expect(getRouteSettings("/minhas-reservas").label).toBe("Minhas reservas");
   });
 
   it("só mostra a chave do Modo TV na página inicial (a única com versão de TV)", () => {
     expect(getRouteSettings("/pagamentos").sections).not.toContain("screen");
     expect(getRouteSettings("/acomodacoes").sections).not.toContain("screen");
+    expect(getRouteSettings("/minhas-reservas").sections).not.toContain("screen");
   });
 
   it("volta à página inicial numa rota desconhecida", () => {

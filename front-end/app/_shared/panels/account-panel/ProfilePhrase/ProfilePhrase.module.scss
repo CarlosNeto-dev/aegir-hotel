@@ -100,3 +100,18 @@ button.root {
     font-size: 1.7rem;
   }
 }
+
+// A API recusou a frase: o aviso fica embaixo dela, no padrão dos formulários.
+// O conjunto fica no centro, mas o texto alinha pelo começo: em duas linhas
+// (texto maior), o "!" continua colado nas palavras.
+.error {
+  @include form-error;
+  justify-content: center;
+  max-width: 32rem;
+  margin: 0;
+  text-align: start;
+
+  @include wide-or-tv {
+    max-width: 56rem;
+  }
+}

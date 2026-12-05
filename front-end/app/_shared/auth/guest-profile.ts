@@ -1,3 +1,9 @@
+import type {
+  Appearance,
+  AppearanceChange,
+  ChosenImage,
+  ImageKind,
+} from "@/app/_shared/lib/api/endpoints/appearance";
 import {
   isCoverPhotoId,
   isProfileIconId,
@@ -7,8 +13,8 @@ import {
 
 /*
  * A capa e a foto de perfil têm três formas cada: a padrão, uma escolha da
- * lista do Aegir ou uma foto enviada pela pessoa (guardada como data URL,
- * já reduzida).
+ * lista do Aegir ou uma foto enviada pela pessoa. A enviada aparece por um
+ * endereço blob: criado neste navegador a partir dos bytes da API.
  */
 export type CoverChoice =
   | { kind: "auto" }
@@ -26,7 +32,23 @@ export type GuestProfile = {
   avatar: AvatarChoice;
 };
 
-/* O limite da frase do perfil: cabe em duas linhas curtas, centralizadas. */
+/* Uma foto nova, ainda só os bytes: o src nasce quando a loja a recebe. */
+export type ImageUpload = { kind: "upload"; image: Blob };
+
+/*
+ * O que a tela pode mudar. Uma foto enviada entra como bytes, nunca como um
+ * src já pronto: assim nenhum endereço qualquer vira imagem do perfil.
+ */
+export type ProfileChange = {
+  phrase?: string;
+  cover?: Exclude<CoverChoice, { kind: "upload" }> | ImageUpload;
+  avatar?: Exclude<AvatarChoice, { kind: "upload" }> | ImageUpload;
+};
+
+/* O endereço de cada foto enviada já lida, por tipo de imagem. */
+export type UploadSources = Partial<Record<ImageKind, string>>;
+
+/* O limite da frase do perfil: cabe em duas linhas curtas, centralizadas (o mesmo da API). */
 export const PHRASE_MAX = 80;
 
 /* Quem nunca mexeu no perfil: sem frase, capa automática e as iniciais. */
@@ -36,138 +58,53 @@ export const DEFAULT_PROFILE: GuestProfile = {
   avatar: { kind: "initials" },
 };
 
-/*
- * Uma foto enviada só é aceita como imagem embutida (data:image/...) e com
- * tamanho de foto já reduzida. Um endereço qualquer vindo do armazenamento
- * nunca vira src: o localStorage pode ter sido editado à mão.
- */
-const UPLOAD_PREFIX = /^data:image\/(png|jpeg|webp);base64,/;
-const UPLOAD_MAX_CHARS = 1_500_000;
-
-/* O aviso de que um perfil mudou, para o header e o painel lerem juntos. */
-const PROFILE_EVENT = "aegir:profile";
-
-/*
- * O perfil fica neste navegador até o back-end ter os campos (frase, capa e
- * foto). A chave leva um resumo do e-mail, e não o e-mail: assim cada conta
- * tem o seu perfil sem o endereço aparecer escrito no armazenamento.
- */
-export function profileKey(email: string): string {
-  const text = email.trim().toLowerCase();
-  let hash = 0x811c9dc5;
-
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-
-  return `profile:${(hash >>> 0).toString(36)}`;
-}
-
 /* A frase sem espaços repetidos nem nas pontas, cortada no limite. */
 export function cleanPhrase(text: string): string {
   return text.replace(/\s+/g, " ").trim().slice(0, PHRASE_MAX);
 }
 
-/* Aceita a foto enviada só no formato que o site mesmo grava. */
-export function isUploadSrc(value: unknown): value is string {
-  return typeof value === "string" && value.length <= UPLOAD_MAX_CHARS && UPLOAD_PREFIX.test(value);
-}
-
-/* Lê uma escolha de capa salva; qualquer coisa estranha volta para a automática. */
-function parseCover(value: unknown): CoverChoice {
-  const choice = value as Partial<{ kind: string; id: unknown; src: unknown }> | null;
-  if (choice?.kind === "photo" && isCoverPhotoId(choice.id)) return { kind: "photo", id: choice.id };
-  if (choice?.kind === "upload" && isUploadSrc(choice.src)) return { kind: "upload", src: choice.src };
+/*
+ * A capa que a API mandou. Um código que o site não conhece (uma foto
+ * retirada daqui, mas ainda no banco) ou uma enviada que não deu para ler
+ * voltam para a automática, sem quebrar o painel.
+ */
+function toCover(image: ChosenImage | null, src: string | undefined): CoverChoice {
+  if (image && "preset" in image && isCoverPhotoId(image.preset)) return { kind: "photo", id: image.preset };
+  if (image && "uploadedAt" in image && src) return { kind: "upload", src };
   return { kind: "auto" };
 }
 
-/* Lê uma escolha de foto salva; qualquer coisa estranha volta para as iniciais. */
-function parseAvatar(value: unknown): AvatarChoice {
-  const choice = value as Partial<{ kind: string; id: unknown; src: unknown }> | null;
-  if (choice?.kind === "icon" && isProfileIconId(choice.id)) return { kind: "icon", id: choice.id };
-  if (choice?.kind === "upload" && isUploadSrc(choice.src)) return { kind: "upload", src: choice.src };
+/* A foto de perfil que a API mandou; o que não serve volta para as iniciais. */
+function toAvatar(image: ChosenImage | null, src: string | undefined): AvatarChoice {
+  if (image && "preset" in image && isProfileIconId(image.preset)) return { kind: "icon", id: image.preset };
+  if (image && "uploadedAt" in image && src) return { kind: "upload", src };
   return { kind: "initials" };
 }
 
-/*
- * O texto salvo vira um perfil válido. Um JSON quebrado, um ícone que
- * deixou de existir ou uma frase grande demais nunca quebram o painel:
- * cada parte ruim volta para o padrão, e as boas ficam.
- */
-export function parseProfile(raw: string | null): GuestProfile {
-  if (!raw) return DEFAULT_PROFILE;
-
-  let data: Partial<Record<keyof GuestProfile, unknown>>;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return DEFAULT_PROFILE;
-  }
-  if (!data || typeof data !== "object") return DEFAULT_PROFILE;
-
+/* A aparência da API, mais os endereços das fotos enviadas, vira o perfil da tela. */
+export function toProfile(appearance: Appearance, uploads: UploadSources): GuestProfile {
   return {
-    phrase: typeof data.phrase === "string" ? cleanPhrase(data.phrase) : "",
-    cover: parseCover(data.cover),
-    avatar: parseAvatar(data.avatar),
+    phrase: cleanPhrase(appearance.phrase),
+    cover: toCover(appearance.cover, uploads.cover),
+    avatar: toAvatar(appearance.avatar, uploads.avatar),
   };
 }
 
 /*
- * O useSyncExternalStore pede o mesmo objeto enquanto nada mudou: guardamos
- * o último texto lido de cada chave e o perfil que saiu dele.
+ * A parte da mudança que vai no PATCH: os padrões viram null, as escolhas do
+ * Aegir viram o código e a frase vazia vira null (apaga). As fotos enviadas
+ * ficam de fora: elas vão cada uma no seu PUT.
  */
-const cache = new Map<string, { raw: string | null; profile: GuestProfile }>();
+export function toAppearanceChange(change: ProfileChange): AppearanceChange {
+  const body: AppearanceChange = {};
 
-/* O texto salvo, ou null quando o navegador não deixa ler o armazenamento. */
-function storedText(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
+  if (change.phrase !== undefined) body.phrase = cleanPhrase(change.phrase) || null;
 
-/* O perfil de uma conta, sempre válido. Sem armazenamento, o padrão. */
-export function readProfile(email: string): GuestProfile {
-  const key = profileKey(email);
-  const raw = storedText(key);
-  const last = cache.get(key);
-  if (last && last.raw === raw) return last.profile;
+  if (change.cover?.kind === "auto") body.cover = null;
+  if (change.cover?.kind === "photo") body.cover = change.cover.id;
 
-  const profile = parseProfile(raw);
-  cache.set(key, { raw, profile });
-  return profile;
-}
+  if (change.avatar?.kind === "initials") body.avatar = null;
+  if (change.avatar?.kind === "icon") body.avatar = change.avatar.id;
 
-/*
- * Grava o perfil e avisa quem está ouvindo. Devolve false quando o
- * navegador recusa (sem espaço, modo privado antigo), para a tela dizer
- * que a foto não foi guardada.
- */
-export function writeProfile(email: string, profile: GuestProfile): boolean {
-  const clean: GuestProfile = { ...profile, phrase: cleanPhrase(profile.phrase) };
-
-  try {
-    localStorage.setItem(profileKey(email), JSON.stringify(clean));
-  } catch {
-    return false;
-  }
-
-  window.dispatchEvent(new Event(PROFILE_EVENT));
-  return true;
-}
-
-/*
- * Ouve as mudanças do perfil: as desta aba (o evento do site) e as de outra
- * aba aberta (o "storage" do navegador).
- */
-export function subscribeProfile(listener: () => void): () => void {
-  window.addEventListener(PROFILE_EVENT, listener);
-  window.addEventListener("storage", listener);
-
-  return () => {
-    window.removeEventListener(PROFILE_EVENT, listener);
-    window.removeEventListener("storage", listener);
-  };
+  return body;
 }

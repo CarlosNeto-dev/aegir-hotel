@@ -25,7 +25,6 @@ export type SwapMotion<T extends HTMLElement> = {
   under: RefObject<T | null>;
   over: RefObject<T | null>;
   prepare: (origin: Element | null | undefined, mode: SwapMode) => void;
-  cancel: () => void;
 };
 
 /*
@@ -73,13 +72,6 @@ export function useSwapMotion<T extends HTMLElement>(
     },
     [still],
   );
-
-  const cancel = useCallback(() => {
-    plan.current = null;
-    still();
-    waiting.current.forEach((copy) => copy.remove());
-    waiting.current = [];
-  }, [still]);
 
   useLayoutEffect(() => {
     const next = plan.current;
@@ -137,5 +129,5 @@ export function useSwapMotion<T extends HTMLElement>(
   // O painel fechou no meio de uma troca: nada mais anda depois disso.
   useLayoutEffect(() => still, [still]);
 
-  return { target, under, over, prepare, cancel };
+  return { target, under, over, prepare };
 }

@@ -23,8 +23,8 @@ import {
 import LequeHint from "../header-utils/LequeHint/LequeHint";
 import { useActiveId } from "../header-hooks/ActiveSectionProvider";
 import { scrollToSection } from "../header-hooks/scroll-to-section";
+import { useMenuFocus } from "../header-hooks/useMenuFocus";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
-import { isBackKey } from "@/app/_shared/lib/keyboard";
 import styles from "./SiteHeaderMobile.module.scss";
 
 /*
@@ -44,16 +44,6 @@ function nearest(value: number) {
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
-}
-
-/*
- * Os controles que o Tab alcança dentro do menu aberto: os cartões longe do
- * centro têm tabIndex -1 e ficam de fora, como os desabilitados.
- */
-function tabbable(container: HTMLElement): HTMLElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>("button, a[href]"),
-  ).filter((element) => element.tabIndex >= 0 && !element.hasAttribute("disabled"));
 }
 
 export default function SiteHeaderMobile() {
@@ -100,58 +90,15 @@ export default function SiteHeaderMobile() {
     };
   }, [isOpen, scheduleHint]);
 
-  // Menu aberto: o foco vai para o cartão escolhido; o Voltar (Esc) fecha;
-  // o Tab fica preso entre o botão Menu e o menu. Ao fechar, o foco volta
-  // para o botão, menos quando já saiu do menu (um link levou o foco para a
-  // seção escolhida).
-  useEffect(() => {
-    const container = toggleRef.current;
-    if (!isOpen || !container) return;
-
-    container.querySelector<HTMLElement>("[data-selected]")?.focus();
-
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (isBackKey(event)) {
-        event.preventDefault();
-        close();
-        return;
-      }
-      if (event.key !== "Tab") return;
-
-      const items = tabbable(container);
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      const active = document.activeElement;
-      if (!active || active === document.body || container.contains(active)) {
-        buttonRef.current?.focus();
-      }
-    };
-  }, [isOpen, close]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const query = window.matchMedia(DESKTOP_HEADER_QUERY);
-    function closeOnDesktop(event: MediaQueryListEvent) {
-      if (event.matches) close();
-    }
-    query.addEventListener("change", closeOnDesktop);
-    return () => query.removeEventListener("change", closeOnDesktop);
-  }, [isOpen, close]);
+  // Menu aberto: o foco vai para o cartão escolhido (o resto do teclado está no useMenuFocus).
+  useMenuFocus({
+    isOpen,
+    containerRef: toggleRef,
+    buttonRef,
+    close,
+    initialFocus: "[data-selected]",
+    desktopQuery: DESKTOP_HEADER_QUERY,
+  });
 
   function toggleMenu() {
     if (isOpen) {

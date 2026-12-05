@@ -164,6 +164,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/aparencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar aparência
+         * @description Devolve o avatar, a capa e a frase do usuário da sessão. Uma imagem nula usa o padrão do site. Uma imagem pronta traz o código. Uma imagem enviada traz o instante do envio e é lida na rota da própria imagem.
+         */
+        get: operations["consultar_aparencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Alterar aparência
+         * @description Altera só os campos enviados. `avatar` e `capa` recebem o código de uma imagem pronta, que substitui a imagem enviada do mesmo tipo; `null` volta ao padrão do site. A frase vazia ou `null` é apagada.
+         */
+        patch: operations["alterar_aparencia"];
+        trace?: never;
+    };
+    "/api/aparencia/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler avatar enviado
+         * @description Devolve em WebP o avatar enviado pelo usuário da sessão.
+         */
+        get: operations["ler_avatar"];
+        /**
+         * Enviar avatar
+         * @description Recebe o avatar como corpo binário, em JPEG, PNG ou WebP, de até 100 KB. O servidor reduz o lado maior a 320 px e regrava a imagem em WebP, sem metadados. A imagem nova substitui a escolha anterior.
+         */
+        put: operations["enviar_avatar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/aparencia/capa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler capa enviada
+         * @description Devolve em WebP a capa enviada pelo usuário da sessão.
+         */
+        get: operations["ler_capa"];
+        /**
+         * Enviar capa
+         * @description Recebe a capa como corpo binário, em JPEG, PNG ou WebP, de até 300 KB. O servidor reduz o lado maior a 960 px e regrava a imagem em WebP, sem metadados. A imagem nova substitui a escolha anterior.
+         */
+        put: operations["enviar_capa"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/preferencias": {
         parameters: {
             query?: never;
@@ -232,6 +304,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reservas/proxima": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar próxima estadia
+         * @description Devolve a próxima estadia do cliente da sessão: a reserva pendente ou confirmada com o check-in mais próximo, de hoje em diante, no fuso do hotel. Responde 204 sem corpo quando não há próxima estadia. Valores em dinheiro são strings decimais com 2 casas.
+         */
+        get: operations["consultar_proxima_estadia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reservas/{reserva_id}/cancelar": {
         parameters: {
             query?: never;
@@ -256,6 +348,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AlteracaoAparencia
+         * @description Only the fields sent change; `null` goes back to the default of the site.
+         * @example {
+         *       "avatar": "serpent",
+         *       "frase": "De volta a Milos todo verão."
+         *     }
+         */
+        AlteracaoAparencia: {
+            /**
+             * Avatar
+             * @description Código da imagem pronta para o avatar; `null` volta ao padrão e apaga a imagem enviada.
+             */
+            avatar?: string | null;
+            /**
+             * Capa
+             * @description Código da imagem pronta para a capa; `null` volta ao padrão e apaga a imagem enviada.
+             */
+            capa?: string | null;
+            /**
+             * Frase
+             * @description Frase do usuário, de até 80 caracteres, sem os espaços das pontas; vazia ou `null` apaga a frase.
+             */
+            frase?: string | null;
+        };
         /**
          * AlteracaoPreferencias
          * @description The same fields as the preferências; only the ones sent change.
@@ -350,6 +467,24 @@ export interface components {
              */
             descricao: string;
         };
+        /** Aparencia */
+        Aparencia: {
+            /**
+             * Avatar
+             * @description Avatar escolhido: uma imagem pronta ou uma imagem enviada. Nulo quando vale o padrão do site.
+             */
+            avatar: components["schemas"]["ImagemPronta"] | components["schemas"]["ImagemEnviada"] | null;
+            /**
+             * Capa
+             * @description Capa escolhida: uma imagem pronta ou uma imagem enviada. Nula quando vale o padrão do site.
+             */
+            capa: components["schemas"]["ImagemPronta"] | components["schemas"]["ImagemEnviada"] | null;
+            /**
+             * Frase
+             * @description Frase do usuário, de até 80 caracteres.
+             */
+            frase: string | null;
+        };
         /**
          * AutenticacaoUsuario
          * @example {
@@ -405,6 +540,23 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** ImagemEnviada */
+        ImagemEnviada: {
+            /**
+             * Enviada Em
+             * Format: date-time
+             * @description Instante do envio da imagem. Muda a cada envio e serve para renovar a cópia em cache.
+             */
+            enviada_em: string;
+        };
+        /** ImagemPronta */
+        ImagemPronta: {
+            /**
+             * Codigo
+             * @description Código da imagem pronta.
+             */
+            codigo: string;
         };
         /**
          * Perfil
@@ -1062,6 +1214,343 @@ export interface operations {
             };
         };
     };
+    consultar_aparencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aparência do usuário. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "avatar": {
+                     *         "codigo": "serpent"
+                     *       },
+                     *       "capa": {
+                     *         "enviada_em": "2026-12-04T21:30:00Z"
+                     *       },
+                     *       "frase": "De volta a Milos todo verão."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Aparencia"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alterar_aparencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlteracaoAparencia"];
+            };
+        };
+        responses: {
+            /** @description Aparência alterada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "avatar": {
+                     *         "codigo": "serpent"
+                     *       },
+                     *       "capa": {
+                     *         "enviada_em": "2026-12-04T21:30:00Z"
+                     *       },
+                     *       "frase": "De volta a Milos todo verão."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Aparencia"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Imagem pronta não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    ler_avatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avatar em WebP. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Nenhuma imagem enviada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enviar_avatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Aparência com o avatar enviado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "avatar": {
+                     *         "codigo": "serpent"
+                     *       },
+                     *       "capa": {
+                     *         "enviada_em": "2026-12-04T21:30:00Z"
+                     *       },
+                     *       "frase": "De volta a Milos todo verão."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Aparencia"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A imagem passa do limite: 100 KB no avatar e 300 KB na capa. A imagem em WebP passa do limite: 100 KB no avatar e 300 KB na capa. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A imagem deve ser JPEG, PNG ou WebP. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Não foi possível ler a imagem. A imagem passa do limite de 4096 × 4096 pixels. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ler_capa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Capa em WebP. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Nenhuma imagem enviada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/webp": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enviar_capa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Aparência com a capa enviada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "avatar": {
+                     *         "codigo": "serpent"
+                     *       },
+                     *       "capa": {
+                     *         "enviada_em": "2026-12-04T21:30:00Z"
+                     *       },
+                     *       "frase": "De volta a Milos todo verão."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Aparencia"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A imagem passa do limite: 100 KB no avatar e 300 KB na capa. A imagem em WebP passa do limite: 100 KB no avatar e 300 KB na capa. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A imagem deve ser JPEG, PNG ou WebP. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Não foi possível ler a imagem. A imagem passa do limite de 4096 × 4096 pixels. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     consultar_preferencias: {
         parameters: {
             query?: never;
@@ -1373,6 +1862,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    consultar_proxima_estadia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Próxima estadia do cliente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *       "status": "PENDENTE",
+                     *       "data_check_in": "2026-12-20",
+                     *       "data_check_out": "2026-12-24",
+                     *       "quantidade_hospedes": 2,
+                     *       "diaria_contratada": "8700.00",
+                     *       "valor_total": "34800.00",
+                     *       "tipo_acomodacao": {
+                     *         "codigo": "suite-falesia",
+                     *         "nome": "Suíte Falésia",
+                     *         "foto_url": "/photos/suite-cliff.webp"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Reserva"];
+                };
+            };
+            /** @description O cliente não tem próxima estadia. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Acesso não permitido para o seu perfil. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

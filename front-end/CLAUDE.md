@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-04: `tsc --noEmit`, `vitest run` and `next build` pass)
+## State (checked 2026-12-05: `tsc --noEmit`, `vitest run` and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -63,17 +63,20 @@ before claiming the production image is green.
     - the signed-in view (`SignedIn`, prototype "Tudo no centro") has a
       cover, the profile photo on its bottom edge, the name, a profile
       phrase (`ProfilePhrase`, up to 80 characters, Enter or blur saves,
-      Esc cancels) and four cards: Suas estadias, Pagamentos feitos, Dados
-      da conta and Sair. A card's small line (`account-summary.ts`) shows
-      only real data; the API does not list bookings or payments yet, so
-      today the cards show only their titles;
+      Esc cancels) and four cards: Minhas reservas, Pagamentos feitos, Dados
+      da conta and Sair. Minhas reservas closes the panel and opens
+      `/minhas-reservas` (#154); its small line says what the page shows.
+      The other cards' small line (`account-summary.ts`) shows only real
+      data; the API does not list payments yet, so today it is empty;
     - "Trocar capa" and the photo open `ProfilePicker` in place of the
       cards (not over them). Cover: automatic (day photo in light, night
       photo in dark), 7 Aegir photos or an upload. Photo: the initials (the
       default), 12 line icons ("Traço único"), 8 night-sky icons ("Céu de
       Milos", drawn in `auth/ProfileIcon/`, listed in `profile-catalog.ts`)
       or an upload. Uploads are JPG/PNG/WebP up to 5 MB, shrunk in the
-      browser to WebP (`photo-upload.ts`). Esc closes the picker, not the
+      browser to WebP (`photo-upload.ts`, `UPLOAD_LIMITS`: 320 px / 100 KB
+      for the photo, 960 px / 300 KB for the cover, the API limits; the
+      quality drops until it fits). Esc closes the picker, not the
       panel;
     - these swaps are never a hard cut (`account-hooks/useSwapMotion.ts`,
       `account-utils/swap-motion.ts`). What is on screen becomes a frozen,
@@ -90,12 +93,27 @@ before claiming the production image is green.
     - the `SidePanel` body keeps `scrollbar-gutter: stable both-edges`: the
       tall avatar picker made the scrollbar appear and the content narrow
       for a moment;
-    - the profile (phrase, cover, photo) lives in `localStorage`, one key
-      per account (`profile:<hash of the e-mail>`, `auth/guest-profile.ts`),
-      until the backend has the fields. Anything bad in storage falls back
-      to the default, and an upload must be a `data:image/(png|jpeg|webp)`
-      URL. `useGuestProfile` (`useSyncExternalStore`) keeps the header
-      avatar and the panel in step;
+    - the profile (phrase, cover, avatar) lives in the account, through
+      `endpoints/appearance.ts` (`GET`/`PATCH /api/aparencia`, and a binary
+      `PUT`/`GET` per image on `/avatar` and `/capa`, backend ADR 0023).
+      Each image comes as `{ codigo }` (preset), `{ enviada_em }` (uploaded)
+      or `null` (site default); `"codigo" in image` tells the two apart.
+      `auth/guest-profile.ts` is pure (types, `toProfile`,
+      `toAppearanceChange`); `auth/profile-store.ts` holds the state of the
+      signed-in account:
+      - one read per account (the header and the panel share it); until it
+        answers, the default (initials, automatic cover);
+      - a change shows at once and goes back if the API refuses (only the
+        parts not changed again meanwhile); `beforeRevert` lets `SignedIn`
+        play the soft swap on the way back too;
+      - an uploaded image is read through the client (so the 401 refresh
+        works), never by `<img src="/api/...">`, and shown from a `blob:`
+        URL, released 2 s after it leaves the screen;
+      - an unknown preset code falls back to the default;
+      - the old `profile:*` keys of `localStorage` (#160) are deleted once
+        per visit.
+      `useGuestProfile` (`useSyncExternalStore`) keeps the header avatar and
+      the panel in step. A refused phrase or image shows an alert line;
   - the "Role para baixo" button (`ScrollCue`).
 - **TV landing.** `LandingScreen` swaps the long page for `TvLanding`, a curved
   coverflow of the seven sections, when either is true:
@@ -115,6 +133,27 @@ before claiming the production image is green.
   (`GET /api/catalogo/tipos-acomodacao`), as cards with photo, nightly rate,
   description, capacity and amenities (issue #62). It has loading, empty and
   error states (with "Tentar novamente"); without the backend it shows the error.
+- **`/minhas-reservas`:** the signed-in guest's bookings (#154), from
+  `GET /api/reservas` (`endpoints/bookings.ts`, `hooks/useBookings.ts`).
+  Each card shows the accommodation photo and name, the status, check-in,
+  check-out, guests and total. The dates come as `AAAA-MM-DD` and are
+  written as `dd/mm/aaaa` without `Date`, so no timezone moves the day.
+  Pages of 10 by cursor: "Carregar mais" appends the next one. Signed out,
+  it offers "Entrar" (the panel); after sign-in the list loads without a
+  reload, and a late answer from another account is dropped. Loading,
+  empty and error states. The empty state (`BookingsEmpty`) is one
+  centred column: the title, "Você ainda não tem reservas.", links to
+  `/acomodacoes` and `/`, and a postcard not yet sent (photo front, blank
+  back with an empty stamp box, no postmark, because there is no stay
+  yet). The postcard is `aria-hidden`; its sizes are fractions of its own
+  width (`cqw`, the front and the back each with its own scale). From
+  tablet up, the empty page fits one screen: the postcard sits, absolute,
+  in a stage that takes the height left (`flex: 1`; `cqh` gave 0 there,
+  because that height comes from a flex inside a flex), and the gaps follow
+  `svh`. Below a 22rem stage, and on phones (both faces stacked), the page
+  scrolls. "Conhecer o hotel" goes to `/` behind the section curtain
+  (`goToLanding`, see Section navigation). Not indexed
+  (`robots: { index: false }`).
 - **`/pagamentos`:** a one-line placeholder page (issues #30-#40).
 - **`/redefinir-senha`:** the password reset (#60). The e-mail link brings the
   token in the fragment (`#token=…`); the page reads it and sends the new
@@ -133,6 +172,9 @@ before claiming the production image is green.
   - When it finishes, it sets `html[data-site-loader="done"]` (`LOADER_DONE` in
     `site-loader-script.ts`). `ScrollCue` waits for that mark. On an internal
     navigation back to `/`, without a reload, the loader does not show again.
+    A trip to `/` through `goToLanding` (`section-nav.ts`) sets that mark
+    before the route changes, so the section curtain stands in for the
+    loader even when the visit began on another page.
   - It ends on real signals, with weights: fonts; hero photo decoded; Opening
     `[data-ready]` (or `data-tv-landing` on the TV); the page `load` event; the
     accommodation catalogue (`[data-catalog="ready"]`, set by `LandingMain` and
@@ -158,7 +200,7 @@ before claiming the production image is green.
     JavaScript.
 - **Empty placeholders kept on purpose (future work):**
   - `_shared/lib/api/core/types.ts` and
-    `_shared/lib/api/endpoints/{bookings,chat,payments}.ts`;
+    `_shared/lib/api/endpoints/{chat,payments}.ts`;
   - `account-utils/social-items.ts`;
   - the `ambientes-3d` components and SCSS;
   - the `PaymentsMain` component, and the `page.module.scss` files of
@@ -260,13 +302,18 @@ ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D ro
                               [ambiente]/ _r3f/SceneCanvas/ ambients-layout/AmbientsMain/
                               (SceneControls SceneInfo SceneLayout SceneTopBar), all empty
 acomodacoes/                  /acomodacoes           (accommodations-layout/AccommodationsMain/)
+minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBookingsMain/
+                                                      BookingsEmpty/ (the postcard)
+                                                      + my-bookings-utils.ts)
 pagamentos/                   /pagamentos            (payments-layout/PaymentsMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
 _shared/
-  site-header/                SiteHeaderLayout/ SiteHeaderMobile/ SiteHeaderDesktop/ SiteHeaderTV/
-                              header-hooks/ ActiveSectionProvider useActiveSection
-                                            useHeaderHidden scroll-to-section
-                              header-utils/ header-items.ts HeaderAccount HeaderBrand HeaderCta
+  site-header/                SiteHeaderLayout/ SiteHeaderMobile/ SiteHeaderMobileAccount/
+                              SiteHeaderDesktop/ SiteHeaderTV/
+                              header-hooks/ ActiveSectionProvider useActiveSection usePillIndicator
+                                            useHeaderHidden useMenuFocus scroll-to-section
+                              header-utils/ header-items.ts header-routes.ts AccountTabs
+                                            HeaderAccount HeaderBrand HeaderCta
                                             HeaderIcons HeaderNavList LequeHint SectionLink
   panels/                     PanelProvider/ SidePanel/
     settings-panel/           SettingsPanel/ SettingsProvider/
@@ -289,7 +336,8 @@ _shared/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
                               GuestAvatar/ ProfileIcon/ auth-utils.ts (Guest + toGuest)
-                              guest-profile.ts profile-catalog.ts useGuestProfile.ts
+                              guest-profile.ts profile-store.ts profile-catalog.ts
+                              useGuestProfile.ts
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
@@ -304,10 +352,11 @@ _shared/
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
-                                              password reset, me, logout)
+                                              password reset, me, logout) appearance (profile)
                                               preferences.ts (GET/PATCH /api/preferencias)
-                                              bookings chat payments (empty)
-                                   hooks/ useAccommodationTypes.ts
+                                              bookings (the guest's, by cursor)
+                                              chat payments (empty)
+                                   hooks/ useAccommodationTypes.ts useBookings.ts
 _styles/                      GLOBAL SCSS only (see below)
 ```
 
@@ -429,6 +478,28 @@ Import with the alias and the full path to the component file, e.g.
   - Counts written in words ("seis lugares"): `numberWords()` in
     `number-words.ts`, always from the data length.
   - Nav items: `site-header/header-utils/header-items.ts`.
+  - Which header each route gets (#37): `site-header/header-utils/header-routes.ts`
+    (`getHeaderVersion`, `showsAccount`), in the shape of `settings-routes.ts`,
+    matched by `startsWith`:
+    - `landing` (the sections; also every route without a rule, like
+      `/acomodacoes`);
+    - `account` (`/minhas-reservas`, `/pagamentos`): `AccountTabs` (Minhas
+      reservas, Pagamentos as links; "Dados da conta" a button that toggles
+      the Account panel) inside the same desktop pill, with the active page
+      marked by `aria-current="page"` and the same sliding pill
+      (`usePillIndicator`, shared with `HeaderNavList`). Where the landing
+      shows its mobile header (below 880px, and up to 1023px with Grande or
+      Maior text), `SiteHeaderMobileAccount` shows instead and opens a plain
+      list rather than the fan of section cards. Both mobile menus share the
+      keyboard rules (focus on open, Esc, Tab trap, focus back to the button,
+      close on desktop width) in `header-hooks/useMenuFocus.ts`. On a TV these
+      pages keep the desktop pill at 1.5x (no TV header there);
+    - `brand` (`/redefinir-senha`): only AEGIR, no tabs, CTA or account.
+    - The account circle (`HeaderAccount`) shows on `/` exactly and on the
+      `account` routes, never on `/acomodacoes`.
+    - The TV look of the shared pieces (brand, links, Reservar) is scoped with
+      the `in-tv-header` mixin (`SiteHeaderTV` marks its root `data-tv-header`),
+      not `on-tv`, so the desktop pill on a TV keeps its own size.
   - Page paths and the booking button: `lib/pages.ts` (`PAGES`, `CTA`).
     Every "Reservar" (header, hero, Suites, Compare, footer) goes to
     `PAGES.accommodations` through `next/link`, never `SectionLink`, which
@@ -607,6 +678,15 @@ Import with the alias and the full path to the component file, e.g.
 - **Section navigation** (`lib/section-nav.ts`): every link to a section goes
   through `SectionLink` → `scrollToSection` → `goToSection`. That updates the hash
   and, for far jumps, plays the `SectionCurtain` ("Indo para …").
+  - **Page changes** use the same curtain: `goToPage(href, label, navigate,
+    whenReady)` covers the screen, changes the route under it and keeps it
+    closed (the `hold` promise) until `whenReady()` resolves, 8 s at most.
+    Without a curtain or with reduced motion it returns `false` and the link
+    goes on as a plain link. `goToLanding(label, push)` is the trip to `/`:
+    it waits for `landingReady()` (the landing at `/` with
+    `[data-catalog="ready"]`) and marks the loader done first. Used by
+    "Conhecer o hotel" on the empty `/minhas-reservas`: in `next dev` the
+    landing took about 2 s, with the old page frozen, before it changed.
 - **Scroll-driven scenes** use GSAP ScrollTrigger with `scrub`.
   No scene uses a GSAP `pin`: Opening, Suites, Compare, Island and the footer
   fragments use CSS `position: sticky` (the section height is the screen plus
@@ -845,7 +925,7 @@ existing files, one file at a time.
 ```bash
 pnpm typecheck
 pnpm test                      # vitest run; exits (in Docker: docker compose exec website pnpm test)
-pnpm build                     # must list /, /_not-found, /acomodacoes, /pagamentos, /redefinir-senha
+pnpm build                     # must list /, /_not-found, /acomodacoes, /minhas-reservas, /pagamentos, /redefinir-senha
 ```
 
 To test the Docker `production` image (`output: "standalone"`):

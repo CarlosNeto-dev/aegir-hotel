@@ -88,6 +88,11 @@ const ROUTES = [
     label: "Acomodações",
     sections: ["pointer", "accessibility"],
   },
+  {
+    match: (pathname: string) => pathname.startsWith(PAGES.myBookings),
+    label: "Minhas reservas",
+    sections: ["pointer", "accessibility"],
+  },
 ] as const satisfies readonly {
   match: (pathname: string) => boolean;
   label: string;
