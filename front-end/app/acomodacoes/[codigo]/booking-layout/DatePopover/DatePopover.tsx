@@ -10,7 +10,7 @@ import {
   monthOf,
   nightsBetween,
 } from "../../booking-utils/booking-dates";
-import type { Stay } from "../../booking-utils/booking-state";
+import { dayDisabled, MAX_ADVANCE_DAYS, type Stay } from "../../booking-utils/booking-state";
 import { keyTarget } from "../../booking-utils/calendar-keys";
 import styles from "./DatePopover.module.scss";
 
@@ -75,6 +75,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
 
   const month = monthOf(focused);
   const atFirstMonth = month <= monthOf(today);
+  const atLastMonth = month >= monthOf(addDays(today, MAX_ADVANCE_DAYS));
   const nights = stay.checkIn && stay.checkOut ? nightsBetween(stay.checkIn, stay.checkOut) : 0;
 
   useEffect(() => {
@@ -88,7 +89,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
   }
 
   function pick(day: string): void {
-    if (day >= today) onPick(day);
+    if (!dayDisabled(field, day, stay, today)) onPick(day);
   }
 
   function handleDayKey(event: KeyboardEvent, day: string): void {
@@ -138,7 +139,13 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
         <p id={monthId} className={styles.month} aria-live="polite">
           {formatMonth(month)}
         </p>
-        <button type="button" className={styles.arrow} aria-label="Próximo mês" onClick={() => goToMonth(1)}>
+        <button
+          type="button"
+          className={styles.arrow}
+          aria-label="Próximo mês"
+          aria-disabled={atLastMonth || undefined}
+          onClick={() => !atLastMonth && goToMonth(1)}
+        >
           ›
         </button>
       </div>
@@ -171,7 +178,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
                     data-open-range={start && !stay.checkOut ? "" : undefined}
                     tabIndex={day === focused ? 0 : -1}
                     aria-selected={start || end}
-                    aria-disabled={day < today || undefined}
+                    aria-disabled={dayDisabled(field, day, stay, today) || undefined}
                     aria-label={`${formatShortDate(day)}${start ? ", chegada" : ""}${end ? ", saída" : ""}`}
                     onClick={() => pick(day)}
                     onKeyDown={(event) => handleDayKey(event, day)}
