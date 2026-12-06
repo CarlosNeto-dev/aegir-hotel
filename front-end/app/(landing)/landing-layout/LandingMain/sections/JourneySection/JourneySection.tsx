@@ -1,7 +1,7 @@
+import FactList from "@/app/_shared/catalog/FactList/FactList";
 import { JOURNEY_PLACES } from "@/app/_shared/lib/data/places";
-import FactList from "../../main-utils/FactList/FactList";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import VanishText from "../../main-utils/VanishText/VanishText";
+import VanishText from "@/app/_shared/text/VanishText/VanishText";
 import { photoOnLeft } from "../OpeningSection/story-layout";
 import styles from "./JourneySection.module.scss";
 

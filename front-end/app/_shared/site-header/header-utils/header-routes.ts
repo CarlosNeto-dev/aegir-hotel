@@ -1,22 +1,27 @@
-import { PAGES } from "@/app/_shared/lib/pages";
+import { PAGES, codeFromAddress } from "@/app/_shared/lib/pages";
 
 /*
  * As versões do header:
  * - "landing": a pílula com as seções da landing (também nas rotas sem regra);
  * - "account": a pílula com as abas da conta (Minhas reservas, Pagamentos);
- * - "brand": só a marca, para uma página que não deve levar a outro lugar.
+ * - "brand": só a marca, para uma página que não deve levar a outro lugar;
+ * - "booking": as etapas da reserva (Acomodações › a suíte escolhida).
  */
-export type HeaderVersion = "landing" | "account" | "brand";
+export type HeaderVersion = "landing" | "account" | "brand" | "booking";
+
+/* Em que etapa da reserva a pessoa está: a lista ou a página de uma suíte. */
+export type BookingStep = { step: "list" } | { step: "suite"; code: string };
 
 /*
  * Uma tabela só decide o header de cada rota, no formato do settings-routes.
  * Casa pelo começo do caminho, então "/minhas-reservas/" e "/pagamentos/x"
- * ficam com a versão da página-mãe.
+ * ficam com a versão da página-mãe, e "/acomodacoes/<codigo>" com a da lista.
  */
 const ROUTES = [
   { match: PAGES.myBookings, version: "account" },
   { match: PAGES.payments, version: "account" },
   { match: PAGES.resetPassword, version: "brand" },
+  { match: PAGES.accommodations, version: "booking" },
 ] as const satisfies readonly { match: string; version: HeaderVersion }[];
 
 export function getHeaderVersion(pathname: string): HeaderVersion {
@@ -24,9 +29,20 @@ export function getHeaderVersion(pathname: string): HeaderVersion {
 }
 
 /*
- * O círculo da conta aparece na landing exata ("/") e nas páginas da conta.
- * Não basta "versão landing": /acomodacoes usa esse header e fica sem conta.
+ * O círculo da conta aparece na landing exata ("/"), nas páginas da conta e
+ * nas da reserva (para reservar, a pessoa entra na conta). Não basta "versão
+ * landing": uma rota desconhecida usa esse header e fica sem conta.
  */
 export function showsAccount(pathname: string): boolean {
-  return pathname === "/" || getHeaderVersion(pathname) === "account";
+  const version = getHeaderVersion(pathname);
+  return pathname === "/" || version === "account" || version === "booking";
+}
+
+/*
+ * A etapa vem do endereço: /acomodacoes é a lista; /acomodacoes/<codigo> é a
+ * página daquela suíte. O código chega codificado no endereço e sai como texto.
+ */
+export function bookingStep(pathname: string): BookingStep {
+  const rest = pathname.slice(PAGES.accommodations.length).replace(/^\/+|\/+$/g, "");
+  return rest ? { step: "suite", code: codeFromAddress(rest) } : { step: "list" };
 }

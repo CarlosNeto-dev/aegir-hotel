@@ -1,7 +1,7 @@
 import { PLACE_LINE } from "@/app/_shared/lib/data/hotel-info";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { JOURNEY_PLACES } from "@/app/_shared/lib/data/places";
-import type { TextPart } from "../../main-utils/VanishText/VanishText";
+import type { TextPart } from "@/app/_shared/text/VanishText/VanishText";
 
 export const HERO_TEXT = {
   kicker: PLACE_LINE,

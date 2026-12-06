@@ -1,133 +1,41 @@
 @use "tools/breakpoints" as *;
 @use "tools/mixins" as *;
+@use "tools/variables" as *;
 
+/*
+ * A largura útil é a da seção Suítes da landing. A página é uma tela só: o
+ * destaque toma a altura que sobra e o trilho fica embaixo, acima da cápsula
+ * de Ajustes. No celular a altura é mínima, não fixa: num celular baixo
+ * demais a foto para em 18rem e a página rola.
+ */
 .root {
   display: flex;
   flex-direction: column;
-  gap: 3.2rem;
-  min-height: 100vh;
+  width: min(100% - 2 * var(--gutter), 129rem + #{fluid-extra(46rem)});
   min-height: 100svh;
-  padding-inline: var(--gutter);
-  @include fluid(padding-top, 12rem, 16rem, 24rem);
-  @include fluid(padding-bottom, 7.2rem, 12rem, 18rem);
+  margin-inline: auto;
+  @include fluid(gap, 1.6rem, 2.4rem, 3.4rem);
+  @include fluid(padding-top, 8.8rem, 10.4rem, 12.8rem);
+  padding-bottom: calc(#{$settings-room} + env(safe-area-inset-bottom));
 
-  @include wide-or-tv {
-    gap: 5.6rem;
+  // Numa tela muito alta para a largura útil (4K a 100%), a página não
+  // passa da proporção do protótipo e fica no meio: sem isso a foto
+  // virava um retrato. Em 1440 e 2560 vale a altura da tela.
+  @include from-desktop {
+    --page-height: min(100svh, (100vw - 2 * var(--gutter)) * 0.62 + 20rem, (129rem + #{fluid-extra(46rem)}) * 0.62 + 20rem);
+    height: var(--page-height);
+    min-height: 62rem;
+    margin-top: max(0px, (100svh - var(--page-height)) / 2);
+    padding-bottom: calc(7.6rem - #{fluid-extra(3.6rem)});
   }
+}
 
-  .title {
-    @include display(4rem, 7.2rem, 12rem);
-    color: var(--color-ink);
-  }
+// O título da página continua para leitores de tela e para a aba; na tela,
+// o nome da suíte faz esse papel.
+.title {
+  @include visually-hidden;
+}
 
-  .status {
-    @include copy;
-
-    &[data-empty] {
-      display: none;
-    }
-  }
-
-  .error {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.6rem;
-
-    p {
-      @include copy;
-      color: var(--color-ink);
-    }
-  }
-
-  // O pill-button ocupa a largura toda (serve aos painéis); aqui fica do tamanho do texto.
-  .retry {
-    @include pill-button(outline);
-    width: auto;
-  }
-
-  // Uma coluna no celular; os cartões se repartem quando cabem.
-  .list {
-    display: grid;
-    gap: 3.2rem;
-
-    @include from-tablet {
-      grid-template-columns: repeat(auto-fill, minmax(32rem, 1fr));
-    }
-
-    @include wide-or-tv {
-      grid-template-columns: repeat(auto-fill, minmax(56rem, 1fr));
-      gap: 5.6rem;
-    }
-  }
-
-  .card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-    border: 1px solid var(--color-line);
-    border-radius: 2.4rem;
-    background: var(--color-white);
-  }
-
-  .photo {
-    width: 100%;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-  }
-
-  .body {
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-    padding: 2.4rem;
-
-    @include wide-or-tv {
-      gap: 2rem;
-      padding: 4rem;
-    }
-  }
-
-  .name {
-    @include display(2.6rem, 3rem, 5rem);
-    color: var(--color-ink);
-  }
-
-  .price {
-    color: var(--color-ink);
-    font: 500 1.5rem/1.4 var(--font-body);
-
-    @include wide-or-tv {
-      font-size: 2.6rem;
-    }
-  }
-
-  .description {
-    @include copy;
-  }
-
-  .capacity {
-    @include kicker;
-  }
-
-  .amenities {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.8rem;
-    margin-top: 0.4rem;
-
-    li {
-      padding: 0.6rem 1.2rem;
-      border: 1px solid var(--color-line-strong);
-      border-radius: 99rem;
-      color: var(--color-grey);
-      font: 400 1.3rem/1.2 var(--font-body);
-
-      @include wide-or-tv {
-        padding: 1rem 2rem;
-        font-size: 2.2rem;
-      }
-    }
-  }
+.status {
+  flex: 1;
 }

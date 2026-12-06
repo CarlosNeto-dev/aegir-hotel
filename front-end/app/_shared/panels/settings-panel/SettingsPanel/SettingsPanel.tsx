@@ -86,7 +86,7 @@ export default function SettingsPanel() {
                 )}
                 {id === "letters" && <LettersSection showVideos={hasOpened} tv={tv} />}
                 {id === "graphics" && (
-                  <GraphicsSection pointer={pointer} showVideos={hasOpened} tv={tv} />
+                  <GraphicsSection pointer={pointer} showVideos={hasOpened} parts={route.graphics} />
                 )}
                 {id === "speed" && <SpeedSection />}
                 {id === "accessibility" && <AccessibilitySection tv={tv} />}

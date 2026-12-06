@@ -25,7 +25,7 @@ describe("HeaderAccount", () => {
     ["/", true],
     ["/minhas-reservas", true],
     ["/pagamentos", true],
-    ["/acomodacoes", false],
+    ["/acomodacoes", true],
     ["/redefinir-senha", false],
   ])("em %s o círculo da conta aparece: %s", (pathname, shown) => {
     path.current = pathname;

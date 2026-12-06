@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import FactList from "@/app/_shared/catalog/FactList/FactList";
 import { ISLAND, ISLAND_PLACES, SPOT_TYPES, SPOTS, tripTime, type Spot } from "@/app/_shared/lib/data/island";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
-import { shardFor } from "../../main-utils/catalog-shards";
-import FactList from "../../main-utils/FactList/FactList";
+import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
 import IslandRose from "./IslandRose/IslandRose";

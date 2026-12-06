@@ -3,7 +3,6 @@ import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import {
   clampGuests,
   estimateTotal,
-  firstParam,
   initialGuests,
   pickDate,
   resolveSuite,
@@ -13,17 +12,6 @@ import {
 const cliff = { code: "suite-falesia" } as SuiteView;
 const cove = { code: "villa-enseada" } as SuiteView;
 const empty: Stay = { checkIn: null, checkOut: null, guests: 2 };
-
-describe("firstParam", () => {
-  it("fica com o primeiro valor de um parâmetro repetido", () => {
-    expect(firstParam(["a", "b"])).toBe("a");
-  });
-
-  it("trata vazio e ausente como nenhum código", () => {
-    expect(firstParam("")).toBeNull();
-    expect(firstParam(undefined)).toBeNull();
-  });
-});
 
 describe("resolveSuite", () => {
   it("acha a suíte pelo código", () => {

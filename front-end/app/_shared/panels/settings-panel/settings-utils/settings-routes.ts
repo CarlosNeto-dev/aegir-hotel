@@ -62,48 +62,72 @@ const TV_SECTIONS: Partial<Record<SettingsSectionId, SectionText>> = {
   accessibility: { label: "Acessibilidade", summary: "Tamanho do texto, contraste e movimento." },
 };
 
+/*
+ * As partes da seção Gráficos. Cada página mostra só as que mudam algo nela:
+ * a rolagem suave só serve onde se rola, e o rodapé só existe na landing.
+ */
+export type GraphicsPart = "smoothScroll" | "photoShape" | "footer";
+
+type RouteSettings = {
+  label: string;
+  sections: readonly SettingsSectionId[];
+  graphics: readonly GraphicsPart[];
+};
+
 const TV_ROUTE = {
   label: "Página inicial · TV",
   sections: ["letters", "graphics", "accessibility", "screen"],
-} as const satisfies { label: string; sections: readonly SettingsSectionId[] };
+  graphics: ["photoShape"],
+} as const satisfies RouteSettings;
 
 const ROUTES = [
   {
     match: (pathname: string) => pathname === "/",
     label: "Página inicial",
     sections: ["presets", "pointer", "letters", "graphics", "speed", "accessibility", "screen"],
+    graphics: ["smoothScroll", "photoShape", "footer"],
   },
   {
     match: (pathname: string) => pathname.startsWith(PAGES.payments),
     label: "Pagamento",
     sections: ["pointer"],
+    graphics: [],
   },
   {
     match: (pathname: string) => pathname.startsWith(PAGES.resetPassword),
     label: "Redefinir senha",
     sections: ["pointer"],
+    graphics: [],
   },
   {
+    // A página de cada suíte: fotos grandes, títulos e trocas animadas, então
+    // a fonte, o formato das fotos e o tempo mudam algo aqui. Ela rola (a
+    // rolagem suave serve), mas não tem rodapé.
+    match: (pathname: string) => pathname.startsWith(`${PAGES.accommodations}/`),
+    label: "Acomodações",
+    sections: ["pointer", "letters", "graphics", "speed", "accessibility"],
+    graphics: ["smoothScroll", "photoShape"],
+  },
+  {
+    // A lista: o mesmo, mas é uma tela só. Sem rolagem e sem rodapé, dos
+    // Gráficos sobra o formato das fotos.
     match: (pathname: string) => pathname.startsWith(PAGES.accommodations),
     label: "Acomodações",
-    sections: ["pointer", "accessibility"],
+    sections: ["pointer", "letters", "graphics", "speed", "accessibility"],
+    graphics: ["photoShape"],
   },
   {
     match: (pathname: string) => pathname.startsWith(PAGES.myBookings),
     label: "Minhas reservas",
     sections: ["pointer", "accessibility"],
+    graphics: [],
   },
-] as const satisfies readonly {
-  match: (pathname: string) => boolean;
-  label: string;
-  sections: readonly SettingsSectionId[];
-}[];
+] as const satisfies readonly (RouteSettings & { match: (pathname: string) => boolean })[];
 
-export function getRouteSettings(pathname: string, tv = false) {
+export function getRouteSettings(pathname: string, tv = false): RouteSettings {
   const route = ROUTES.find((item) => item.match(pathname)) ?? ROUTES[0];
   return tv && route === ROUTES[0] ? TV_ROUTE : route;
 }
-
 export function getSectionText(
   id: SettingsSectionId,
   pointer: PointerKind,

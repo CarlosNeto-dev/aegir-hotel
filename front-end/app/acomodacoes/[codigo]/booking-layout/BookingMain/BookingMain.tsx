@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { withDetails, type SuiteView } from "@/app/_shared/lib/data/suite-details";
+import { suitePage } from "@/app/_shared/lib/pages";
 import { scrollNow } from "@/app/_shared/lib/section-nav";
 import { clampGuests, resolveSuite, type Stay } from "../../booking-utils/booking-state";
 import { markSeen, panelOwners, wasSeen, type PanelId } from "../../booking-utils/panel-memory";
@@ -29,11 +30,6 @@ const PANEL_TITLES: Record<PanelId, string> = {
 
 const PANEL_IDS = ["amenities", "rules"] as const;
 
-/* O endereço de uma suíte nesta página. */
-function suiteHref(code: string): string {
-  return `/reservar?suite=${encodeURIComponent(code)}`;
-}
-
 /*
  * O que a região "status" anuncia. Ela fica sempre no HTML, mesmo vazia,
  * porque um leitor de tela só anuncia mudanças numa região que já existia.
@@ -53,8 +49,9 @@ function countText(index: number, suite: SuiteView): string {
 
 /*
  * A página de reserva: uma suíte por vez, em seções de foto de tela cheia,
- * com a cápsula da estadia fixa embaixo. A suíte fica no ?suite= (com
- * replaceState, para o Voltar sair da página e não andar pelas suítes); as
+ * com a cápsula da estadia fixa embaixo. A suíte fica no endereço
+ * (/acomodacoes/<codigo>, com replaceState, para o Voltar sair da página e
+ * não andar pelas suítes); as
  * datas e os hóspedes ficam só aqui, então sobrevivem à troca de suíte.
  * Os painéis de detalhe abrem sozinhos quando a seção dona chega à tela,
  * até a pessoa fechar cada um no × (panel-memory.ts lembra disso). Uma
@@ -76,8 +73,8 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
 
   useEffect(() => {
     if (!suite) return;
-    const current = new URLSearchParams(window.location.search).get("suite");
-    if (current !== suite.code) window.history.replaceState(null, "", suiteHref(suite.code));
+    const path = suitePage(suite.code);
+    if (window.location.pathname !== path) window.history.replaceState(null, "", path);
   }, [suite]);
 
   useEffect(() => {
@@ -134,7 +131,12 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
   );
 
   return (
-    <main id="conteudo" className={styles.root} data-ready={suite ? "" : undefined}>
+    <main
+      id="conteudo"
+      className={styles.root}
+      data-ready={suite ? "" : undefined}
+      data-catalog={loading ? "loading" : "ready"}
+    >
       <p className={styles.status} role="status" data-empty={status === "" || undefined}>
         {status}
       </p>

@@ -2,7 +2,10 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+// --link-pad: o respiro lateral de cada link, dentro da caixa. As etapas da
+// reserva (BookingSteps) descontam ele para o "›" ficar no meio do que se vê.
 .root {
+  --link-pad: clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem);
   position: relative;
 
   @include in-tv-header {
@@ -22,7 +25,7 @@
     position: relative;
     z-index: 1;
     display: block;
-    padding: 0.7rem clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem);
+    padding: 0.7rem var(--link-pad);
     // Também vira <button> ("Dados da conta", nas abas da conta): sem a borda e o fundo do navegador.
     border: 0;
     border-radius: $pill;
@@ -34,7 +37,7 @@
     line-height: 1.4;
     white-space: nowrap;
     transition: color 0.25s;
-    @include hover-line(clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem), 0.2rem);
+    @include hover-line(var(--link-pad), 0.2rem);
 
     @include in-tv-header {
       padding: 1.4rem 2.8rem;

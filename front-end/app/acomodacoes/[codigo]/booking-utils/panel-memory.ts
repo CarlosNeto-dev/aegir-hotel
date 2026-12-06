@@ -1,4 +1,4 @@
-/* Os dois painéis de detalhe da página /reservar. */
+/* Os dois painéis de detalhe da página da suíte (/acomodacoes/<codigo>). */
 export type PanelId = "amenities" | "rules";
 
 /*

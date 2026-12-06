@@ -10,15 +10,6 @@ export type Stay = { checkIn: string | null; checkOut: string | null; guests: nu
 export type Estimate = { nights: number; total: number };
 
 /*
- * O Next entrega ?suite= como string, lista (quando o parâmetro se repete)
- * ou undefined. A página só quer um código, ou nenhum.
- */
-export function firstParam(value: string | string[] | undefined): string | null {
-  const first = Array.isArray(value) ? value[0] : value;
-  return first ? first : null;
-}
-
-/*
  * A suíte do código, ou a primeira do catálogo quando o código falta ou não
  * existe mais: um link antigo ainda abre uma página que serve.
  */

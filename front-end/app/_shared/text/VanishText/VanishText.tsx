@@ -8,20 +8,32 @@ type VanishTextProps = {
   parts: readonly TextPart[];
   className?: string;
   id?: string;
+  /*
+   * A peça que entra e some: cada letra (o padrão) ou cada palavra. Num texto
+   * longo, palavras são bem menos peças para animar a cada quadro.
+   */
+  split?: "letters" | "words";
 };
+
+type Unit = { text: string; index: number };
 
 function partText(part: TextPart) {
   return typeof part === "string" ? part : part.accent;
 }
 
-function splitParts(parts: readonly TextPart[]) {
+/* Cada parte em palavras, e cada palavra em peças: as letras dela, ou ela inteira. */
+function splitParts(parts: readonly TextPart[], split: "letters" | "words") {
   let index = 0;
 
   return parts.map((part) => ({
     accent: typeof part !== "string",
     words: partText(part)
       .split(" ")
-      .map((word) => Array.from(word).map((char) => ({ char, index: index++ }))),
+      .map((word): Unit[] => {
+        if (word.length === 0) return [];
+        if (split === "words") return [{ text: word, index: index++ }];
+        return Array.from(word).map((char) => ({ text: char, index: index++ }));
+      }),
   }));
 }
 
@@ -30,9 +42,10 @@ export default function VanishText({
   parts,
   className = "",
   id,
+  split = "letters",
 }: VanishTextProps) {
   const label = parts.map(partText).join("");
-  const groups = splitParts(parts);
+  const groups = splitParts(parts, split);
   const total = groups.flatMap((group) => group.words.flat()).length;
 
   return (
@@ -54,13 +67,13 @@ export default function VanishText({
                 {/* Parte que começa com espaço (" de chegar ao mar.") gera uma palavra vazia: sem caixa para ela, o espaço some na quebra de linha como texto comum. */}
                 {word.length > 0 && (
                   <span className={styles.word}>
-                    {word.map(({ char, index }) => (
+                    {word.map(({ text, index }) => (
                       <span
                         key={index}
                         className={styles.char}
                         style={{ "--i": index } as CSSProperties}
                       >
-                        {char}
+                        {text}
                       </span>
                     ))}
                   </span>

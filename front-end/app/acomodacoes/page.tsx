@@ -3,8 +3,7 @@ import AccommodationsMain from "./accommodations-layout/AccommodationsMain/Accom
 
 export const metadata: Metadata = {
   title: "Acomodações",
-  description:
-    "Os tipos de acomodação do Aegir, com capacidade, diária e amenidades.",
+  description: "Todos os jeitos de dormir no Aegir: escolha a suíte e veja cada uma de perto.",
 };
 
 export default function Page() {

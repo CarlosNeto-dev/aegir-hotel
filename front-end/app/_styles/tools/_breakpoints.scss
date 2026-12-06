@@ -21,8 +21,15 @@ $wide: 2560px;
   }
 }
 
+// Só o celular (o contrário do from-tablet).
+@mixin below-tablet {
+  @media (max-width: #{$tablet - 1px}) {
+    @content;
+  }
+}
+
 // Onde o header do celular aparece: abaixo de $header-desktop e, com texto
-// Grande ou Maior, até 1023px. A página /reservar troca a cápsula pela barra
+// Grande ou Maior, até 1023px. A página de cada suíte troca a cápsula pela barra
 // no mesmo corte, para a página e o header mudarem juntos. A TV fica fora.
 @mixin below-header-desktop {
   @media (max-width: #{$header-desktop - 1px}) {

@@ -1,0 +1,115 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+/*
+ * --swap-delay: quanto dura a saída (do texto e da foto). A entrada da nova
+ * só começa depois dela, então as duas nunca aparecem juntas. Vezes --pace:
+ * a Velocidade dos Ajustes estica ou encurta a troca.
+ *
+ * Celular e tablet: a foto em cima e o texto embaixo; a foto fica com a
+ * altura que sobra da tela (a página cabe numa tela só).
+ * Computador: lado a lado, a foto ocupa a altura que sobra da tela.
+ */
+.root {
+  --swap-delay: calc(0.4s * var(--pace, 1));
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(18rem, 1fr) auto;
+  @include fluid(row-gap, 1.6rem, 3.2rem);
+
+  @include from-desktop {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) calc(46.4rem + #{fluid-extra(30rem)});
+    column-gap: calc(5.6rem + #{fluid-extra(4rem)});
+  }
+}
+
+// O formato vem dos Ajustes (data-photo-shape no <html>), como nas fotos da
+// landing. No celular a foto nunca fica menor que 18rem (a linha dela no
+// .root): num celular baixo demais, é a página que rola.
+.photo {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-line);
+  @include fluid(border-radius, 1.6rem, 2rem, 3rem);
+
+  @include from-desktop {
+    height: 100%;
+  }
+
+  :global(:root[data-photo-shape="square"]) & {
+    border-radius: 0;
+  }
+
+  :global(:root[data-photo-shape="arch"]) & {
+    border-radius: 50% 50% 1.2rem 1.2rem / 38% 38% 1.2rem 1.2rem;
+  }
+
+  // Fragmentos: quem recorta é cada camada (.layer), com o polígono da sua
+  // suíte; a caixa fica sem fundo, senão o retângulo apareceria em volta.
+  :global(:root[data-photo-shape="fragment"]) & {
+    border-radius: 0;
+    background: none;
+  }
+}
+
+// Uma camada: a caixa que recorta (e dissolve) e a foto dentro dela (que
+// assenta). O recorte nunca anima: só a opacidade da caixa e a escala da foto.
+.layer {
+  position: absolute;
+  inset: 0;
+
+  // Como o texto: a de baixo sai primeiro (no tempo da saída do texto)...
+  &:has(~ [data-fresh]) {
+    animation: photo-leave var(--swap-delay) linear both;
+  }
+
+  // ...e só então a nova dissolve e assenta de leve. As de baixo deixam a
+  // página quando o assentamento termina.
+  &[data-fresh] {
+    animation: photo-fade calc(0.7s * var(--pace, 1)) linear var(--swap-delay) both;
+
+    .image {
+      animation: photo-settle calc(1.1s * var(--pace, 1)) var(--ease) var(--swap-delay) both;
+    }
+  }
+
+  :global(:root[data-photo-shape="fragment"]) & {
+    clip-path: polygon(var(--shard));
+  }
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes photo-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes photo-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes photo-settle {
+  from {
+    transform: scale(1.035);
+  }
+}
+
+// Os textos de todas as suítes no mesmo lugar (grid-area 1 / 1): a pilha tem
+// a altura do maior, então trocar de suíte não move nada em volta.
+.stack {
+  display: grid;
+  align-self: center;
+  min-width: 0;
+}

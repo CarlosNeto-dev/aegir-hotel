@@ -22,13 +22,6 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   text-transform: uppercase;
 }
 
-// A altura que a cápsula de Ajustes (tema e engrenagem) ocupa no pé da tela:
-// ela é fixa no canto em todas as páginas, e a barra flutua logo acima dela.
-$settings-room: 8.4rem;
-
-// A largura que ela ocupa no canto direito, com a margem: em rem, porque o
-// texto Grande ou Maior aumenta a cápsula de Ajustes junto.
-$settings-room-wide: 15.6rem;
 
 // A barra do celular, uma pílula de vidro como a cápsula. No computador ela não existe.
 .bar {

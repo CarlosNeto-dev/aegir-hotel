@@ -50,3 +50,27 @@ describe("getSectionText", () => {
     expect(getSectionText("letters", "mouse").label).toBe("Letras");
   });
 });
+
+describe("páginas da reserva", () => {
+  it("dá às páginas da reserva o que muda alguma coisa nelas", () => {
+    const expected = ["pointer", "letters", "graphics", "speed", "accessibility"];
+    expect(getRouteSettings("/acomodacoes").sections).toEqual(expected);
+    expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toEqual(expected);
+    expect(getRouteSettings("/acomodacoes/villa-enseada").label).toBe("Acomodações");
+  });
+});
+
+describe("o que a seção Gráficos mostra em cada página", () => {
+  it("na página inicial, tudo: a rolagem, o formato das fotos e o rodapé", () => {
+    expect(getRouteSettings("/").graphics).toEqual(["smoothScroll", "photoShape", "footer"]);
+  });
+
+  it("na TV e na lista de acomodações (uma tela só, sem rodapé), só o formato das fotos", () => {
+    expect(getRouteSettings("/", true).graphics).toEqual(["photoShape"]);
+    expect(getRouteSettings("/acomodacoes").graphics).toEqual(["photoShape"]);
+  });
+
+  it("na página de uma suíte, que rola mas não tem rodapé, a rolagem e as fotos", () => {
+    expect(getRouteSettings("/acomodacoes/villa-enseada").graphics).toEqual(["smoothScroll", "photoShape"]);
+  });
+});

@@ -44,6 +44,7 @@ $spread: 7;
         0
       )
       rotate(calc(var(--exit) * 10deg * var(--move)));
-    will-change: opacity, transform;
+    // Quem usa muitas peças de uma vez pode trocar a dica por --vanish-hint: auto.
+    will-change: var(--vanish-hint, opacity, transform);
   }
 }

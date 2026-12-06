@@ -20,6 +20,7 @@ vi.mock("../SiteHeaderDesktop/SiteHeaderDesktop", () => stub("desktop"));
 vi.mock("../SiteHeaderTV/SiteHeaderTV", () => stub("tv"));
 vi.mock("../SiteHeaderMobile/SiteHeaderMobile", () => stub("mobile"));
 vi.mock("../SiteHeaderMobileAccount/SiteHeaderMobileAccount", () => stub("mobile-account"));
+vi.mock("../SiteHeaderBooking/SiteHeaderBooking", () => stub("booking"));
 vi.mock("../header-utils/HeaderBrand/HeaderBrand", () => stub("brand"));
 vi.mock("../header-utils/HeaderAccount/HeaderAccount", () => stub("account"));
 
@@ -36,7 +37,8 @@ function pieces() {
 describe("SiteHeaderLayout", () => {
   it.each([
     ["/", "landing", ["desktop", "tv", "mobile"]],
-    ["/acomodacoes", "landing", ["desktop", "tv", "mobile"]],
+    ["/acomodacoes", "booking", ["booking"]],
+    ["/acomodacoes/villa-enseada", "booking", ["booking"]],
     ["/minhas-reservas", "account", ["desktop:account", "mobile-account"]],
     ["/pagamentos", "account", ["desktop:account", "mobile-account"]],
     ["/redefinir-senha", "brand", ["brand"]],
