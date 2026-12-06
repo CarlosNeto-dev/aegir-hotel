@@ -23,8 +23,9 @@ Current state (checked 2026-12-06):
   curved coverflow (`(landing)/landing-tv/`).
 - `/acomodacoes` is the catalogue from the API: one suite in focus and a rail
   of photos to pick from. "Ver a suíte" opens `/acomodacoes/<codigo>`, the
-  suite page with full-screen photos and the stay capsule (dates, guests,
-  estimated total) (#173).
+  suite page on one screen: the photo with arrows, three drawers with the
+  details and the stay capsule (dates, guests). When the stay is valid, a tab
+  rises from the capsule to hold and book (`POST /api/reservas`) (#173, #175).
 - `/minhas-reservas` lists the signed-in guest's bookings from the API (#154).
 - `/redefinir-senha` resets the password through the API (#60).
 - `/pagamentos` is a placeholder.

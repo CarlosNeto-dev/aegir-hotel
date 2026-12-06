@@ -28,8 +28,8 @@ você faz aqui é o que roda.
 > pelo controle (a chave "Modo TV" dos Ajustes liga e desliga). Nela, "A ilha"
 > é o mapa em tela cheia. `/acomodacoes` é o catálogo da API: uma
 > suíte em foco e um trilho de fotos para escolher. "Ver a suíte" abre
-> `/acomodacoes/<codigo>`, a página da suíte com fotos em tela cheia e a
-> cápsula da estadia (datas, hóspedes, total estimado); a ida e a volta passam
+> `/acomodacoes/<codigo>`, a página da suíte numa tela só (setas na foto, três
+> gavetas, a cápsula da estadia e uma aba que sobe para segurar e reservar); a ida e a volta passam
 > pela cortina da landing. `/minhas-reservas` lista as reservas do hóspede logado.
 > `/pagamentos` é um placeholder, `/redefinir-senha` está conectada à API de
 > recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
@@ -231,7 +231,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-06 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-06 | ✅ 671 testes em 79 arquivos |
+| `pnpm test` | 2026-12-06 | ✅ 712 testes em 84 arquivos |
 | `pnpm build` | 2026-12-05 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

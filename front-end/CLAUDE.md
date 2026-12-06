@@ -197,15 +197,51 @@ before claiming the production image is green.
   - The `h1` "Acomodações" is visually hidden; the suite name is the `h2`.
     Loading, empty and error (with "Tentar novamente") come from
     `CatalogStatus`.
-- **`/acomodacoes/<codigo>`:** the suite page (#173), `[codigo]/page.tsx`
-  (`await params`). Full-screen photo sections of one suite, with the stay
-  capsule fixed below (`BookingCapsule`: suite, dates in `DatePopover`, guests
-  in `GuestStepper`, estimated total). The dates start empty, and the dates
-  and guests survive a suite change. The detail panels (`DetailPanel`) open
-  by themselves when their section arrives, until closed (`panel-memory.ts`,
-  per device). A code that does not exist opens the first suite of the
-  catalogue (`resolveSuite`). The address is `suitePage(code)` in
-  `lib/pages.ts`, the one place that builds it.
+- **`/acomodacoes/<codigo>`:** the suite page (#173, redone in #175),
+  `[codigo]/page.tsx` (`await params`). One screen, no scroll
+  (`BookingMain`):
+  - `BookingStage`: the photo full screen, the name as a big centred `h1`
+    (no kicker) and the arrows "‹ 1 / 2 ›" (they wrap around; the count is
+    `aria-live`). The new photo sweeps in with the "luz na cal" over the old
+    one, which stays below until the animation ends; a suite change does the
+    same.
+  - `SuiteDrawers`: three glass drawers top right ("A suíte" with the facts,
+    "O que a suíte tem", "Percurso e regras" with `PanelContent`). Each is
+    one box whose second grid row goes `0fr → 1fr` (`interpolate-size` for
+    the width; `contain: inline-size` keeps the hidden body out of the
+    closed width). One open at a time; Esc or a press outside closes; the
+    closed body is `inert`. The long one scrolls inside.
+  - `BookingCapsule`: suite, dates in `DatePopover`, guests in
+    `GuestStepper`. Every field is the same two-row grid (label | value);
+    the dividers are a short `::before` in the middle of the `gap`. No price
+    anywhere until the stay is valid (the mobile bar says "Escolha as
+    datas"). The menu (`SuiteChooser`) is a panel: names on the left in
+    cascade, the pointed suite's photo on the right (`aria-hidden`), no
+    price. The capsule sits in a fixed dock; its anchor has the capsule's
+    width, so the tab behind it follows that width without measuring.
+  - Limits (`booking-state.ts`): check-in up to `MAX_ADVANCE_DAYS` (365)
+    ahead, at most `MAX_NIGHTS` (30); `dayDisabled` greys those days and
+    `canBook` is the one rule for "can book". The API checks again.
+  - `BookingTab` rises from behind the capsule only when `canBook`; else it
+    is hidden and `inert`. Left: "Sua estadia · N noites · H hóspedes";
+    right: `HoldButton`, "Segure para reservar" with the total. Holding
+    (pointer, Enter or Space) for `HOLD_MS` (1.2 s) fills it and sends
+    `createBooking` (`POST /api/reservas`); releasing earlier empties it in
+    `RELEASE_MS`, and a quick tap nudges the circle. The states live in the
+    pure `hold-machine.ts` (idle → holding → sending → done | failed). 201:
+    green (`--color-success-fill`), "Reserva solicitada ✓" and a link to
+    `/minhas-reservas`. 409 or an error: red (`--color-error-fill`), shake
+    and `navigator.vibrate`, back to rest after `FAILED_MS` (2.6 s). A 401
+    returns to rest and opens Entrar. Signed out, the first press opens
+    Entrar (no hold). The pill state is reborn per stay (`key`), so a new
+    date after a success can book again.
+  - The dates start empty, and the dates and guests survive a suite change.
+    A code that does not exist opens the first suite of the catalogue
+    (`resolveSuite`). The address is `suitePage(code)` in `lib/pages.ts`,
+    the one place that builds it. Settings here have no "Gráficos"
+    (`settings-routes.ts`).
+  - Not designed yet: a way back on phones, the fine phone layout, large
+    screens beyond the 1.5x zoom, and the TV.
 - **`/minhas-reservas`:** the signed-in guest's bookings (#154), from
   `GET /api/reservas` (`endpoints/bookings.ts`, `hooks/useBookings.ts`).
   Each card shows the accommodation photo and name, the status, check-in,
@@ -429,7 +465,7 @@ _shared/
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
                                               password reset, me, logout) appearance (profile)
                                               preferences.ts (GET/PATCH /api/preferencias)
-                                              bookings (the guest's, by cursor)
+                                              bookings (the guest's, by cursor; createBooking)
                                               chat payments (empty)
                                    hooks/ useAccommodationTypes.ts useBookings.ts
 _styles/                      GLOBAL SCSS only (see below)
