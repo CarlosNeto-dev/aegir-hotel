@@ -26,13 +26,17 @@ here is what runs.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
 > coverflow driven by the remote (the Settings "Modo TV" switch turns it on and
-> off). There, "A ilha" is the map full screen. `/acomodacoes` lists the accommodation types
-> from the API catalogue. `/minhas-reservas` lists the signed-in guest's
+> off). There, "A ilha" is the map full screen. `/acomodacoes` is the API catalogue: one
+> suite in focus and a rail of photos to pick from. "Ver a suíte" opens
+> `/acomodacoes/<codigo>`, the suite page with full-screen photos and the stay
+> capsule (dates, guests, estimated total); going there and back passes under
+> the landing's curtain. `/minhas-reservas` lists the signed-in guest's
 > bookings. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
 > `/ambientes-3d` is switched off until the 3D scenes exist. The header follows
-> the route: account tabs on `/minhas-reservas` and `/pagamentos`, only the
-> brand on `/redefinir-senha`. See
+> the route: the booking steps (Acomodações › the suite) on `/acomodacoes` and
+> `/acomodacoes/<codigo>`, account tabs on `/minhas-reservas` and
+> `/pagamentos`, only the brand on `/redefinir-senha`. See
 > [Current status](#-current-status).
 
 ---
@@ -63,12 +67,16 @@ front-end/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
-    ├── acomodacoes/                     # /acomodacoes (the API catalogue, as cards)
+    ├── acomodacoes/                     # /acomodacoes (the API catalogue: suite in focus + photo rail)
+    │   ├── accommodations-layout/       #   AccommodationsMain/ · SuiteFeature/ · SuiteText/ · SuiteRail/ · accommodations-utils
+    │   └── [codigo]/                    #   /acomodacoes/<codigo>: the suite page (booking-layout/ · booking-utils/)
     ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
-    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ · header-hooks/ · header-utils/
+    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ Booking/ · header-hooks/ · header-utils/
+    │   ├── catalog/                     #   CatalogStatus/ · FactList/ · catalog-shards (landing and /acomodacoes)
+    │   ├── text/                        #   VanishText/ (text that comes and goes letter by letter or word by word)
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ (also kept in the account when signed in) · account-panel/
     │   ├── settings-capsule/            #   fixed Theme + Settings capsule
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
@@ -122,7 +130,8 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
      (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites
      and Compare sections, the footer and the TV (one fetch for the whole
      landing, in `CatalogProvider`). Every "Reservar" goes to
-     `/acomodacoes` (`CTA` in `pages.ts`).
+     `/acomodacoes` (`CTA` in `pages.ts`), and a suite's page address comes
+     from `suitePage(code)` in the same file.
    - "Fotos e detalhes" (Suites and Compare) opens the suite viewer
      (`overlays/SuiteViewer/`) with the same data. The extra photos, plan and
      tech of each type come from `suite-details.ts`.
@@ -224,8 +233,8 @@ deprecated in Next 15.5.
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-12-05 | ✅ (test files included) |
-| `pnpm test` | 2026-12-05 | ✅ 516 tests in 58 files |
+| `pnpm typecheck` | 2026-12-06 | ✅ (test files included) |
+| `pnpm test` | 2026-12-06 | ✅ 671 tests in 79 files |
 | `pnpm build` | 2026-12-05 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

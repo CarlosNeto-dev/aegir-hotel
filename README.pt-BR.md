@@ -32,6 +32,10 @@ um **banco de dados** e ferramentas em **Python** para o pipeline de assets/dado
 >   Ajustes e de Conta.
 > - Na TV (ou com `#tv` no fim do endereço), a landing vira um coverflow curvo, e
 >   ninguém precisa rolar uma página comprida com o controle.
+> - `/acomodacoes` é o catálogo da API: uma suíte em foco e um trilho de fotos
+>   para escolher. "Ver a suíte" abre `/acomodacoes/<codigo>`, a página da
+>   suíte com fotos em tela cheia e a cápsula da estadia (datas, hóspedes,
+>   total estimado).
 > - `/minhas-reservas` lista as reservas do hóspede logado.
 > - `/pagamentos` ainda é um placeholder. A rota `/redefinir-senha` faz a
 >   redefinição de senha pela API de recuperação.
