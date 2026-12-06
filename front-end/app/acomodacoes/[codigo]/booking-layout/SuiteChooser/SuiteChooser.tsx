@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { formatPrice } from "@/app/_shared/lib/data/places";
-import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details";
 import styles from "./SuiteChooser.module.scss";
 
 type SuiteChooserProps = {
@@ -22,19 +21,47 @@ function nextIndex(key: string, index: number, last: number): number | null {
   return null;
 }
 
+/* A foto da prévia: a primeira da suíte, ou a da API. */
+function coverOf(suite: SuiteView): string {
+  return suite.photos[0]?.src ?? suite.photoUrl;
+}
+
+/* "60 m² · Até 2": a área (quando o front sabe, sem o terraço) e os hóspedes, sem preço. */
+function factsLine(suite: SuiteView): string {
+  return guestFacts(suite.details, suite.capacity)
+    .filter(([label]) => label === "Área" || label === "Hóspedes")
+    .map(([, value]) => value.split(" + ")[0])
+    .join(" · ");
+}
+
 /*
- * A lista de suítes, no padrão listbox do WAI-ARIA APG: o foco fica na lista
- * e aria-activedescendant aponta a opção ativa, então as setas não tiram o
- * foco do lugar. Enter ou Espaço escolhem; Esc e Tab fecham.
+ * O menu de suítes, "painel com prévia": a lista de nomes à esquerda e, à
+ * direita, a foto grande da suíte apontada, que entra com a luz na cal por
+ * cima da anterior. A lista segue o padrão listbox do WAI-ARIA APG: o foco
+ * fica nela e aria-activedescendant aponta a opção ativa, então as setas não
+ * tiram o foco do lugar. Enter ou Espaço escolhem; Esc e Tab fecham. A
+ * prévia é aria-hidden: o nome já está na opção. Nenhum preço aqui; o valor
+ * só aparece calculado, depois que a estadia está escolhida.
  */
 export default function SuiteChooser({ suites, current, onPick, onClose }: SuiteChooserProps) {
   const [active, setActive] = useState(() => Math.max(suites.findIndex(({ code }) => code === current), 0));
+  const [under, setUnder] = useState<number | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const baseId = useId();
+
+  const top = suites[active];
+  const below = under === null || under === active ? null : suites[under];
 
   useEffect(() => {
     list.current?.focus({ preventScroll: true });
   }, []);
+
+  /* A anterior fica embaixo enquanto a nova entra, para nunca piscar o fundo. */
+  function point(index: number): void {
+    if (index === active) return;
+    setUnder(active);
+    setActive(index);
+  }
 
   function handleKey(event: KeyboardEvent): void {
     if (event.key === "Escape") {
@@ -58,37 +85,49 @@ export default function SuiteChooser({ suites, current, onPick, onClose }: Suite
     const target = nextIndex(event.key, active, suites.length - 1);
     if (target === null) return;
     event.preventDefault();
-    setActive(target);
+    point(target);
   }
 
   return (
-    <ul
-      ref={list}
-      className={styles.root}
-      role="listbox"
-      tabIndex={-1}
-      aria-label="Escolher a suíte"
-      aria-activedescendant={`${baseId}-${active}`}
-      onKeyDown={handleKey}
-      onBlur={() => onClose(false)}
-    >
-      {suites.map((suite, index) => (
-        <li
-          key={suite.code}
-          id={`${baseId}-${index}`}
-          className={styles.option}
-          role="option"
-          aria-selected={suite.code === current}
-          data-active={index === active || undefined}
-          onPointerEnter={() => setActive(index)}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onPick(suite.code)}
-        >
-          <img className={styles.thumb} src={suite.photos[0]?.src ?? suite.photoUrl} alt="" loading="lazy" />
-          <span className={styles.name}>{suite.name}</span>
-          <span className={styles.rate}>{formatPrice(suite.nightlyRate)} por noite</span>
-        </li>
-      ))}
-    </ul>
+    <div className={styles.root} onMouseDown={(event) => event.preventDefault()}>
+      <ul
+        ref={list}
+        className={styles.list}
+        role="listbox"
+        tabIndex={-1}
+        aria-label="Escolher a suíte"
+        aria-activedescendant={`${baseId}-${active}`}
+        onKeyDown={handleKey}
+        onBlur={() => onClose(false)}
+      >
+        {suites.map((suite, index) => (
+          <li
+            key={suite.code}
+            id={`${baseId}-${index}`}
+            className={styles.option}
+            style={{ "--i": index } as CSSProperties}
+            role="option"
+            aria-selected={suite.code === current}
+            data-active={index === active || undefined}
+            onPointerEnter={() => point(index)}
+            onClick={() => onPick(suite.code)}
+          >
+            <span className={styles.name}>{suite.name}</span>
+            {suite.code === current && <span className={styles.current}>Atual</span>}
+          </li>
+        ))}
+      </ul>
+
+      <div className={styles.preview} data-preview aria-hidden="true">
+        <div className={styles.frame}>
+          <img key={top.code} className={styles.photo} data-on="" src={coverOf(top)} alt="" />
+          {below && <img key={`under-${below.code}`} className={styles.photo} src={coverOf(below)} alt="" />}
+        </div>
+        <p className={styles.caption}>
+          <span className={styles.captionName}>{top.name}</span>
+          <span className={styles.captionFacts}>{factsLine(top)}</span>
+        </p>
+      </div>
+    </div>
   );
 }

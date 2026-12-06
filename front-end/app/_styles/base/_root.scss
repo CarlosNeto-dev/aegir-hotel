@@ -10,6 +10,11 @@
   --color-white: #fbf9f5;
   --color-ink: #171614;
   --color-error: #a32626;
+  // Fundos de estado (a pílula de reservar): iguais nos dois temas, porque são
+  // cor de fundo com texto claro, e não cor de texto. 5,5:1 e 6,4:1 com o texto.
+  --color-success-fill: #2f6b46;
+  --color-error-fill: #a32626;
+  --color-on-fill: #f4f0ea;
   --color-grey: #6b665f;
   --color-grey-light: #a8a199;
   --color-line: #e1dbd1;

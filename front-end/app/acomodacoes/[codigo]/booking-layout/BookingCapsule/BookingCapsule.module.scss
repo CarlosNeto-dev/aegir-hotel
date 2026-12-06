@@ -15,13 +15,11 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
 
 @mixin small-label {
   display: block;
-  margin-bottom: 0.6rem;
   color: $muted;
   font: 500 1.15rem/1 var(--font-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-
 
 // A barra do celular, uma pílula de vidro como a cápsula. No computador ela não existe.
 .bar {
@@ -70,49 +68,132 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   }
 }
 
+// A doca: a faixa fixa embaixo que centraliza a cápsula. A âncora tem a largura
+// da cápsula, então a aba (atrás dela) acompanha essa largura sem medir nada.
+.dock {
+  position: fixed;
+  z-index: $z-aside;
+  left: 0;
+  right: 0;
+  bottom: 2.8rem;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  // Tela de computador estreita (e texto Grande ou Maior, que aumenta o
+  // rem): a cápsula se centraliza no espaço à esquerda da cápsula de
+  // Ajustes, para as duas nunca se encostarem.
+  @media (min-width: $header-desktop) and (max-width: 1279px) {
+    right: $settings-room-wide;
+  }
+
+  // A folha do celular mora aqui dentro: aberta, ela precisa da camada dos
+  // painéis, acima do header.
+  &:has([data-sheet]) {
+    z-index: $z-panel;
+  }
+
+  // No celular a doca fica acima da barra e só mostra a aba.
+  @include below-header-desktop {
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(#{$settings-room} + 7.6rem + env(safe-area-inset-bottom));
+  }
+}
+
+.anchor {
+  position: relative;
+  isolation: isolate;
+  max-width: calc(100vw - 2 * var(--gutter));
+  pointer-events: auto;
+
+  // No monitor grande a cápsula e a aba crescem como o header (zoom, e não
+  // scale, para o calendário e a lista crescerem junto e a medida ser a real).
+  @include from-wide {
+    zoom: 1.5;
+  }
+
+  @include below-header-desktop {
+    width: 100%;
+  }
+}
+
+// A aba sai de trás da cápsula: um pouco mais estreita, e com 2,6rem
+// escondidos atrás dela.
+.tab {
+  position: absolute;
+  z-index: 0;
+  left: 4.4rem;
+  right: 4.4rem;
+  bottom: calc(100% - 2.6rem);
+
+  @include below-header-desktop {
+    position: static;
+  }
+}
+
 .root {
   @include capsule-glass;
-  position: fixed;
-  left: 50%;
-  bottom: 2.8rem;
-  z-index: $z-aside;
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: stretch;
   max-width: calc(100vw - 2 * var(--gutter));
   min-height: 8.8rem;
   padding: 0.8rem 1rem 0.8rem 0.8rem;
+  gap: var(--gap);
   border-radius: $pill;
   box-shadow: 0 2.4rem 6rem -2.4rem var(--color-shadow);
-  translate: -50% 0;
 
-  // No monitor grande a cápsula cresce como o header (zoom, e não scale,
-  // para o calendário e a lista crescerem junto e a medida ser a real).
-  @include from-wide {
-    zoom: 1.5;
-  }
+  // Todo bloco usa a mesma grade de duas linhas (rótulo | valor), então os
+  // rótulos ficam numa linha e os valores noutra, hóspedes incluídos.
+  --gap: 1.6rem;
+  --label-h: 1.15rem;
+  --value-h: 3rem;
 
   .label {
     @include small-label;
   }
 
-  // Os quatro blocos, separados por um fio fino.
   .field,
   .dates,
-  .guests,
-  .total {
+  .guests {
     position: relative;
     display: flex;
     align-items: center;
   }
 
-  > * + * {
-    border-left: 1px solid var(--color-line);
+  .dates {
+    gap: var(--gap);
+  }
+
+  // O fio entre os blocos mora no meio do vão, curto, e não na borda do
+  // bloco: na borda ele encostava no fundo arredondado do campo ativo.
+  .dates::before,
+  .guests::before,
+  .date + .date::before {
+    content: "";
+    position: absolute;
+    top: 28%;
+    bottom: 28%;
+    left: calc(var(--gap) / -2);
+    width: 1px;
+    background: var(--color-line);
+    pointer-events: none;
+  }
+
+  .suite,
+  .date,
+  .guests {
+    display: grid;
+    grid-template-rows: var(--label-h) var(--value-h);
+    row-gap: 0.6rem;
+    align-content: center;
   }
 
   .suite,
   .date {
-    display: grid;
-    align-content: center;
+    position: relative;
     height: 100%;
     padding: 0 2.4rem;
     border: 0;
@@ -142,15 +223,13 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
     padding-left: 2.8rem;
   }
 
-  .name {
-    font: 400 1.8rem/1.15 var(--font-title);
-    white-space: nowrap;
+  .name,
+  .value {
+    align-self: center;
   }
 
-  .rate {
-    margin-top: 0.3rem;
-    color: $muted;
-    font: 400 1.3rem/1.3 var(--font-body);
+  .name {
+    font: 400 1.8rem/1.15 var(--font-title);
     white-space: nowrap;
   }
 
@@ -165,18 +244,6 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   }
 
   .guests {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 0 2.4rem;
-  }
-
-  .total {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    min-width: 16rem;
-    margin: 0;
     padding: 0 2.4rem;
   }
 
@@ -200,25 +267,17 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   }
 
   // Tela de computador estreita (e texto Grande ou Maior, que aumenta o
-  // rem): a cápsula fica mais justa e se centraliza no espaço à esquerda da
-  // cápsula de Ajustes, para as duas nunca se encostarem. Fica no fim do
-  // bloco para vencer as regras acima pela ordem.
+  // rem): a cápsula fica mais justa. Fica no fim do bloco para vencer as
+  // regras acima pela ordem.
   @media (min-width: $header-desktop) and (max-width: 1279px) {
-    left: calc((100vw - #{$settings-room-wide}) / 2);
-
     .suite,
     .date,
-    .guests,
-    .total {
+    .guests {
       padding-inline: 1.6rem;
     }
 
     .suite {
       padding-left: 2rem;
-    }
-
-    .total {
-      min-width: 12rem;
     }
   }
 }
@@ -242,6 +301,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
     }
 
     .root {
+      position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
@@ -257,9 +317,16 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
       translate: none;
       zoom: 1;
 
+      gap: 0;
+
       > * + * {
-        border-left: 0;
         border-top: 1px solid var(--color-line);
+      }
+
+      .dates::before,
+      .guests::before,
+      .date + .date::before {
+        display: none;
       }
 
       .sheetHead {
@@ -279,8 +346,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
 
       .field,
       .dates,
-      .guests,
-      .total {
+      .guests {
         flex-wrap: wrap;
         align-items: stretch;
         padding: 1.4rem 0;
@@ -293,13 +359,11 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
         border-radius: 1.6rem;
       }
 
-      .guests,
-      .total {
+      .guests {
         padding-inline: 1.2rem;
       }
 
       .name,
-      .rate,
       .value {
         white-space: normal;
       }
