@@ -35,11 +35,20 @@ function fakeWindow(reduceMotion = false) {
 
 let stopListening = (): void => undefined;
 
+/*
+ * Relógio falso no arquivo todo: a cortina e o pageReady deixam redes de
+ * segurança (setTimeout de até 10 s). Com o relógio de verdade, elas
+ * disparavam depois do fim do teste, com o jsdom já desmontado ("window is
+ * not defined"). No fim de cada teste, elas correm até acabar.
+ */
 beforeEach(() => {
+  vi.useFakeTimers();
   window.history.replaceState(null, "", "/");
 });
 
-afterEach(() => {
+afterEach(async () => {
+  if (vi.isFakeTimers()) await vi.runAllTimersAsync();
+  vi.useRealTimers();
   stopListening();
   stopListening = () => undefined;
   window.history.replaceState(null, "", "/");
@@ -200,7 +209,7 @@ describe("goToPage", () => {
     expect(released).toBe(false);
 
     pageReady();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(0);
     expect(released).toBe(true);
   });
 
@@ -229,13 +238,82 @@ describe("landingReady", () => {
     const main = document.createElement("main");
     main.setAttribute("data-catalog", "loading");
     document.body.append(main);
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    await vi.advanceTimersByTimeAsync(150);
     expect(ready).toBe(false);
 
     main.setAttribute("data-catalog", "ready");
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    await vi.advanceTimersByTimeAsync(150);
     expect(ready).toBe(true);
     main.remove();
+  });
+});
+
+describe("pageReady", () => {
+  it("espera a página pedida estar no endereço e com o catálogo pronto", async () => {
+    fakeWindow();
+    const { pageReady } = await freshModule();
+    window.history.replaceState(null, "", "/acomodacoes");
+    const main = document.createElement("main");
+    main.setAttribute("data-catalog", "ready");
+    document.body.append(main);
+
+    let ready = false;
+    void pageReady("/acomodacoes/villa-enseada").then(() => (ready = true));
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ready).toBe(false);
+
+    window.history.replaceState(null, "", "/acomodacoes/villa-enseada");
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ready).toBe(true);
+    main.remove();
+  });
+
+  it("desiste no prazo da cortina: não fica olhando para sempre", async () => {
+    fakeWindow();
+    const { pageReady } = await freshModule();
+    let ready = false;
+    void pageReady("/nunca").then(() => (ready = true));
+
+    await vi.advanceTimersByTimeAsync(8100);
+    expect(ready).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("followWithCurtain", () => {
+  function click(overrides: Partial<{ button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) {
+    return { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, preventDefault: vi.fn(), ...overrides };
+  }
+
+  it("um clique comum troca de página atrás da cortina, com o nome do destino", async () => {
+    fakeWindow();
+    const { followWithCurtain, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    const push = vi.fn();
+    const event = click();
+
+    followWithCurtain(event, "/acomodacoes#villa-enseada", "Acomodações", push);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    const [label, jump] = curtain.mock.calls[0] as [string, () => void];
+    expect(label).toBe("Acomodações");
+    jump();
+    expect(push).toHaveBeenCalledWith("/acomodacoes#villa-enseada");
+  });
+
+  it("com Ctrl, ⌘, Shift, Alt ou outro botão, o link abre como sempre (outra aba, outra janela)", async () => {
+    fakeWindow();
+    const { followWithCurtain, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+
+    for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      const event = click(modifier);
+      followWithCurtain(event, "/acomodacoes/villa-enseada", "Villa Enseada", vi.fn());
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    }
+    expect(curtain).not.toHaveBeenCalled();
   });
 });
 

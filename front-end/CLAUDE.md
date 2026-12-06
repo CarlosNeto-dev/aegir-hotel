@@ -129,10 +129,83 @@ before claiming the production image is green.
 
   The server always renders the normal landing; the swap happens under the
   loading screen. See [TV mode](#tv-mode).
-- **`/acomodacoes`:** the accommodation types from the API catalogue
-  (`GET /api/catalogo/tipos-acomodacao`), as cards with photo, nightly rate,
-  description, capacity and amenities (issue #62). It has loading, empty and
-  error states (with "Tentar novamente"); without the backend it shows the error.
+- **`/acomodacoes`:** the catalogue (#173), from the API
+  (`GET /api/catalogo/tipos-acomodacao`) merged with `suite-details.ts`
+  (`withDetails`). No price and no capacity here (they live on the suite page).
+  - `SuiteFeature`: the big photo and the text of the chosen suite (kicker,
+    name, summary, the `FactList` without "Hóspedes", and one outline pill
+    "Ver a suíte" to `suitePage(code)`, whose arrow is still and nudges back
+    and forth (1.6s × `--pace`) only on hover or keyboard focus: the registered `--reach`
+    grows and shrinks, so it settles instead of snapping; still with reduced
+    motion). A type without details shows only the API description
+    (`featureText`). On phones the facts hide and the summary clamps to 4
+    lines (both are on the suite page).
+  - Photo and text switch in the same order: the old one leaves for
+    `--swap-delay` (0.4s × `--pace`, set on the `SuiteFeature` root), and
+    only then the new one enters. Never one entering while the other still
+    leaves (Neto's call, 2026-12-06).
+  - The text: one `SuiteText` per suite (`accommodations-layout/SuiteText/`,
+    `memo`, so a switch re-renders only the two blocks whose `on` changes).
+    Kicker, name, summary and the facts (`FactList vanish`) are
+    `VanishText`; the summary splits by words (`split="words"`), the rest by
+    letters, and the page sets `--vanish-hint: auto` (no GPU layer per
+    piece). Each block transitions two registered numbers (`--swap-in`,
+    `--swap-out`) that feed `--in`/`--out`: with Settings "Sumiço das
+    letras" on, the pieces enter one by one and vanish as on the landing;
+    off, the block fades whole (no movement). Entry 1.1s after the exit, all
+    times `--pace`, so the Speed setting is visible here. Being transitions,
+    a click mid-way only reverses. The texts sit stacked in one grid cell;
+    only the active one shows (the others are `aria-hidden` and `inert`),
+    and the stack keeps the height of the tallest text.
+  - The photo: the new one is decoded first (`img.decode()`, with the same
+    `srcSet` as the page). The layer below fades out over `--swap-delay`,
+    then the new one fades in (0.7s) and settles from `scale(1.035)` (1.1s).
+    One photo swap at a time: the layers live in a pure reducer
+    (`SuiteFeature/photo-layers.ts`, tested); a target that arrives during a
+    swap is only kept (`pending`, the last one wins) and enters when the
+    current one settles (at most 2 layers). The photo shape follows Settings
+    (square, arch, fragment); in fragment each layer is clipped by its own
+    suite's `--shard` (`details.shard`, else `shardFor(index)`). The clip
+    never animates: a `clip-path` transition plus the settling `scale` let
+    slivers of the photo leak past the edge. The rail thumbnails follow the
+    shape too; in fragment the active one has no outline and no background
+    (a rectangle cut by the polygon left white strokes on the cut edges).
+  - A switch locks the next one for 1.1s × the Speed setting (0 with
+    reduced motion), so frantic clicks do not pile up switches
+    (`AccommodationsMain`, `switchLock`). During the lock the rail arrows
+    are `aria-disabled` (`SuiteRail busy`), so the pause is visible; a
+    refused key press does not move the focus (the focus follows the active
+    suite, not the key).
+  - `SuiteRail`: "0N / 0T" with a progress line, round arrows ("Suíte
+    anterior" / "Próxima suíte", `aria-disabled` at the ends, no wrap-around:
+    `stepIndex`), and one photo button per type, with only its name (the
+    counter already gives the position). The active one
+    has `aria-current="true"`, its colour and an ink outline; the others are
+    dimmed by a filter. ← / → move between them and take the focus along.
+    Below 768px the rail scrolls sideways with snap, and the active photo is
+    centred.
+  - The chosen suite lives in the hash (`#villa-enseada`, `replaceState`, so
+    Back leaves the page). On load and on `hashchange` it comes from
+    `indexFromHash` (unknown or empty → the first). The header's
+    "Acomodações" link on the suite page points to `/acomodacoes#<codigo>`,
+    so going back lands on the same suite.
+  - From 1100px the page is one screen: the photo and the text side by side,
+    the rail below, above the Settings capsule. Its height is
+    `min(100svh, 62% of the useful width + 20rem)`, centred, so on a 4K screen
+    the photo does not turn into a portrait. With an aspect ratio of 2:1 or
+    wider, the 3rd fact row hides. Below 1100px it scrolls: photo, text, rail.
+  - The `h1` "Acomodações" is visually hidden; the suite name is the `h2`.
+    Loading, empty and error (with "Tentar novamente") come from
+    `CatalogStatus`.
+- **`/acomodacoes/<codigo>`:** the suite page (#173), `[codigo]/page.tsx`
+  (`await params`). Full-screen photo sections of one suite, with the stay
+  capsule fixed below (`BookingCapsule`: suite, dates in `DatePopover`, guests
+  in `GuestStepper`, estimated total). The dates start empty, and the dates
+  and guests survive a suite change. The detail panels (`DetailPanel`) open
+  by themselves when their section arrives, until closed (`panel-memory.ts`,
+  per device). A code that does not exist opens the first suite of the
+  catalogue (`resolveSuite`). The address is `suitePage(code)` in
+  `lib/pages.ts`, the one place that builds it.
 - **`/minhas-reservas`:** the signed-in guest's bookings (#154), from
   `GET /api/reservas` (`endpoints/bookings.ts`, `hooks/useBookings.ts`).
   Each card shows the accommodation photo and name, the status, check-in,
@@ -285,9 +358,8 @@ favicon.ico apple-icon.png    the site icon, Jörmungandr (Next adds the <link> 
                                         island-scene.ts island-*.ts) Gallery
                                         (+ GalleryDetail/ GalleryPaper/
                                         gallery-layout.ts)
-                              main-utils/ PhotoFragment VanishText FactList
-                                          SectionHeading DetailsButton CatalogStatus
-                                          fit-text.ts catalog-shards.ts
+                              main-utils/ PhotoFragment SectionHeading
+                                          DetailsButton fit-text.ts
                               main-hooks/ useHashScroll useInView
                               aside/MainAside/ (+ aside-light.ts)
     LandingFooter/            FooterFragments/ (+ closing-layout.ts: the helix and the shell)
@@ -308,6 +380,9 @@ minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBooki
 pagamentos/                   /pagamentos            (payments-layout/PaymentsMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
 _shared/
+  catalog/                    FactList/ CatalogStatus/ catalog-shards.ts (used by the landing
+                              and /acomodacoes)
+  text/                       VanishText/ (letters that enter and vanish; landing and /acomodacoes)
   site-header/                SiteHeaderLayout/ SiteHeaderMobile/ SiteHeaderMobileAccount/
                               SiteHeaderDesktop/ SiteHeaderTV/
                               header-hooks/ ActiveSectionProvider useActiveSection usePillIndicator
@@ -481,8 +556,25 @@ Import with the alias and the full path to the component file, e.g.
   - Which header each route gets (#37): `site-header/header-utils/header-routes.ts`
     (`getHeaderVersion`, `showsAccount`), in the shape of `settings-routes.ts`,
     matched by `startsWith`:
-    - `landing` (the sections; also every route without a rule, like
-      `/acomodacoes`);
+    - `landing` (the sections; also every route without a rule);
+    - `booking` (`/acomodacoes` and `/acomodacoes/<codigo>`):
+      `SiteHeaderBooking`, the brand and `BookingSteps` ("Acomodações › <suite
+      name>") in the same pill, at every width, with no sections and no
+      Reservar. `bookingStep(pathname)` says the step. On the list, the second
+      step is a dimmed, unclickable "Sua suíte"; on a suite page it is the
+      suite name, read from the catalogue (`useAccommodationTypes`), or "Sua
+      suíte" while it loads or for an unknown code. The current step has
+      `aria-current="page"` and the sliding pill (`usePillIndicator`). Where
+      the mobile header would show, only the brand and the current step stay.
+      On a TV the pill is 1.5x (no TV header there). The suite step has an
+      explicit px width (its text's, measured in `BookingSteps`) that
+      transitions with the sliding pill (0.55s, same curve), so the header
+      grows and shrinks smoothly instead of jumping when the step text
+      changes (Neto's call, 2026-12-06). Its label is `width: max-content`:
+      as a block it took the step's old width, and the new name was cut.
+      A `ResizeObserver` on the label re-measures when the text changes size
+      without changing name (the web font arriving, the Ajustes text size,
+      zoom); measuring only on a name change left the name cut;
     - `account` (`/minhas-reservas`, `/pagamentos`): `AccountTabs` (Minhas
       reservas, Pagamentos as links; "Dados da conta" a button that toggles
       the Account panel) inside the same desktop pill, with the active page
@@ -496,7 +588,7 @@ Import with the alias and the full path to the component file, e.g.
       pages keep the desktop pill at 1.5x (no TV header there);
     - `brand` (`/redefinir-senha`): only AEGIR, no tabs, CTA or account.
     - The account circle (`HeaderAccount`) shows on `/` exactly and on the
-      `account` routes, never on `/acomodacoes`.
+      `account` and `booking` routes (`showsAccount`), never on `brand`.
     - The TV look of the shared pieces (brand, links, Reservar) is scoped with
       the `in-tv-header` mixin (`SiteHeaderTV` marks its root `data-tv-header`),
       not `on-tv`, so the desktop pill on a TV keeps its own size.
@@ -687,6 +779,13 @@ Import with the alias and the full path to the component file, e.g.
     `[data-catalog="ready"]`) and marks the loader done first. Used by
     "Conhecer o hotel" on the empty `/minhas-reservas`: in `next dev` the
     landing took about 2 s, with the old page frozen, before it changed.
+    `followWithCurtain(event, href, label, push)` does the same for any link
+    (Ctrl/⌘/Shift/Alt or another button open a tab as usual): "Ver a suíte"
+    (`SuiteText`) and the header's "Acomodações" on the suite page go
+    between the list and the suite page behind the curtain. It waits for
+    `pageReady(path)`: the address and `[data-catalog="ready"]`, which the
+    landing, `AccommodationsMain` and `BookingMain` set when the catalogue
+    fetch ends. `pageReady` gives up after 8 s, so it never polls forever.
 - **Scroll-driven scenes** use GSAP ScrollTrigger with `scrub`.
   No scene uses a GSAP `pin`: Opening, Suites, Compare, Island and the footer
   fragments use CSS `position: sticky` (the section height is the screen plus

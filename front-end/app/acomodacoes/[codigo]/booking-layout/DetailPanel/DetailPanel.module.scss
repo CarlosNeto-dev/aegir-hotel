@@ -1,0 +1,119 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// O vidro dos painéis: mais opaco que o do header, porque fica sobre a foto.
+@mixin panel-glass {
+  border: 1px solid var(--color-glass-edge);
+  background: color-mix(in srgb, var(--color-white) 82%, transparent);
+  color: var(--color-ink);
+  @include backdrop(blur(2rem) saturate(1.25));
+}
+
+.root {
+  @include panel-glass;
+  width: 54rem;
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+  padding: 2.8rem 3.2rem;
+  border-radius: 2.4rem;
+  box-shadow: 0 3rem 7rem -4rem var(--color-shadow);
+
+  &[data-wide] {
+    width: 60rem;
+  }
+
+  // Tela de computador estreita: o painel encolhe para o texto da seção caber ao lado.
+  @media (min-width: $header-desktop) and (max-width: 1279px) {
+    width: 44rem;
+
+    &[data-wide] {
+      width: 48rem;
+    }
+  }
+
+  // No celular o painel aberto vira uma folha da largura da seção, embaixo,
+  // perto da barra; a etiqueta e o "+" dos outros ficam no topo.
+  @include below-header-desktop {
+    width: 100%;
+    max-height: 62%;
+    margin-top: auto;
+    padding: 2rem 2rem 2.4rem;
+  }
+
+  .top {
+    @include row-center;
+    justify-content: space-between;
+    gap: 1.6rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .title {
+    color: var(--color-grey);
+    font: 500 1.25rem/1.3 var(--font-mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    padding: 0;
+    border: 1px solid var(--color-line-strong);
+    border-radius: $pill;
+    background: none;
+    color: var(--color-ink);
+    cursor: pointer;
+    font: 400 1.8rem/1 var(--font-body);
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+      }
+    }
+  }
+}
+
+.peek {
+  @include panel-glass;
+  @include row-center;
+  gap: 1.4rem;
+  height: 5.2rem;
+  padding: 0 0.8rem 0 2.2rem;
+  border-radius: $pill;
+  box-shadow: 0 2rem 5rem -3rem var(--color-shadow);
+  cursor: pointer;
+  font: 500 1.55rem/1 var(--font-body);
+  white-space: nowrap;
+
+  .note {
+    color: var(--color-grey);
+    font: 500 1.25rem/1 var(--font-mono);
+  }
+
+  .plus {
+    display: grid;
+    place-items: center;
+    width: 3.6rem;
+    height: 3.6rem;
+    border-radius: $pill;
+    background: var(--color-cta);
+    color: var(--color-cta-text);
+    font-size: 1.7rem;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}

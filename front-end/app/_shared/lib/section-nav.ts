@@ -23,8 +23,8 @@ const DONE_GUARD_MS = 2400;
 /* Numa troca de página, a cortina espera a página nova no máximo 8 s (o mesmo teto da tela de carregamento). */
 const READY_GUARD_MS = 8000;
 
-/* A landing está pronta quando o catálogo chegou (com dados ou erro): é a mesma marca que a tela de carregamento espera. */
-const LANDING_READY = '[data-catalog="ready"]';
+/* Uma página com catálogo está pronta quando ele chegou (com dados ou erro); na landing, é a mesma marca que a tela de carregamento espera. */
+const CATALOG_READY = '[data-catalog="ready"]';
 const READY_POLL_MS = 100;
 
 const anchors = new Map<string, Anchor>();
@@ -223,14 +223,21 @@ export function goToSection(id: string, label: string) {
 }
 
 /*
- * Resolve quando a landing está no endereço e com o catálogo pronto. Olha de
+ * Resolve quando a página `pathname` está no endereço e com o catálogo pronto
+ * (a landing, a lista de acomodações e a página da suíte marcam
+ * data-catalog="ready" quando a busca termina, com dados ou erro). Olha de
  * tempos em tempos em vez de ouvir o React: quem pede é uma página que já
- * saiu da tela, e a landing não sabe que alguém está esperando.
+ * saiu da tela, e a nova não sabe que alguém está esperando. Desiste no prazo
+ * da cortina (READY_GUARD_MS): depois dele a cortina já desceu sozinha, e
+ * olhar para sempre só gastaria.
  */
-export function landingReady(): Promise<void> {
+export function pageReady(pathname: string): Promise<void> {
+  const deadline = Date.now() + READY_GUARD_MS;
+
   return new Promise((resolve) => {
     const check = () => {
-      if (window.location.pathname === "/" && document.querySelector(LANDING_READY)) {
+      const arrived = window.location.pathname === pathname && document.querySelector(CATALOG_READY);
+      if (arrived || Date.now() >= deadline) {
         resolve();
         return;
       }
@@ -238,6 +245,11 @@ export function landingReady(): Promise<void> {
     };
     check();
   });
+}
+
+/* A landing no endereço e com o catálogo pronto. */
+export function landingReady(): Promise<void> {
+  return pageReady("/");
 }
 
 /*
@@ -302,4 +314,32 @@ export function goToLanding(label: string, push: (href: string) => void): boolea
     push(href);
   };
   return goToPage("/", label, navigate, landingReady);
+}
+
+/* O que um clique de link precisa dizer para a cortina decidir se entra. */
+type LinkClick = {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  preventDefault: () => void;
+};
+
+/*
+ * Um link para outra página do site, atrás da cortina (entre a lista de
+ * acomodações e a página da suíte). A cortina desce quando a página de
+ * destino marca o catálogo pronto. Com Ctrl/⌘/Shift/Alt ou outro botão, o
+ * link abre em outra aba ou janela, como sempre; sem cortina, ou com menos
+ * movimento, ele segue como um link comum.
+ */
+export function followWithCurtain(
+  event: LinkClick,
+  href: string,
+  label: string,
+  push: (href: string) => void,
+): void {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const [pathname] = href.split("#");
+  if (goToPage(href, label, push, () => pageReady(pathname))) event.preventDefault();
 }

@@ -12,7 +12,7 @@ import { CTA } from "@/app/_shared/lib/pages";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import VanishText from "../../main-utils/VanishText/VanishText";
+import VanishText from "@/app/_shared/text/VanishText/VanishText";
 import JourneySection from "../JourneySection/JourneySection";
 import {
   CLOSING_MESSAGE,

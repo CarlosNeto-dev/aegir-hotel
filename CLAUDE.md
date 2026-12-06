@@ -15,18 +15,22 @@ future, but it is **not** in the containers. Do not add a backend or Python serv
 unless asked. The real backend is a separate repo (FastAPI). In development only,
 Next forwards `/api/*` to it (`API_URL`); it is not a service here.
 
-Current state (checked 2026-12-05):
+Current state (checked 2026-12-06):
 
 - The **landing page (`/`) is built**. It has the header, main and footer, plus the
   Settings and Account panels.
 - On a TV, or with `#tv` at the end of the URL, the long page is replaced by a
   curved coverflow (`(landing)/landing-tv/`).
-- `/acomodacoes` lists the accommodation types from the API catalogue.
+- `/acomodacoes` is the catalogue from the API: one suite in focus and a rail
+  of photos to pick from. "Ver a suíte" opens `/acomodacoes/<codigo>`, the
+  suite page with full-screen photos and the stay capsule (dates, guests,
+  estimated total) (#173).
 - `/minhas-reservas` lists the signed-in guest's bookings from the API (#154).
 - `/redefinir-senha` resets the password through the API (#60).
 - `/pagamentos` is a placeholder.
-- The header follows the route (#37): the landing's sections, the account tabs
-  on `/minhas-reservas` and `/pagamentos`, and only the brand on
+- The header follows the route (#37): the landing's sections, the booking
+  steps on `/acomodacoes` and `/acomodacoes/<codigo>`, the account tabs on
+  `/minhas-reservas` and `/pagamentos`, and only the brand on
   `/redefinir-senha`.
 - `/ambientes-3d` has no `page.tsx`. It stays switched off until the 3D exists.
 

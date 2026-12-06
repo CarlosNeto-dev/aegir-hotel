@@ -1,0 +1,269 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  @include fluid(gap, 1.6rem, 1.8rem, 2.6rem);
+}
+
+/* O contador, a barra e as setas: a mesma linha da Comparação da landing. */
+.meta {
+  @include row-center;
+  @include fluid(gap, 1.6rem, 2.4rem, 3.6rem);
+}
+
+.count {
+  flex: none;
+  min-width: 7ch;
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  @include fluid(font-size, 1rem, 1rem, 1.3rem);
+}
+
+.line {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  overflow: hidden;
+  background: var(--color-line);
+
+  i {
+    position: absolute;
+    inset: 0;
+    background: var(--color-ink);
+    transform-origin: left center;
+    transition: transform calc(0.7s * var(--pace, 1)) var(--ease);
+
+    @include less-motion {
+      transition: none;
+    }
+  }
+}
+
+.nav {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: $pill;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  transition:
+    box-shadow 0.25s linear,
+    opacity 0.25s linear;
+
+  svg {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  @media (hover: hover) {
+    &:hover:not([aria-disabled="true"]) {
+      box-shadow: inset 0 0 0 1px var(--color-ink);
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  @include wide-or-tv {
+    width: 6.4rem;
+    height: 6.4rem;
+
+    svg {
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+  }
+
+  @include less-motion {
+    transition: none;
+  }
+}
+
+/*
+ * As fotos dividem a largura em partes iguais (o catálogo diz quantas). No
+ * celular viram uma fila que rola de lado e para em cada foto.
+ */
+.list {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @include fluid(gap, 1.2rem, 1.6rem, 2.6rem);
+
+  @media (max-width: #{$tablet - 1px}) {
+    display: flex;
+    margin-inline: -0.4rem;
+    padding: 0.4rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.item {
+  display: flex;
+  min-width: 0;
+
+  @media (max-width: #{$tablet - 1px}) {
+    flex: 0 0 44%;
+    scroll-snap-align: center;
+  }
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1.2rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  @include fluid(gap, 0.8rem, 1rem, 1.4rem);
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+/* As outras ficam esmaecidas; a ativa volta à cor e ganha o contorno. */
+.thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 2 / 1;
+  border-radius: 1.2rem;
+  background: var(--color-line);
+
+  // O formato das fotos dos Ajustes vale aqui também, como na foto grande.
+  :global(:root[data-photo-shape="square"]) & {
+    border-radius: 0;
+  }
+
+  :global(:root[data-photo-shape="arch"]) & {
+    border-radius: 50% 50% 0.8rem 0.8rem / 30% 30% 0.8rem 0.8rem;
+  }
+
+  // Em Fragmentos a ativa fica sem contorno e a caixa sem fundo: o contorno
+  // é um retângulo, e o recorte deixava só pedaços dele (traços brancos no
+  // escuro) onde o polígono encosta na borda; o fundo claro fazia uma franja
+  // na borda cortada. A ativa continua marcada pela cor (as outras ficam
+  // apagadas) e pelo nome em tinta.
+  :global(:root[data-photo-shape="fragment"]) & {
+    border-radius: 0;
+    background: none;
+    clip-path: polygon(var(--shard));
+
+    &::after {
+      content: none;
+    }
+  }
+
+  img {
+    object-fit: cover;
+    filter: saturate(0.45) contrast(0.88) brightness(1.08);
+    transition: filter 0.5s linear;
+
+    :global(:root[data-theme="dark"]) & {
+      filter: brightness(0.62) saturate(0.85);
+    }
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: box-shadow 0.3s linear;
+  }
+
+  @include from-wide {
+    border-radius: 1.6rem;
+  }
+}
+
+@media (hover: hover) {
+  .pick:not([aria-current="true"]):hover .thumb img {
+    filter: saturate(0.8);
+
+    :global(:root[data-theme="dark"]) & {
+      filter: brightness(0.85);
+    }
+  }
+}
+
+.pick[aria-current="true"] {
+  .thumb img {
+    filter: none;
+
+    :global(:root[data-theme="dark"]) & {
+      filter: none;
+    }
+  }
+
+  .thumb::after {
+    box-shadow: inset 0 0 0 1.5px var(--color-ink);
+
+    @include wide-or-tv {
+      box-shadow: inset 0 0 0 2px var(--color-ink);
+    }
+  }
+
+  .label {
+    color: var(--color-ink);
+  }
+}
+
+// Só o nome: a posição já está no contador da linha de cima.
+.label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-grey);
+  font-family: var(--font-body);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.3s linear;
+  @include fluid(font-size, 1.3rem, 1.3rem, 2rem);
+}
+
+@include less-motion {
+  .thumb img,
+  .thumb::after,
+  .label {
+    transition: none;
+  }
+}

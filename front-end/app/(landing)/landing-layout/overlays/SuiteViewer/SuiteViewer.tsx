@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { getImageProps } from "next/image";
+import FactList from "@/app/_shared/catalog/FactList/FactList";
 import { capitalize } from "@/app/_shared/lib/data/number-words";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details";
@@ -16,8 +17,7 @@ import {
   IconChevronRight,
   IconClose,
 } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
-import { shardFor } from "../../LandingMain/main-utils/catalog-shards";
-import FactList from "../../LandingMain/main-utils/FactList/FactList";
+import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import PhotoFragment from "../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
 import styles from "./SuiteViewer.module.scss";
 

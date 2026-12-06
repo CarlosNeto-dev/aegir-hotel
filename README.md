@@ -32,6 +32,10 @@ Planned for later, and already accounted for in the stack and the container setu
 >   and Account panels.
 > - On a TV (or with `#tv` at the end of the address) the landing becomes a curved
 >   coverflow, so nobody has to scroll a long page with a remote.
+> - `/acomodacoes` is the catalogue from the API: one suite in focus and a rail
+>   of photos to pick from. "Ver a suíte" opens `/acomodacoes/<codigo>`, the
+>   suite page with full-screen photos and the stay capsule (dates, guests,
+>   estimated total).
 > - `/minhas-reservas` lists the signed-in guest's bookings.
 > - `/pagamentos` is a placeholder. `/redefinir-senha` handles password resets
 >   through the recovery API.

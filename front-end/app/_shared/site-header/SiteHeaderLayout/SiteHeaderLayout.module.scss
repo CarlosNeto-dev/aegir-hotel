@@ -99,8 +99,9 @@
     }
   }
 
-  /* Nas páginas da conta não existe header da TV: o círculo fica de fora, como no monitor largo. */
-  &[data-version="account"] .account {
+  /* Nas páginas da conta e da reserva não existe header da TV: o círculo fica de fora, como no monitor largo. */
+  &[data-version="account"] .account,
+  &[data-version="booking"] .account {
     @include on-tv {
       display: flex;
       right: 3.2rem;

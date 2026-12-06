@@ -1,0 +1,90 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+.root {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+
+  // Antes do catálogo, a página é só o status ou o erro, no lugar do título.
+  &:not([data-ready]) {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    padding-inline: var(--gutter);
+    @include fluid(padding-top, 12rem, 16rem, 24rem);
+  }
+
+  .status {
+    @include copy;
+
+    &[data-empty] {
+      @include visually-hidden;
+    }
+  }
+
+  .error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.6rem;
+
+    p {
+      @include copy;
+      color: var(--color-ink);
+    }
+  }
+
+  .retry {
+    @include pill-button(outline);
+    width: auto;
+  }
+
+  // O contador fica sobre a foto, acima da cápsula; a foto escurece ali.
+  .count {
+    position: fixed;
+    z-index: $z-aside;
+    right: 9.6rem;
+    bottom: 15rem;
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1.4rem;
+    color: #f6f2ec;
+    font: 500 1.25rem/1 var(--font-mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 2.4rem rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+
+    @include from-desktop {
+      display: flex;
+    }
+
+    // No monitor grande cresce como a cápsula (zoom: a trilha cresce junto).
+    @include from-wide {
+      zoom: 1.5;
+    }
+  }
+
+  .track {
+    position: relative;
+    width: 18rem;
+    height: 1px;
+    background: rgba(246, 242, 236, 0.3);
+
+    i {
+      position: absolute;
+      top: -0.5px;
+      left: 0;
+      height: 2px;
+      background: #f6f2ec;
+      transition: translate 0.4s var(--ease);
+
+      @include less-motion {
+        transition: none;
+      }
+    }
+  }
+}

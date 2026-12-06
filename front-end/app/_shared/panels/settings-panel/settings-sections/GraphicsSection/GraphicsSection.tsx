@@ -10,24 +10,29 @@ import {
   PHOTO_SHAPE_OPTIONS,
 } from "../../settings-utils/settings-options";
 import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
+import type { GraphicsPart } from "../../settings-utils/settings-routes";
 import styles from "./GraphicsSection.module.scss";
 
 const MOUSE_ONLY = new Set<string>(["smoothScroll"]);
 
+/*
+ * Só as partes que a página pede (parts, da tabela de rotas): na TV e na
+ * lista de acomodações sobra o formato das fotos, porque lá não se rola e
+ * não há rodapé.
+ */
 export default function GraphicsSection({
   pointer,
   showVideos,
-  tv = false,
+  parts,
 }: {
   pointer: PointerKind;
   showVideos: boolean;
-  tv?: boolean;
+  parts: readonly GraphicsPart[];
 }) {
   const { settings, update } = useSettings();
-  // Na TV não há barra de progresso, rolagem nem rodapé: fica o formato das fotos.
-  const items = tv
-    ? []
-    : GRAPHICS_SWITCHES.filter((item) => pointer === "mouse" || !MOUSE_ONLY.has(item.id));
+  const items = GRAPHICS_SWITCHES.filter(
+    (item) => parts.includes(item.id) && (pointer === "mouse" || !MOUSE_ONLY.has(item.id)),
+  );
 
   return (
     <div className={styles.root}>
@@ -41,19 +46,21 @@ export default function GraphicsSection({
         />
       ))}
 
-      <div className={styles.group}>
-        <ShapePicker
-          name="photoShape"
-          legend="Formato das fotos"
-          options={PHOTO_SHAPE_OPTIONS}
-          value={settings.photoShape}
-          onChange={(id) => update("photoShape", id)}
-          showVideos={showVideos}
-          preview={(id) => <PhotoShapePreview shape={id} />}
-        />
-      </div>
+      {parts.includes("photoShape") && (
+        <div className={styles.group}>
+          <ShapePicker
+            name="photoShape"
+            legend="Formato das fotos"
+            options={PHOTO_SHAPE_OPTIONS}
+            value={settings.photoShape}
+            onChange={(id) => update("photoShape", id)}
+            showVideos={showVideos}
+            preview={(id) => <PhotoShapePreview shape={id} />}
+          />
+        </div>
+      )}
 
-      {!tv && (
+      {parts.includes("footer") && (
         <div className={styles.group}>
           <ShapePicker
             name="footer"

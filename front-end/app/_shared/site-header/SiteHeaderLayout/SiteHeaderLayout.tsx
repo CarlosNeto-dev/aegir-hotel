@@ -7,6 +7,7 @@ import { useHeaderHidden } from "../header-hooks/useHeaderHidden";
 import HeaderAccount from "../header-utils/HeaderAccount/HeaderAccount";
 import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
 import { getHeaderVersion } from "../header-utils/header-routes";
+import SiteHeaderBooking from "../SiteHeaderBooking/SiteHeaderBooking";
 import SiteHeaderDesktop from "../SiteHeaderDesktop/SiteHeaderDesktop";
 import SiteHeaderMobile from "../SiteHeaderMobile/SiteHeaderMobile";
 import SiteHeaderMobileAccount from "../SiteHeaderMobileAccount/SiteHeaderMobileAccount";
@@ -43,6 +44,8 @@ export default function SiteHeaderLayout() {
             <SiteHeaderMobileAccount />
           </>
         )}
+
+        {version === "booking" && <SiteHeaderBooking />}
 
         {/* Só a marca: a página não oferece outro caminho além de voltar ao início. */}
         {version === "brand" && (

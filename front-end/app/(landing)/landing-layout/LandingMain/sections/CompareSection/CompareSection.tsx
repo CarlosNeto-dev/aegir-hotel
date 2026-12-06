@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type CSSProperties } from "react";
+import CatalogStatus from "@/app/_shared/catalog/CatalogStatus/CatalogStatus";
 import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { formatPrice } from "@/app/_shared/lib/data/places";
@@ -15,8 +16,7 @@ import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { IconChevronLeft, IconChevronRight } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
 import { useInView } from "../../main-hooks/useInView";
-import { shardFor } from "../../main-utils/catalog-shards";
-import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
+import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";

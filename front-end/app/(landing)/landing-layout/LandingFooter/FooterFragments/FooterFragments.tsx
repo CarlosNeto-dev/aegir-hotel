@@ -7,7 +7,7 @@ import { sceneRun, scrollPace } from "@/app/_shared/lib/motion";
 import { clamp, ease, onScrollFrame } from "@/app/_shared/lib/scroll-frame";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
 import PhotoFragment from "../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
-import VanishText from "../../LandingMain/main-utils/VanishText/VanishText";
+import VanishText from "@/app/_shared/text/VanishText/VanishText";
 import { CLOSING_MESSAGE } from "../footer-utils/credits";
 import FooterContent from "../footer-utils/FooterContent/FooterContent";
 import {

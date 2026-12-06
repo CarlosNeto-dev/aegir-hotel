@@ -1,4 +1,4 @@
-import type { TextPart } from "../../LandingMain/main-utils/VanishText/VanishText";
+import type { TextPart } from "@/app/_shared/text/VanishText/VanishText";
 
 export type Member = {
   name: string;

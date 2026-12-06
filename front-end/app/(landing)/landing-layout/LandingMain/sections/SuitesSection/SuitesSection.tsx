@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import CatalogStatus from "@/app/_shared/catalog/CatalogStatus/CatalogStatus";
+import FactList from "@/app/_shared/catalog/FactList/FactList";
 import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
@@ -13,13 +15,11 @@ import { CTA } from "@/app/_shared/lib/pages";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
-import { shardFor } from "../../main-utils/catalog-shards";
-import CatalogStatus from "../../main-utils/CatalogStatus/CatalogStatus";
+import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
-import FactList from "../../main-utils/FactList/FactList";
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import VanishText from "../../main-utils/VanishText/VanishText";
+import VanishText from "@/app/_shared/text/VanishText/VanishText";
 import styles from "./SuitesSection.module.scss";
 
 type SuitesSectionProps = {
