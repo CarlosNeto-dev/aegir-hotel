@@ -52,6 +52,7 @@ front-end/
 ├── package.json · pnpm-workspace.yaml · next.config.ts · tsconfig.json
 ├── public/
 │   ├── photos/ (+ thumbs/)              # fotos do hotel e da ilha em .webp (e miniaturas)
+│   ├── photos-hd/                       # versões de 3840 px das fotos do hotel (página da suíte)
 │   ├── videos/settings/                 # vídeos de demonstração dos Ajustes (.webm + .mp4)
 │   └── scenes/                          # reservada para os .glb das cenas 3D (vazia por enquanto)
 └── app/
@@ -231,7 +232,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-06 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-06 | ✅ 712 testes em 84 arquivos |
+| `pnpm test` | 2026-12-06 | ✅ 724 testes em 86 arquivos |
 | `pnpm build` | 2026-12-05 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

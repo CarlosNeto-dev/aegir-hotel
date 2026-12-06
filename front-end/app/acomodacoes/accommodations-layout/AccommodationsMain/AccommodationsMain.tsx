@@ -66,7 +66,7 @@ export default function AccommodationsMain() {
   }
 
   return (
-    <main id="conteudo" className={styles.root} data-catalog={catalog.loading ? "loading" : "ready"}>
+    <main id="conteudo" className={styles.root} data-one-screen="" data-catalog={catalog.loading ? "loading" : "ready"}>
       <h1 className={styles.title}>Acomodações</h1>
 
       {suites.length > 0 ? (

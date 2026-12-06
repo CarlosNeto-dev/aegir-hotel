@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { photoSrcSet } from "@/app/_shared/lib/data/photo-paths";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import styles from "./BookingStage.module.scss";
 
@@ -47,19 +48,30 @@ export default function BookingStage({ suite, index, onIndex }: BookingStageProp
           className={styles.photo}
           data-on=""
           src={photo.src}
+          srcSet={photoSrcSet(photo.src)}
+          sizes="100vw"
           alt={photo.caption}
           fetchPriority={index === 0 ? "high" : "auto"}
           decoding="async"
           onAnimationEnd={() => setUnder(null)}
         />
-        {under && <img key={`under-${under}`} className={styles.photo} src={under} alt="" />}
+        {under && (
+          <img
+            key={`under-${under}`}
+            className={styles.photo}
+            src={under}
+            srcSet={photoSrcSet(under)}
+            sizes="100vw"
+            alt=""
+          />
+        )}
         <div className={styles.shade} />
       </div>
 
       <h1 className={styles.title}>{suite.name}</h1>
 
       {total > 1 && (
-        <div className={styles.arrows}>
+        <div className={styles.arrows} data-theme-piece="">
           <button
             type="button"
             className={styles.arrow}

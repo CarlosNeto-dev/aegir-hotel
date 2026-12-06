@@ -2,9 +2,22 @@
 @use "tools/mixins" as *;
 @use "tools/variables" as *;
 
+// No tema claro, o vidro de 30% (header, Ajustes) e o de 82% (gavetas,
+// cápsula, setas, aba) deixavam a foto escura passar e ficavam cinza. Sobre
+// a foto, aqui, o vidro claro é firme.
+:global(:root[data-theme="light"]):has(.root) {
+  --color-glass: rgba(251, 249, 245, 0.9);
+}
+
 // Uma tela só: o palco ocupa tudo e nada rola.
 .root {
+  --glass-fill: 82%;
   position: relative;
+
+  :global(:root[data-theme="light"]) & {
+    --glass-fill: 94%;
+  }
+
   height: 100vh;
   height: 100svh;
   overflow: hidden;

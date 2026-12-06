@@ -93,7 +93,7 @@ $breeze: cubic-bezier(0.16, 1, 0.3, 1);
   padding: 0.6rem;
   border: 1px solid var(--color-glass-edge);
   border-radius: $pill;
-  background: color-mix(in srgb, var(--color-white) 82%, transparent);
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
   color: var(--color-ink);
   box-shadow: 0 2rem 5rem -3rem var(--color-shadow);
   @include backdrop(blur($blur) saturate(1.2));

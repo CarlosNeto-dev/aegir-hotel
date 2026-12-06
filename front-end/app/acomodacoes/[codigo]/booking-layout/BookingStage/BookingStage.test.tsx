@@ -54,6 +54,23 @@ describe("BookingStage", () => {
     expect(count.getAttribute("aria-live")).toBe("polite");
   });
 
+  it("a foto com versão HD oferece as duas larguras, para a tela inteira", () => {
+    const hd = { ...cliff, photos: [{ src: "/photos/suite-cliff.webp", room: "Quarto", caption: "O quarto" }] };
+    render(<BookingStage suite={hd} index={0} onIndex={() => {}} />);
+    const photo = screen.getByAltText("O quarto");
+
+    expect(photo.getAttribute("srcset")).toBe(
+      "/photos/suite-cliff.webp 1536w, /photos-hd/suite-cliff.webp 3840w",
+    );
+    expect(photo.getAttribute("sizes")).toBe("100vw");
+  });
+
+  it("a foto sem versão HD fica só com o src", () => {
+    render(<BookingStage suite={cliff} index={0} onIndex={() => {}} />);
+
+    expect(screen.getByAltText("O quarto sobre a falésia").hasAttribute("srcset")).toBe(false);
+  });
+
   it("a foto da vez tem a legenda como texto alternativo", () => {
     render(<BookingStage suite={cliff} index={1} onIndex={() => {}} />);
 

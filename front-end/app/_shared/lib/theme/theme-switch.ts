@@ -7,6 +7,11 @@ import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
  * um clip-path circle()). Sem a API, as cores esmaecem juntas. Com menos
  * movimento, na TV ou com a aba escondida, troca na hora.
  *
+ * Numa página que é uma foto inteira ([data-theme-cascade], a da suíte), o
+ * círculo não teria o que mostrar: a foto é a mesma nos dois temas. Ali cada
+ * peça de vidro ([data-theme-piece]) troca de cor por conta própria, uma depois
+ * da outra a partir do controle, e uma faixa de luz atravessa cada uma.
+ *
  * Enquanto a troca roda, o tema fica travado: switchTheme devolve false, e os
  * controles ([data-theme-control]) ganham aria-disabled até o fim.
  */
@@ -20,6 +25,13 @@ const REVEAL_MS = 900;
 const REVEAL_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 const FADE_MS = 320;
 
+const CASCADE_PAGE = "[data-theme-cascade]";
+const THEME_PIECE = "[data-theme-piece]";
+// A peça mais longe do controle começa CASCADE_SPREAD_MS depois da mais perto;
+// cada uma leva até CASCADE_MS (a cor e a faixa de luz, no _theme-switch.scss).
+const CASCADE_SPREAD_MS = 480;
+const CASCADE_MS = 900;
+
 // O que recebe clique durante a revelação (o Chrome manda todo clique para o <html>).
 const WIPE_CONTROL =
   "a[href], button, input, select, textarea, label, summary, [role='button'], [role='tab'], [tabindex]:not([tabindex='-1'])";
@@ -28,6 +40,7 @@ type Wipe = { transition: ViewTransition; finish: () => void; animation: Animati
 
 let wipe: Wipe | null = null;
 let fadeTimer = 0;
+let cascadeTimer = 0;
 let busy = false;
 const busyListeners = new Set<(busy: boolean) => void>();
 
@@ -127,6 +140,49 @@ function crossfade(value: Theme) {
   void root.offsetWidth;
   applyTheme(value);
   fadeTimer = window.setTimeout(endFade, FADE_MS + 60);
+}
+
+function endCascade() {
+  window.clearTimeout(cascadeTimer);
+  cascadeTimer = 0;
+  document.documentElement.removeAttribute("data-theme-cascade-run");
+  document.querySelectorAll("[data-theme-sheen]").forEach((sheen) => sheen.remove());
+  document.querySelectorAll<HTMLElement>(THEME_PIECE).forEach((piece) => piece.style.removeProperty("--cascade-delay"));
+  setBusy(false);
+}
+
+/*
+ * Cada peça ganha o seu atraso (a distância até o controle, em proporção) e
+ * uma faixa de luz. O tema muda de uma vez; quem anima é o CSS, com as
+ * transições ligadas por data-theme-cascade-run antes de as cores mudarem.
+ */
+function cascade(value: Theme, origin?: Element | null) {
+  const root = document.documentElement;
+  const pace = savedPace(1);
+  const spot = revealOrigin(origin);
+  const pieces = Array.from(document.querySelectorAll<HTMLElement>(THEME_PIECE)).filter(
+    (piece) => piece.getBoundingClientRect().width > 0,
+  );
+  const distances = pieces.map((piece) => {
+    const box = piece.getBoundingClientRect();
+    return Math.hypot(box.left + box.width / 2 - spot.x, box.top + box.height / 2 - spot.y);
+  });
+  const farthest = Math.max(...distances, 1);
+
+  pieces.forEach((piece, index) => {
+    piece.style.setProperty("--cascade-delay", `${Math.round((distances[index] / farthest) * CASCADE_SPREAD_MS * pace)}ms`);
+    const sheen = document.createElement("span");
+    sheen.setAttribute("data-theme-sheen", "");
+    sheen.setAttribute("aria-hidden", "true");
+    piece.append(sheen);
+  });
+
+  root.setAttribute("data-theme-cascade-run", "");
+  setBusy(true);
+  // A transição precisa valer antes de as cores mudarem.
+  void root.offsetWidth;
+  applyTheme(value);
+  cascadeTimer = window.setTimeout(endCascade, (CASCADE_SPREAD_MS + CASCADE_MS) * pace + 60);
 }
 
 /* O controle que está sob o ponto, pela geometria (testar o ponto logo depois de pular a transição trava o Chrome). */
@@ -230,7 +286,7 @@ function circleReveal(value: Theme, origin?: Element | null) {
         root.removeAttribute("data-theme-wipe");
       }
       // A trava só cai quando esta revelação acabou de verdade.
-      if (!wipe && !fadeTimer) setBusy(false);
+      if (!wipe && !fadeTimer && !cascadeTimer) setBusy(false);
     });
 }
 
@@ -251,6 +307,7 @@ export function settleTheme() {
     document.documentElement.removeAttribute("data-theme-wipe");
   }
   if (fadeTimer) endFade();
+  if (cascadeTimer) endCascade();
 }
 
 /*
@@ -266,6 +323,7 @@ export function switchTheme(next: Theme, origin?: Element | null): boolean {
   const instant =
     prefersLessMotion() || document.hidden || document.documentElement.hasAttribute("data-tv");
   if (instant) applyTheme(next);
+  else if (document.querySelector(CASCADE_PAGE)) cascade(next, origin);
   else if (typeof document.startViewTransition === "function") circleReveal(next, origin);
   else crossfade(next);
   return true;

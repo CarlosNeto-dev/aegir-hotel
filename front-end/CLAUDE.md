@@ -210,7 +210,14 @@ before claiming the production image is green.
     one box whose second grid row goes `0fr → 1fr` (`interpolate-size` for
     the width; `contain: inline-size` keeps the hidden body out of the
     closed width). One open at a time; Esc or a press outside closes; the
-    closed body is `inert`. The long one scrolls inside.
+    closed body is `inert`. The long one scrolls inside. The text is laid
+    out at the open width (`--open`) and anchored right, so the growing box
+    only reveals it, without re-wrapping each frame; the scrollbar gutter
+    is kept, and `hold-scroll` keeps `overflow-y: hidden` while it grows.
+  - Glass over the photo: in the light theme the page raises
+    `--color-glass` to 0.9 and `--glass-fill` (drawers, capsule, arrows,
+    tab) from 82% to 94% (`BookingMain.module.scss`), so it reads white,
+    not grey. The theme change here is the cascade (see Theme, below).
   - `BookingCapsule`: suite, dates in `DatePopover`, guests in
     `GuestStepper`. Every field is the same two-row grid (label | value);
     the dividers are a short `::before` in the middle of the `gap`. No price
@@ -238,8 +245,9 @@ before claiming the production image is green.
   - The dates start empty, and the dates and guests survive a suite change.
     A code that does not exist opens the first suite of the catalogue
     (`resolveSuite`). The address is `suitePage(code)` in `lib/pages.ts`,
-    the one place that builds it. Settings here have no "Gráficos"
-    (`settings-routes.ts`).
+    the one place that builds it. Settings here show only the pointer and
+    "Acessibilidade" (`settings-routes.ts`). Both pages mark their `<main>`
+    with `data-one-screen`, which drops the scrollbar gutter (`_reset.scss`).
   - Not designed yet: a way back on phones, the fine phone layout, large
     screens beyond the 1.5x zoom, and the TV.
 - **`/minhas-reservas`:** the signed-in guest's bookings (#154), from
@@ -453,7 +461,7 @@ _shared/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
                               keyboard.ts pages.ts
-                              theme/ theme-switch.ts (the theme change: circle reveal)
+                              theme/ theme-switch.ts (the theme change: circle reveal, or the cascade)
                               dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
@@ -477,6 +485,10 @@ Import with the alias and the full path to the component file, e.g.
 `public/` holds verbatim assets:
 
 - `photos/` (+ `thumbs/`): hotel and island-spot photos in `.webp`;
+- `photos-hd/`: 3840 px versions of the 12 hotel photos, same names. Only the
+  suite page photo uses them, through `photoSrcSet()` (`srcset` +
+  `sizes="100vw"`): the browser picks the HD file on screens wider than the
+  normal photo, and the normal one on phones;
 - `videos/settings/`: the Settings demos (`.webm` + `.mp4`);
 - `scenes/`: reserved for the 3D `.glb` files, empty for now.
 
@@ -568,6 +580,8 @@ Import with the alias and the full path to the component file, e.g.
   - Places: `lib/data/places.ts` (the hotel, the journey, one place per
     accommodation type in `suite-details.ts`, and the extras). Photo paths:
     `photoSrc()` / `thumbSrc()` (`photo-paths.ts`, re-exported by `places.ts`).
+    Which photos have an HD version, and their widths: `photoSrcSet()` (same
+    file).
   - What the API does not send about a type (extra photos, plan, tech,
     units): `suite-details.ts`, keyed by the API `codigo`. `withDetails(type)`
     merges them; the API always wins (name, rate, capacity, main photo,
@@ -772,6 +786,13 @@ Import with the alias and the full path to the component file, e.g.
   - The change goes through `switchTheme()` (`lib/theme/theme-switch.ts`):
     - a circle that grows from the clicked control (View Transitions,
       `clip-path` on `::view-transition-new(root)`);
+    - on a page marked `[data-theme-cascade]` (the suite page, where the
+      photo is the same in both themes), a cascade instead: each
+      `[data-theme-piece]` (header, account, drawers, arrows, capsule, tab,
+      Settings) changes colour after a delay that grows with its distance
+      from the control (up to 480 ms), and a band of light
+      (`[data-theme-sheen]`, added and removed by the script) crosses it.
+      The CSS is in `_theme-switch.scss` (`data-theme-cascade-run`);
     - without the API, a crossfade (`data-theme-fade`);
     - instant with reduced motion, a hidden tab or on the TV.
     While it runs, every `[data-theme-control]` gets `aria-disabled` and

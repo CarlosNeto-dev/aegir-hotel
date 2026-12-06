@@ -167,6 +167,7 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
             <div
               ref={panel}
               className={styles.root}
+              data-theme-piece=""
               role={sheet ? "dialog" : "group"}
               aria-modal={sheet || undefined}
               aria-labelledby={sheet ? sheetTitleId : undefined}

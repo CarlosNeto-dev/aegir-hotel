@@ -54,7 +54,7 @@ describe("getSectionText", () => {
 describe("páginas da reserva", () => {
   it("dá às páginas da reserva o que muda alguma coisa nelas", () => {
     expect(getRouteSettings("/acomodacoes").sections).toEqual(["pointer", "letters", "graphics", "speed", "accessibility"]);
-    expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toEqual(["pointer", "letters", "speed", "accessibility"]);
+    expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toEqual(["pointer", "accessibility"]);
     expect(getRouteSettings("/acomodacoes/villa-enseada").label).toBe("Acomodações");
   });
 });

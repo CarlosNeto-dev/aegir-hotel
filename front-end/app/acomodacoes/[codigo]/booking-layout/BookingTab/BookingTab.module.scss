@@ -6,11 +6,12 @@
 // lugar é dado pela BookingCapsule) e sobe quando a estadia vale. O fundo
 // de baixo (2,6rem) fica escondido atrás da cápsula, como uma aba de pasta.
 .root {
+  position: relative;
   width: 100%;
   padding: 1.2rem 1.2rem 3.8rem 2.8rem;
   border: 1px solid var(--color-glass-edge);
   border-radius: 3rem 3rem 0 0;
-  background: color-mix(in srgb, var(--color-white) 82%, transparent);
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
   color: var(--color-ink);
   box-shadow: 0 -1.6rem 4rem -3rem var(--color-shadow);
   opacity: 0;

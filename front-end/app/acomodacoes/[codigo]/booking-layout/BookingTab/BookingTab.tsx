@@ -168,7 +168,7 @@ export default function BookingTab({ suite, stay, today }: BookingTabProps) {
   const visible = chosen ? { key, chosen } : last;
 
   return (
-    <div className={styles.root} data-up={up || undefined} inert={!up}>
+    <div className={styles.root} data-up={up || undefined} data-theme-piece="" inert={!up}>
       {visible && <StayPill key={visible.key} suite={suite} chosen={visible.chosen} />}
     </div>
   );

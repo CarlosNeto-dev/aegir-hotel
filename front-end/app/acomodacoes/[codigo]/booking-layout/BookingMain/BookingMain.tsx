@@ -73,6 +73,8 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
     <main
       id="conteudo"
       className={styles.root}
+      data-one-screen=""
+      data-theme-cascade=""
       data-ready={suite ? "" : undefined}
       data-catalog={loading ? "loading" : "ready"}
     >

@@ -88,7 +88,7 @@ export default function SuiteDrawers({ suite }: { suite: SuiteView }) {
         const bodyId = `${baseId}-${id}`;
 
         return (
-          <div key={id} className={styles.drawer} data-open={isOpen || undefined} data-wide={id === "rules" || undefined}>
+          <div key={id} className={styles.drawer} data-theme-piece="" data-open={isOpen || undefined} data-wide={id === "rules" || undefined}>
             <button
               ref={(node) => {
                 buttons.current[id] = node;
