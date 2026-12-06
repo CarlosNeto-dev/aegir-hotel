@@ -5,8 +5,11 @@ import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodat
 import { withDetails, type SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { scrollNow } from "@/app/_shared/lib/section-nav";
 import { clampGuests, resolveSuite, type Stay } from "../../booking-utils/booking-state";
+import { markSeen, panelOwners, wasSeen, type PanelId } from "../../booking-utils/panel-memory";
 import BookingCapsule from "../BookingCapsule/BookingCapsule";
 import BookingSection from "../BookingSection/BookingSection";
+import DetailPanel from "../DetailPanel/DetailPanel";
+import PanelContent, { amenityItems } from "../PanelContent/PanelContent";
 import styles from "./BookingMain.module.scss";
 
 const TEXT = {
@@ -18,6 +21,13 @@ const TEXT = {
 
 /* A estadia começa sem datas: a página nunca escolhe dias pela pessoa. */
 const START: Stay = { checkIn: null, checkOut: null, guests: 2 };
+
+const PANEL_TITLES: Record<PanelId, string> = {
+  amenities: "O que a suíte tem",
+  rules: "Percurso e regras",
+};
+
+const PANEL_IDS = ["amenities", "rules"] as const;
 
 /* O endereço de uma suíte nesta página. */
 function suiteHref(code: string): string {
@@ -46,18 +56,23 @@ function countText(index: number, suite: SuiteView): string {
  * com a cápsula da estadia fixa embaixo. A suíte fica no ?suite= (com
  * replaceState, para o Voltar sair da página e não andar pelas suítes); as
  * datas e os hóspedes ficam só aqui, então sobrevivem à troca de suíte.
+ * Os painéis de detalhe abrem sozinhos quando a seção dona chega à tela,
+ * até a pessoa fechar cada um no × (panel-memory.ts lembra disso). Uma
+ * seção com dois painéis mostra só um aberto por vez, para a foto respirar.
  */
 export default function BookingMain({ initialCode }: { initialCode: string | null }) {
   const { data, error, loading, retry } = useAccommodationTypes();
   const [code, setCode] = useState(initialCode);
   const [stay, setStay] = useState<Stay>(START);
   const [active, setActive] = useState(0);
+  const [openPanels, setOpenPanels] = useState<Record<PanelId, boolean>>({ amenities: false, rules: false });
   const sections = useRef<(HTMLElement | null)[]>([]);
 
   const suites = useMemo(() => (data ? data.map(withDetails) : null), [data]);
   const suite = resolveSuite(suites ?? [], code);
   const guests = suite ? clampGuests(stay.guests, suite.capacity) : stay.guests;
   const status = statusText(loading, suites);
+  const owners = panelOwners(suite?.photos.length ?? 0);
 
   useEffect(() => {
     if (!suite) return;
@@ -81,6 +96,29 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
     sections.current.forEach((section) => section && observer.observe(section));
     return () => observer.disconnect();
   }, [suite]);
+
+  useEffect(() => {
+    if (!suite) return;
+
+    const owned = PANEL_IDS.filter((id) => owners[id] === active);
+    const first = owned.find((id) => !wasSeen(id));
+    if (!first) return;
+    setOpenPanels((current) => (owned.some((id) => current[id]) ? current : { ...current, [first]: true }));
+  }, [suite, active, owners.amenities, owners.rules]);
+
+  /* Um painel aberto por seção: abrir um recolhe o vizinho, sem marcá-lo como visto. */
+  function openPanel(id: PanelId): void {
+    setOpenPanels((current) => {
+      const next = { ...current, [id]: true };
+      for (const other of PANEL_IDS) if (other !== id && owners[other] === owners[id]) next[other] = false;
+      return next;
+    });
+  }
+
+  function closePanel(id: PanelId): void {
+    markSeen(id);
+    setOpenPanels((current) => ({ ...current, [id]: false }));
+  }
 
   const handleSuite = useCallback(
     (next: string) => {
@@ -121,6 +159,19 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
               suite={suite}
               photo={photo}
               index={index}
+              panels={PANEL_IDS.filter((id) => owners[id] === index).map((id) => (
+                <DetailPanel
+                  key={id}
+                  title={PANEL_TITLES[id]}
+                  note={id === "amenities" ? `${amenityItems(suite).length} itens` : undefined}
+                  open={openPanels[id]}
+                  wide={id === "rules"}
+                  onOpen={() => openPanel(id)}
+                  onClose={() => closePanel(id)}
+                >
+                  <PanelContent id={id} suite={suite} />
+                </DetailPanel>
+              ))}
             />
           ))}
 

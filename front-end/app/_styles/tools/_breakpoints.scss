@@ -21,6 +21,24 @@ $wide: 2560px;
   }
 }
 
+// Onde o header do celular aparece: abaixo de $header-desktop e, com texto
+// Grande ou Maior, até 1023px. A página /reservar troca a cápsula pela barra
+// no mesmo corte, para a página e o header mudarem juntos. A TV fica fora.
+@mixin below-header-desktop {
+  @media (max-width: #{$header-desktop - 1px}) {
+    :global(:root:not([data-tv])) & {
+      @content;
+    }
+  }
+
+  @media (min-width: $header-desktop) and (max-width: 1023px) {
+    :global(:root[data-text-size="large"]:not([data-tv])) &,
+    :global(:root[data-text-size="larger"]:not([data-tv])) & {
+      @content;
+    }
+  }
+}
+
 // Só pela largura: o monitor grande. A TV não entra aqui.
 @mixin from-wide {
   @media (min-width: $wide) {

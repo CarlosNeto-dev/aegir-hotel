@@ -61,6 +61,11 @@
     @include from-desktop {
       display: flex;
     }
+
+    // No monitor grande cresce como a cápsula (zoom: a trilha cresce junto).
+    @include from-wide {
+      zoom: 1.5;
+    }
   }
 
   .track {

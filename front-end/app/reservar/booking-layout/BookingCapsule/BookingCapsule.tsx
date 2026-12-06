@@ -1,9 +1,11 @@
 "use client";
 
-import { useId, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useModalFocus } from "@/app/_shared/lib/dialog/useModalFocus";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
+import { holdScroll } from "@/app/_shared/lib/section-nav";
 import { formatShortDate } from "../../booking-utils/booking-dates";
 import { estimateTotal, pickDate, type Stay } from "../../booking-utils/booking-state";
 import DatePopover, { type DateField } from "../DatePopover/DatePopover";
@@ -23,18 +25,76 @@ type Open = "suite" | DateField | null;
 
 const DATE_LABELS: Record<DateField, string> = { checkIn: "Chegada", checkOut: "Saída" };
 
+/* A folha do celular fecha sozinha quando a tela passa a mostrar a cápsula inteira. */
+const DESKTOP_QUERY = "(min-width: 880px)";
+
 /*
- * A cápsula de vidro embaixo da página: a suíte, as datas, os hóspedes e o
- * total estimado. Só um popover abre por vez (open). O foco volta ao campo
- * que abriu quando a pessoa fecha com Esc; com Tab ou clique fora ele já
- * está em outro lugar e fica lá.
+ * As setas ← → andam entre os campos da cápsula, como numa barra de
+ * ferramentas. É o caminho do controle remoto da TV, que só tem setas; no
+ * teclado, o Tab continua funcionando igual.
+ */
+function moveBetweenFields(event: KeyboardEvent<HTMLDivElement>): void {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+  const fields = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-capsule-field]"));
+  const index = fields.indexOf(event.target as HTMLElement);
+  if (index === -1) return;
+
+  const next = fields[index + (event.key === "ArrowRight" ? 1 : -1)];
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
+}
+
+/*
+ * A cápsula da estadia: a suíte, as datas, os hóspedes e o total estimado.
+ * Só um popover abre por vez (open). O foco volta ao campo que abriu quando
+ * a pessoa fecha com Esc; com Tab ou clique fora ele já está em outro lugar.
+ *
+ * No celular a cápsula não cabe: embaixo fica uma barra com o nome, o total
+ * e "Ajustar", que abre os mesmos campos numa folha (um dialog modal). O
+ * corte é o do header (below-header-desktop), decidido só no CSS; aqui só
+ * mora o estado da folha.
  */
 export default function BookingCapsule({ suite, suites, stay, onSuite, onStay }: BookingCapsuleProps) {
   const [open, setOpen] = useState<Open>(null);
+  const [sheet, setSheet] = useState(false);
   const fields = useRef<Partial<Record<Exclude<Open, null>, HTMLButtonElement | null>>>({});
+  const layer = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const closeSheetButton = useRef<HTMLButtonElement>(null);
+  const adjustButton = useRef<HTMLButtonElement>(null);
   const guestsId = useId();
+  const sheetTitleId = useId();
 
   const estimate = estimateTotal(stay, suite.nightlyRate);
+  const closeSheet = useCallback(() => {
+    setSheet(false);
+    setOpen(null);
+  }, []);
+
+  useModalFocus({
+    open: sheet,
+    root: layer,
+    panel,
+    initial: closeSheetButton,
+    onClose: closeSheet,
+    returnFocus: () => adjustButton.current,
+  });
+
+  useEffect(() => {
+    if (!sheet) return;
+    holdScroll(true);
+
+    const query = window.matchMedia(DESKTOP_QUERY);
+    const closeOnDesktop = (event: MediaQueryListEvent) => event.matches && closeSheet();
+    query.addEventListener("change", closeOnDesktop);
+
+    return () => {
+      holdScroll(false);
+      query.removeEventListener("change", closeOnDesktop);
+    };
+  }, [sheet, closeSheet]);
 
   function close(returnFocus: boolean): void {
     const field = open;
@@ -71,86 +131,132 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay }:
   }
 
   return (
-    <div className={styles.root} role="group" aria-label="Sua reserva">
-      <div className={styles.field}>
-        <button
-          ref={(node) => {
-            fields.current.suite = node;
-          }}
-          type="button"
-          className={styles.suite}
-          aria-haspopup="listbox"
-          aria-expanded={open === "suite"}
-          onMouseDown={(event) => keepOpen(event, "suite")}
-          onClick={() => toggle("suite")}
-        >
-          <span className={styles.label}>Suíte</span>
+    <>
+      <div className={styles.bar}>
+        <p className={styles.barText}>
           <span className={styles.name}>{suite.name}</span>
-          <span className={styles.rate}>{formatPrice(suite.nightlyRate)} por noite</span>
+          <span className={styles.rate}>
+            {estimate
+              ? `${estimate.nights} ${estimate.nights === 1 ? "noite" : "noites"} · ${formatPrice(estimate.total)}`
+              : `${formatPrice(suite.nightlyRate)} por noite`}
+          </span>
+        </p>
+        <button
+          ref={adjustButton}
+          type="button"
+          className={styles.adjust}
+          aria-haspopup="dialog"
+          aria-expanded={sheet}
+          onClick={() => setSheet(true)}
+        >
+          Ajustar
         </button>
-
-        {open === "suite" && (
-          <div className={styles.popover} data-align="start">
-            <SuiteChooser suites={suites} current={suite.code} onPick={handleSuite} onClose={close} />
-          </div>
-        )}
       </div>
 
-      <div className={styles.dates}>
-        {(["checkIn", "checkOut"] as const).map((field) => (
-          <button
-            key={field}
-            ref={(node) => {
-              fields.current[field] = node;
-            }}
-            type="button"
-            className={styles.date}
-            aria-haspopup="dialog"
-            aria-expanded={open === field}
-            onMouseDown={(event) => keepOpen(event, field)}
-            onClick={() => toggle(field)}
-          >
-            <span className={styles.label}>{DATE_LABELS[field]}</span>
-            <span className={styles.value} data-empty={stay[field] ? undefined : ""}>
-              {stay[field] ? formatShortDate(stay[field]) : "Escolher"}
-            </span>
-          </button>
-        ))}
+      <div ref={layer} className={styles.layer} data-sheet={sheet || undefined}>
+        <div className={styles.backdrop} aria-hidden="true" onClick={closeSheet} />
 
-        {(open === "checkIn" || open === "checkOut") && (
-          <div className={styles.popover}>
-            <DatePopover
-              key={open}
-              field={open}
-              stay={stay}
-              today={todayInAthens()}
-              onPick={(day) => handleDate(open, day)}
-              onClose={close}
+        <div
+          ref={panel}
+          className={styles.root}
+          role={sheet ? "dialog" : "group"}
+          aria-modal={sheet || undefined}
+          aria-labelledby={sheet ? sheetTitleId : undefined}
+          aria-label={sheet ? undefined : "Sua reserva"}
+          onKeyDown={moveBetweenFields}
+        >
+          <div className={styles.sheetHead}>
+            <h2 id={sheetTitleId} className={styles.sheetTitle}>
+              Sua reserva
+            </h2>
+            <button ref={closeSheetButton} type="button" className={styles.sheetClose} onClick={closeSheet}>
+              Fechar
+            </button>
+          </div>
+
+          <div className={styles.field}>
+            <button
+              ref={(node) => {
+                fields.current.suite = node;
+              }}
+              type="button"
+              className={styles.suite}
+              data-capsule-field
+              aria-haspopup="listbox"
+              aria-expanded={open === "suite"}
+              onMouseDown={(event) => keepOpen(event, "suite")}
+              onClick={() => toggle("suite")}
+            >
+              <span className={styles.label}>Suíte</span>
+              <span className={styles.name}>{suite.name}</span>
+              <span className={styles.rate}>{formatPrice(suite.nightlyRate)} por noite</span>
+            </button>
+
+            {open === "suite" && (
+              <div className={styles.popover} data-align="start">
+                <SuiteChooser suites={suites} current={suite.code} onPick={handleSuite} onClose={close} />
+              </div>
+            )}
+          </div>
+
+          <div className={styles.dates}>
+            {(["checkIn", "checkOut"] as const).map((field) => (
+              <button
+                key={field}
+                ref={(node) => {
+                  fields.current[field] = node;
+                }}
+                type="button"
+                className={styles.date}
+                data-capsule-field
+                aria-haspopup="dialog"
+                aria-expanded={open === field}
+                onMouseDown={(event) => keepOpen(event, field)}
+                onClick={() => toggle(field)}
+              >
+                <span className={styles.label}>{DATE_LABELS[field]}</span>
+                <span className={styles.value} data-empty={stay[field] ? undefined : ""}>
+                  {stay[field] ? formatShortDate(stay[field]) : "Escolher"}
+                </span>
+              </button>
+            ))}
+
+            {(open === "checkIn" || open === "checkOut") && (
+              <div className={styles.popover}>
+                <DatePopover
+                  key={open}
+                  field={open}
+                  stay={stay}
+                  today={todayInAthens()}
+                  onPick={(day) => handleDate(open, day)}
+                  onClose={close}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className={styles.guests}>
+            <span id={guestsId} className={styles.label}>
+              Hóspedes
+            </span>
+            <GuestStepper
+              value={stay.guests}
+              max={suite.capacity}
+              labelId={guestsId}
+              onChange={(guests) => onStay({ ...stay, guests })}
             />
           </div>
-        )}
-      </div>
 
-      <div className={styles.guests}>
-        <span id={guestsId} className={styles.label}>
-          Hóspedes
-        </span>
-        <GuestStepper
-          value={stay.guests}
-          max={suite.capacity}
-          labelId={guestsId}
-          onChange={(guests) => onStay({ ...stay, guests })}
-        />
+          <p className={styles.total} aria-live="polite">
+            <span className={styles.label}>
+              {estimate ? `${estimate.nights} ${estimate.nights === 1 ? "noite" : "noites"}` : "Total estimado"}
+            </span>
+            <span className={styles.value} data-empty={estimate ? undefined : ""}>
+              {estimate ? formatPrice(estimate.total) : "Escolha as datas"}
+            </span>
+          </p>
+        </div>
       </div>
-
-      <p className={styles.total} aria-live="polite">
-        <span className={styles.label}>
-          {estimate ? `${estimate.nights} ${estimate.nights === 1 ? "noite" : "noites"}` : "Total estimado"}
-        </span>
-        <span className={styles.value} data-empty={estimate ? undefined : ""}>
-          {estimate ? formatPrice(estimate.total) : "Escolha as datas"}
-        </span>
-      </p>
-    </div>
+    </>
   );
 }

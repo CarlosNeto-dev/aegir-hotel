@@ -1,4 +1,4 @@
-import { useId, type Ref } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { guestFacts, type SuiteView, type SuiteViewPhoto } from "@/app/_shared/lib/data/suite-details";
 import styles from "./BookingSection.module.scss";
 
@@ -7,6 +7,8 @@ type BookingSectionProps = {
   suite: SuiteView;
   photo: SuiteViewPhoto;
   index: number;
+  /* Os painéis de detalhe que moram nesta seção, no canto de cima. */
+  panels?: ReactNode;
 };
 
 /* A etiqueta acima do título: no hero, o tipo de terraço; nas outras, o ambiente da foto. */
@@ -23,7 +25,7 @@ function tagText(suite: SuiteView, photo: SuiteViewPhoto, index: number): string
  * nome num h2 e mostram a legenda da foto. Como a legenda aparece em texto, a
  * foto delas fica com alt vazio; no hero, a legenda vira o alt.
  */
-export default function BookingSection({ ref, suite, photo, index }: BookingSectionProps) {
+export default function BookingSection({ ref, suite, photo, index, panels }: BookingSectionProps) {
   const titleId = useId();
   const hero = index === 0;
   const tag = tagText(suite, photo, index);
@@ -68,6 +70,8 @@ export default function BookingSection({ ref, suite, photo, index }: BookingSect
           photo.caption && <p className={styles.lead}>{photo.caption}</p>
         )}
       </div>
+
+      {panels && <div className={styles.panels}>{panels}</div>}
     </section>
   );
 }

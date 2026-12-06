@@ -107,6 +107,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
 
   function handleKey(event: KeyboardEvent): void {
     if (event.key !== "Escape") return;
+    event.preventDefault();
     event.stopPropagation();
     onClose(true);
   }

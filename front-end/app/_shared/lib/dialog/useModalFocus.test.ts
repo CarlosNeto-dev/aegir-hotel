@@ -73,6 +73,17 @@ describe("useModalFocus", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("não fecha com um Esc que alguém de dentro já tratou", () => {
+    const { get, refs } = makePage();
+    const onClose = vi.fn();
+    renderHook(() => useModalFocus({ open: true, ...refs, onClose }));
+
+    get("last").addEventListener("keydown", (event) => event.preventDefault());
+    get("last").focus();
+    press("Escape");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("ao fechar, desfaz só o inerte que pôs e devolve o foco a quem abriu", () => {
     const { get, refs } = makePage();
     const onClose = vi.fn();

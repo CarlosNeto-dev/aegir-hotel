@@ -107,6 +107,11 @@ export function useModalFocus({ open, root, panel, initial, onClose, returnFocus
     if (!open) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      // O React escuta no próprio document (a raiz do App Router), então o
+      // stopPropagation de um filho não chega a este ouvinte. Quem trata o
+      // Esc dentro do diálogo (um calendário, um campo) marca preventDefault.
+      if (event.defaultPrevented) return;
+
       if (isBackKey(event)) {
         event.preventDefault();
         onClose();
