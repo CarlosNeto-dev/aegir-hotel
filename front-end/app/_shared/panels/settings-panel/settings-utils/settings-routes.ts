@@ -100,13 +100,13 @@ const ROUTES = [
     graphics: [],
   },
   {
-    // A página de cada suíte: fotos grandes, títulos e trocas animadas, então
-    // a fonte, o formato das fotos e o tempo mudam algo aqui. Ela rola (a
-    // rolagem suave serve), mas não tem rodapé.
+    // A página de cada suíte: uma tela só, com a foto inteira (sem recorte),
+    // o título e trocas animadas. A fonte e o tempo mudam algo aqui; a
+    // rolagem suave e o formato das fotos não, então os Gráficos somem.
     match: (pathname: string) => pathname.startsWith(`${PAGES.accommodations}/`),
     label: "Acomodações",
-    sections: ["pointer", "letters", "graphics", "speed", "accessibility"],
-    graphics: ["smoothScroll", "photoShape"],
+    sections: ["pointer", "letters", "speed", "accessibility"],
+    graphics: [],
   },
   {
     // A lista: o mesmo, mas é uma tela só. Sem rolagem e sem rodapé, dos

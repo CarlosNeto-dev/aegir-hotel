@@ -1,7 +1,9 @@
 import { POLICIES, STAY } from "@/app/_shared/lib/data/hotel-info";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import type { PanelId } from "../../booking-utils/panel-memory";
 import styles from "./PanelContent.module.scss";
+
+/* Os dois conteúdos longos da página: o que a suíte tem e o percurso com as regras. */
+export type PanelId = "amenities" | "rules";
 
 type PanelContentProps = {
   id: PanelId;

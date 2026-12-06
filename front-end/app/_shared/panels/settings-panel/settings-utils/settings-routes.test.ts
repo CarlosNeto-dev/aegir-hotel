@@ -53,9 +53,8 @@ describe("getSectionText", () => {
 
 describe("páginas da reserva", () => {
   it("dá às páginas da reserva o que muda alguma coisa nelas", () => {
-    const expected = ["pointer", "letters", "graphics", "speed", "accessibility"];
-    expect(getRouteSettings("/acomodacoes").sections).toEqual(expected);
-    expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toEqual(expected);
+    expect(getRouteSettings("/acomodacoes").sections).toEqual(["pointer", "letters", "graphics", "speed", "accessibility"]);
+    expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toEqual(["pointer", "letters", "speed", "accessibility"]);
     expect(getRouteSettings("/acomodacoes/villa-enseada").label).toBe("Acomodações");
   });
 });
@@ -70,7 +69,7 @@ describe("o que a seção Gráficos mostra em cada página", () => {
     expect(getRouteSettings("/acomodacoes").graphics).toEqual(["photoShape"]);
   });
 
-  it("na página de uma suíte, que rola mas não tem rodapé, a rolagem e as fotos", () => {
-    expect(getRouteSettings("/acomodacoes/villa-enseada").graphics).toEqual(["smoothScroll", "photoShape"]);
+  it("na página de uma suíte (uma tela só, foto sem recorte), nada: a seção some", () => {
+    expect(getRouteSettings("/acomodacoes/villa-enseada").graphics).toEqual([]);
   });
 });
