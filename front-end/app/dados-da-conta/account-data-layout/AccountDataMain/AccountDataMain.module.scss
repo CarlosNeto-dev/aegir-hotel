@@ -1,0 +1,215 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+/*
+ * Duas colunas a partir do computador: a apresentação à esquerda (fixa
+ * enquanto os cartões rolam) e os cartões à direita, no máximo 96rem. Abaixo
+ * disso, uma coluna: a apresentação em cima. Na TV, as duas colunas do
+ * protótipo, em rem (a régua da TV segue a tela), centradas na altura.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2rem;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-inline: var(--gutter);
+  @include fluid(padding-top, 12rem, 16rem);
+  @include fluid(padding-bottom, 7.2rem, 12rem);
+
+  @include from-desktop {
+    display: grid;
+    grid-template-columns: 34rem minmax(0, 96rem);
+    justify-content: center;
+    align-items: start;
+    column-gap: clamp(4rem, 6vw, 10rem);
+  }
+
+  // No monitor grande (sem ser TV), o mesmo desenho a 1.5x, como o header.
+  // Os mixins que já crescem sozinhos ali voltam ao tamanho do computador
+  // em cada peça (wide-not-tv), para nada crescer duas vezes.
+  @include wide-not-tv {
+    zoom: 1.5;
+    min-height: calc(100svh / 1.5);
+  }
+
+  @include on-tv {
+    display: grid;
+    grid-template-columns: 56rem 94rem;
+    justify-content: center;
+    align-content: center;
+    align-items: start;
+    gap: 0 8rem;
+    padding: 17rem 0 14rem;
+  }
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+
+  @include from-desktop {
+    position: sticky;
+    top: 14rem;
+    gap: 2rem;
+  }
+
+  @include on-tv {
+    position: static;
+    gap: 2.8rem;
+  }
+}
+
+.title {
+  @include display(4rem, 7.2rem, 7.2rem);
+  color: var(--color-ink);
+
+  @include on-tv {
+    font-size: 9.6rem;
+    line-height: 1.04;
+  }
+}
+
+.copy {
+  @include copy;
+
+  @include wide-not-tv {
+    font-size: 1.55rem;
+  }
+
+  @include on-tv {
+    font-size: 2.4rem;
+    line-height: 1.55;
+  }
+}
+
+// O avatar do site (GuestAvatar) e "Hóspede desde", com um fio em cima no computador.
+.who {
+  @include row-center;
+  --avatar-size: 4.4rem;
+  gap: 1.2rem;
+  margin-top: 0.8rem;
+
+  @include from-tablet {
+    --avatar-size: 5.6rem;
+    gap: 1.6rem;
+    margin-top: 1.6rem;
+    padding-top: 2.4rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  @include on-tv {
+    --avatar-size: 7.2rem;
+    gap: 2rem;
+    margin-top: 1.2rem;
+    padding-top: 3.2rem;
+  }
+}
+
+.since {
+  color: var(--color-grey);
+  font: 400 1.2rem/1.4 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  @include on-tv {
+    font-size: 2rem;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4rem;
+  min-width: 0;
+}
+
+// Vazia, continua no HTML (para o leitor de tela), mas não ocupa lugar.
+.statusLine {
+  @include copy;
+
+  &:empty {
+    @include visually-hidden;
+  }
+
+  @include wide-not-tv {
+    font-size: 1.55rem;
+  }
+
+  @include on-tv {
+    font-size: 2.4rem;
+  }
+}
+
+// Sem conta: a frase e um botão do tamanho do texto (como em Minhas reservas).
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.6rem;
+
+  p {
+    @include copy;
+    color: var(--color-ink);
+
+    @include wide-not-tv {
+      font-size: 1.55rem;
+    }
+
+    @include on-tv {
+      font-size: 2.4rem;
+    }
+  }
+}
+
+.action {
+  @include pill-button(outline);
+  width: auto;
+
+  @include wide-not-tv {
+    min-height: 4.8rem;
+    font-size: 1.2rem;
+  }
+
+  @include on-tv {
+    font-size: 2.4rem;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+
+  @include on-tv {
+    gap: 1.8rem;
+  }
+}
+
+// A dica de teclas da TV, no pé da tela, centrada. Some e volta só com a opacidade.
+.hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 5.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.2rem 4rem;
+  color: var(--color-grey);
+  font: 400 1.8rem/1 var(--font-mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity 0.3s linear;
+
+  b {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  &[data-hidden] {
+    opacity: 0;
+  }
+}

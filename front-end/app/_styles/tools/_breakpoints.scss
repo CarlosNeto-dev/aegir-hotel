@@ -76,6 +76,17 @@ $wide: 2560px;
   }
 }
 
+// Só o monitor grande, sem ser TV. Para a página que cresce inteira com
+// zoom (Dados da conta): lá dentro, o que os mixins já crescem no from-wide
+// volta ao tamanho do computador, senão cresceria duas vezes.
+@mixin wide-not-tv {
+  @include from-wide {
+    :global(:root:not([data-tv])) & {
+      @content;
+    }
+  }
+}
+
 // O que cresce nos dois: no monitor grande e na TV.
 @mixin wide-or-tv {
   @include from-wide {

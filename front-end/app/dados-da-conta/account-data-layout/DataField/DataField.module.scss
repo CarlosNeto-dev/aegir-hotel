@@ -1,0 +1,116 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+
+  // Na TV o anel de foco do campo é em px (largura + afastamento) e o rem
+  // encolhe com a tela: o respiro até o rótulo nunca fica menor que o anel,
+  // senão o anel cobre o rótulo (TV de 960).
+  @include on-tv {
+    gap: max(1rem, calc(var(--focus-offset) + var(--focus-width) + 0.4rem));
+  }
+}
+
+// No monitor grande a página inteira cresce com zoom (AccountDataMain): o
+// que os mixins crescem sozinhos ali volta ao tamanho do computador.
+.label {
+  @include field-label;
+
+  @include wide-not-tv {
+    font-size: 1rem;
+  }
+
+  @include on-tv {
+    font-size: 1.8rem;
+  }
+}
+
+.control {
+  position: relative;
+  display: flex;
+}
+
+// A caixa da conta, um pouco mais alta e no tom do papel, como no protótipo.
+.input {
+  @include input-box;
+  height: 5.2rem;
+  background: var(--color-paper);
+
+  &[data-size="title"] {
+    font: 400 2.4rem/1 var(--font-title);
+
+    @include below-tablet {
+      font-size: 2rem;
+    }
+  }
+
+  // O campo recusado ganha a borda na cor de erro, mais grossa (como no AccountField).
+  &[aria-invalid="true"] {
+    border-color: var(--color-error);
+    box-shadow: inset 0 0 0 1px var(--color-error);
+  }
+
+  @include wide-not-tv {
+    height: 5.2rem;
+    padding: 0 1.6rem;
+    border-radius: 1.2rem;
+    font-size: 1.5rem;
+
+    &[data-size="title"] {
+      font-size: 2.4rem;
+    }
+  }
+
+  @include on-tv {
+    height: 7.2rem;
+    padding: 0 2.4rem;
+    border-radius: 1.6rem;
+    font-size: 2.8rem;
+
+    &[data-size="title"] {
+      font-size: 4rem;
+    }
+  }
+}
+
+.reveal {
+  @include text-button;
+  position: absolute;
+  top: 50%;
+  right: 1.4rem;
+  min-height: 4.4rem;
+  color: var(--color-grey);
+  font-size: 1.2rem;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+  translate: 0 -50%;
+
+  @include wide-not-tv {
+    font-size: 1.2rem;
+  }
+}
+
+.control:has(.reveal) .input {
+  padding-right: 9.6rem;
+}
+
+.subject {
+  @include visually-hidden;
+}
+
+.error {
+  @include form-error;
+
+  @include wide-not-tv {
+    @include form-error-desktop;
+  }
+
+  @include on-tv {
+    font-size: 2.4rem;
+  }
+}

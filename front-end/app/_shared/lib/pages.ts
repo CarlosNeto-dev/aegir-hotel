@@ -7,6 +7,7 @@ export const PAGES = {
   accommodations: "/acomodacoes",
   myBookings: "/minhas-reservas",
   payments: "/pagamentos",
+  accountData: "/dados-da-conta",
   resetPassword: "/redefinir-senha",
 } as const;
 

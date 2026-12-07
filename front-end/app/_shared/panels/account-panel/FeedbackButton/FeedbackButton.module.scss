@@ -19,6 +19,10 @@ $breeze: cubic-bezier(0.22, 1, 0.36, 1);
 .button {
   @include pill-button;
   position: relative;
+  transition:
+    background 0.25s linear,
+    color 0.25s linear,
+    box-shadow 0.25s linear;
 
   &[aria-disabled="true"] {
     cursor: default;
@@ -26,6 +30,21 @@ $breeze: cubic-bezier(0.22, 1, 0.36, 1);
     @media (hover: hover) {
       &:hover {
         background: var(--color-cta);
+      }
+    }
+  }
+
+  // Ainda não dá para enviar (blocked): esmaecem só o fundo e o texto. Com
+  // opacity no botão inteiro, o anel de foco esmaecia junto e sumia no tema
+  // claro e na TV; assim ele fica forte como nos outros botões.
+  &[data-blocked] {
+    cursor: not-allowed;
+    background: color-mix(in srgb, var(--color-cta) 45%, transparent);
+    color: color-mix(in srgb, var(--color-cta-text) 45%, transparent);
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--color-cta) 45%, transparent);
       }
     }
   }
