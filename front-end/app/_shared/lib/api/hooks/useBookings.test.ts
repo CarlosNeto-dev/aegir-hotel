@@ -242,6 +242,58 @@ describe("useBookings", () => {
     },
   );
 
+  it("a lista fica na tela enquanto recarrega depois do 409", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    const reload = deferred<BookingsPage>();
+    fetchBookings
+      .mockResolvedValueOnce(page(["a"], null))
+      .mockReturnValueOnce(reload.promise);
+    cancelBooking.mockResolvedValue({
+      ok: false,
+      message: "Prazo de cancelamento encerrado. Fale com a recepção.",
+      status: 409,
+    });
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+    await act(async () => {
+      await result.current.cancelBooking("a");
+    });
+
+    expect(fetchBookings).toHaveBeenCalledTimes(2);
+    expect(result.current.data?.map(({ id }) => id)).toEqual(["a"]);
+    expect(result.current.loading).toBe(false);
+
+    await act(async () => {
+      reload.resolve(page(["a", "b"], null));
+    });
+    expect(result.current.data?.map(({ id }) => id)).toEqual(["a", "b"]);
+  });
+
+  it("se a recarga depois do 409 falhar, a lista continua sem aviso de erro", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings
+      .mockResolvedValueOnce(page(["a"], null))
+      .mockRejectedValueOnce(new Error("rede"));
+    cancelBooking.mockResolvedValue({
+      ok: false,
+      message: "Prazo de cancelamento encerrado. Fale com a recepção.",
+      status: 409,
+    });
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+    await act(async () => {
+      await result.current.cancelBooking("a");
+    });
+    await waitFor(() => expect(fetchBookings).toHaveBeenCalledTimes(2));
+
+    expect(result.current.data?.map(({ id }) => id)).toEqual(["a"]);
+    expect(result.current.error).toBe(false);
+  });
+
   it("descarta a resposta do cancelamento depois de trocar de conta", async () => {
     auth.guest = { email: "ana@exemplo.com" };
     fetchBookings.mockResolvedValue(page(["a"], null));
