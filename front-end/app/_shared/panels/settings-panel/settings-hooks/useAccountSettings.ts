@@ -111,7 +111,7 @@ export function useAccountSettings(
       settingsRef.current = merged;
       replace(merged);
 
-      // Como se a pessoa tivesse clicado: o círculo cresce do centro da tela.
+      // Como se a pessoa tivesse clicado: o círculo cresce do canto da tela.
       // Até ele terminar, o envio considera o tema de chegada, não o da tela.
       if (saved.theme && saved.theme !== currentTheme()) {
         goingToRef.current = saved.theme;
