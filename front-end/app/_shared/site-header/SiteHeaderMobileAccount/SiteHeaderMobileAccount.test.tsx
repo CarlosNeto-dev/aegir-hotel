@@ -54,7 +54,7 @@ describe("SiteHeaderMobileAccount", () => {
 
     expect(screen.getByRole("button", { name: "Fechar" }).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("link", { name: "Minhas reservas" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Pagamentos" }).getAttribute("href")).toBe("/pagamentos");
+    expect(screen.queryByRole("link", { name: "Pagamentos" })).toBeNull();
     expect(screen.getByRole("link", { name: "Dados da conta" }).getAttribute("href")).toBe("/dados-da-conta");
     expect(screen.getByRole("link", { name: "Reservar" }).getAttribute("href")).toBe("/acomodacoes");
   });
@@ -73,7 +73,7 @@ describe("SiteHeaderMobileAccount", () => {
     panels.layer = "menu";
     render(<SiteHeaderMobileAccount />);
 
-    fireEvent.click(screen.getByRole("link", { name: "Pagamentos" }));
+    fireEvent.click(screen.getByRole("link", { name: "Minhas reservas" }));
     expect(close).toHaveBeenCalled();
   });
 

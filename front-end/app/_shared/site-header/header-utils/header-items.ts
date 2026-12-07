@@ -85,13 +85,13 @@ export const ACTIONS = {
 } as const;
 
 /*
- * As abas do header nas páginas da conta. As três são páginas (Link do
+ * As abas do header nas páginas da conta. As duas são páginas (Link do
  * Next): "Dados da conta" deixou de abrir o painel quando ganhou a página
- * dela (#214).
+ * dela (#214). Não há aba de Pagamentos: o PIX mora em cada reserva
+ * pendente de Minhas reservas (#170).
  */
 export const ACCOUNT_TABS = [
   { id: "bookings", label: "Minhas reservas", href: PAGES.myBookings },
-  { id: "payments", label: "Pagamentos", href: PAGES.payments },
   { id: "accountData", label: "Dados da conta", href: PAGES.accountData },
 ] as const;
 

@@ -35,16 +35,19 @@ Current state (checked 2026-12-07):
 - `/minhas-reservas` lists the signed-in guest's bookings from the API (#154):
   the next stay as a cover, then "A pagar", "Próximas", "Já passaram" and the
   cancelled ones, each a ticket that can be cancelled in place. On a TV they
-  are postcards on a table.
+  are postcards on a table. A pending booking is paid there with PIX
+  (#170): a QR code under the ticket, "Já paguei" checks the API.
 - `/dados-da-conta` lets the signed-in guest change the name and the
   password through the API (#214). It shows the cards "01 Nome" and
   "02 Senha", one open at a time (with the e-mail, #215, Senha becomes 03).
 - `/redefinir-senha` resets the password through the API (#60).
-- `/pagamentos` is a placeholder.
+- `/pix` is the page the PIX link opens: it confirms the payment through
+  the API, without sign-in (the token is the credential). The old
+  `/pagamentos` placeholder is gone.
 - The header follows the route (#37): the landing's sections, the booking
   steps on `/acomodacoes` and `/acomodacoes/<codigo>`, the account tabs on
-  `/minhas-reservas`, `/pagamentos` and `/dados-da-conta`, and only the
-  brand on `/redefinir-senha`.
+  `/minhas-reservas` and `/dados-da-conta`, and only the brand on
+  `/redefinir-senha` and `/pix`.
 - `/ambientes-3d` has no `page.tsx`. It stays switched off until the 3D exists.
 
 `front-end/CLAUDE.md` is the source of truth for `front-end/`.

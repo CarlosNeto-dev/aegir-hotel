@@ -3,9 +3,10 @@ import { PAGES, codeFromAddress } from "@/app/_shared/lib/pages";
 /*
  * As versões do header:
  * - "landing": a pílula com as seções da landing (também nas rotas sem regra);
- * - "account": a pílula com as abas da conta (Minhas reservas, Pagamentos,
- *   Dados da conta);
- * - "brand": só a marca, para uma página que não deve levar a outro lugar;
+ * - "account": a pílula com as abas da conta (Minhas reservas, Dados da
+ *   conta);
+ * - "brand": só a marca, para uma página que não deve levar a outro lugar
+ *   (redefinir a senha, o link do PIX);
  * - "booking": as etapas da reserva (Acomodações › a suíte escolhida).
  */
 export type HeaderVersion = "landing" | "account" | "brand" | "booking";
@@ -15,14 +16,14 @@ export type BookingStep = { step: "list" } | { step: "suite"; code: string };
 
 /*
  * Uma tabela só decide o header de cada rota, no formato do settings-routes.
- * Casa pelo começo do caminho, então "/minhas-reservas/" e "/pagamentos/x"
- * ficam com a versão da página-mãe, e "/acomodacoes/<codigo>" com a da lista.
+ * Casa pelo começo do caminho, então "/minhas-reservas/" e
+ * "/dados-da-conta/x" ficam com a versão da página-mãe, e "/acomodacoes/<codigo>" com a da lista.
  */
 const ROUTES = [
   { match: PAGES.myBookings, version: "account" },
-  { match: PAGES.payments, version: "account" },
   { match: PAGES.accountData, version: "account" },
   { match: PAGES.resetPassword, version: "brand" },
+  { match: PAGES.pix, version: "brand" },
   { match: PAGES.accommodations, version: "booking" },
 ] as const satisfies readonly { match: string; version: HeaderVersion }[];
 

@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, type TransitionEvent } from "react";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import BookingTicket from "../BookingTicket/BookingTicket";
+import type { PaymentCheck } from "../usePixFlow";
 import styles from "./NextStayCover.module.scss";
 
 type NextStayCoverProps = {
   booking: Booking | null;
   onCancel: (id: string) => Promise<CancelBookingResult>;
   onCancelled: (booking: Booking) => void;
+  onCheckPayment?: (id: string) => Promise<PaymentCheck>;
 };
 
 /*
@@ -25,7 +27,7 @@ const CLOSE_FALLBACK_MS = 700;
  * e só então abre a nova, para a página nunca pular de uma foto para outra.
  * Fechada, fica `inert`: o Tab não cai num botão que está indo embora.
  */
-export default function NextStayCover({ booking, onCancel, onCancelled }: NextStayCoverProps) {
+export default function NextStayCover({ booking, onCancel, onCancelled, onCheckPayment }: NextStayCoverProps) {
   const [shown, setShown] = useState<Booking | null>(booking);
   const [open, setOpen] = useState(false);
   const target = useRef(booking);
@@ -66,7 +68,14 @@ export default function NextStayCover({ booking, onCancel, onCancelled }: NextSt
       onTransitionEnd={settle}
     >
       <div className={styles.clip}>
-        <BookingTicket key={shown.id} booking={shown} onCancel={onCancel} onCancelled={() => onCancelled(shown)} cover />
+        <BookingTicket
+          key={shown.id}
+          booking={shown}
+          onCancel={onCancel}
+          onCancelled={() => onCancelled(shown)}
+          onCheckPayment={onCheckPayment}
+          cover
+        />
       </div>
     </div>
   );

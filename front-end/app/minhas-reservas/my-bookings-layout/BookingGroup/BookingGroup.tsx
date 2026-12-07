@@ -3,6 +3,7 @@
 import { useId } from "react";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import BookingTicket from "../BookingTicket/BookingTicket";
+import type { PaymentCheck } from "../usePixFlow";
 import styles from "./BookingGroup.module.scss";
 
 type BookingGroupProps = {
@@ -10,6 +11,7 @@ type BookingGroupProps = {
   bookings: Booking[];
   onCancel: (id: string) => Promise<CancelBookingResult>;
   onCancelled: (booking: Booking) => void;
+  onCheckPayment?: (id: string) => Promise<PaymentCheck>;
 };
 
 /*
@@ -18,7 +20,7 @@ type BookingGroupProps = {
  * título solto na tela. A grade se ajusta à largura que a página dá, então o
  * mesmo grupo serve na coluna ao lado da capa e na largura toda.
  */
-export default function BookingGroup({ title, bookings, onCancel, onCancelled }: BookingGroupProps) {
+export default function BookingGroup({ title, bookings, onCancel, onCancelled, onCheckPayment }: BookingGroupProps) {
   const titleId = useId();
 
   if (bookings.length === 0) return null;
@@ -31,7 +33,12 @@ export default function BookingGroup({ title, bookings, onCancel, onCancelled }:
       <ul className={styles.list}>
         {bookings.map((booking) => (
           <li key={booking.id}>
-            <BookingTicket booking={booking} onCancel={onCancel} onCancelled={() => onCancelled(booking)} />
+            <BookingTicket
+              booking={booking}
+              onCancel={onCancel}
+              onCancelled={() => onCancelled(booking)}
+              onCheckPayment={onCheckPayment}
+            />
           </li>
         ))}
       </ul>

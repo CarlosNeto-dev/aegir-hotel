@@ -21,7 +21,7 @@ describe("getRouteSettings", () => {
   });
 
   it("reconhece as outras rotas pelo começo do endereço", () => {
-    expect(getRouteSettings("/pagamentos/cartao").label).toBe("Pagamento");
+    expect(getRouteSettings("/pix").label).toBe("Pagamento PIX");
     expect(getRouteSettings("/redefinir-senha").label).toBe("Redefinir senha");
     expect(getRouteSettings("/acomodacoes").label).toBe("Acomodações");
     expect(getRouteSettings("/minhas-reservas").label).toBe("Minhas reservas");
@@ -33,7 +33,7 @@ describe("getRouteSettings", () => {
     expect(getRouteSettings("/acomodacoes").sections).toContain("screen");
     expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toContain("screen");
     expect(getRouteSettings("/dados-da-conta").sections).toContain("screen");
-    expect(getRouteSettings("/pagamentos").sections).not.toContain("screen");
+    expect(getRouteSettings("/pix").sections).not.toContain("screen");
     expect(getRouteSettings("/minhas-reservas").sections).not.toContain("screen");
   });
 
@@ -47,6 +47,11 @@ describe("getRouteSettings", () => {
   it("em redefinir senha (um formulário, sem rolagem nem animação) dá o ponteiro e a acessibilidade, como em minhas reservas", () => {
     expect(getRouteSettings("/redefinir-senha").sections).toEqual(["pointer", "accessibility"]);
     expect(getRouteSettings("/redefinir-senha").graphics).toEqual([]);
+  });
+
+  it("no link do PIX (um cartão, sem rolagem nem animação) dá o ponteiro e a acessibilidade", () => {
+    expect(getRouteSettings("/pix").sections).toEqual(["pointer", "accessibility"]);
+    expect(getRouteSettings("/pix").graphics).toEqual([]);
   });
 
   it("volta à página inicial numa rota desconhecida", () => {

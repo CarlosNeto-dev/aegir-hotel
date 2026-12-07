@@ -24,7 +24,7 @@ describe("HeaderAccount", () => {
   it.each([
     ["/", true],
     ["/minhas-reservas", true],
-    ["/pagamentos", true],
+    ["/pix", false],
     ["/acomodacoes", true],
     ["/redefinir-senha", false],
   ])("em %s o círculo da conta aparece: %s", (pathname, shown) => {

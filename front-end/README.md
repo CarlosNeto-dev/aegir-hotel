@@ -41,12 +41,13 @@ here is what runs.
 > bookings: the next stay as a large cover, then "A pagar", "Próximas", "Já
 > passaram" and the cancelled ones, each booking as a ticket that can be
 > cancelled in place (postcards on a TV). `/dados-da-conta` lets the guest
-> change the name and the password. `/pagamentos` is a placeholder,
+> change the name and the password. A pending booking is paid there with
+> PIX (a QR code); the QR's link opens `/pix`, which confirms the payment.
 > `/redefinir-senha` is connected to the password-recovery API, and
 > `/ambientes-3d` is switched off until the 3D scenes exist. The header follows
 > the route: the booking steps (Acomodações › the suite) on `/acomodacoes` and
-> `/acomodacoes/<codigo>`, account tabs on `/minhas-reservas`, `/pagamentos`
-> and `/dados-da-conta`, only the brand on `/redefinir-senha`. See
+> `/acomodacoes/<codigo>`, account tabs on `/minhas-reservas` and
+> `/dados-da-conta`, only the brand on `/redefinir-senha` and `/pix`. See
 > [Current status](#-current-status).
 
 ---
@@ -91,8 +92,8 @@ front-end/
     ├── dados-da-conta/                  # /dados-da-conta (change the name and the password, via API)
     ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
     │   └── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
-    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · useCancelFlow · my-bookings-utils
-    ├── pagamentos/                      # /pagamentos (placeholder)
+    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · useCancelFlow · usePixFlow · my-bookings-utils
+    ├── pix/                             # /pix (the PIX link: confirms the payment, via API)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ Booking/ · header-hooks/ · header-utils/
@@ -108,14 +109,13 @@ front-end/
     │                                    #   spatial-nav + useSpatialKeys: the remote's arrows · useIdleHint: the TV key hint)
     │                                    #   dialog/ (useModalFocus: inert outside, Tab trap, Esc, focus back)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings, useRefreshOnReturn)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings, payments · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings, useRefreshOnReturn)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
-`_shared/lib/api/endpoints/{chat,payments}.ts`,
-`account-utils/social-items.ts`, and the components of `ambientes-3d` and
-`pagamentos`.
+`_shared/lib/api/endpoints/chat.ts`,
+`account-utils/social-items.ts`, and the components of `ambientes-3d`.
 
 ### 📐 Structure rules
 
@@ -270,8 +270,8 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (test files included) |
-| `pnpm test` | 2026-12-07 | ✅ 1097 tests in 128 files |
-| `pnpm build` | 2026-12-07 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/dados-da-conta`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm test` | 2026-12-07 | ✅ 1130 tests in 131 files |
+| `pnpm build` | 2026-12-07 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
 | `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |

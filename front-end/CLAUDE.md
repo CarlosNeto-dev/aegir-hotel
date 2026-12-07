@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1097 tests in 128 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1130 tests in 131 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -78,11 +78,11 @@ before claiming the production image is green.
         on the page it opens. Loading or error: only the label. No bookings: "Sua primeira estadia
         começa aqui" and a click goes to `/acomodacoes`; otherwise it closes
         the panel and opens `/minhas-reservas` (#154);
-      - Pagamentos ("Recibos do PIX", fixed text: the API does not list
-        payments; plain text, not a button yet) and Dados da conta ("Nome e
-        senha", fixed text, what the page changes today; it becomes "Nome,
-        e-mail e senha" when the e-mail card arrives, #215) side by side. Dados da conta is a button (`.door`): it closes the panel and
-        opens `/dados-da-conta` (#214);
+      - Dados da conta ("Nome e senha", fixed text, what the page changes
+        today; it becomes "Nome, e-mail e senha" when the e-mail card
+        arrives, #215), full width. It is a button (`.door`): it closes the
+        panel and opens `/dados-da-conta` (#214). There is no Pagamentos
+        block: the PIX lives in each pending booking (#170);
       - `MilosClock` ("Milos agora"): the hotel time (`Europe/Athens`), the
         day, "luz até HH:MM" or "o sol nasce às HH:MM", and a 00h–24h line
         with the daylight span, its past part lit and a "now" dot. Sun times
@@ -514,6 +514,32 @@ before claiming the production image is green.
     Below a 22rem stage, and on phones (both faces stacked), the page
     scrolls. "Conhecer o hotel" goes to `/` behind the section curtain
     (`goToLanding`, see Section navigation).
+  - PIX (#170, `usePixFlow` per ticket or postcard, `PixPanel`): a
+    `PENDENTE` booking whose check-in is today or later
+    (`todayInAthens()`) offers "Pagar com PIX" beside Cancelar. It asks
+    `POST /api/reservas/{id}/pix` (`endpoints/payments.ts`,
+    `requestPixPayment`) and opens a panel under the ticket (APG
+    disclosure; grid rows 0fr → 1fr, visibility hidden only at the end of
+    the closing; less motion: it just appears). The panel has the QR code
+    (an SVG data URL from the API, on a light plate in both themes, so a
+    phone can read it), "Leia o QR code com o celular para confirmar o
+    pagamento.", "Já paguei" and the link itself ("Abrir o link do
+    pagamento", new tab). The ticket already shows the total twice, so
+    the panel does not repeat it (`withTotal={false}`); the TV back face,
+    which hides the details, shows it. `PixPanel` takes its parent's full
+    width (no `container-type`: inside the TV back's centred flex, an
+    inline-size container shrank to nothing and the text went one word
+    per line). The token lasts 30 min; while it is
+    valid (with 60 s of margin, `REUSE_MARGIN_MS`) closing and opening
+    again reuses it instead of asking for another. "Já paguei" asks the
+    list again (`useBookings().checkStatus(id)`, a quiet reload with the
+    same size as on screen): `CONFIRMADA` closes the panel and the status
+    line says "Pagamento confirmado: <nome>."; still `PENDENTE` says
+    "Ainda não recebemos o pagamento. Confirme pelo link e tente de
+    novo."; an error says "Não foi possível conferir o pagamento agora.
+    Tente de novo.". On a TV the postcard flips to a back face with the
+    QR (no link, nobody clicks on a TV) and "Já paguei" sits in the
+    postcard's actions; Back closes the PIX before the flip.
   - Not indexed (`robots: { index: false }`).
 - **`/dados-da-conta`:** the account data (#214), prototype option A
   ("canhotos"). Not indexed (`robots: { index: false }`).
@@ -597,7 +623,23 @@ before claiming the production image is green.
   - Phone: label, value and "Alterar" stack; touch targets are 44px. Open,
     the space above the label row and below it (to the dashed line) is
     the same (about 28px at 360).
-- **`/pagamentos`:** a one-line placeholder page (issues #30-#40).
+- **`/pix`:** the page the PIX link opens (#170), usually on the phone that
+  read the QR code. The token comes in the query (`?token=…`; `page.tsx`
+  reads the `searchParams` Promise of Next 15, and the first value wins
+  when it repeats). No sign-in: the token is the credential, and whoever
+  pays may be on another device. Nothing happens on load: "Confirmar
+  pagamento" sends `POST /api/pagamentos/pix/confirmar`
+  (`confirmPixPayment`), so a chat app's link preview never pays by
+  mistake. A 200 shows "Pagamento confirmado.", the suite, the dates and
+  the total, and "Ver minhas reservas". A missing token or a 404 says "Link
+  de pagamento inválido."; a 409 shows the API detail; both without a
+  button, because it would do nothing. A network error keeps the button
+  to try again. The focus moves to the new sentence. The same card as
+  `/redefinir-senha` (`PixMain`), larger on wide screens and the TV
+  (84rem, title 7.2rem); the header is only the brand, and
+  Ajustes has the pointer and the accessibility. Not indexed. The old
+  `/pagamentos` placeholder (and its "Pagamentos" tab) is gone: paying
+  happens in `/minhas-reservas`.
 - **`/redefinir-senha`:** the password reset (#60). The e-mail link brings the
   token in the fragment (`#token=…`); the page reads it and sends the new
   password to `POST /api/auth/reset-password`.
@@ -609,7 +651,7 @@ before claiming the production image is green.
   - Eight place photos slide in as slices and turn into the aerial photo, which
     then flies into the hero.
   - Only `(landing)/page.tsx` renders it (and the 3D route will, later). It never
-    appears on `/pagamentos` or `/redefinir-senha`.
+    appears on `/pix` or `/redefinir-senha`.
   - It shows on **every visit and every reload (F5)**. Nothing is kept in
     `sessionStorage`.
   - When it finishes, it sets `html[data-site-loader="done"]` (`LOADER_DONE` in
@@ -643,11 +685,10 @@ before claiming the production image is green.
     JavaScript.
 - **Empty placeholders kept on purpose (future work):**
   - `_shared/lib/api/core/types.ts` and
-    `_shared/lib/api/endpoints/{chat,payments}.ts`;
+    `_shared/lib/api/endpoints/chat.ts`;
   - `account-utils/social-items.ts`;
   - the `ambientes-3d` components and SCSS;
-  - the `PaymentsMain` component, and the `page.module.scss` files of
-    `pagamentos` and `redefinir-senha`.
+  - the `page.module.scss` file of `redefinir-senha`.
 - **Leftover empty folders, not tracked by git, safe to delete:**
   `_shared/settings-dock/`, `_shared/theme-toggle/`,
   `_shared/panels/settings-panel/SettingsButton/`. The real `SettingsButton` and
@@ -761,13 +802,15 @@ minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBooki
                                                       BookingGroup/ CancelledList/
                                                       MyBookingsTv/ TvPostcard/
                                                       BookingsEmpty/ (the postcard)
-                                                      + my-bookings-utils.ts useCancelFlow.ts)
+                                                      PixPanel/
+                                                      + my-bookings-utils.ts useCancelFlow.ts
+                                                      usePixFlow.ts)
 dados-da-conta/               /dados-da-conta        (account-data-layout/AccountDataMain/
                                                       DataCard/ DataField/ NameCard/
                                                       PasswordCard/ PasswordRules/
                                                       CardActions/ useCardKeys.ts
                                                       + account-data-utils.ts)
-pagamentos/                   /pagamentos            (payments-layout/PaymentsMain/)
+pix/                          /pix                   (pix-layout/PixMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
 _shared/
   catalog/                    FactList/ CatalogStatus/ catalog-shards.ts (used by the landing
@@ -992,9 +1035,8 @@ Import with the alias and the full path to the component file, e.g.
       A `ResizeObserver` on the label re-measures when the text changes size
       without changing name (the web font arriving, the Ajustes text size,
       zoom); measuring only on a name change left the name cut;
-    - `account` (`/minhas-reservas`, `/pagamentos`, `/dados-da-conta`):
-      `AccountTabs` (Minhas reservas, Pagamentos and Dados da conta, all
-      links) inside the same desktop pill, with the active page
+    - `account` (`/minhas-reservas`, `/dados-da-conta`):
+      `AccountTabs` (Minhas reservas and Dados da conta, both links) inside the same desktop pill, with the active page
       marked by `aria-current="page"` and the same sliding pill
       (`usePillIndicator`, shared with `HeaderNavList`). Where the landing
       shows its mobile header (below 880px, and up to 1023px with Grande or
@@ -1506,7 +1548,7 @@ existing files, one file at a time.
 ```bash
 pnpm typecheck
 pnpm test                      # vitest run; exits (in Docker: docker compose exec website pnpm test)
-pnpm build                     # must list /, /_not-found, /acomodacoes, /acomodacoes/[codigo], /dados-da-conta, /minhas-reservas, /pagamentos, /redefinir-senha
+pnpm build                     # must list /, /_not-found, /acomodacoes, /acomodacoes/[codigo], /dados-da-conta, /minhas-reservas, /pix, /redefinir-senha
 ```
 
 To test the Docker `production` image (`output: "standalone"`):

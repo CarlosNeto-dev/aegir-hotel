@@ -17,13 +17,16 @@ import CancelledList from "../CancelledList/CancelledList";
 import MyBookingsTv from "../MyBookingsTv/MyBookingsTv";
 import NextStayCover from "../NextStayCover/NextStayCover";
 import { groupBookings } from "../my-bookings-utils";
+import type { PaymentCheck } from "../usePixFlow";
 import styles from "./MyBookingsMain.module.scss";
 
 /*
  * O que a página guarda de uma conta: a versão da pergunta da capa e o
- * último cancelamento. Vale só para quem estava logado quando aconteceu.
+ * último aviso (um cancelamento, um pagamento confirmado). Vale só para
+ * quem estava logado quando aconteceu. O aviso é um objeto novo a cada
+ * vez, para o foco voltar a ele mesmo quando o texto se repete.
  */
-type PageNotes = { owner: string | null; version: number; cancelled: { name: string } | null };
+type PageNotes = { owner: string | null; version: number; notice: { text: string } | null };
 
 const TEXT = {
   title: "Minhas reservas",
@@ -36,6 +39,7 @@ const TEXT = {
   loadingMore: "Carregando…",
   moreError: "Não foi possível carregar mais reservas. Tente de novo.",
   cancelled: (name: string) => `Reserva cancelada: ${name}.`,
+  paid: (name: string) => `Pagamento confirmado: ${name}.`,
   toPay: "A pagar",
   upcoming: "Próximas",
   past: "Já passaram",
@@ -56,7 +60,7 @@ function liveNext(next: Booking | null, list: readonly Booking[] | null): Bookin
 
 /* As notas de uma conta que ainda não fez nada nesta página. */
 function freshNotes(owner: string | null): PageNotes {
-  return { owner, version: 0, cancelled: null };
+  return { owner, version: 0, notice: null };
 }
 
 /*
@@ -78,10 +82,10 @@ export default function MyBookingsMain() {
   const [notes, setNotes] = useState<PageNotes>(() => freshNotes(email));
   const statusRef = useRef<HTMLParagraphElement>(null);
   const mine = notes.owner === email ? notes : freshNotes(email);
-  const { version, cancelled } = mine;
+  const { version, notice } = mine;
   const next = useNextBooking(true, version);
   const { data, error, loading, hasMore, loadingMore, moreError, loadMore } = bookings;
-  const cancelBooking = bookings.cancelBooking;
+  const { cancelBooking, checkStatus } = bookings;
 
   const signedOut = status === "ready" && !guest;
   // A região "status" fica sempre no HTML: um leitor de tela só anuncia mudanças numa região que já existia.
@@ -94,16 +98,16 @@ export default function MyBookingsMain() {
     () => groupBookings(data ?? [], cover?.id ?? null, todayInAthens()),
     [data, cover?.id],
   );
-  const statusText = waiting ? TEXT.loading : cancelled ? TEXT.cancelled(cancelled.name) : "";
+  const statusText = waiting ? TEXT.loading : notice ? notice.text : "";
 
   /*
-   * O bilhete cancelado sai da tela (vai para as canceladas), então o foco
-   * não tem para onde voltar nele: vai para a frase que diz o que aconteceu.
-   * Na TV não: lá o postal seguinte já pega o foco sozinho.
+   * O bilhete cancelado (ou pago) muda de lugar, então o foco não tem para
+   * onde voltar nele: vai para a frase que diz o que aconteceu. Na TV não:
+   * lá o postal seguinte já pega o foco sozinho.
    */
   useEffect(() => {
-    if (cancelled && !tv) statusRef.current?.focus();
-  }, [cancelled, tv]);
+    if (notice && !tv) statusRef.current?.focus();
+  }, [notice, tv]);
 
   // Na TV não há "Carregar mais" (as setas só andam pelos postais): as páginas vêm sozinhas.
   useEffect(() => {
@@ -115,16 +119,30 @@ export default function MyBookingsMain() {
    * novo. `email` é o desta renderização: o aviso de um cancelamento que
    * termina depois de uma troca de conta fica com a conta antiga e some.
    */
-  function bump(cancelledName: string | null): void {
+  function bump(text: string | null): void {
     setNotes((previous) => {
       const base = previous.owner === email ? previous : freshNotes(email);
-      const cancelled = cancelledName ? { name: cancelledName } : base.cancelled;
-      return { ...base, version: base.version + 1, cancelled };
+      const notice = text ? { text } : base.notice;
+      return { ...base, version: base.version + 1, notice };
     });
   }
 
   function handleCancelled(booking: Booking): void {
-    bump(booking.accommodation.name);
+    bump(TEXT.cancelled(booking.accommodation.name));
+  }
+
+  /*
+   * O "Já paguei" do PIX: a lista é buscada de novo e diz o status de agora.
+   * Confirmada, a reserva muda de grupo (ou a capa muda de status): a página
+   * avisa e a capa pergunta de novo, porque a próxima estadia pode ter mudado.
+   */
+  async function checkPayment(id: string): Promise<PaymentCheck> {
+    const status = await checkStatus(id);
+    if (status === null) return "failed";
+    if (status !== "CONFIRMADA") return "pending";
+    const name = data?.find((booking) => booking.id === id)?.accommodation.name ?? next?.accommodation.name;
+    bump(name ? TEXT.paid(name) : null);
+    return "paid";
   }
 
   /* Uma recusa (404/409) quer dizer que a reserva mudou: a capa também pergunta de novo. */
@@ -185,6 +203,7 @@ export default function MyBookingsMain() {
           groups={groups}
           onCancel={cancelAndCheck}
           onCancelled={() => bump(null)}
+          onCheckPayment={checkPayment}
           onExit={exitTv}
           paused={!!layer}
         />
@@ -193,12 +212,18 @@ export default function MyBookingsMain() {
       {filled && !tv && (
         <div className={styles.board}>
           <div className={styles.top}>
-            <NextStayCover booking={cover} onCancel={cancelAndCheck} onCancelled={handleCancelled} />
+            <NextStayCover
+              booking={cover}
+              onCancel={cancelAndCheck}
+              onCancelled={handleCancelled}
+              onCheckPayment={checkPayment}
+            />
             <BookingGroup
               title={TEXT.toPay}
               bookings={groups.toPay}
               onCancel={cancelAndCheck}
               onCancelled={handleCancelled}
+              onCheckPayment={checkPayment}
             />
           </div>
           <BookingGroup

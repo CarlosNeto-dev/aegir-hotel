@@ -9,10 +9,10 @@ describe("getHeaderVersion", () => {
     ["/acomodacoes/villa-enseada", "booking"],
     ["/minhas-reservas", "account"],
     ["/minhas-reservas/", "account"],
-    ["/pagamentos", "account"],
-    ["/pagamentos/recibo", "account"],
+    ["/pagamentos", "landing"],
     ["/dados-da-conta", "account"],
     ["/redefinir-senha", "brand"],
+    ["/pix", "brand"],
   ])("%s usa o header %s", (pathname, version) => {
     expect(getHeaderVersion(pathname)).toBe(version);
   });
@@ -22,11 +22,11 @@ describe("showsAccount", () => {
   it.each([
     ["/", true],
     ["/minhas-reservas", true],
-    ["/pagamentos", true],
     ["/dados-da-conta", true],
     ["/acomodacoes", true],
     ["/acomodacoes/villa-enseada", true],
     ["/redefinir-senha", false],
+    ["/pix", false],
     ["/rota-que-nao-existe", false],
   ])("conta em %s: %s", (pathname, shown) => {
     expect(showsAccount(pathname)).toBe(shown);

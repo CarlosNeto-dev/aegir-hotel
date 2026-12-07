@@ -7,6 +7,7 @@ import {
   cancelBooking as requestCancelBooking,
   fetchBookings,
   type Booking,
+  type BookingStatus,
   type CancelBookingResult,
 } from "../endpoints/bookings";
 import { useRefreshOnReturn } from "./useRefreshOnReturn";
@@ -25,12 +26,16 @@ type BookingsState = {
   moreError: boolean;
 };
 
-/* O estado e as ações da lista: tentar de novo, carregar mais e cancelar. */
+/*
+ * O estado e as ações da lista: tentar de novo, carregar mais, cancelar e
+ * conferir o status de uma reserva (o "Já paguei" do PIX).
+ */
 export type BookingsResult = BookingsState & {
   hasMore: boolean;
   retry: () => void;
   loadMore: () => void;
   cancelBooking: (id: string) => Promise<CancelBookingResult>;
+  checkStatus: (id: string) => Promise<BookingStatus | null>;
 };
 
 const IDLE: BookingsState = {
@@ -187,11 +192,39 @@ export function useBookings(): BookingsResult {
     return result;
   }, [reloadQuietly]);
 
+  /*
+   * O "Já paguei": busca a lista de novo, em silêncio, e diz o status que a
+   * API dá agora para a reserva. A lista nova só entra se nada mais mexeu
+   * nela no meio (outra busca, "Carregar mais"); senão, uma recarga normal
+   * cuida disso. null é "não deu para perguntar".
+   */
+  const checkStatus = useCallback(async (id: string): Promise<BookingStatus | null> => {
+    const before = generation.current;
+    const mine = account.current;
+    const size = moreLoaded.current ? Math.min(loaded.current, BOOKINGS_MAX_PAGE_SIZE) : null;
+
+    try {
+      const page = await (size === null ? fetchBookings() : fetchBookings(null, size));
+      if (account.current !== mine) return null;
+
+      if (generation.current === before && !busy.current) {
+        moreLoaded.current = size !== null;
+        setState((previous) => ({ ...previous, data: page.bookings, nextCursor: page.nextCursor }));
+      } else {
+        reloadQuietly();
+      }
+      return page.bookings.find((booking) => booking.id === id)?.status ?? null;
+    } catch {
+      return null;
+    }
+  }, [reloadQuietly]);
+
   return {
     ...state,
     hasMore: state.nextCursor !== null,
     retry,
     loadMore,
     cancelBooking: cancel,
+    checkStatus,
   };
 }

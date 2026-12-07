@@ -44,9 +44,9 @@ Planned for later, and already accounted for in the stack and the container setu
 >   suite page on one screen: the photo with arrows, three drawers with the
 >   details and the stay capsule (dates, guests). When the stay is valid, a
 >   tab rises from the capsule: hold it to book.
-> - `/minhas-reservas` lists the signed-in guest's bookings.
-> - `/pagamentos` is a placeholder. `/redefinir-senha` handles password resets
->   through the recovery API.
+> - `/minhas-reservas` lists the signed-in guest's bookings. A pending booking
+>   is paid there with PIX: a QR code whose link opens `/pix`.
+> - `/redefinir-senha` handles password resets through the recovery API.
 > - `/ambientes-3d` is switched off until the 3D scenes exist.
 >
 > Details in [`front-end/README.md`](front-end/README.md).

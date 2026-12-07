@@ -28,7 +28,6 @@ const COVER_SIZES = "(min-width: 2560px) 72rem, (min-width: 768px) 40rem, 100vw"
 
 /* Os ícones dos blocos e dos botões da capa, no mesmo traço do site. */
 const ICONS = {
-  payments: "M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3zM9 8h6M9 11.5h6M9 15h3",
   account: "M12 4.9a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2zM4.5 20c1.4-3.6 4.2-5.2 7.5-5.2s6.1 1.6 7.5 5.2",
   signOut: "M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-4M10 8l-4 4 4 4M6 12h9",
   image: "M6 4.5h12A2.5 2.5 0 0 1 20.5 7v10a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17V7A2.5 2.5 0 0 1 6 4.5zM20.5 16l-5-5-9 8.5M9 8.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z",
@@ -70,8 +69,9 @@ function Cover({ choice }: { choice: CoverChoice }) {
 /*
  * A conta de quem entrou, como no protótipo escolhido (04, "Tudo no
  * centro"): a capa, a foto de perfil no meio da borda dela, o nome e a
- * frase. Embaixo, os blocos do #188 (A3): as reservas, Pagamentos e Dados
- * lado a lado, o relógio de Milos ocupando a sobra e a barra Sair. A capa
+ * frase. Embaixo, os blocos do #188 (A3): as reservas, Dados da conta, o
+ * relógio de Milos ocupando a sobra e a barra Sair. Não há bloco de
+ * Pagamentos: o PIX mora em cada reserva pendente (#170). A capa
  * e a foto abrem a escolha no lugar dos blocos. O perfil vem da conta, na
  * API (useGuestProfile).
  */
@@ -189,29 +189,17 @@ export default function SignedIn({ onNavigate }: ViewProps) {
               <div className={styles.blocks}>
                 <StaysBlock recent={recent} nextId={nextBooking?.id ?? null} onOpen={openBookings} onExplore={() => goTo(PAGES.accommodations)} />
 
-                {/* Pagamentos ainda é um esboço: só texto, sem botão que não faz nada. Dados da conta já tem página (#214) e leva até ela. */}
-                <div className={styles.row}>
-                  <div className={styles.block}>
-                    <p className={styles.blockLabel}>
-                      <Icon d={ICONS.payments} />
-                      Pagamentos
-                    </p>
-                    <p className={styles.line}>
-                      Recibos do PIX
-                      <span className={styles.dim}>de cada reserva paga</span>
-                    </p>
-                  </div>
-                  <button type="button" className={`${styles.block} ${styles.door}`} onClick={() => goTo(PAGES.accountData)}>
-                    <span className={styles.blockLabel}>
-                      <Icon d={ICONS.account} />
-                      Dados da conta
-                    </span>
-                    <span className={styles.line}>
-                      Nome e senha
-                      <span className={styles.dim}>e a segurança da conta</span>
-                    </span>
-                  </button>
-                </div>
+                {/* Dados da conta tem página (#214) e leva até ela. */}
+                <button type="button" className={`${styles.block} ${styles.door}`} onClick={() => goTo(PAGES.accountData)}>
+                  <span className={styles.blockLabel}>
+                    <Icon d={ICONS.account} />
+                    Dados da conta
+                  </span>
+                  <span className={styles.line}>
+                    Nome e senha
+                    <span className={styles.dim}>e a segurança da conta</span>
+                  </span>
+                </button>
 
                 <MilosClock active={open} />
 
