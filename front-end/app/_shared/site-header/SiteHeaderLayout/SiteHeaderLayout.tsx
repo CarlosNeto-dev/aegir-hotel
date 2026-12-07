@@ -14,7 +14,11 @@ import SiteHeaderMobileAccount from "../SiteHeaderMobileAccount/SiteHeaderMobile
 import SiteHeaderTV from "../SiteHeaderTV/SiteHeaderTV";
 import styles from "./SiteHeaderLayout.module.scss";
 
-/* A rota escolhe a versão do header (header-routes.ts); as peças são as mesmas. */
+/*
+ * A rota escolhe a versão do header (header-routes.ts); as peças são as
+ * mesmas. data-site-header marca a raiz (a pílula e a conta) para quem leva
+ * o foco do controle remoto até aqui (useCardKeys, em Dados da conta).
+ */
 export default function SiteHeaderLayout() {
   const rootRef = useRef<HTMLDivElement>(null);
   const { layer } = usePanels();
@@ -26,6 +30,7 @@ export default function SiteHeaderLayout() {
     <div
       ref={rootRef}
       className={styles.root}
+      data-site-header=""
       data-version={version}
       data-hidden={hidden || undefined}
     >

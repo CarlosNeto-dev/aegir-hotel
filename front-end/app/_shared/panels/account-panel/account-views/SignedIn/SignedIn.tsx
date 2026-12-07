@@ -189,7 +189,7 @@ export default function SignedIn({ onNavigate }: ViewProps) {
               <div className={styles.blocks}>
                 <StaysBlock recent={recent} nextId={nextBooking?.id ?? null} onOpen={openBookings} onExplore={() => goTo(PAGES.accommodations)} />
 
-                {/* Sem página ainda (Pagamentos é um esboço; Dados da conta vira a página de segurança): só texto, sem botão que não faz nada. */}
+                {/* Pagamentos ainda é um esboço: só texto, sem botão que não faz nada. Dados da conta já tem página (#214) e leva até ela. */}
                 <div className={styles.row}>
                   <div className={styles.block}>
                     <p className={styles.blockLabel}>
@@ -201,16 +201,16 @@ export default function SignedIn({ onNavigate }: ViewProps) {
                       <span className={styles.dim}>de cada reserva paga</span>
                     </p>
                   </div>
-                  <div className={styles.block}>
-                    <p className={styles.blockLabel}>
+                  <button type="button" className={`${styles.block} ${styles.door}`} onClick={() => goTo(PAGES.accountData)}>
+                    <span className={styles.blockLabel}>
                       <Icon d={ICONS.account} />
                       Dados da conta
-                    </p>
-                    <p className={styles.line}>
-                      Nome, e-mail e senha
+                    </span>
+                    <span className={styles.line}>
+                      Nome e senha
                       <span className={styles.dim}>e a segurança da conta</span>
-                    </p>
-                  </div>
+                    </span>
+                  </button>
                 </div>
 
                 <MilosClock active={open} />

@@ -3,7 +3,8 @@ import { PAGES, codeFromAddress } from "@/app/_shared/lib/pages";
 /*
  * As versões do header:
  * - "landing": a pílula com as seções da landing (também nas rotas sem regra);
- * - "account": a pílula com as abas da conta (Minhas reservas, Pagamentos);
+ * - "account": a pílula com as abas da conta (Minhas reservas, Pagamentos,
+ *   Dados da conta);
  * - "brand": só a marca, para uma página que não deve levar a outro lugar;
  * - "booking": as etapas da reserva (Acomodações › a suíte escolhida).
  */
@@ -20,6 +21,7 @@ export type BookingStep = { step: "list" } | { step: "suite"; code: string };
 const ROUTES = [
   { match: PAGES.myBookings, version: "account" },
   { match: PAGES.payments, version: "account" },
+  { match: PAGES.accountData, version: "account" },
   { match: PAGES.resetPassword, version: "brand" },
   { match: PAGES.accommodations, version: "booking" },
 ] as const satisfies readonly { match: string; version: HeaderVersion }[];

@@ -55,16 +55,18 @@ describe("SiteHeaderMobileAccount", () => {
     expect(screen.getByRole("button", { name: "Fechar" }).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("link", { name: "Minhas reservas" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Pagamentos" }).getAttribute("href")).toBe("/pagamentos");
-    expect(screen.getByRole("button", { name: "Dados da conta" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Dados da conta" }).getAttribute("href")).toBe("/dados-da-conta");
     expect(screen.getByRole("link", { name: "Reservar" }).getAttribute("href")).toBe("/acomodacoes");
   });
 
-  it("Dados da conta troca o menu pelo painel da conta", () => {
+  it("Dados da conta é a página dela: fecha o menu e não abre o painel", () => {
     panels.layer = "menu";
     render(<SiteHeaderMobileAccount />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Dados da conta" }));
-    expect(open).toHaveBeenCalledWith("account");
+    expect(screen.queryByRole("button", { name: "Dados da conta" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "Dados da conta" }));
+    expect(close).toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalledWith("account");
   });
 
   it("clicar numa página fecha o menu", () => {
