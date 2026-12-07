@@ -72,7 +72,8 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
           </h2>
           <p className={styles.lead}>
             Reserve direto com o hotel: café da manhã incluído, cancelamento sem custo até{" "}
-            {CANCEL_HOURS} horas antes do check-in e um anfitrião a uma mensagem de distância, a qualquer hora.
+            {CANCEL_HOURS} horas antes do check-in
+            {" "}e um anfitrião a uma mensagem de distância, a qualquer hora.
           </p>
           <div className={styles.actions}>
             <Link href={CTA.href} className={styles.book}>
