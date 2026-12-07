@@ -13,8 +13,11 @@ type StaysBlockProps = {
   onExplore: () => void;
 };
 
-/* As fotos da pilha são pequenas: no máximo 10rem de largura na TV. */
-const PHOTO_SIZES = "(min-width: 2560px) 13rem, 8rem";
+/*
+ * As fotos da pilha são pequenas: 10rem de largura em tela larga e na TV
+ * (wide-or-tv no StaysBlock.module.scss), menos abaixo disso.
+ */
+const PHOTO_SIZES = "(min-width: 2560px) 10rem, 8rem";
 
 /*
  * O bloco "Minhas reservas" do painel: quantas, a última e uma pilha com
