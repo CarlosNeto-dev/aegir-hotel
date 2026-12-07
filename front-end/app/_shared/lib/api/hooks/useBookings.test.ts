@@ -1,26 +1,31 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Booking, BookingsPage } from "../endpoints/bookings";
+import type {
+  Booking,
+  BookingsPage,
+  CancelBookingResult,
+} from "../endpoints/bookings";
 
-const { auth, fetchBookings } = vi.hoisted(() => ({
+const { auth, fetchBookings, cancelBooking } = vi.hoisted(() => ({
   auth: { guest: null as { email: string } | null },
   fetchBookings: vi.fn(),
+  cancelBooking: vi.fn(),
 }));
 
 vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
   useAuth: () => auth,
 }));
 
-vi.mock("../endpoints/bookings", () => ({ fetchBookings }));
+vi.mock("../endpoints/bookings", () => ({ fetchBookings, cancelBooking }));
 
 import { useBookings } from "./useBookings";
 
 /* Uma reserva só com o que importa aqui: o id. */
-function booking(id: string): Booking {
+function booking(id: string, status: Booking["status"] = "PENDENTE"): Booking {
   return {
     id,
-    status: "PENDENTE",
+    status,
     checkIn: "2026-12-20",
     checkOut: "2026-12-24",
     guests: 2,
@@ -31,7 +36,7 @@ function booking(id: string): Booking {
 }
 
 function page(ids: string[], nextCursor: string | null): BookingsPage {
-  return { bookings: ids.map(booking), nextCursor };
+  return { bookings: ids.map((id) => booking(id)), nextCursor };
 }
 
 /* Uma promessa que o teste resolve quando quiser. */
@@ -50,6 +55,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   fetchBookings.mockReset();
+  cancelBooking.mockReset();
 });
 
 describe("useBookings", () => {
@@ -158,6 +164,101 @@ describe("useBookings", () => {
     auth.guest = null;
     rerender();
     await act(async () => late.resolve(page(["a"], null)));
+
+    expect(result.current.data).toBeNull();
+  });
+
+  it("substitui a reserva na lista após o cancelamento confirmado", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings.mockResolvedValue(page(["a", "b"], null));
+    const cancelled = { ...booking("a"), status: "CANCELADA" as const };
+    cancelBooking.mockResolvedValue({ ok: true, booking: cancelled });
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).toHaveLength(2));
+
+    await act(async () => {
+      await result.current.cancelBooking("a");
+    });
+
+    expect(cancelBooking).toHaveBeenCalledWith("a");
+    expect(result.current.data?.map((item) => item.status)).toEqual([
+      "CANCELADA",
+      "PENDENTE",
+    ]);
+    expect(fetchBookings).toHaveBeenCalledTimes(1);
+  });
+
+  it("não altera a lista quando a API rejeita o cancelamento", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings.mockResolvedValue(page(["a"], null));
+    cancelBooking.mockResolvedValue({
+      ok: false,
+      message: "Prazo de cancelamento encerrado. Fale com a recepção.",
+    });
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+    let response: Awaited<ReturnType<typeof result.current.cancelBooking>> | undefined;
+    await act(async () => {
+      response = await result.current.cancelBooking("a");
+    });
+
+    expect(response).toEqual({
+      ok: false,
+      message: "Prazo de cancelamento encerrado. Fale com a recepção.",
+    });
+    expect(result.current.data?.[0].status).toBe("PENDENTE");
+  });
+
+  it.each([404, 409] as const)(
+    "recarrega a lista após o erro HTTP %i no cancelamento",
+    async (status) => {
+      auth.guest = { email: "ana@exemplo.com" };
+      fetchBookings
+        .mockResolvedValueOnce(page(["a"], null))
+        .mockResolvedValueOnce({
+          bookings: [booking("a", "CANCELADA")],
+          nextCursor: null,
+        });
+      cancelBooking.mockResolvedValue({
+        ok: false,
+        message: "A reserva não pode mais ser cancelada.",
+        status,
+      });
+
+      const { result } = renderHook(() => useBookings());
+      await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+      await act(async () => {
+        await result.current.cancelBooking("a");
+      });
+
+      await waitFor(() =>
+        expect(result.current.data?.[0].status).toBe("CANCELADA"),
+      );
+      expect(fetchBookings).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("descarta a resposta do cancelamento depois de trocar de conta", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings.mockResolvedValue(page(["a"], null));
+    const pending = deferred<CancelBookingResult>();
+    cancelBooking.mockReturnValue(pending.promise);
+
+    const { result, rerender } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+    const cancellation = result.current.cancelBooking("a");
+    auth.guest = null;
+    rerender();
+
+    await act(async () => {
+      pending.resolve({ ok: true, booking: { ...booking("a"), status: "CANCELADA" } });
+      await cancellation;
+    });
 
     expect(result.current.data).toBeNull();
   });

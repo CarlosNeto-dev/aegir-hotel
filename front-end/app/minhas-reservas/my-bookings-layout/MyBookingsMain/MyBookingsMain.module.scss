@@ -68,6 +68,39 @@
     width: auto;
   }
 
+  .cancelConfirm {
+    @include pill-button;
+    width: auto;
+  }
+
+  .cancel {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+
+  .cancelPrompt {
+    @include copy;
+    color: var(--color-ink);
+  }
+
+  .cancelActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+
+    button:disabled {
+      cursor: progress;
+      opacity: 0.6;
+    }
+  }
+
+  .cancelError {
+    @include copy;
+    color: var(--color-error);
+  }
+
   .list {
     display: grid;
     gap: 3.2rem;
