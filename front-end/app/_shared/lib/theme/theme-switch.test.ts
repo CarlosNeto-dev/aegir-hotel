@@ -99,6 +99,22 @@ describe("switchTheme numa página de cascata", () => {
   });
 });
 
+describe("o círculo", () => {
+  it("nasce do canto inferior direito, em porcentagem, sem medir o controle", async () => {
+    document.querySelector("main")!.removeAttribute("data-theme-cascade");
+    const animate = vi.fn((_keyframes: PropertyIndexedKeyframes) => ({}) as Animation);
+    document.documentElement.animate = animate as unknown as typeof document.documentElement.animate;
+
+    switchTheme("dark", document.getElementById("toggle"));
+    await Promise.resolve();
+
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animate.mock.calls[0][0]).toEqual({
+      clipPath: ["circle(0% at 100% 100%)", "circle(142% at 100% 100%)"],
+    });
+  });
+});
+
 describe("switchTheme no Samsung Internet", () => {
   beforeEach(() => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(SAMSUNG_INTERNET);
