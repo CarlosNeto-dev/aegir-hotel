@@ -21,8 +21,10 @@ type TvBookingPanelProps = {
   footRef: (node: HTMLDivElement | null) => void;
 };
 
+/* O que está aberto: a lista de suítes, o calendário ou nada. Um de cada vez. */
 type Open = "suite" | "dates" | null;
 
+/* O aviso do pé enquanto a estadia ainda não vale (nenhum preço antes disso). */
 const HINT = "Escolha as datas para ver o total.";
 
 /*
@@ -56,6 +58,11 @@ export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, f
   const dateOpen = open === "dates";
   const range = formatStayRange(stay);
 
+  /*
+   * A sanfona fechou com o calendário ainda montado: com menos movimento ele
+   * sai na hora; senão, sai no fim da transição (handleClosed) ou, se ela não
+   * chegar, depois de CLOSE_FALLBACK_MS.
+   */
   useEffect(() => {
     if (dateOpen || !mounted) return;
     if (prefersLessMotion()) {
@@ -90,12 +97,14 @@ export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, f
     if (event.target === event.currentTarget && !dateOpen) setMounted(false);
   }
 
+  /* Fecha a lista ou o calendário; com returnFocus, o foco volta para a linha que o abriu. */
   function close(returnFocus: boolean): void {
     const field = open;
     setOpen(null);
     if (returnFocus && field) rows.current[field]?.focus();
   }
 
+  /* Escolher na lista fecha a lista e devolve o foco à linha; a mesma suíte não troca nada. */
   function handleSuite(code: string): void {
     setOpen(null);
     rows.current.suite?.focus();

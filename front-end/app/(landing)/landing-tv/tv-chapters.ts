@@ -59,12 +59,14 @@ export type TvChapter = TvItem & {
 /* O que os capítulos precisam saber do catálogo. */
 export type TvCatalog = Pick<AccommodationTypesResult, "data" | "error" | "loading">;
 
+/* O aviso de "Onde dormir" enquanto não há tipos para mostrar, um por situação do catálogo. */
 const CATALOG_TEXT = {
   loading: "Carregando as acomodações…",
   error: "Não foi possível carregar as acomodações. Volte ao início e abra a seção de novo para tentar outra vez.",
   empty: "Nenhum tipo de acomodação cadastrado.",
 } as const;
 
+/* Uma hora escrita como no site: "7h", "12h30". O g faz o match devolver todas. */
 const HOUR = /\b\d{1,2}h\d{0,2}\b/g;
 
 /* As horas escritas num texto ("7h", "12h30"), para comparar uma nota com um fato. */
@@ -97,6 +99,10 @@ function freshNote(note: string | undefined, facts: readonly InfoRow[] = []): st
   return note.split(" · ").some((part) => repeatsFact(part, facts)) ? undefined : note;
 }
 
+/*
+ * Um lugar do hotel como item da TV, com a nota de rodapé já sem os fatos
+ * repetidos. O kicker é o do próprio lugar, a menos que quem chama passe outro.
+ */
 function fromPlace(place: Place, kicker = place.kicker): TvItem {
   return {
     id: place.id,
@@ -110,6 +116,10 @@ function fromPlace(place: Place, kicker = place.kicker): TvItem {
   };
 }
 
+/*
+ * Um tipo de acomodação da API como item da TV: a diária no kicker, até
+ * quatro comodidades como destaques e a capacidade como único fato.
+ */
 function fromType(type: AccommodationType): TvItem {
   return {
     id: type.code,
@@ -133,8 +143,13 @@ function catalogItems({ data, error, loading }: TvCatalog): readonly TvItem[] {
   return [{ id: "catalogo", label: "Acomodações", kicker: "Onde dormir", text, src: photoSrc("suite-cliff") }];
 }
 
-const placeItems = (ids: readonly PlaceId[]) => ids.map((id) => fromPlace(getPlace(id)));
+/* Os itens de uma seção feita de lugares do hotel, na ordem pedida. */
+const placeItems = (ids: readonly PlaceId[]): TvItem[] => ids.map((id) => fromPlace(getPlace(id)));
 
+/*
+ * Informações: um item por grupo de fatos práticos, cada um com uma foto do
+ * hotel e o contato (e-mail e telefone) na nota.
+ */
 const stayItems: readonly TvItem[] = [
   { id: "estadia", label: "Check-in e café", kicker: "Sua estadia", photo: "suite-cliff", facts: STAY },
   { id: "chegada", label: "Como chegar", kicker: "Chegada", photo: "arrival-pavilion", facts: ARRIVAL },
@@ -145,6 +160,14 @@ const stayItems: readonly TvItem[] = [
   src: photoSrc(photo),
   note: `${CONTACT.email} · ${CONTACT.phone}`,
 }));
+
+/*
+ * O kicker de um lugar da ilha: o nome da baía, ou a costa onde ele fica.
+ * O cartão do TvIsland usa a mesma regra.
+ */
+export function coastKicker(coast: string): string {
+  return coast === "baía" ? ISLAND.bay.name : `Costa ${coast}`;
+}
 
 /*
  * A ilha: a visão geral e um item por lugar, na ordem de SPOTS (do mais perto
@@ -168,10 +191,6 @@ const islandItems: readonly TvItem[] = [
     note: spot.fact,
   })),
 ];
-
-function coastKicker(coast: string) {
-  return coast === "baía" ? ISLAND.bay.name : `Costa ${coast}`;
-}
 
 /* Os sete capítulos, na ordem da landing comum. "Onde dormir" muda com o catálogo. */
 export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {

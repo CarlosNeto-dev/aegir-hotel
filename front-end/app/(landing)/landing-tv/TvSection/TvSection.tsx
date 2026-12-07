@@ -6,9 +6,6 @@ import type { TvChapter } from "../tv-chapters";
 import { watchScrollEdges } from "../tv-scroll";
 import styles from "./TvSection.module.scss";
 
-/* A página leva 600 ms para entrar; trocar de novo antes disso é uma troca parada. */
-const ENTER_MS = 600;
-
 type TvSectionProps = {
   chapter: TvChapter;
   number: number;
@@ -18,26 +15,35 @@ type TvSectionProps = {
   action?: { label: string; onPress: () => void };
 };
 
+/* A página leva 600 ms para entrar; trocar de novo antes disso é uma troca parada. */
+const ENTER_MS = 600;
+
 /*
  * A página de uma seção na TV: o "fragmento" escolhido com as mesmas
  * informações da seção comum (foto grande, descrição, destaques, números e a
- * linha prática), sempre inteiras: o que não cabe rola com ▼ ▲. Embaixo, a faixa curva com os outros lugares da seção:
- * ◀ ▶ troca o lugar, Voltar volta para o coverflow. Com uma ação, um botão
- * "OK · ..." embaixo do texto mostra o que o OK faz (e faz o mesmo no clique).
+ * linha prática), sempre inteiras: o que não cabe rola com ▼ ▲. Embaixo, a
+ * faixa curva com os outros lugares da seção: ◀ ▶ troca o lugar, Voltar volta
+ * para o coverflow. Com uma ação, um botão "OK · ..." embaixo do texto mostra
+ * o que o OK faz (e faz o mesmo no clique).
  */
 export default function TvSection({ chapter, number, index, onChoose, action }: TvSectionProps) {
   const item = chapter.items[index];
-  // ◀ ▶ apertado várias vezes seguidas: cada página nova entraria do zero e a
-  // tela piscaria; então, antes da anterior terminar de entrar, a nova só aparece.
+
+  /*
+   * ◀ ▶ apertado várias vezes seguidas: cada página nova entraria do zero e a
+   * tela piscaria; então, antes da anterior terminar de entrar, a nova só aparece.
+   */
   const [shown, setShown] = useState({ id: item.id, at: 0, still: false });
   if (shown.id !== item.id) {
     const now = performance.now();
     setShown({ id: item.id, at: now, still: now - shown.at < ENTER_MS });
   }
 
-  // Com destaques, os números descem para debaixo da foto: os dois juntos na
-  // coluna do texto não cabiam numa TV 1920x1080. Sem destaques (Informações),
-  // os números são o conteúdo e ficam ao lado do título.
+  /*
+   * Com destaques, os números descem para debaixo da foto: os dois juntos na
+   * coluna do texto não cabiam numa TV 1920x1080. Sem destaques (Informações),
+   * os números são o conteúdo e ficam ao lado do título.
+   */
   const factsUnderPhoto = Boolean(item.highlights?.length);
   const facts = item.facts && item.facts.length > 0 && (
     <dl className={styles.facts}>

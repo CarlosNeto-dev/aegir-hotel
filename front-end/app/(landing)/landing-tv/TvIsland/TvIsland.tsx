@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ISLAND, SPOT_TYPES, SPOTS, tripTime, type Spot } from "@/app/_shared/lib/data/island";
+import { ISLAND, SPOT_TYPES, SPOTS, tripTime } from "@/app/_shared/lib/data/island";
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
 import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
 import {
@@ -15,32 +15,10 @@ import {
   openPath,
   WORLD,
 } from "../../landing-layout/LandingMain/sections/IslandSection/island-map";
-import type { TvChapter } from "../tv-chapters";
+import { coastKicker, type TvChapter } from "../tv-chapters";
 import { watchScrollEdges } from "../tv-scroll";
 import { easeInOut, flightMs, freeArea, spotAt, stepCamera } from "./tv-island";
 import styles from "./TvIsland.module.scss";
-
-/* O cartão leva 600 ms para entrar; trocar de novo antes disso é uma troca parada (como no TvSection). */
-const ENTER_MS = 600;
-
-const TEXT = {
-  map: "Mapa de relevo de Milos, com o hotel e os lugares indicados",
-  rail: "Lugares no mapa",
-  overview: "Visão geral",
-  from: "A partir do hotel",
-  fact: "Bom saber",
-  coast: "Costa",
-} as const;
-
-const TYPE_LABEL = new Map<string, string>(SPOT_TYPES.map((type) => [type.id, type.label]));
-
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function coastOf(spot: Spot): string {
-  return spot.coast === "baía" ? ISLAND.bay.name : `${TEXT.coast} ${spot.coast}`;
-}
 
 type TvIslandProps = {
   chapter: TvChapter;
@@ -48,6 +26,26 @@ type TvIslandProps = {
   index: number;
   onChoose: (index: number) => void;
 };
+
+/* O cartão leva 600 ms para entrar; trocar de novo antes disso é uma troca parada (como no TvSection). */
+const ENTER_MS = 600;
+
+/* Os textos fixos da página da ilha, num lugar só. */
+const TEXT = {
+  map: "Mapa de relevo de Milos, com o hotel e os lugares indicados",
+  rail: "Lugares no mapa",
+  overview: "Visão geral",
+  from: "A partir do hotel",
+  fact: "Bom saber",
+} as const;
+
+/* O nome de cada tipo de lugar pelo id, para o kicker do cartão. */
+const TYPE_LABEL = new Map<string, string>(SPOT_TYPES.map((type) => [type.id, type.label]));
+
+/* Um número com dois dígitos ("01"), como no contador e no kicker. */
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
 
 /*
  * "A ilha" na TV: o único capítulo que não é foto e texto. O mapa de relevo
@@ -77,7 +75,7 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
   const stepRef = useRef(index);
   const frameRef = useRef(0);
 
-  // ◀ ▶ apertado várias vezes seguidas: o cartão novo só aparece (não pisca).
+  /* ◀ ▶ apertado várias vezes seguidas: o cartão novo só aparece (não pisca). */
   const [shown, setShown] = useState({ id: item.id, at: 0, still: false });
   if (shown.id !== item.id) {
     const now = performance.now();
@@ -110,10 +108,13 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
     routeRef.current?.setAttribute("d", d);
   };
 
+  /* Mostra ou esconde o caminho desenhado (o CSS anima pelo data-on). */
   const showRoute = (on: boolean) => overRef.current?.toggleAttribute("data-on", on);
 
-  // A área livre (à direita do cartão) a partir do tamanho do quadro, antes
-  // da primeira pintura; muda junto com a tela, com a câmera já no lugar.
+  /*
+   * A área livre (à direita do cartão) a partir do tamanho do quadro, antes
+   * da primeira pintura; muda junto com a tela, com a câmera já no lugar.
+   */
   useLayoutEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -137,8 +138,10 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
     // paint e showRoute só leem refs: medir uma vez por montagem basta.
   }, []);
 
-  // Cada troca de lugar: o caminho some, a câmera voa da posição de agora
-  // (mesmo no meio de outro voo) e o caminho novo aparece quando ela chega.
+  /*
+   * Cada troca de lugar: o caminho some, a câmera voa da posição de agora
+   * (mesmo no meio de outro voo) e o caminho novo aparece quando ela chega.
+   */
   useEffect(() => {
     if (stepRef.current === index) return;
     stepRef.current = index;
@@ -169,7 +172,7 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
     // paint e showRoute só leem refs: só o lugar escolhido dispara o voo.
   }, [index]);
 
-  // O foco acompanha o lugar escolhido na linha de baixo (como no TvArc).
+  /* O foco acompanha o lugar escolhido na linha de baixo (como no TvArc). */
   useEffect(() => {
     stopsRef.current[index]?.focus({ preventScroll: true });
   }, [index]);
@@ -228,7 +231,7 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
                 style={{ backgroundImage: `url("${photoSrc(spot.photo)}")` }}
               />
               <p className={styles.kicker}>
-                {pad(index)} · {TYPE_LABEL.get(spot.type)} · {coastOf(spot)}
+                {pad(index)} · {TYPE_LABEL.get(spot.type)} · {coastKicker(spot.coast)}
               </p>
               <h2 className={styles.title}>{spot.name}</h2>
               <p className={styles.trip}>
