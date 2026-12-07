@@ -37,7 +37,7 @@
     --w: min(36rem, 100vw - 2 * var(--gutter) - 2.6rem);
   }
 
-  // Na TV a pílula ocupa a largura do painel "Sua reserva" (BookingTv diz
+  // Na TV a pílula ocupa a largura do painel "Sua reserva" (TvBooking diz
   // --tv-panel; 4.8rem são os dois paddings do painel).
   :global([data-booking-tv]) & {
     --w: calc(var(--tv-panel) - 4.8rem);

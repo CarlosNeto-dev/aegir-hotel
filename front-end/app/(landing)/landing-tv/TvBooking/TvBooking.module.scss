@@ -1,0 +1,48 @@
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// No tema claro, o vidro de 30% deixava a foto escura passar e ficava cinza.
+// Sobre a foto, aqui, o vidro claro é firme (como na página da suíte).
+:global(:root[data-theme="light"]):has(.root) {
+  --color-glass: rgba(251, 249, 245, 0.9);
+}
+
+// O modo reserva cobre a tela inteira da landing (o palco e as gavetas são
+// absolutos nesta caixa). As medidas do painel saem daqui para o nome
+// (BookingStage) se centrar na tela com o mesmo recuo dos dois lados.
+.root {
+  --tv-side: 6rem;
+  --tv-panel: 56rem;
+  --glass-fill: 82%;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+
+  :global(:root[data-theme="light"]) & {
+    --glass-fill: 94%;
+  }
+
+  // Entra crescendo de leve a partir do arco; com menos movimento, só aparece.
+  @include motion-ok {
+    animation: enter calc(0.6s * var(--pace, 1)) var(--ease) both;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+// O painel "Sua reserva", à esquerda, entre o header e a dica das teclas.
+.panel {
+  position: fixed;
+  z-index: $z-aside;
+  top: 12rem;
+  bottom: 9.6rem;
+  left: var(--tv-side);
+  display: flex;
+  align-items: flex-start;
+  width: var(--tv-panel);
+}

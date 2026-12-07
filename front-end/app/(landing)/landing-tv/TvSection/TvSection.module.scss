@@ -1,4 +1,5 @@
 @use "tools/mixins" as *;
+@use "tools/variables" as *;
 
 // A página de uma seção ocupa quase a tela inteira: texto à esquerda, foto
 // grande à direita e a faixa curva dos lugares embaixo. Cores do tema (papel
@@ -177,6 +178,43 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   color: var(--color-grey);
   font: 500 calc(calc(0.9 * var(--u)) * var(--tv-text)) / 1.4 var(--font-mono);
   letter-spacing: 0.06em;
+}
+
+// O que o OK faz nesta página, numa pílula da cor da tinta com o círculo "OK"
+// (a mesma ideia do botão de segurar da reserva). Não rouba o foco: as teclas
+// são do TvLanding, e o clique faz o mesmo que o OK.
+.action {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: calc(1.2 * var(--u));
+  margin-top: calc(0.6 * var(--u));
+  padding: calc(0.5 * var(--u)) calc(2 * var(--u)) calc(0.5 * var(--u)) calc(0.5 * var(--u));
+  border: 0;
+  border-radius: $pill;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 600 calc(calc(0.95 * var(--u)) * var(--tv-text)) / 1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.ok {
+  display: grid;
+  place-items: center;
+  width: calc(calc(3 * var(--u)) * var(--tv-text));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 700 calc(calc(0.85 * var(--u)) * var(--tv-text)) / 1 var(--font-body);
+  letter-spacing: 0.04em;
 }
 
 // A foto grande segue o formato escolhido nos Ajustes (como o PhotoFragment).

@@ -3,11 +3,11 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import DatePopover, { type DateField } from "../../booking-layout/DatePopover/DatePopover";
-import GuestStepper from "../../booking-layout/GuestStepper/GuestStepper";
-import SuiteChooser from "../../booking-layout/SuiteChooser/SuiteChooser";
-import { formatShortDate } from "../../booking-utils/booking-dates";
-import { canBook, pickDate, type Stay } from "../../booking-utils/booking-state";
+import DatePopover, { type DateField } from "@/app/acomodacoes/[codigo]/booking-layout/DatePopover/DatePopover";
+import GuestStepper from "@/app/acomodacoes/[codigo]/booking-layout/GuestStepper/GuestStepper";
+import SuiteChooser from "@/app/acomodacoes/[codigo]/booking-layout/SuiteChooser/SuiteChooser";
+import { formatShortDate } from "@/app/acomodacoes/[codigo]/booking-utils/booking-dates";
+import { canBook, pickDate, type Stay } from "@/app/acomodacoes/[codigo]/booking-utils/booking-state";
 import styles from "./TvBookingPanel.module.scss";
 
 type TvBookingPanelProps = {

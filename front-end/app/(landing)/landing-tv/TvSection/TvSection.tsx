@@ -14,15 +14,18 @@ type TvSectionProps = {
   number: number;
   index: number;
   onChoose: (index: number) => void;
+  /* O que o OK faz nesta página (em "Onde dormir": reservar a suíte), à vista. */
+  action?: { label: string; onPress: () => void };
 };
 
 /*
  * A página de uma seção na TV: o "fragmento" escolhido com as mesmas
  * informações da seção comum (foto grande, descrição, destaques, números e a
  * linha prática), sempre inteiras: o que não cabe rola com ▼ ▲. Embaixo, a faixa curva com os outros lugares da seção:
- * ◀ ▶ troca o lugar, Voltar volta para o coverflow.
+ * ◀ ▶ troca o lugar, Voltar volta para o coverflow. Com uma ação, um botão
+ * "OK · ..." embaixo do texto mostra o que o OK faz (e faz o mesmo no clique).
  */
-export default function TvSection({ chapter, number, index, onChoose }: TvSectionProps) {
+export default function TvSection({ chapter, number, index, onChoose, action }: TvSectionProps) {
   const item = chapter.items[index];
   // ◀ ▶ apertado várias vezes seguidas: cada página nova entraria do zero e a
   // tela piscaria; então, antes da anterior terminar de entrar, a nova só aparece.
@@ -71,6 +74,15 @@ export default function TvSection({ chapter, number, index, onChoose }: TvSectio
 
             {!factsUnderPhoto && facts}
             {item.note && <p className={styles.note}>{item.note}</p>}
+
+            {action && (
+              <button type="button" className={styles.action} onClick={action.onPress}>
+                <span className={styles.ok} aria-hidden="true">
+                  OK
+                </span>
+                {action.label}
+              </button>
+            )}
           </div>
           <p className={styles.more} aria-hidden="true">
             ▼

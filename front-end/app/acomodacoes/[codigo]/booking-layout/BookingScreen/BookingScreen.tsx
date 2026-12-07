@@ -3,7 +3,7 @@
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import BookingMobile from "../../booking-mobile/BookingMobile/BookingMobile";
-import BookingTv from "../../booking-tv/BookingTv/BookingTv";
+import TvBooking from "@/app/(landing)/landing-tv/TvBooking/TvBooking";
 import type { BookingView } from "../../booking-utils/booking-view";
 import BookingDesktop from "../BookingDesktop/BookingDesktop";
 
@@ -22,7 +22,7 @@ export default function BookingScreen(view: BookingView) {
   const onTv = useTvMode();
   const narrow = useMediaQuery(MOBILE_QUERY);
 
-  if (onTv) return <BookingTv {...view} />;
+  if (onTv) return <TvBooking {...view} />;
   if (narrow) return <BookingMobile {...view} />;
   return <BookingDesktop {...view} />;
 }

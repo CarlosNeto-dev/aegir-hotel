@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import type { Stay } from "../../booking-utils/booking-state";
+import type { Stay } from "@/app/acomodacoes/[codigo]/booking-utils/booking-state";
 import TvBookingPanel from "./TvBookingPanel";
 
 const cliff: SuiteView = {

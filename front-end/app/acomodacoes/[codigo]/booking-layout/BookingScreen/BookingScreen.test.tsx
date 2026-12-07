@@ -18,7 +18,7 @@ function stub(name: string) {
 
 vi.mock("../BookingDesktop/BookingDesktop", () => stub("desktop"));
 vi.mock("../../booking-mobile/BookingMobile/BookingMobile", () => stub("mobile"));
-vi.mock("../../booking-tv/BookingTv/BookingTv", () => stub("tv"));
+vi.mock("@/app/(landing)/landing-tv/TvBooking/TvBooking", () => stub("tv"));
 
 import BookingScreen, { MOBILE_QUERY } from "./BookingScreen";
 

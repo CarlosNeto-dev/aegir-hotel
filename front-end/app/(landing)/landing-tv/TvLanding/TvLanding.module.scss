@@ -49,7 +49,9 @@
   align-items: center;
   height: calc(3.4 * var(--u));
   padding: 0 calc(2 * var(--u));
+  border: 0;
   border-radius: $pill;
+  cursor: pointer;
   background: var(--color-ink);
   color: var(--color-paper);
   font: 600 calc(calc(0.95 * var(--u)) * var(--tv-text)) / 1 var(--font-body);
@@ -136,6 +138,24 @@
   right: calc(4 * var(--u));
   bottom: auto;
   left: auto;
+}
+
+// No modo reserva (TvBooking, por baixo do quadro) a foto toma a tela: o
+// quadro só leva a marca e a dica, claras sobre a foto, e deixa os cliques
+// passarem para o painel e as gavetas. O claro é o do nome sobre a foto
+// (o $light do BookingStage).
+$light: #f6f2ec;
+
+.root[data-booking] {
+  .frame {
+    pointer-events: none;
+  }
+
+  .brand,
+  .hint {
+    color: $light;
+    text-shadow: 0 0.2rem 1.6rem rgba(0, 0, 0, 0.45);
+  }
 }
 
 // A região que o leitor de tela anuncia a cada troca: só o título, escondido
