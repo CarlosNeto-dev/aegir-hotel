@@ -5,6 +5,7 @@ import { useSettings } from "../../SettingsProvider/SettingsProvider";
 import { SPEED_OPTIONS } from "../../settings-utils/settings-options";
 import styles from "./SpeedSection.module.scss";
 
+/* A seção Velocidade: o tempo das animações e quanto se rola em cada parte. */
 export default function SpeedSection() {
   const { settings, update } = useSettings();
 

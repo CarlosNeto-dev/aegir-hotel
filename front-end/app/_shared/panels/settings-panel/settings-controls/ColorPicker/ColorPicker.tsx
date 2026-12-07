@@ -13,6 +13,10 @@ type ColorPickerProps = {
   onChange: (id: ColorId) => void;
 };
 
+/*
+ * A cor de um efeito, em bolinhas. Cada bolinha é um rádio: o nome dela fica
+ * escondido da tela, mas o leitor de tela lê, e a legenda mostra a escolhida.
+ */
 export default function ColorPicker({ name, value, onChange }: ColorPickerProps) {
   const current = COLOR_OPTIONS.find((color) => color.id === value);
 

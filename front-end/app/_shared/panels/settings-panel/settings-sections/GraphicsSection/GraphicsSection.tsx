@@ -13,6 +13,7 @@ import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
 import type { GraphicsPart } from "../../settings-utils/settings-routes";
 import styles from "./GraphicsSection.module.scss";
 
+/* A rolagem suave mexe na roda do mouse: sem mouse, a chave dela não aparece. */
 const MOUSE_ONLY = new Set<string>(["smoothScroll"]);
 
 /*

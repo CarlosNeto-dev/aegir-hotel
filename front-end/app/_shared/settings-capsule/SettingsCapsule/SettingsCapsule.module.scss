@@ -23,6 +23,7 @@
     background: var(--color-line);
   }
 
+  // Com um painel aberto, a cápsula some: o visibility espera o fade acabar.
   &[data-layer] {
     opacity: 0;
     visibility: hidden;

@@ -21,6 +21,7 @@ export const ACCOUNT_KEYS = [
   "photoShape",
 ] as const satisfies readonly (keyof Settings)[];
 
+/* Uma chave da lista acima: uma chave nova na lista já vale aqui. */
 type AccountKey = (typeof ACCOUNT_KEYS)[number];
 
 /* O que o aparelho tem agora, no formato da conta: os Ajustes dela e o tema. */

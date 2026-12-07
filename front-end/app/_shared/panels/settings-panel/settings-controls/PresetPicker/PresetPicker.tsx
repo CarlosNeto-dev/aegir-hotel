@@ -11,6 +11,10 @@ type PresetPickerProps = {
   onChange: (id: PresetId) => void;
 };
 
+/*
+ * As predefinições de desempenho, uma por cartão. Sem nenhuma marcada (value
+ * null), aparece o aviso "Personalizado": algum ajuste foi mudado à mão.
+ */
 export default function PresetPicker({ value, onChange }: PresetPickerProps) {
   return (
     <fieldset className={styles.root}>

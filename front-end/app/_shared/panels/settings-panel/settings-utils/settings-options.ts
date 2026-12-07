@@ -1,3 +1,12 @@
+/*
+ * As opções de cada ajuste, na ordem em que o painel as mostra. Os tipos dos
+ * ids saem das próprias listas, mais abaixo.
+ */
+
+/*
+ * As cores do cursor, do toque e da moldura de foco. Cada id aponta para uma
+ * variável do CSS, --color-<id> (applySettings).
+ */
 export const COLOR_OPTIONS = [
   { id: "ink", label: "Tinta" },
   { id: "moss", label: "Musgo" },
@@ -23,6 +32,7 @@ export const TOUCH_OPTIONS = [
   { id: "spark", label: "Brilho" },
 ] as const;
 
+/* A moldura que anda entre os botões com as setas do controle remoto. */
 export const FOCUS_OPTIONS = [
   { id: "frame", label: "Moldura" },
   { id: "thick", label: "Moldura grossa" },
@@ -128,6 +138,7 @@ export const GRAPHICS_SWITCHES = [
   },
 ] as const;
 
+/* Os ids de cada lista: uma opção nova numa lista já vale no tipo dela. */
 export type ColorId = (typeof COLOR_OPTIONS)[number]["id"];
 export type CursorId = (typeof CURSOR_OPTIONS)[number]["id"];
 export type TouchId = (typeof TOUCH_OPTIONS)[number]["id"];
@@ -141,6 +152,10 @@ export type PhotoShapeId = (typeof PHOTO_SHAPE_OPTIONS)[number]["id"];
 export type SpeedId = (typeof SPEED_OPTIONS)[number]["id"];
 export type PresetId = (typeof PRESET_OPTIONS)[number]["id"];
 
+/*
+ * Todos os Ajustes. Cada chave de GRAPHICS_SWITCHES e de
+ * ACCESSIBILITY_SWITCHES entra como um liga/desliga.
+ */
 export type Settings = {
   cursor: CursorId;
   cursorColor: ColorId;
@@ -157,6 +172,7 @@ export type Settings = {
 } & Record<GraphicsId, boolean> &
   Record<SwitchId, boolean>;
 
+/* O que uma predefinição decide. O resto fica como a pessoa deixou (applyPreset). */
 export type PresetValues = Pick<
   Settings,
   "cursor" | "letters" | "photoShape" | "smoothScroll" | "speed"
@@ -186,6 +202,11 @@ export const PRESETS: Record<PresetId, PresetValues> = {
   },
 };
 
+/*
+ * Os Ajustes de quem nunca escolheu nada: o Médio e os padrões do resto. Na
+ * primeira visita, o settings-script troca o Médio pela predefinição que o
+ * aparelho aguenta.
+ */
 export const DEFAULT_SETTINGS: Settings = {
   ...PRESETS.medium,
   cursorColor: "ink",
@@ -200,8 +221,13 @@ export const DEFAULT_SETTINGS: Settings = {
   strongFocus: false,
 };
 
+/* A chave dos Ajustes no localStorage. */
 export const SETTINGS_KEY = "settings";
 
+/*
+ * A predefinição que os Ajustes repetem, para o cartão dela aparecer marcado.
+ * null quando nenhuma bate: algo foi mudado à mão ("Personalizado").
+ */
 export function matchPreset(settings: Settings): PresetId | null {
   const match = PRESET_OPTIONS.find(({ id }) =>
     Object.entries(PRESETS[id]).every(
@@ -212,9 +238,13 @@ export function matchPreset(settings: Settings): PresetId | null {
   return match?.id ?? null;
 }
 
+/*
+ * O caminho do vídeo de demonstração de uma opção, sem a extensão: o
+ * DemoVideo oferece o .webm e o .mp4.
+ */
 export function demoVideo(
   group: "cursor" | "touch" | "focus" | "letters" | "footer",
   id: string,
-) {
+): string {
   return `/videos/settings/${group}-${id}`;
 }

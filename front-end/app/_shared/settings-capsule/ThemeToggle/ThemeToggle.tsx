@@ -14,6 +14,10 @@ import {
 } from "@/app/_shared/lib/theme/theme-switch";
 import styles from "./ThemeToggle.module.scss";
 
+/*
+ * Os dois ícones ficam sempre no botão, um sobre o outro: o CSS gira e
+ * mostra o do tema da vez, sem trocar o desenho.
+ */
 function IconMoon() {
   return (
     <svg
@@ -29,6 +33,7 @@ function IconMoon() {
   );
 }
 
+/* O sol, que aparece no tema escuro (veja IconMoon). */
 function IconSun() {
   return (
     <svg
@@ -45,9 +50,14 @@ function IconSun() {
   );
 }
 
+/*
+ * O botão do tema na cápsula. Começa em "light" e lê o tema de verdade
+ * depois de montar. Enquanto uma troca está no ar, ele fica aria-disabled.
+ */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("light");
   const [busy, setBusy] = useState(false);
+  const label = theme === "dark" ? "Tema claro" : "Tema escuro";
 
   useEffect(() => {
     setTheme(currentTheme());
@@ -73,12 +83,10 @@ export default function ThemeToggle() {
   }, []);
 
   function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
-    const next: Theme = theme === "dark" ? "light" : "dark";
+    const next = theme === "dark" ? "light" : "dark";
     // Outra troca ainda no ar: o clique é ignorado.
     if (switchTheme(next, event.currentTarget)) setTheme(next);
   }
-
-  const label = theme === "dark" ? "Tema claro" : "Tema escuro";
 
   return (
     <div className={styles.root}>

@@ -16,6 +16,11 @@ type PointerSectionProps = {
   showVideos: boolean;
 };
 
+/*
+ * A seção do ponteiro muda com o aparelho: o efeito do toque, a moldura do
+ * controle remoto ou o cursor do mouse. A cor só aparece quando há um efeito
+ * para pintar: com toque "Nenhum" ou cursor "Sistema", ela some.
+ */
 export default function PointerSection({
   pointer,
   showVideos,

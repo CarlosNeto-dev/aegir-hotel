@@ -11,6 +11,7 @@ type TextSizePickerProps = {
   onChange: (id: TextSizeId) => void;
 };
 
+/* O tamanho do texto: cada opção mostra um "Aa" já no tamanho dela. */
 export default function TextSizePicker({ value, onChange }: TextSizePickerProps) {
   return (
     <fieldset className={styles.root}>

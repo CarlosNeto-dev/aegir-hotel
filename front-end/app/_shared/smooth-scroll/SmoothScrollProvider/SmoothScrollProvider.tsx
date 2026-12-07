@@ -8,8 +8,14 @@ import { usePanels } from "../../panels/PanelProvider/PanelProvider";
 import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
 import { startKeyboardScroll } from "../keyboard-scroll";
 
+/* Com menos movimento pedido, ou sem mouse (hover: none), fica a rolagem do navegador. */
 const NO_SMOOTH_QUERY = "(prefers-reduced-motion: reduce), (hover: none)";
 
+/*
+ * A rolagem suave (Lenis), ligada pelo ajuste "Rolagem suave", e a rolagem
+ * pelas setas do teclado, que vale com ou sem ela. A Lenis para enquanto um
+ * painel está aberto ou um diálogo segura a página (isHeld).
+ */
 export default function SmoothScrollProvider({
   children,
 }: {
@@ -19,6 +25,7 @@ export default function SmoothScrollProvider({
   const { layer } = usePanels();
   const [lenis, setInstance] = useState<Lenis | null>(null);
   const enabled = ready && settings.smoothScroll;
+  const { textSize, font, letters, photoShape, footer } = settings;
 
   useEffect(() => {
     if (!enabled || window.matchMedia(NO_SMOOTH_QUERY).matches) return;
@@ -47,8 +54,10 @@ export default function SmoothScrollProvider({
     else lenis.start();
   }, [lenis, layer]);
 
-  // As setas do teclado rolam de forma contínua, com ou sem a rolagem suave.
-  // Os refs deixam o ouvinte ler sempre o valor atual sem ser recriado.
+  /*
+   * As setas do teclado rolam de forma contínua, com ou sem a rolagem suave.
+   * Os refs deixam o ouvinte ler sempre o valor atual sem ser recriado.
+   */
   const lenisRef = useRef(lenis);
   const layerRef = useRef(layer);
 
@@ -66,13 +75,13 @@ export default function SmoothScrollProvider({
     [],
   );
 
-  // Os Ajustes de texto, fonte, letras, forma das fotos e rodapé mudam a
-  // altura das seções sem mudar a janela, e o ScrollTrigger só mede de novo
-  // quando a janela muda. Dois quadros depois (o SettingsProvider aplica o
-  // estilo no efeito dele, que roda depois deste), Lenis e ScrollTrigger
-  // medem a página de novo, senão as animações disparam no lugar velho.
-  const { textSize, font, letters, photoShape, footer } = settings;
-
+  /*
+   * Os Ajustes de texto, fonte, letras, forma das fotos e rodapé mudam a
+   * altura das seções sem mudar a janela, e o ScrollTrigger só mede de novo
+   * quando a janela muda. Dois quadros depois (o SettingsProvider aplica o
+   * estilo no efeito dele, que roda depois deste), Lenis e ScrollTrigger
+   * medem a página de novo, senão as animações disparam no lugar velho.
+   */
   useEffect(() => {
     if (!ready) return;
 

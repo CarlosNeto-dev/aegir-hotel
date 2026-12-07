@@ -12,6 +12,7 @@ type SegmentedChoiceProps<Id extends string> = {
   onChange: (id: Id) => void;
 };
 
+/* Uma escolha entre poucas opções curtas, lado a lado numa pílula (ex.: o ritmo da página). */
 export default function SegmentedChoice<Id extends string>({
   name,
   legend,

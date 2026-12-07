@@ -15,10 +15,14 @@ type ShapePickerProps<Id extends string> = {
   value: Id;
   onChange: (id: Id) => void;
   showVideos: boolean;
-  // Uma prévia própria (ex.: os formatos de foto), no lugar do vídeo.
+  /* Uma prévia própria (ex.: os formatos de foto), no lugar do vídeo. */
   preview?: (id: Id) => ReactNode;
 };
 
+/*
+ * Os formatos de um efeito, cada um com a sua prévia: o vídeo de
+ * demonstração do grupo (só com showVideos) ou a prévia própria.
+ */
 export default function ShapePicker<Id extends string>({
   name,
   legend,

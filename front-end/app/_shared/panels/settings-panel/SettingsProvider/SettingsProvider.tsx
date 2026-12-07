@@ -20,6 +20,10 @@ import {
 import { useAccountSettings } from "../settings-hooks/useAccountSettings";
 import { applySettings, loadSettings } from "../settings-utils/settings-script";
 
+/*
+ * ready diz que os Ajustes salvos já foram lidos; preset é a predefinição que
+ * eles repetem, ou null quando algo foi mudado à mão.
+ */
 type SettingsContextValue = {
   settings: Settings;
   ready: boolean;
@@ -30,6 +34,13 @@ type SettingsContextValue = {
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
+/*
+ * Os Ajustes do site. O primeiro render usa os padrões, porque o servidor
+ * não lê o localStorage; logo depois entram os salvos. O <html> já recebeu
+ * esses valores antes, pelo settingsScript do <head>. Daí em diante, cada
+ * mudança vai para o <html>, para o localStorage e, logado, para a conta
+ * (useAccountSettings).
+ */
 export default function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [ready, setReady] = useState(false);
@@ -72,6 +83,7 @@ export default function SettingsProvider({ children }: { children: ReactNode }) 
   );
 }
 
+/* Os Ajustes e as ações deles. Fora do SettingsProvider, é erro de montagem. */
 export function useSettings() {
   const context = useContext(SettingsContext);
   if (!context) {

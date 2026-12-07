@@ -1,6 +1,7 @@
 import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
 import { PAGES } from "@/app/_shared/lib/pages";
 
+/* As seções do painel de Ajustes, na ordem em que a landing mostra todas. */
 export type SettingsSectionId =
   | "presets"
   | "pointer"
@@ -10,8 +11,23 @@ export type SettingsSectionId =
   | "accessibility"
   | "screen";
 
+/* O título e o resumo que abrem cada seção do painel. */
 type SectionText = { label: string; summary: string };
 
+/*
+ * As partes da seção Gráficos. Cada página mostra só as que mudam algo nela:
+ * a rolagem suave só serve onde se rola, e o rodapé só existe na landing.
+ */
+export type GraphicsPart = "smoothScroll" | "photoShape" | "footer";
+
+/* O que o painel mostra numa página: o nome dela, as seções e as partes dos Gráficos. */
+type RouteSettings = {
+  label: string;
+  sections: readonly SettingsSectionId[];
+  graphics: readonly GraphicsPart[];
+};
+
+/* O Ponteiro fica de fora: o texto dele muda com o aparelho (POINTER_SECTION). */
 const SECTIONS: Record<Exclude<SettingsSectionId, "pointer">, SectionText> = {
   presets: {
     label: "Predefinições",
@@ -54,33 +70,29 @@ const POINTER_SECTION: Record<PointerKind, SectionText> = {
   },
 };
 
-// Na TV, só o que muda alguma coisa na landing da TV. A "Tela" fica em toda
-// página com versão de TV (as duas landings, a lista e a suíte), mas só fora
-// da produção (TV_SWITCH_SHOWN).
+/*
+ * Na TV, só o que muda alguma coisa na landing da TV. A "Tela" fica em toda
+ * página com versão de TV (as duas landings, a lista e a suíte), mas só fora
+ * da produção (TV_SWITCH_SHOWN).
+ */
 const TV_SECTIONS: Partial<Record<SettingsSectionId, SectionText>> = {
   letters: { label: "Fonte", summary: "A fonte dos títulos e dos textos." },
   graphics: { label: "Fotos", summary: "O formato das fotos e dos cartões." },
   accessibility: { label: "Acessibilidade", summary: "Tamanho do texto, contraste e movimento." },
 };
 
-/*
- * As partes da seção Gráficos. Cada página mostra só as que mudam algo nela:
- * a rolagem suave só serve onde se rola, e o rodapé só existe na landing.
- */
-export type GraphicsPart = "smoothScroll" | "photoShape" | "footer";
-
-type RouteSettings = {
-  label: string;
-  sections: readonly SettingsSectionId[];
-  graphics: readonly GraphicsPart[];
-};
-
+/* A landing da TV, no lugar da landing comum quando a tela é uma TV. */
 const TV_ROUTE = {
   label: "Página inicial · TV",
   sections: ["letters", "graphics", "accessibility", "screen"],
   graphics: ["photoShape"],
 } as const satisfies RouteSettings;
 
+/*
+ * Vale a primeira rota que casa com o caminho, então a ordem importa: a
+ * suíte (/acomodacoes/...) vem antes da lista (/acomodacoes). A primeira, a
+ * landing, também serve para qualquer caminho que não case com nenhuma.
+ */
 const ROUTES = [
   {
     match: (pathname: string) => pathname === "/",
@@ -134,12 +146,26 @@ const ROUTES = [
  */
 const TV_SWITCH_SHOWN = process.env.NODE_ENV !== "production";
 
-export function getRouteSettings(pathname: string, tv = false, tvSwitch = TV_SWITCH_SHOWN): RouteSettings {
+/*
+ * O que o painel mostra na página do caminho. Na TV, a landing vira a da TV.
+ * Sem a chave "Modo TV" (tvSwitch), a seção "Tela" sai. A chave chega como
+ * argumento, e os testes a desligam por ele.
+ */
+export function getRouteSettings(
+  pathname: string,
+  tv = false,
+  tvSwitch = TV_SWITCH_SHOWN,
+): RouteSettings {
   const found = ROUTES.find((item) => item.match(pathname)) ?? ROUTES[0];
   const route = tv && found === ROUTES[0] ? TV_ROUTE : found;
   if (tvSwitch) return route;
   return { ...route, sections: route.sections.filter((id) => id !== "screen") };
 }
+
+/*
+ * O título e o resumo de uma seção. Na TV vale o texto próprio dela, quando
+ * existe. O Ponteiro muda de nome com o aparelho: Cursor, Toque ou Destaque.
+ */
 export function getSectionText(
   id: SettingsSectionId,
   pointer: PointerKind,
