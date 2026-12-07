@@ -76,18 +76,3 @@
     background-position: -30% 0;
   }
 }
-
-// Sem View Transitions: as cores esmaecem juntas por um instante.
-:root[data-theme-fade],
-:root[data-theme-fade] *,
-:root[data-theme-fade] *::before,
-:root[data-theme-fade] *::after {
-  transition:
-    background-color 0.32s var(--ease),
-    color 0.32s var(--ease),
-    border-color 0.32s var(--ease),
-    fill 0.32s var(--ease),
-    stroke 0.32s var(--ease),
-    box-shadow 0.32s var(--ease) !important;
-  transition-delay: 0s !important;
-}

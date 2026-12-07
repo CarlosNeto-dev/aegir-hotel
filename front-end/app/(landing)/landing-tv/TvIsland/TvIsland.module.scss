@@ -208,28 +208,74 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
 }
 
 // O cartão do lugar, em papel, por cima do mar à esquerda. Ele tem a altura
-// do conteúdo, até o limite acima da linha dos lugares.
+// do conteúdo, até quase o pé do quadro: a linha dos lugares começa mais à
+// direita (a 37u), então o cartão pode descer ao lado dela.
 .card {
   position: absolute;
   top: calc(8.4 * var(--u));
   left: calc(4 * var(--u));
-  max-height: calc(39 * var(--u));
+  max-height: calc(45.4 * var(--u));
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: calc(0.9 * var(--u));
   width: calc(30 * var(--u));
   padding: calc(1.8 * var(--u));
-  overflow: hidden;
   border-radius: calc(1.4 * var(--u));
   background: color-mix(in srgb, var(--color-paper) 94%, transparent);
   box-shadow: 0 calc(2 * var(--u)) calc(5 * var(--u)) calc(-2 * var(--u)) rgba(var(--color-shadow-rgb), 0.7);
   animation: enter 0.6s var(--ease) both;
+}
 
-  // Nenhum bloco encolhe (o texto cortaria no meio da linha): o que não
-  // couber sai pelo fim do cartão, e os textos já têm limite de linhas.
+// O conteúdo do cartão. Nada é cortado: o que não cabe (texto Grande ou
+// Maior) rola por dentro com ▼ ▲ (tv-scroll.ts), com um degradê e uma seta.
+.body {
+  --fade: calc(2.4 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.9 * var(--u));
+  min-height: 0;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+
+  // Nenhum bloco encolhe (o texto cortaria no meio da linha): quem rola é a caixa.
   > * {
     flex-shrink: 0;
+  }
+
+  &[data-more-below] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+  }
+
+  &[data-more-above] {
+    mask-image: linear-gradient(to top, #000 calc(100% - var(--fade)), transparent);
+  }
+
+  &[data-more-above][data-more-below] {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--fade),
+      #000 calc(100% - var(--fade)),
+      transparent
+    );
+  }
+}
+
+// A seta "tem mais embaixo", no pé do cartão, só enquanto há texto escondido.
+.more {
+  position: absolute;
+  bottom: calc(0.5 * var(--u));
+  left: 50%;
+  color: var(--color-grey);
+  font: 500 calc(calc(0.8 * var(--u)) * var(--tv-text)) / 1 var(--font-mono);
+  opacity: 0;
+  translate: -50% 0;
+  transition: opacity 0.3s var(--ease);
+  pointer-events: none;
+
+  .body[data-more-below] + & {
+    opacity: 1;
   }
 }
 
@@ -262,16 +308,8 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
 }
 
 .text {
-  display: -webkit-box;
-  overflow: hidden;
   color: $soft;
   font: 400 calc(calc(1.1 * var(--u)) * var(--tv-text)) / 1.45 var(--font-body);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-
-  &.long {
-    -webkit-line-clamp: 7;
-  }
 }
 
 .facts {
@@ -290,12 +328,8 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   }
 
   dd {
-    display: -webkit-box;
     margin: calc(0.3 * var(--u)) 0 0;
-    overflow: hidden;
     font: 400 calc(calc(0.95 * var(--u)) * var(--tv-text)) / 1.4 var(--font-body);
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
   }
 
   // Os números da ilha, dois por linha.
@@ -410,24 +444,9 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   .stop {
     transition-duration: 0s;
   }
-}
 
-// Com o texto maior, menos linhas no cartão.
-:global(:root[data-text-size="large"]) .text.long {
-  -webkit-line-clamp: 5;
-}
-
-:global(:root[data-text-size="larger"]) {
-  .text {
-    -webkit-line-clamp: 2;
-  }
-
-  .text.long {
-    -webkit-line-clamp: 4;
-  }
-
-  .facts dd {
-    -webkit-line-clamp: 2;
+  .body {
+    scroll-behavior: auto;
   }
 }
 

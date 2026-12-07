@@ -11,13 +11,14 @@ const TV_SWITCH = {
 } as const;
 
 /*
- * A chave "Modo TV" (protótipo v4). Ligada, a landing vira o coverflow da
- * TV em qualquer tela; desligada, volta à página comum, até numa TV de
- * verdade. É o único jeito de sair do modo TV, por isso aparece nas duas
- * landings. A escolha não fica salva (setTvMode, em tv-preview.ts).
+ * A chave "Modo TV" (protótipo v4). Ligada, a página vira a versão da TV
+ * (o coverflow na landing, o painel "Sua reserva" na suíte) em qualquer
+ * tela; desligada, volta à página comum, até numa TV de verdade. É só para
+ * testar: no build de produção a seção nem aparece (TV_SWITCH_SHOWN, em
+ * settings-routes.ts). A escolha não fica salva (setTvMode, em tv-preview.ts).
  *
- * A landing inteira troca por trás do painel; a região de status já nasce
- * vazia no DOM, para o leitor de tela pegar o aviso.
+ * A página troca por trás do painel; a região de status já nasce vazia no
+ * DOM, para o leitor de tela pegar o aviso.
  */
 export default function ScreenSection({ tv }: { tv: boolean }) {
   const [said, setSaid] = useState("");

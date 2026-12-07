@@ -16,6 +16,7 @@ import {
   WORLD,
 } from "../../landing-layout/LandingMain/sections/IslandSection/island-map";
 import type { TvChapter } from "../tv-chapters";
+import { watchScrollEdges } from "../tv-scroll";
 import { easeInOut, flightMs, freeArea, spotAt, stepCamera } from "./tv-island";
 import styles from "./TvIsland.module.scss";
 
@@ -216,52 +217,58 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
       </p>
 
       <article className={`${styles.card} ${shown.still ? styles.still : ""}`} key={item.id}>
-        {spot ? (
-          <>
-            <div
-              className={styles.photo}
-              role="img"
-              aria-label={spot.photoAlt}
-              style={{ backgroundImage: `url("${photoSrc(spot.photo)}")` }}
-            />
-            <p className={styles.kicker}>
-              {pad(index)} · {TYPE_LABEL.get(spot.type)} · {coastOf(spot)}
-            </p>
-            <h2 className={styles.title}>{spot.name}</h2>
-            <p className={styles.trip}>
-              {ISLAND.modes[spot.mode]} · {tripTime(spot.minutes)}
-            </p>
-            <p className={styles.text}>{spot.summary}</p>
-            <dl className={styles.facts}>
-              <div>
-                <dt>{TEXT.from}</dt>
-                <dd>{spot.from}</dd>
-              </div>
-              <div>
-                <dt>{TEXT.fact}</dt>
-                <dd>{spot.fact}</dd>
-              </div>
-            </dl>
-          </>
-        ) : (
-          <>
-            <p className={styles.kicker}>
-              {ISLAND.kicker} · {TEXT.overview}
-            </p>
-            <h2 className={styles.title}>
-              {ISLAND.title[0].trim()} <em>{ISLAND.title[1]}</em>
-            </h2>
-            <p className={`${styles.text} ${styles.long}`}>{ISLAND.note}</p>
-            <dl className={`${styles.facts} ${styles.grid}`}>
-              {ISLAND.facts.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
+        {/* O texto inteiro, sempre: o que não cabe no cartão rola com ▼ ▲. */}
+        <div className={styles.body} data-tv-scroll="" ref={watchScrollEdges}>
+          {spot ? (
+            <>
+              <div
+                className={styles.photo}
+                role="img"
+                aria-label={spot.photoAlt}
+                style={{ backgroundImage: `url("${photoSrc(spot.photo)}")` }}
+              />
+              <p className={styles.kicker}>
+                {pad(index)} · {TYPE_LABEL.get(spot.type)} · {coastOf(spot)}
+              </p>
+              <h2 className={styles.title}>{spot.name}</h2>
+              <p className={styles.trip}>
+                {ISLAND.modes[spot.mode]} · {tripTime(spot.minutes)}
+              </p>
+              <p className={styles.text}>{spot.summary}</p>
+              <dl className={styles.facts}>
+                <div>
+                  <dt>{TEXT.from}</dt>
+                  <dd>{spot.from}</dd>
                 </div>
-              ))}
-            </dl>
-          </>
-        )}
+                <div>
+                  <dt>{TEXT.fact}</dt>
+                  <dd>{spot.fact}</dd>
+                </div>
+              </dl>
+            </>
+          ) : (
+            <>
+              <p className={styles.kicker}>
+                {ISLAND.kicker} · {TEXT.overview}
+              </p>
+              <h2 className={styles.title}>
+                {ISLAND.title[0].trim()} <em>{ISLAND.title[1]}</em>
+              </h2>
+              <p className={styles.text}>{ISLAND.note}</p>
+              <dl className={`${styles.facts} ${styles.grid}`}>
+                {ISLAND.facts.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </div>
+        <p className={styles.more} aria-hidden="true">
+          ▼
+        </p>
       </article>
 
       <ol className={styles.rail} aria-label={TEXT.rail}>

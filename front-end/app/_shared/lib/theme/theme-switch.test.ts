@@ -37,8 +37,12 @@ beforeEach(() => {
   place("far", 0, 0);
 });
 
+const SAMSUNG_INTERNET =
+  "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36";
+
 afterEach(() => {
   settleTheme();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   document.body.innerHTML = "";
 });
@@ -92,5 +96,65 @@ describe("switchTheme numa página de cascata", () => {
 
     expect(startViewTransition).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll("[data-theme-sheen]")).toHaveLength(0);
+  });
+});
+
+describe("switchTheme no Samsung Internet", () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(SAMSUNG_INTERNET);
+  });
+
+  it("troca a cor na hora, sem o círculo (lá ele desenha a tela deslocada)", () => {
+    document.querySelector("main")!.removeAttribute("data-theme-cascade");
+
+    expect(switchTheme("dark", document.getElementById("toggle"))).toBe(true);
+    expect(startViewTransition).not.toHaveBeenCalled();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(isThemeBusy()).toBe(false);
+  });
+
+  it("numa página de cascata, também troca na hora, sem a cascata", () => {
+    switchTheme("dark", document.getElementById("toggle"));
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.hasAttribute("data-theme-cascade-run")).toBe(false);
+    expect(document.querySelectorAll("[data-theme-sheen]")).toHaveLength(0);
+  });
+});
+
+describe("switchTheme na TV", () => {
+  beforeEach(() => {
+    document.documentElement.setAttribute("data-tv", "");
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-tv");
+  });
+
+  it("a landing da TV também ganha o círculo", () => {
+    document.querySelector("main")!.removeAttribute("data-theme-cascade");
+    switchTheme("dark", document.getElementById("toggle"));
+
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+  });
+
+  it("a página da suíte na TV também ganha a cascata", () => {
+    switchTheme("dark", document.getElementById("toggle"));
+
+    expect(document.documentElement.hasAttribute("data-theme-cascade-run")).toBe(true);
+  });
+});
+
+describe("switchTheme sem View Transitions", () => {
+  it("troca a cor na hora, sem esmaecer a página inteira", () => {
+    document.querySelector("main")!.removeAttribute("data-theme-cascade");
+    // @ts-expect-error: um navegador sem View Transitions.
+    delete document.startViewTransition;
+    switchTheme("dark", document.getElementById("toggle"));
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.hasAttribute("data-theme-fade")).toBe(false);
+    expect(document.querySelector("[data-theme-veil]")).toBeNull();
+    expect(isThemeBusy()).toBe(false);
   });
 });

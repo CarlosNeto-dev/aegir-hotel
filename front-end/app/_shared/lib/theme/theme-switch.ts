@@ -4,8 +4,10 @@ import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
  * A troca de tema. O tema novo se espalha como um círculo que nasce do centro
  * do controle clicado e cresce até o canto mais longe da tela (View
  * Transitions: o navegador fotografa a tela antiga e a nova, viva, aparece por
- * um clip-path circle()). Sem a API, as cores esmaecem juntas. Com menos
- * movimento, na TV ou com a aba escondida, troca na hora.
+ * um clip-path circle()). Sem a API (uma TV com navegador velho), no Samsung
+ * Internet, com menos movimento ou com a aba escondida, a cor troca na hora
+ * (só o ícone do controle anima, no CSS dele). Na TV que tem a API, anima
+ * igual (decisão do Neto, 2026-12-06).
  *
  * Numa página que é uma foto inteira ([data-theme-cascade], a da suíte), o
  * círculo não teria o que mostrar: a foto é a mesma nos dois temas. Ali cada
@@ -23,7 +25,6 @@ export const THEME_CONTROL = "[data-theme-control]";
 
 const REVEAL_MS = 900;
 const REVEAL_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
-const FADE_MS = 320;
 
 const CASCADE_PAGE = "[data-theme-cascade]";
 const THEME_PIECE = "[data-theme-piece]";
@@ -32,6 +33,16 @@ const THEME_PIECE = "[data-theme-piece]";
 const CASCADE_SPREAD_MS = 480;
 const CASCADE_MS = 900;
 
+/*
+ * O Samsung Internet (num motor do Chrome mais antigo) desenha a transição a
+ * partir do topo da barra de endereço, não do topo da página: durante o
+ * círculo a tela inteira subia e o círculo nascia acima do controle. O CSS não
+ * corrige, porque o Chrome desenha certo e um ajuste fixo o estragaria. Lá
+ * a cor troca na hora, como no começo do site: esmaecer a página inteira (o
+ * plano B antigo) travava o celular por segundos.
+ */
+const OFFSET_TRANSITIONS = /SamsungBrowser\//;
+
 // O que recebe clique durante a revelação (o Chrome manda todo clique para o <html>).
 const WIPE_CONTROL =
   "a[href], button, input, select, textarea, label, summary, [role='button'], [role='tab'], [tabindex]:not([tabindex='-1'])";
@@ -39,7 +50,6 @@ const WIPE_CONTROL =
 type Wipe = { transition: ViewTransition; finish: () => void; animation: Animation | null };
 
 let wipe: Wipe | null = null;
-let fadeTimer = 0;
 let cascadeTimer = 0;
 let busy = false;
 const busyListeners = new Set<(busy: boolean) => void>();
@@ -123,23 +133,6 @@ function revealOrigin(origin?: Element | null) {
   // Até o canto mais distante: no fim o círculo cobre a tela inteira.
   const radius = Math.ceil(Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))) + 2;
   return { x: Math.round(cx), y: Math.round(cy), radius };
-}
-
-function endFade() {
-  window.clearTimeout(fadeTimer);
-  fadeTimer = 0;
-  document.documentElement.removeAttribute("data-theme-fade");
-  setBusy(false);
-}
-
-function crossfade(value: Theme) {
-  const root = document.documentElement;
-  root.setAttribute("data-theme-fade", "");
-  setBusy(true);
-  // A transição precisa valer antes de as cores mudarem.
-  void root.offsetWidth;
-  applyTheme(value);
-  fadeTimer = window.setTimeout(endFade, FADE_MS + 60);
 }
 
 function endCascade() {
@@ -286,11 +279,16 @@ function circleReveal(value: Theme, origin?: Element | null) {
         root.removeAttribute("data-theme-wipe");
       }
       // A trava só cai quando esta revelação acabou de verdade.
-      if (!wipe && !fadeTimer && !cascadeTimer) setBusy(false);
+      if (!wipe && !cascadeTimer) setBusy(false);
     });
 }
 
-/* Termina na hora a revelação (ou o esmaecer) que estiver no ar. */
+/* O Samsung Internet, que desenha a transição deslocada (OFFSET_TRANSITIONS). */
+function drawsTransitionsOffset(): boolean {
+  return OFFSET_TRANSITIONS.test(navigator.userAgent);
+}
+
+/* Termina na hora a troca que estiver no ar (o círculo ou a cascata). */
 export function settleTheme() {
   if (wipe) {
     const running = wipe;
@@ -306,7 +304,6 @@ export function settleTheme() {
     }
     document.documentElement.removeAttribute("data-theme-wipe");
   }
-  if (fadeTimer) endFade();
   if (cascadeTimer) endCascade();
 }
 
@@ -320,11 +317,10 @@ export function switchTheme(next: Theme, origin?: Element | null): boolean {
     applyTheme(next);
     return true;
   }
-  const instant =
-    prefersLessMotion() || document.hidden || document.documentElement.hasAttribute("data-tv");
+  const instant = prefersLessMotion() || document.hidden || drawsTransitionsOffset();
   if (instant) applyTheme(next);
   else if (document.querySelector(CASCADE_PAGE)) cascade(next, origin);
   else if (typeof document.startViewTransition === "function") circleReveal(next, origin);
-  else crossfade(next);
+  else applyTheme(next);
   return true;
 }
