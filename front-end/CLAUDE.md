@@ -215,9 +215,11 @@ before claiming the production image is green.
   it offers "Entrar" (the panel); after sign-in the list loads without a
   reload, and a late answer from another account is dropped. Loading,
   empty and error states. `PENDENTE` and `CONFIRMADA` cards can be cancelled
-  with an inline confirmation; the API decides the 72-hour deadline. A 200
-  replaces the card with the returned reservation, while 404/409 show the
-  API detail. The empty state (`BookingsEmpty`) is one
+  with an inline confirmation. `PENDENTE` asks "Cancelar esta reserva?";
+  `CONFIRMADA` says the full value is refunded up to 72 hours before check-in.
+  The API decides eligibility. A 200 replaces the card with the returned
+  reservation, while 404/409 show the API detail. The empty state
+  (`BookingsEmpty`) is one
   centred column: the title, "Você ainda não tem reservas.", links to
   `/acomodacoes` and `/`, and a postcard not yet sent (photo front, blank
   back with an empty stamp box, no postmark, because there is no stay
