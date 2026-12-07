@@ -33,10 +33,14 @@ const BOOK_LABEL = "Reservar esta suíte";
 /*
  * Algo do modo reserva está aberto (gaveta, lista de suítes, calendário)? O
  * Voltar é dele primeiro. Pergunta à tela, e não a quem ouviu a tecla: este
- * ouvinte roda antes (captura), com o aberto ainda aberto.
+ * ouvinte roda antes (captura), com o aberto ainda aberto. Um diálogo dentro
+ * de [inert] não conta: é o calendário que fecha em sanfona e fica montado até
+ * o fim da animação.
  */
 function bookingHasOpen(): boolean {
-  return document.querySelector('[data-tv-booking] [aria-expanded="true"], [data-tv-booking] [role="dialog"]') !== null;
+  if (document.querySelector('[data-tv-booking] [aria-expanded="true"]')) return true;
+  const dialogs = document.querySelectorAll("[data-tv-booking] [role='dialog']");
+  return Array.from(dialogs).some((dialog) => !dialog.closest("[inert]"));
 }
 
 /*

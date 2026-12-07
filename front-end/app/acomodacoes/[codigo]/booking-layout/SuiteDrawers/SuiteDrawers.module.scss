@@ -56,6 +56,10 @@ $bar: 10px;
   display: grid;
   flex: 0 1 auto;
   grid-template-rows: auto 0fr;
+  // Enquanto o fr anda abaixo de 1, a sobra de altura iria para a linha auto
+  // (o botão), que esticava e empurrava o texto: ele nascia baixo e subia.
+  // Com start, a sobra fica embaixo, escondida, e o texto não anda.
+  align-content: start;
   width: max-content;
   max-width: 100%;
   min-height: 0;

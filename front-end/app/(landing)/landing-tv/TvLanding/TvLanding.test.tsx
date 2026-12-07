@@ -7,7 +7,7 @@ const { toggle, panels, catalog, booking } = vi.hoisted(() => ({
   toggle: vi.fn(),
   panels: { layer: null as string | null },
   catalog: { data: null as AccommodationType[] | null, loading: true },
-  booking: { expanded: false },
+  booking: { expanded: false, closing: false },
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
@@ -49,6 +49,11 @@ vi.mock("../TvBooking/TvBooking", () => ({
       <button type="button" aria-expanded={booking.expanded}>
         Gaveta
       </button>
+      {booking.closing && (
+        <div inert>
+          <div role="dialog" aria-label="Calendário fechando" />
+        </div>
+      )}
     </div>
   ),
 }));
@@ -93,6 +98,7 @@ beforeEach(() => {
   catalog.data = null;
   catalog.loading = true;
   booking.expanded = false;
+  booking.closing = false;
 });
 
 afterEach(() => {
@@ -225,6 +231,15 @@ describe("TvLanding", () => {
       fireEvent.keyDown(window, { key: "Escape" });
 
       expect(bookingMode()).not.toBeNull();
+    });
+
+    it("um calendário que ainda está fechando (inert) não segura o Voltar", () => {
+      booking.closing = true;
+      enterB();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+
+      expect(bookingMode()).toBeNull();
     });
 
     it("com um painel aberto, as teclas não mexem no modo reserva", () => {

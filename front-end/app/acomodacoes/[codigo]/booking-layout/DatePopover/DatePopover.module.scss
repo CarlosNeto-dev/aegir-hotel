@@ -127,6 +127,66 @@
     }
   }
 
+  // Na TV o calendário mora dentro do painel "Sua reserva" (TvBookingPanel):
+  // sem cartão próprio, maior para ser lido a 3 m, e as noites à esquerda.
+  :global([data-booking-tv]) & {
+    width: 100%;
+    padding: 1.6rem 0.8rem 0.4rem;
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    .head {
+      margin-bottom: 1.2rem;
+    }
+
+    .month {
+      font-size: 2.8rem;
+    }
+
+    .arrow {
+      width: 4.4rem;
+      height: 4.4rem;
+      font-size: 2.2rem;
+    }
+
+    .grid {
+      th {
+        padding-bottom: 1rem;
+        font-size: 1.4rem;
+      }
+
+      td {
+        height: 5rem;
+        font-size: 2.2rem;
+
+        // As pontas ficam círculos, não ovais: a casa é mais larga que alta.
+        &::before {
+          width: 5rem;
+          margin-inline: auto;
+        }
+
+        // Sobre o vidro, o botão escuro do tema escuro some: as pontas usam
+        // a tinta (clara no escuro, escura no claro).
+        &[data-range="start"],
+        &[data-range="end"]:not([data-preview]) {
+          color: var(--color-paper);
+
+          &::before {
+            background: var(--color-ink);
+          }
+        }
+      }
+    }
+
+    .foot {
+      flex-direction: row-reverse;
+      margin-top: 1rem;
+      padding-top: 1.2rem;
+      font-size: 1.8rem;
+    }
+  }
+
   // Num celular estreito as duas partes não cabem lado a lado: as noites
   // descem inteiras para a linha de baixo, em vez de cada uma quebrar no meio.
   .foot {
