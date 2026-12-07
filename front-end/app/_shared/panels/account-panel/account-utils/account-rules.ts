@@ -4,6 +4,12 @@ import type { FieldErrors, FormField } from "@/app/_shared/lib/api/endpoints/aut
 export type SignUpValues = Record<FormField, string>;
 
 /*
+ * Um item da lista de regras da senha que se marca enquanto a pessoa digita
+ * (/dados-da-conta): o texto do item e se a senha já cumpre.
+ */
+export type PasswordCheck = { id: string; label: string; ok: boolean };
+
+/*
  * As regras da conta num lugar só: o cadastro (painel) e a troca de senha
  * (/redefinir-senha) usam as mesmas. Os limites são os da API (register e
  * reset-password), repetidos aqui só para avisar antes de enviar; quem decide
@@ -34,12 +40,28 @@ function hasDigit(value: string): boolean {
  * O que a senha precisa ter, na ordem da frase. "Símbolo" é o que a API
  * chama assim: um caractere que não seja letra, número nem espaço. As
  * classes Unicode aceitam letras com acento (É conta como maiúscula).
+ * missing entra na frase de erro; label, na lista que se marca ao digitar.
  */
 const PASSWORD_PARTS = [
-  { matches: (value: string) => /\p{Lu}/u.test(value), missing: "uma letra maiúscula" },
-  { matches: (value: string) => /\p{Ll}/u.test(value), missing: "uma letra minúscula" },
-  { matches: hasDigit, missing: "um número" },
-  { matches: (value: string) => /[^\p{L}\p{N}\s]/u.test(value), missing: "um símbolo" },
+  {
+    id: "upper",
+    matches: (value: string) => /\p{Lu}/u.test(value),
+    missing: "uma letra maiúscula",
+    label: "Uma letra maiúscula",
+  },
+  {
+    id: "lower",
+    matches: (value: string) => /\p{Ll}/u.test(value),
+    missing: "uma letra minúscula",
+    label: "Uma letra minúscula",
+  },
+  { id: "digit", matches: hasDigit, missing: "um número", label: "Um número" },
+  {
+    id: "symbol",
+    matches: (value: string) => /[^\p{L}\p{N}\s]/u.test(value),
+    missing: "um símbolo",
+    label: "Um símbolo (como ! ou #)",
+  },
 ] as const;
 
 /*
@@ -96,6 +118,22 @@ export function checkPassword(value: string): string | null {
   if (short) return `A senha precisa ter pelo menos ${PASSWORD_MIN} caracteres.`;
   if (missing.length > 0) return `Falta na senha: ${listWords(missing)}.`;
   return null;
+}
+
+/*
+ * A regra da senha como lista, item por item, para marcar ao vivo. Sai das
+ * mesmas partes do checkPassword: todos os itens cumpridos é o mesmo que
+ * checkPassword devolver null.
+ */
+export function passwordChecks(value: string): PasswordCheck[] {
+  const size = characters(value);
+  const length = {
+    id: "length",
+    label: `De ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`,
+    ok: size >= PASSWORD_MIN && size <= PASSWORD_MAX,
+  };
+
+  return [length, ...PASSWORD_PARTS.map(({ id, label, matches }) => ({ id, label, ok: matches(value) }))];
 }
 
 /* Uma checagem por campo, na ordem do formulário. */

@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const { get, post, patch } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 
 vi.mock("../core/client", () => ({
-  client: { GET: get, POST: post },
+  client: { GET: get, POST: post, PATCH: patch },
 }));
 
 import {
+  changeName,
+  changePassword,
   fetchSessionUser,
   login,
   logout,
@@ -26,6 +28,7 @@ const USER = {
 afterEach(() => {
   get.mockReset();
   post.mockReset();
+  patch.mockReset();
 });
 
 describe("requestPasswordReset", () => {
@@ -275,5 +278,140 @@ describe("logout", () => {
     post.mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(logout()).resolves.toBeUndefined();
+  });
+});
+
+describe("changeName", () => {
+  it("envia o nome sem espaços nas pontas e devolve o usuário do 200", async () => {
+    const renamed = { ...USER, nome: "Ana Souza" };
+    patch.mockResolvedValue({ data: renamed, response: { status: 200 } });
+
+    expect(await changeName("  Ana Souza ")).toEqual({ ok: true, user: renamed });
+    expect(patch).toHaveBeenCalledWith("/api/auth/me", { body: { nome: "Ana Souza" } });
+  });
+
+  it("o 401 (já sem renovação) é a sessão encerrada", async () => {
+    patch.mockResolvedValue({ response: { status: 401 }, error: { detail: "Autenticação inválida." } });
+
+    expect(await changeName("Ana Souza")).toEqual({
+      ok: false,
+      sessionEnded: true,
+      errors: { form: "Sua sessão terminou. Entre de novo para salvar." },
+    });
+  });
+
+  it("põe o 422 no campo do nome, mesmo quando vem em texto", async () => {
+    patch.mockResolvedValue({
+      response: { status: 422 },
+      error: { detail: [{ loc: ["body", "nome"], type: "string_too_short", msg: "Nome curto." }] },
+    });
+
+    expect(await changeName("An")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { name: "Nome curto." },
+    });
+
+    patch.mockResolvedValue({ response: { status: 422 }, error: { detail: "Nome inválido." } });
+
+    expect(await changeName("An")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { name: "Nome inválido." },
+    });
+  });
+
+  it("usa uma frase própria no 415 e em outros erros", async () => {
+    patch.mockResolvedValue({ response: { status: 415 }, error: { detail: "O corpo deve usar application/json." } });
+
+    expect(await changeName("Ana Souza")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { form: "Não foi possível salvar o nome agora. Tente de novo." },
+    });
+  });
+
+  it("avisa quando a rede falha", async () => {
+    patch.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    expect(await changeName("Ana Souza")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { form: "Sem conexão com o servidor. Tente de novo." },
+    });
+  });
+});
+
+describe("changePassword", () => {
+  it("envia as duas senhas como foram digitadas e dá certo com 204", async () => {
+    post.mockResolvedValue({ response: { status: 204 } });
+
+    expect(await changePassword(" Antiga#1", "Nova#2026")).toEqual({ ok: true });
+    expect(post).toHaveBeenCalledWith("/api/auth/change-password", {
+      body: { senha_atual: " Antiga#1", senha_nova: "Nova#2026" },
+    });
+  });
+
+  it("o 403 é a senha atual errada, no campo dela, sem encerrar a sessão", async () => {
+    post.mockResolvedValue({ response: { status: 403 }, error: { detail: "Senha atual incorreta." } });
+
+    expect(await changePassword("errada", "Nova#2026")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { currentPassword: "Senha atual incorreta." },
+    });
+  });
+
+  it("o 401 é a sessão encerrada", async () => {
+    post.mockResolvedValue({ response: { status: 401 }, error: { detail: "Autenticação inválida." } });
+
+    expect(await changePassword("Antiga#1", "Nova#2026")).toEqual({
+      ok: false,
+      sessionEnded: true,
+      errors: { form: "Sua sessão terminou. Entre de novo para salvar." },
+    });
+  });
+
+  it("põe cada msg do 422 no campo certo, e o que não conhece no formulário", async () => {
+    post.mockResolvedValue({
+      response: { status: 422 },
+      error: {
+        detail: [
+          { loc: ["body", "senha_nova"], type: "value_error", msg: "Falta um símbolo." },
+          { loc: ["body", "senha_atual"], type: "string_too_short", msg: "Informe a senha atual." },
+          { loc: ["body"], type: "missing", msg: "Corpo inválido." },
+        ],
+      },
+    });
+
+    expect(await changePassword("", "Nova2026")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: {
+        newPassword: "Falta um símbolo.",
+        currentPassword: "Informe a senha atual.",
+        form: "Corpo inválido.",
+      },
+    });
+  });
+
+  it("usa uma frase própria em outros erros", async () => {
+    post.mockResolvedValue({ response: { status: 500 }, error: { detail: "Erro interno." } });
+
+    expect(await changePassword("Antiga#1", "Nova#2026")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { form: "Não foi possível trocar a senha agora. Tente de novo." },
+    });
+  });
+
+  it("avisa quando a rede falha", async () => {
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    expect(await changePassword("Antiga#1", "Nova#2026")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { form: "Sem conexão com o servidor. Tente de novo." },
+    });
   });
 });

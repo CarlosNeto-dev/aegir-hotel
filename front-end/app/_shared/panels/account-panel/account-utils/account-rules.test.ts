@@ -1,5 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { checkPassword, signUpErrors, signUpFieldError } from "./account-rules";
+import { checkPassword, passwordChecks, signUpErrors, signUpFieldError } from "./account-rules";
+
+describe("passwordChecks", () => {
+  it("lista o tamanho e as quatro partes, na ordem da frase da regra", () => {
+    expect(passwordChecks("").map((check) => check.label)).toEqual([
+      "De 8 a 128 caracteres",
+      "Uma letra maiúscula",
+      "Uma letra minúscula",
+      "Um número",
+      "Um símbolo (como ! ou #)",
+    ]);
+  });
+
+  it("marca o que a senha já cumpre", () => {
+    const done = Object.fromEntries(passwordChecks("Milos2026").map((check) => [check.id, check.ok]));
+
+    expect(done).toEqual({ length: true, upper: true, lower: true, digit: true, symbol: false });
+  });
+
+  it("acima de 128 caracteres o tamanho deixa de valer", () => {
+    expect(passwordChecks(`Aa1!${"a".repeat(125)}`)[0].ok).toBe(false);
+  });
+
+  it.each(["", "abc", "Senha123", "senha#123", "Égua_2026", "Senha#123", `Aa1!${"a".repeat(125)}`, "Aa1 aaaa"])(
+    "tudo cumprido é o mesmo que checkPassword aceitar (%s)",
+    (value) => {
+      expect(passwordChecks(value).every((check) => check.ok)).toBe(checkPassword(value) === null);
+    },
+  );
+});
 
 const VALID = { name: "Ana Lima", email: "ana@exemplo.com", password: "Senha#123" };
 

@@ -12,9 +12,11 @@ import {
 } from "react";
 import { onSessionExpired } from "@/app/_shared/lib/api/core/session-refresh";
 import {
+  changeName as requestNameChange,
   fetchSessionUser,
   login,
   logout,
+  type FieldErrors,
 } from "@/app/_shared/lib/api/endpoints/auth";
 import { hasSessionHint, setSessionHint, toGuest, type Guest } from "../auth-utils";
 
@@ -32,10 +34,16 @@ type AuthStatus = "loading" | "ready";
 export type SignInFailure = { message: string; credentials: boolean };
 
 /*
- * signIn devolve a falha para a tela mostrar, ou null quando deu
- * certo. Assim a tela não precisa conhecer status HTTP. sessionEndings conta
- * quantas vezes a sessão de alguém logado terminou sozinha (o refresh foi
- * recusado); o painel da conta observa esse número para abrir o Entrar.
+ * Por que a troca de nome falhou: os erros já no campo (ou no formulário) e
+ * se foi a sessão que acabou (401), que não é culpa do campo.
+ */
+export type NameChangeFailure = { sessionEnded: boolean; errors: FieldErrors };
+
+/*
+ * signIn e changeName devolvem a falha para a tela mostrar, ou null quando
+ * deu certo. Assim a tela não precisa conhecer status HTTP. sessionEndings
+ * conta quantas vezes a sessão de alguém logado terminou sozinha (o refresh
+ * foi recusado); o painel da conta observa esse número para abrir o Entrar.
  */
 type AuthContextValue = {
   guest: Guest | null;
@@ -43,6 +51,7 @@ type AuthContextValue = {
   sessionEndings: number;
   signIn: (email: string, password: string) => Promise<SignInFailure | null>;
   signOut: () => Promise<void>;
+  changeName: (name: string) => Promise<NameChangeFailure | null>;
 };
 
 const SESSION_LOST = "Não foi possível abrir a sua sessão. Tente de novo.";
@@ -122,9 +131,23 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     setGuest(null);
   }, []);
 
+  /*
+   * O nome novo vale na hora em todo o site (header, painel, página), com o
+   * usuário que o PATCH devolveu: nada de recarregar nem de perguntar ao /me
+   * de novo. Se a sessão acabou no caminho, quem limpa o guest é o aviso de
+   * sessão vencida (onSessionExpired), como em qualquer outra chamada.
+   */
+  const changeName = useCallback(async (name: string) => {
+    const result = await requestNameChange(name);
+    if (!result.ok) return { sessionEnded: result.sessionEnded, errors: result.errors };
+
+    setGuest(toGuest(result.user));
+    return null;
+  }, []);
+
   const value = useMemo(
-    () => ({ guest, status, sessionEndings, signIn, signOut }),
-    [guest, status, sessionEndings, signIn, signOut],
+    () => ({ guest, status, sessionEndings, signIn, signOut, changeName }),
+    [guest, status, sessionEndings, signIn, signOut, changeName],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
