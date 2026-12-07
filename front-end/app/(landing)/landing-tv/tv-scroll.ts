@@ -11,6 +11,7 @@ const STEP = 0.7;
 /* Menos que 1px de sobra é arredondamento, não texto escondido. */
 const SLACK = 1;
 
+/* Se sobra texto escondido acima (above) e abaixo (below) da parte visível. */
 export type ScrollEdges = { above: boolean; below: boolean };
 
 /* Há texto escondido acima ou abaixo? Liga o degradê e a seta "continua". */

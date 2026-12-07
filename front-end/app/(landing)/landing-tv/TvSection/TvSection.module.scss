@@ -4,6 +4,8 @@
 // A página de uma seção ocupa quase a tela inteira: texto à esquerda, foto
 // grande à direita e a faixa curva dos lugares embaixo. Cores do tema (papel
 // e tinta), medidas em --u (o quadro 16:9) e textos que crescem com --tv-text.
+
+// O texto secundário: a tinta com 78%, misturada ao papel.
 $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
 
 .root {

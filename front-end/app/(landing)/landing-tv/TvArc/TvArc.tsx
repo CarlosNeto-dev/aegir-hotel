@@ -10,15 +10,16 @@ type TvArcProps = {
   index: number;
   onChoose: (index: number) => void;
   size?: "large" | "small";
-  // Só o arco da vista ativa recebe o foco de verdade (para o leitor de tela).
+  /* Só o arco da vista ativa recebe o foco de verdade (para o leitor de tela). */
   active: boolean;
   labelFor: (item: TvItem) => string;
 };
 
-// Quantos cartões aparecem de cada lado do escolhido.
+/* Quantos cartões aparecem de cada lado do escolhido. */
 const SIDE = { large: 5, small: 4 } as const;
 
-function pad(value: number) {
+/* O número do cartão, contado a partir de 1 e com dois dígitos ("01"). */
+function pad(value: number): string {
   return String(value + 1).padStart(2, "0");
 }
 

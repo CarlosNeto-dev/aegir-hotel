@@ -9,7 +9,6 @@ import {
   boxOf,
   IMG_PER_UNIT,
   WORLD,
-  type Box,
 } from "../../landing-layout/LandingMain/sections/IslandSection/island-map";
 
 /*
@@ -21,11 +20,6 @@ import {
  * Os passos: 0 = a ilha inteira; 1…n = um lugar cada (SPOTS[passo − 1]).
  */
 
-/* O lugar de um passo, ou null na visão geral. */
-export function spotAt(step: number): Spot | null {
-  return step > 0 ? (SPOTS[step - 1] ?? null) : null;
-}
-
 /*
  * A área livre do mapa dentro do quadro 16:9 da TV, em frações dele: à
  * direita do cartão (que ocupa de 4u a 34u), abaixo da dica e acima da
@@ -33,6 +27,15 @@ export function spotAt(step: number): Spot | null {
  */
 export const FREE_FRACTION = { x: 0.37, y: 0.12, w: 0.6, h: 0.68 } as const;
 
+/* O zoom mais perto: 1,25 px da tela por px da imagem, para o relevo não borrar. */
+export const Z_MAX = IMG_PER_UNIT * 1.25;
+
+/* O lugar de um passo, ou null na visão geral. */
+export function spotAt(step: number): Spot | null {
+  return step > 0 ? (SPOTS[step - 1] ?? null) : null;
+}
+
+/* A área livre (FREE_FRACTION) em px, para um quadro com este tamanho. */
 export function freeArea(width: number, height: number): Free {
   return {
     x: width * FREE_FRACTION.x,
@@ -41,9 +44,6 @@ export function freeArea(width: number, height: number): Free {
     h: height * FREE_FRACTION.h,
   };
 }
-
-/* O zoom mais perto: 1,25 px da tela por px da imagem, para o relevo não borrar. */
-export const Z_MAX = IMG_PER_UNIT * 1.25;
 
 /*
  * A câmera de um passo. Na visão geral, a ilha inteira. Num lugar, o caminho
@@ -54,7 +54,7 @@ export function stepCamera(step: number, free: Free): Camera {
   const base = overviewCamera(WORLD.island, free);
   if (!spotAt(step)) return base;
 
-  const box: Box = boxOf(WORLD.routes[step - 1]);
+  const box = boxOf(WORLD.routes[step - 1]);
   const w = Math.max(box.x1 - box.x0, 1e-3);
   const h = Math.max(box.y1 - box.y0, 1e-3);
   const near = Math.max(Z_MAX, base.z * 1.4);
@@ -79,19 +79,21 @@ export function easeInOut(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
+/* A caixa da ilha no mundo e o tamanho dela: a base das contas do MINI. */
+const ISLAND_BOX = WORLD.island;
+const BOX_W = ISLAND_BOX.x1 - ISLAND_BOX.x0;
+const BOX_H = ISLAND_BOX.y1 - ISLAND_BOX.y0;
+
+/* Um valor em % para o CSS, com no máximo duas casas decimais. */
+function percent(value: number): string {
+  return `${(Math.round(value * 100) / 100).toString()}%`;
+}
+
 /*
  * O mapa pequeno do cartão do arco: a caixa da ilha preenche o cartão. Tudo
  * em % da caixa, para o CSS escalar junto: onde a imagem fica e onde cai
  * cada ponto (os lugares e o hotel).
  */
-const ISLAND_BOX = WORLD.island;
-const BOX_W = ISLAND_BOX.x1 - ISLAND_BOX.x0;
-const BOX_H = ISLAND_BOX.y1 - ISLAND_BOX.y0;
-
-function percent(value: number): string {
-  return `${(Math.round(value * 100) / 100).toString()}%`;
-}
-
 export const MINI = {
   /* A proporção da caixa da ilha (largura / altura). */
   aspect: BOX_W / BOX_H,

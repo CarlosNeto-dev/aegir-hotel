@@ -19,16 +19,25 @@ import { tvChapters } from "../tv-chapters";
 import { scrollPage } from "../tv-scroll";
 import styles from "./TvLanding.module.scss";
 
-// chapter = null: o coverflow das seções. chapter = n: a página da seção n.
-// bar = true: o foco subiu para a barra (Reservar, conta, Tema e Ajustes).
-// booking = true: o modo reserva da suíte (o capítulo "Onde dormir" fica
-// guardado em chapter, para o Voltar).
+/*
+ * chapter = null: o coverflow das seções. chapter = n: a página da seção n.
+ * bar = true: o foco subiu para a barra (Reservar, conta, Tema e Ajustes).
+ * booking = true: o modo reserva da suíte (o capítulo "Onde dormir" fica
+ * guardado em chapter, para o Voltar).
+ */
 type View = { chapter: number | null; index: number; item: number; bar: boolean; booking: boolean };
 
 /* O capítulo das suítes e o item de aviso dele (catálogo carregando, com erro ou vazio). */
 const SUITES = "suites";
 const NOTICE = "catalogo";
+
+/* O texto do botão de ação da página de uma suíte, que faz o mesmo que o OK. */
 const BOOK_LABEL = "Reservar esta suíte";
+
+/* As teclas que contam como OK: Enter e espaço. */
+function isOkKey(event: KeyboardEvent): boolean {
+  return event.key === "Enter" || event.key === " ";
+}
 
 /*
  * Algo do modo reserva está aberto (gaveta, lista de suítes, calendário)? O
@@ -110,12 +119,14 @@ export default function TvLanding() {
     [chapters, suitesAt],
   );
 
+  /* OK (ou o botão da página) numa suíte de "Onde dormir": abre o modo reserva dela. */
   const enterBooking = useCallback(() => {
     if (!canBook || !itemId) return;
     booking.onSuite(itemId);
     setView((now) => ({ ...now, booking: true, bar: false }));
   }, [canBook, itemId, booking]);
 
+  /* Voltar do modo reserva: "Onde dormir" aberto na suíte que estava sendo reservada. */
   const leaveBooking = useCallback(() => {
     const at = itemOf(booking.suite?.code);
     setView((now) => ({ ...now, booking: false, chapter: suitesAt, index: suitesAt, item: at }));
@@ -130,18 +141,22 @@ export default function TvLanding() {
     setView((now) => ({ ...now, chapter: suitesAt, index: suitesAt, item: at, bar: false }));
   }, [suitesAt, error, retry, itemOf, booking.suite]);
 
-  // Quem chegou por /acomodacoes ou pela página de uma suíte (TvRedirect)
-  // deixou um pedido. Ele é lido uma vez, ao montar; um segundo efeito de
-  // montagem (StrictMode) lê vazio e não apaga o que já foi guardado.
+  /*
+   * Quem chegou por /acomodacoes ou pela página de uma suíte (TvRedirect)
+   * deixou um pedido. Ele é lido uma vez, ao montar; um segundo efeito de
+   * montagem (StrictMode) lê vazio e não apaga o que já foi guardado.
+   */
   const requestRef = useRef<TvBookingRequest | null>(null);
   useEffect(() => {
     const request = takeTvBookingRequest();
     if (request) requestRef.current = request;
   }, []);
 
-  // O pedido de uma suíte espera o catálogo (um código que não existe cai na
-  // primeira, como no endereço); sem código, ou com o catálogo em erro, abre
-  // "Onde dormir", que mostra o aviso.
+  /*
+   * O pedido de uma suíte espera o catálogo (um código que não existe cai na
+   * primeira, como no endereço); sem código, ou com o catálogo em erro, abre
+   * "Onde dormir", que mostra o aviso.
+   */
   const { onSuite } = booking;
   useEffect(() => {
     const request = requestRef.current;
@@ -161,6 +176,7 @@ export default function TvLanding() {
     }));
   }, [suites, error, suitesAt, itemOf, onSuite]);
 
+  /* ◀ ▶: troca a seção no arco, ou o item dentro da seção aberta, sem passar das pontas. */
   const move = useCallback(
     (step: number) =>
       setView((now) => {
@@ -181,7 +197,7 @@ export default function TvLanding() {
 
   const close = useCallback(() => setView((now) => ({ ...now, chapter: null })), []);
 
-  // Fase de captura + preventDefault: a rolagem pelo teclado não reage.
+  /* Fase de captura + preventDefault: a rolagem pelo teclado não reage. */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (layer || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -208,9 +224,9 @@ export default function TvLanding() {
       } else if (event.key === "ArrowRight") move(1);
       else if (event.key === "ArrowLeft") move(-1);
       else if (view.chapter !== null && event.key === "ArrowDown") scrollPage(pageText(), 1);
-      else if (view.chapter !== null && (event.key === "Enter" || event.key === " ")) {
+      else if (view.chapter !== null && isOkKey(event)) {
         if (canBook) enterBooking();
-      } else if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") open();
+      } else if (isOkKey(event) || event.key === "ArrowDown") open();
       else if (event.key === "ArrowUp" && view.chapter === null) {
         setView((now) => ({ ...now, bar: true }));
         barControls()[0]?.focus();
@@ -229,6 +245,7 @@ export default function TvLanding() {
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [layer, view.chapter, view.bar, inBooking, canBook, move, open, close, enterBooking, leaveBooking]);
 
+  /* Um clique no cartão já escolhido abre a seção; em outro, só passa a escolher ele. */
   const chooseChapter = (index: number) => {
     if (index === view.index) open();
     else setView((now) => ({ ...now, index }));

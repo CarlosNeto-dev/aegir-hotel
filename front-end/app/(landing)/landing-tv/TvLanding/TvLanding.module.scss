@@ -1,6 +1,10 @@
 @use "tools/mixins" as *;
 @use "tools/variables" as *;
 
+// O claro da marca e da dica no modo reserva: o mesmo do nome sobre a foto
+// (o $light do BookingStage).
+$light: #f6f2ec;
+
 // A landing da TV usa as cores do tema (papel e tinta): o botão de tema claro
 // e escuro vale aqui também. Os textos crescem com --tv-text (Tamanho do texto).
 .root {
@@ -141,11 +145,8 @@
 }
 
 // No modo reserva (TvBooking, por baixo do quadro) a foto toma a tela: o
-// quadro só leva a marca e a dica, claras sobre a foto, e deixa os cliques
-// passarem para o painel e as gavetas. O claro é o do nome sobre a foto
-// (o $light do BookingStage).
-$light: #f6f2ec;
-
+// quadro só leva a marca e a dica, claras sobre a foto ($light), e deixa os
+// cliques passarem para o painel e as gavetas.
 .root[data-booking] {
   .frame {
     pointer-events: none;

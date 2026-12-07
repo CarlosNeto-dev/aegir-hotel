@@ -3,6 +3,8 @@
 // "A ilha" na TV: o mapa ocupa o quadro 16:9 inteiro; o cartão do lugar fica
 // à esquerda, por cima do mar; a linha numerada dos lugares, embaixo. Medidas
 // em --u (1% do quadro) e textos que crescem com --tv-text, como no TvSection.
+
+// O texto secundário: a tinta com 78%, misturada ao papel.
 $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
 
 .root {

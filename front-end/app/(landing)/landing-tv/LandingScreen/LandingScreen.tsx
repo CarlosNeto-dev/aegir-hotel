@@ -15,7 +15,7 @@ import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 export default function LandingScreen({ tv, children }: { tv: ReactNode; children: ReactNode }) {
   const onTv = useTvMode();
 
-  // A marca no <html> esconde o header e trava a rolagem (veja _tv.scss).
+  /* A marca no <html> esconde o header e trava a rolagem (veja _tv.scss). */
   useEffect(() => {
     const root = document.documentElement;
     root.toggleAttribute("data-tv-landing", onTv);
