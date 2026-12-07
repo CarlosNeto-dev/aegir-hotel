@@ -1,13 +1,10 @@
 import FactList from "@/app/_shared/catalog/FactList/FactList";
 import { JOURNEY_PLACES } from "@/app/_shared/lib/data/places";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
+import { twoDigits } from "../../main-utils/two-digits";
 import VanishText from "@/app/_shared/text/VanishText/VanishText";
 import { photoOnLeft } from "../OpeningSection/story-layout";
 import styles from "./JourneySection.module.scss";
-
-function pad(value: number) {
-  return String(value).padStart(2, "0");
-}
 
 /*
  * Os lugares do percurso. Na cena, a foto de cada um é a da roda, que voa
@@ -19,6 +16,7 @@ export default function JourneySection() {
   return (
     <div id="percurso" className={styles.root}>
       {JOURNEY_PLACES.map((place, index) => {
+        /* A foto 0 da roda é a do hotel (RING_PLACES): o lugar `index` é a foto seguinte. */
         const ringIndex = index + 1;
 
         return (
@@ -38,7 +36,7 @@ export default function JourneySection() {
             />
             <div className={styles.content}>
               <span className={styles.kicker} data-reveal>
-                {pad(index + 1)} · {place.kicker}
+                {twoDigits(index + 1)} · {place.kicker}
               </span>
               {place.headline && (
                 <VanishText

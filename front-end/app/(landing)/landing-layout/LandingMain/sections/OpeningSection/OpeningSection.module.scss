@@ -2,7 +2,112 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+// O mesmo corte do COMPACT_WIDTH (story-layout.ts), um pixel abaixo: o celular.
 $compact: 699px;
+
+/*
+ * A abertura parada: sem JavaScript (08.10), ou com movimento reduzido. A
+ * roda não gira, então a cena solta a altura e vira uma coluna: o texto de
+ * abertura, as mensagens, o percurso e o fechamento, um embaixo do outro.
+ */
+@mixin still-layout {
+  height: auto;
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6.4rem;
+    height: auto;
+    padding-block: 12rem 8rem;
+    overflow: visible;
+  }
+
+  .hero {
+    position: static;
+    width: auto;
+    translate: none;
+  }
+
+  .ring {
+    display: none;
+  }
+
+  .messages {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4.8rem;
+    padding: 0;
+  }
+
+  // O :nth-child da cena (o texto que sobe) pesa mais que .message sozinho.
+  .message,
+  .message:nth-child(n + 3) {
+    align-items: flex-start;
+    width: auto;
+    max-width: 60rem;
+    text-align: left;
+    visibility: visible;
+    translate: none;
+  }
+
+  .message.closingInScene {
+    display: none;
+  }
+
+  .message.closingAfter {
+    display: flex;
+  }
+}
+
+/*
+ * Com movimento reduzido, a mesma coluna ganha fotos: a do hotel no hero e
+ * uma por lugar (sem JavaScript, ficam de fora). É uma media query, e não um
+ * atributo posto pelo React, porque o servidor não sabe da preferência: com
+ * o atributo, a cena aparecia primeiro e pulava para a coluna depois.
+ */
+@mixin less-motion-layout {
+  @include still-layout;
+
+  .heroSlot {
+    display: none;
+  }
+
+  // Vence a regra que esconde o texto no celular baixo: aqui não há foto disputando a tela.
+  .lead {
+    display: block;
+  }
+
+  .heroPhoto {
+    display: block;
+  }
+
+  // Do tablet largo em diante, o texto à esquerda e a foto do hotel à direita, como na cena.
+  @media (min-width: 900px) {
+    // inset: auto apaga o top/left da cena; em relative eles empurrariam o hero para o lado.
+    .hero {
+      position: relative;
+      inset: auto;
+      justify-content: center;
+      max-width: none;
+      min-height: calc((100vw - 2 * var(--gutter)) * 0.322);
+    }
+
+    .kicker {
+      max-width: 50%;
+    }
+
+    .heroPhoto {
+      position: absolute;
+      top: 50%;
+      right: 0;
+      width: 46%;
+      translate: 0 -50%;
+    }
+  }
+}
 
 /*
  * A seção tem a altura da cena: uma tela mais o percurso da rolagem
@@ -213,110 +318,6 @@ $compact: 699px;
      depois do percurso (modo parado). O CSS mostra uma só. */
   .message.closingAfter {
     display: none;
-  }
-}
-
-/*
- * A abertura parada: sem JavaScript (08.10), ou com movimento reduzido. A
- * roda não gira, então a cena solta a altura e vira uma coluna: o texto de
- * abertura, as mensagens, o percurso e o fechamento, um embaixo do outro.
- */
-@mixin still-layout {
-  height: auto;
-
-  .stage {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 6.4rem;
-    height: auto;
-    padding-block: 12rem 8rem;
-    overflow: visible;
-  }
-
-  .hero {
-    position: static;
-    width: auto;
-    translate: none;
-  }
-
-  .ring {
-    display: none;
-  }
-
-  .messages {
-    position: static;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4.8rem;
-    padding: 0;
-  }
-
-  // O :nth-child da cena (o texto que sobe) pesa mais que .message sozinho.
-  .message,
-  .message:nth-child(n + 3) {
-    align-items: flex-start;
-    width: auto;
-    max-width: 60rem;
-    text-align: left;
-    visibility: visible;
-    translate: none;
-  }
-
-  .message.closingInScene {
-    display: none;
-  }
-
-  .message.closingAfter {
-    display: flex;
-  }
-}
-
-/*
- * Com movimento reduzido, a mesma coluna ganha fotos: a do hotel no hero e
- * uma por lugar (sem JavaScript, ficam de fora). É uma media query, e não um
- * atributo posto pelo React, porque o servidor não sabe da preferência: com
- * o atributo, a cena aparecia primeiro e pulava para a coluna depois.
- */
-@mixin less-motion-layout {
-  @include still-layout;
-
-  .heroSlot {
-    display: none;
-  }
-
-  // Vence a regra que esconde o texto no celular baixo: aqui não há foto disputando a tela.
-  .lead {
-    display: block;
-  }
-
-  .heroPhoto {
-    display: block;
-  }
-
-  // Do tablet largo em diante, o texto à esquerda e a foto do hotel à direita, como na cena.
-  @media (min-width: 900px) {
-    // inset: auto apaga o top/left da cena; em relative eles empurrariam o hero para o lado.
-    .hero {
-      position: relative;
-      inset: auto;
-      justify-content: center;
-      max-width: none;
-      min-height: calc((100vw - 2 * var(--gutter)) * 0.322);
-    }
-
-    .kicker {
-      max-width: 50%;
-    }
-
-    .heroPhoto {
-      position: absolute;
-      top: 50%;
-      right: 0;
-      width: 46%;
-      translate: 0 -50%;
-    }
   }
 }
 

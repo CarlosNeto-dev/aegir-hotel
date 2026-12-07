@@ -6,7 +6,15 @@ import {
   type AccommodationTypesResult,
 } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 
+/* null só fora do CatalogProvider: o useCatalog transforma isso em erro. */
 const CatalogContext = createContext<AccommodationTypesResult | null>(null);
+
+/* O catálogo da landing. Fora do CatalogProvider é erro de montagem, não um estado vazio. */
+export function useCatalog(): AccommodationTypesResult {
+  const catalog = useContext(CatalogContext);
+  if (!catalog) throw new Error("useCatalog precisa estar dentro do CatalogProvider");
+  return catalog;
+}
 
 /*
  * Uma busca só do catálogo para a landing inteira: seções, rodapé e TV leem
@@ -18,11 +26,4 @@ export default function CatalogProvider({ children }: { children: ReactNode }) {
   const catalog = useAccommodationTypes();
 
   return <CatalogContext.Provider value={catalog}>{children}</CatalogContext.Provider>;
-}
-
-/* O catálogo da landing. Fora do CatalogProvider é erro de montagem, não um estado vazio. */
-export function useCatalog(): AccommodationTypesResult {
-  const catalog = useContext(CatalogContext);
-  if (!catalog) throw new Error("useCatalog precisa estar dentro do CatalogProvider");
-  return catalog;
 }

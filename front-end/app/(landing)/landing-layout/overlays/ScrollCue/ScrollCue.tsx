@@ -9,17 +9,27 @@ import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { cueBlocked } from "./cue-blocked";
 import styles from "./ScrollCue.module.scss";
 
+/* Quanto tempo sem mexer até o botão aparecer. */
 const IDLE_MS = 4000;
+
 /* A capa anda sozinha (a roda gira): enquanto visível, o botão confere o que tem embaixo a cada 300 ms. */
 const WATCH_MS = 300;
+
 /* Quanto a página pode ter andado e ainda contar como "no topo". */
 const TOP_GAP = 4;
+
+/* O que conta como "a pessoa mexeu": esconde o botão e reinicia o relógio. */
 const WAKE_EVENTS = ["scroll", "wheel", "touchstart", "keydown", "pointerdown"] as const;
 
+/* A página está na capa? O botão só existe ali. */
 function atTop() {
   return window.scrollY <= TOP_GAP;
 }
 
+/*
+ * A tela de carregamento já saiu? Vale a marca no <html> ou a falta da
+ * própria tela.
+ */
 function loaderFinished() {
   return (
     document.documentElement.dataset.siteLoader === LOADER_DONE ||
@@ -71,7 +81,7 @@ export default function ScrollCue() {
       if (blocked) arm();
     };
 
-    // Visível e a tela mudou embaixo dele (rolagem, resize, a roda girando).
+    /* Visível e a tela mudou embaixo dele (rolagem, resize, a roda girando). */
     const recheck = () => {
       if (!showing) return;
       if (!atTop()) {
@@ -82,11 +92,13 @@ export default function ScrollCue() {
       }
     };
 
+    /*
+     * Apertar o próprio botão não conta como "a pessoa mexeu". O Tab também
+     * não: ele só anda o foco, e se escondesse o botão, o teclado nunca o
+     * alcançaria (ele fica inert enquanto escondido).
+     */
     const wake = (event: Event) => {
-      // Apertar o próprio botão não conta como "a pessoa mexeu".
       if (button.contains(event.target as Node)) return;
-      // O Tab só anda o foco: se escondesse o botão, o teclado nunca o
-      // alcançaria (ele fica inert enquanto escondido).
       if (event instanceof KeyboardEvent && event.key === "Tab") return;
       toggle(false);
       arm();

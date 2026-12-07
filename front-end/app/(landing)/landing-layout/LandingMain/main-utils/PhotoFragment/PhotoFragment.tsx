@@ -13,6 +13,7 @@ import styles from "./PhotoFragment.module.scss";
  */
 type PhotoSource = { photo: string; src?: never } | { src: string; photo?: never };
 
+/* `shard` é o polígono de recorte da foto, usado no formato "Fragmentos". */
 type PhotoFragmentProps = PhotoSource & {
   shard: Shard;
   alt: string;
@@ -26,6 +27,11 @@ type PhotoFragmentProps = PhotoSource & {
 /* Um endereço de outro site não passa pelo otimizador do Next (precisaria de remotePatterns). */
 const EXTERNAL = /^https?:\/\//;
 
+/*
+ * Uma foto no formato escolhido nos Ajustes. O polígono vai sempre em
+ * --shard, e o CSS só recorta por ele no formato "Fragmentos". O onError
+ * chama o mesmo onLoad, para quem espera a foto não ficar preso se ela falhar.
+ */
 export default function PhotoFragment({
   photo,
   src,

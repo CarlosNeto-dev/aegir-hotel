@@ -4,6 +4,10 @@ import { useEffect, useRef } from "react";
 import { clamp, onScrollFrame } from "@/app/_shared/lib/scroll-frame";
 import styles from "./ProgressBar.module.scss";
 
+/*
+ * A barra fina no alto que mostra quanto da página já foi lido. A largura vai
+ * direto no estilo a cada quadro de rolagem, sem passar pelo estado do React.
+ */
 export default function ProgressBar() {
   const barRef = useRef<HTMLSpanElement>(null);
 

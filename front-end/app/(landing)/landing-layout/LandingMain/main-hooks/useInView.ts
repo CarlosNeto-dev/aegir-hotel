@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 /* Quantos degraus entre 0 e o limite: o observador avisa a cada um. */
 const STEPS = 20;
@@ -11,7 +11,9 @@ const STEPS = 20;
  * regra vale para as seções com cena presa, mais altas que várias telas: a
  * fração delas que cabe na tela nunca chega ao limite.
  */
-export function useInView<Target extends HTMLElement>(threshold = 0.2) {
+export function useInView<Target extends HTMLElement>(
+  threshold = 0.2,
+): { ref: RefObject<Target | null>; inView: boolean } {
   const ref = useRef<Target>(null);
   const [inView, setInView] = useState(false);
 

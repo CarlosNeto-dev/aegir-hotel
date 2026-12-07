@@ -14,6 +14,10 @@ import OpeningSection from "./sections/OpeningSection/OpeningSection";
 import SuitesSection from "./sections/SuitesSection/SuitesSection";
 import styles from "./LandingMain.module.scss";
 
+/*
+ * O <main> da versão longa: as seções em ordem, o fio de luz (MainAside) e um
+ * visualizador de suíte só, que as Suítes e o Comparar abrem pelo código.
+ */
 export default function LandingMain() {
   /* O catálogo da landing (CatalogProvider): o erro e o "Tentar novamente" valem para todas as seções. */
   const catalog = useCatalog();
