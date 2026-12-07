@@ -1,16 +1,16 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import { createBooking } from "@/app/_shared/lib/api/endpoints/bookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
+import { PREVIEW_HASH } from "@/app/_shared/lib/device/tv-detect";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { PAGES } from "@/app/_shared/lib/pages";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
-import { formatShortDate } from "../../booking-utils/booking-dates";
 import { canBook, estimateTotal, type Stay } from "../../booking-utils/booking-state";
 import { FAILED_MS, holdReducer } from "../../booking-utils/hold-machine";
 import HoldButton, { type HoldText } from "../HoldButton/HoldButton";
@@ -62,13 +62,6 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/* "9 a 12 jul" no mesmo mês; "30 jun a 2 jul" quando ele vira. */
-function rangeText(checkIn: string, checkOut: string): string {
-  const [startDay, startMonth] = formatShortDate(checkIn).split(" ");
-  const end = formatShortDate(checkOut).split(" ").slice(0, 2).join(" ");
-  return checkIn.slice(0, 7) === checkOut.slice(0, 7) ? `${startDay} a ${end}` : `${startDay} ${startMonth} a ${end}`;
-}
-
 /*
  * A pílula de uma estadia. Ela nasce de novo (key) a cada estadia: trocar a
  * data depois de um sucesso permite reservar outra vez, e uma resposta que
@@ -87,6 +80,7 @@ function StayPill({
 }) {
   const { guest, status } = useAuth();
   const { openAccountView } = usePanels();
+  const router = useRouter();
   const tv = useTvMode();
   const [state, dispatch] = useReducer(holdReducer, "idle");
   const [refusal, setRefusal] = useState<Refusal>("unavailable");
@@ -99,27 +93,21 @@ function StayPill({
 
   const full = {
     sending: { top: "Reservando a suíte", big: "Um instante…", icon: "•" },
-    done: { top: `${suite.name} · ${rangeText(chosen.checkIn, chosen.checkOut)}`, big: "Reserva solicitada", icon: "✓" },
+    done: { top: "Reserva solicitada", big: "Ver em Minhas reservas", icon: "›" },
     failed: { ...failed.pill, icon: "!" },
   };
   const shown = state === "sending" || state === "done" || state === "failed" ? full[state] : null;
 
   const info = (
     <p className={styles.info} aria-live="polite">
-      {state === "done" ? (
-        <>
-          <span className={styles.label}>Próximo passo</span>
-          <span className={styles.text}>
-            Pague para confirmar · <Link href={PAGES.myBookings}>Minhas reservas ›</Link>
-          </span>
-        </>
-      ) : state === "failed" ? (
+      {state === "failed" ? (
         <>
           <span className={styles.label}>{failed.label}</span>
           <span className={styles.text}>{failed.text}</span>
         </>
       ) : (
         <>
+          {state === "done" && <span className={styles.announce}>Reserva solicitada.</span>}
           <span className={styles.label}>Sua estadia</span>
           <span className={styles.text}>
             {plural(nights?.nights ?? 0, "noite", "noites")} · {plural(chosen.guests, "hóspede", "hóspedes")}
@@ -132,12 +120,13 @@ function StayPill({
   /* Num lugar de fora, o resumo só fica enquanto a aba está em cima; descendo, o pé volta ao aviso. */
   const placedInfo = infoSlot === undefined ? info : up && infoSlot ? createPortal(info, infoSlot) : null;
 
-  useEffect(
-    () => () => {
+  /* A montagem religa a bandeira: no StrictMode o React desmonta e monta de novo, e só a limpeza a deixaria em false. */
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   useEffect(() => {
     if (state !== "failed") return;
@@ -171,6 +160,12 @@ function StayPill({
     navigator.vibrate?.([60, 40, 60]);
   }
 
+  /* Aceita, a pílula leva às reservas; na prévia da TV (#tv), a página continua em TV. */
+  function openMyBookings(): void {
+    const preview = window.location.hash === PREVIEW_HASH ? PREVIEW_HASH : "";
+    router.push(`${PAGES.myBookings}${preview}`);
+  }
+
   return (
     <div className={styles.content} data-state={state}>
       {placedInfo}
@@ -183,6 +178,7 @@ function StayPill({
         icon={shown?.icon ?? "›"}
         canStart={canStart}
         onFilled={send}
+        onDone={openMyBookings}
       />
     </div>
   );

@@ -10,6 +10,7 @@ vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
 vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
   usePanels: () => ({ layer: null, openAccountView: () => {} }),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/app/acomodacoes/[codigo]/booking-layout/BookingStage/BookingStage", () => ({
   default: () => <div data-stage="" />,
 }));

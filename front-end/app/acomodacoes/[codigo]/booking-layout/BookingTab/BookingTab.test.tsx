@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 
@@ -7,8 +8,11 @@ const mocks = vi.hoisted(() => ({
   auth: { guest: { name: "Ana" } as object | null, status: "ready" },
   openAccountView: vi.fn(),
   createBooking: vi.fn(),
+  push: vi.fn(),
   tv: false,
 }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => mocks.tv }));
 
@@ -64,6 +68,7 @@ beforeEach(() => {
   mocks.tv = false;
   mocks.openAccountView.mockReset();
   mocks.createBooking.mockReset();
+  mocks.push.mockReset();
 });
 
 afterEach(() => {
@@ -129,7 +134,7 @@ describe("BookingTab", () => {
     expect(mocks.createBooking).toHaveBeenCalledTimes(1);
   });
 
-  it("201: verde, reserva solicitada e o caminho para Minhas reservas", async () => {
+  it("201: a pílula verde diz que a reserva foi solicitada e vira o caminho, sem o texto ao lado", async () => {
     mocks.createBooking.mockResolvedValue({ ok: true, booking: {} });
     const { state, pill } = renderTab();
 
@@ -137,7 +142,74 @@ describe("BookingTab", () => {
 
     expect(state()).toBe("done");
     expect(pill().textContent).toMatch(/Reserva solicitada/);
-    expect(screen.getByRole("link", { name: /Minhas reservas/ }).getAttribute("href")).toBe("/minhas-reservas");
+    expect(pill().textContent).toMatch(/Ver em Minhas reservas/);
+    expect(screen.queryByText(/Próximo passo/)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByText("Reserva solicitada.")).toBeTruthy();
+  });
+
+  it("201: um toque novo na pílula abre Minhas reservas", async () => {
+    mocks.createBooking.mockResolvedValue({ ok: true, booking: {} });
+    const { pill } = renderTab();
+    await hold(pill(), 1200);
+
+    fireEvent.pointerDown(pill(), { pointerId: 2 });
+    fireEvent.click(pill());
+
+    expect(mocks.push).toHaveBeenCalledWith("/minhas-reservas");
+  });
+
+  it("201: soltar o dedo que reservou não abre nada sozinho", async () => {
+    mocks.createBooking.mockResolvedValue({ ok: true, booking: {} });
+    const { pill } = renderTab();
+    await hold(pill(), 1200);
+
+    fireEvent.pointerUp(pill(), { pointerId: 1 });
+    fireEvent.click(pill());
+
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("201: Enter novo abre; a repetição da tecla que reservou não", async () => {
+    mocks.createBooking.mockResolvedValue({ ok: true, booking: {} });
+    const { pill } = renderTab();
+    fireEvent.keyDown(pill(), { key: "Enter" });
+    await wait(1200);
+
+    fireEvent.keyDown(pill(), { key: "Enter", repeat: true });
+    fireEvent.click(pill());
+    expect(mocks.push).not.toHaveBeenCalled();
+
+    fireEvent.keyUp(pill(), { key: "Enter" });
+    fireEvent.keyDown(pill(), { key: "Enter" });
+    fireEvent.click(pill());
+    expect(mocks.push).toHaveBeenCalledWith("/minhas-reservas");
+  });
+
+  it("201 na prévia da TV (#tv): Minhas reservas abre também em TV", async () => {
+    window.location.hash = "#tv";
+    mocks.createBooking.mockResolvedValue({ ok: true, booking: {} });
+    const { pill } = renderTab();
+    await hold(pill(), 1200);
+
+    fireEvent.pointerDown(pill(), { pointerId: 2 });
+    fireEvent.click(pill());
+
+    expect(mocks.push).toHaveBeenCalledWith("/minhas-reservas#tv");
+    window.location.hash = "";
+  });
+
+  it("201 no StrictMode (o next dev monta duas vezes): a pílula também chega a reserva solicitada", async () => {
+    mocks.createBooking.mockResolvedValue({ ok: true, booking: {} });
+    const view = render(
+      <StrictMode>
+        <BookingTab suite={cliff} stay={valid} today={today} />
+      </StrictMode>,
+    );
+
+    await hold(screen.getByRole("button"), 1200);
+
+    expect(view.container.querySelector("[data-state]")?.getAttribute("data-state")).toBe("done");
   });
 
   it("409: vermelho, outras datas, e volta ao repouso em 2,6 s", async () => {

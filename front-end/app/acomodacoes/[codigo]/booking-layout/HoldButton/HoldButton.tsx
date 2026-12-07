@@ -18,6 +18,8 @@ type HoldButtonProps = {
   /* Antes de segurar: false não começa (sem login, por exemplo). */
   canStart: () => boolean;
   onFilled: () => void;
+  /* Aceita (done), a pílula vira o caminho: um toque novo chama isto. */
+  onDone?: () => void;
 };
 
 /* Abaixo disso, soltar foi um toque, não uma tentativa de segurar. */
@@ -39,9 +41,10 @@ function isHoldKey(key: string): boolean {
  * fica exato mesmo com a aba em segundo plano. A lógica lê refs, porque o
  * estado do React chega um render atrasado dentro dos handlers.
  */
-export default function HoldButton({ state, dispatch, rest, full, icon, canStart, onFilled }: HoldButtonProps) {
+export default function HoldButton({ state, dispatch, rest, full, icon, canStart, onFilled, onDone }: HoldButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   const holding = useRef(false);
+  const doneTouch = useRef(false);
   const progress = useRef(0);
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -129,6 +132,7 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>): void {
     if (event.button !== 0) return;
+    doneTouch.current = state === "done";
     // A captura mantém o soltar aqui mesmo se o dedo escorregar; sem ela, segue.
     try {
       event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -136,15 +140,34 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
     press();
   }
 
-  /* A repetição da tecla presa (event.repeat) não recomeça a segurar. */
+  /*
+   * A repetição da tecla presa (event.repeat) não recomeça a segurar. Em done,
+   * só uma tecla nova vale: o navegador transforma ela no clique (Enter já no
+   * keydown, Espaço no keyup); a repetição da tecla que reservou é barrada.
+   */
   function handleKeyDown(event: KeyboardEvent): void {
     if (!isHoldKey(event.key)) return;
+
+    if (state === "done" && !event.repeat) {
+      doneTouch.current = true;
+      return;
+    }
+
     event.preventDefault();
     if (!event.repeat) press();
   }
 
   function handleKeyUp(event: KeyboardEvent): void {
     if (isHoldKey(event.key)) release();
+  }
+
+  /*
+   * O clique só abre o caminho se o toque começou já em done: quem ainda
+   * segura quando o 201 chega solta o dedo, e esse clique não é um pedido.
+   */
+  function handleClick(): void {
+    if (state === "done" && doneTouch.current) onDone?.();
+    doneTouch.current = false;
   }
 
   return (
@@ -158,6 +181,7 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
       onPointerCancel={release}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
+      onClick={handleClick}
       onBlur={release}
       onContextMenu={(event) => event.preventDefault()}
     >

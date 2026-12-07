@@ -409,8 +409,15 @@ before claiming the production image is green.
     `createBooking` (`POST /api/reservas`); releasing earlier empties it in
     `RELEASE_MS`, and a quick tap nudges the circle. The states live in the
     pure `hold-machine.ts` (idle → holding → sending → done | failed). 201:
-    green (`--color-success-fill`), "Reserva solicitada ✓" and a link to
-    `/minhas-reservas`. 409 or an error: red (`--color-error-fill`), shake
+    green (`--color-success-fill`), "Reserva solicitada · Ver em Minhas
+    reservas ›", and the pill itself becomes the way there (`onDone`,
+    `router.push`; `#tv` kept in the TV preview). It stays the same
+    `<button>`, so the focus does not jump. Only a new press counts: the
+    finger or key still down from the hold (its release click, `repeat`)
+    opens nothing. The summary beside it stays "Sua estadia"; a visually
+    hidden "Reserva solicitada." in its live region tells screen readers.
+    The `alive` effect sets the flag on mount too, so React's StrictMode
+    double mount in `next dev` does not drop the 201. 409 or an error: red (`--color-error-fill`), shake
     and `navigator.vibrate`, back to rest after `FAILED_MS` (2.6 s). A 401
     returns to rest and opens Entrar. Signed out, the first press opens
     Entrar (no hold). The pill state is reborn per stay (`key`), so a new
