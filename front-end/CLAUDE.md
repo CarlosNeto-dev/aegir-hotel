@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-05: `tsc --noEmit`, `vitest run` and `next build` pass)
+## State (checked 2026-12-06: `tsc --noEmit`, `vitest run` (825 tests in 99 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -127,6 +127,12 @@ before claiming the production image is green.
   where the camera flies from place to place and draws the route from the
   hotel.
 
+  On the arc, the top right corner holds "Reservar" (`CTA`, to
+  `/acomodacoes`) and the account circle (`HeaderAccount variant="tv"`), in
+  `[data-tv-top]`. Nothing on the TV is clipped or ellipsized: no
+  `line-clamp`, every fact and highlight shows, and text that does not fit
+  scrolls with ▼ ▲ (see [TV mode](#tv-mode)).
+
   The server always renders the normal landing; the swap happens under the
   loading screen. See [TV mode](#tv-mode).
 - **`/acomodacoes`:** the catalogue (#173), from the API
@@ -194,12 +200,85 @@ before claiming the production image is green.
     `min(100svh, 62% of the useful width + 20rem)`, centred, so on a 4K screen
     the photo does not turn into a portrait. With an aspect ratio of 2:1 or
     wider, the 3rd fact row hides. Below 1100px it scrolls: photo, text, rail.
+  - On a TV (`data-tv`, also `#tv`) the page keeps the desktop layout
+    (`desktop-or-tv` mixin, so a TV that reports 960x540 is not stacked like
+    a tablet) and reads from 3 m:
+    - the root sets `--fluid-vw: 256rem`, so every `fluid()` size measures
+      the 2560 design in the TV rem (see Styles);
+    - the 3rd fact row hides (it is on the suite page); suite names in the
+      rail wrap to two lines instead of an ellipsis; the rail stops 30rem
+      before the Settings capsule;
+    - with Grande or Maior text the page scrolls instead of shrinking the
+      text;
+    - the remote: `useSpatialKeys` (see [TV mode](#tv-mode)), off while a
+      panel is open. The rail owns ◀ ▶ (`data-arrows-x`); ▲ ▼ enter and leave
+      through the lit photo, which is also the start (`data-tv-start`). OK on
+      the lit photo opens that suite (`SuiteRail onOpen`, behind the
+      `goToPage` curtain, else `router.push`); off the TV a click only
+      selects;
+    - in the `#tv` preview a suite switch keeps the `#tv` hash (replacing it
+      would drop the preview mid-use). The preview does not follow the
+      navigation to the suite page (the new address has no `#tv`).
   - The `h1` "Acomodações" is visually hidden; the suite name is the `h2`.
     Loading, empty and error (with "Tentar novamente") come from
     `CatalogStatus`.
 - **`/acomodacoes/<codigo>`:** the suite page (#173, redone in #175),
-  `[codigo]/page.tsx` (`await params`). One screen, no scroll
-  (`BookingMain`):
+  `[codigo]/page.tsx` (`await params`). One screen, no scroll, in three
+  versions:
+  - `BookingMain` owns the state (suites, code, stay, photo) and renders
+    `BookingScreen` with one `BookingView` (`booking-utils/booking-view.ts`:
+    suite, suites, stay, photo, the handlers and the `tab` node). Switching
+    version (rotating a phone, resizing) keeps the stay and the photo.
+  - `BookingScreen` picks the version like `LandingScreen`: TV first
+    (`useTvMode`, so `#tv` too) → `BookingTv`; then the phone
+    (`MOBILE_QUERY`, `(max-width: 879px)`, the `$header-desktop` cut) →
+    `BookingMobile`; else `BookingDesktop`. No flash: the suite renders
+    only after the catalogue arrives, when the width is already known.
+  - The three detail parts come from one source,
+    `booking-utils/suite-sections.tsx` (`suiteSections`: `title` and `hint`
+    for the drawers, a shorter `tabLabel` for the phone tabs). The facts are
+    `booking-layout/SuiteFacts/`.
+  - **Desktop** (`booking-layout/BookingDesktop/`): `BookingStage`,
+    `SuiteDrawers` and `BookingCapsule`, as described below.
+  - **Phone** (`booking-mobile/`, `BookingMobile` marks `data-booking-mobile`):
+    one screen, the cover. The same `BookingStage`, then `SuiteThumbs` (one
+    small whole photo per room to jump to; the shown one has
+    `aria-current`; none with one photo) and `DetailsPanel`.
+    - `DetailsPanel` is an APG disclosure: a glass "Detalhes" button in the
+      arrows row (`aria-expanded`; the name never changes). The panel rises
+      from it up to just below the title (measured), scrolls inside, and
+      holds `SuiteDetailsTabs` plus Theme and Settings in its foot. Esc or a
+      press outside closes, except inside an `aria-modal` dialog (Settings
+      opens from here). Closed, it is `inert`.
+    - `SuiteDetailsTabs`: the APG Tabs pattern, automatic activation, ← → /
+      Home / End. A lit line slides to the new tab, the content crossfades,
+      and the card's height animates (a `ResizeObserver` and an explicit
+      height; `interpolate-size` does not animate an auto → auto swap).
+    - Short screens (`max-height: 540px`): the panel sits beside the toggle
+      and the thumbnails hide. Narrow fits use container queries in rem, so
+      they follow the text size.
+    - Outside CSS reads the marker with `body:has([data-booking-mobile])`:
+      the Settings capsule hides (Theme and Settings live in the panel), and
+      the header loses its pill and sits over the photo (see the `booking`
+      header below). The `:has` sits outside the width mixins: inside them
+      it compiled with a stray `:root` and never matched.
+    - Glass panels (Detalhes, the stay sheet) rise with translate, scale and
+      opacity, never a `clip-path` curtain: Chrome kept the `backdrop-filter`
+      in the shape of the first clipped frame.
+  - **TV** (`booking-tv/`, `BookingTv` marks `data-booking-tv`): the same
+    photo, name and drawers; on the left, `TvBookingPanel` ("Sua reserva")
+    instead of the capsule. One row per choice for ▲ ▼: Suíte, Chegada,
+    Saída and Hóspedes (`GuestStepper`). The rows open the same
+    `SuiteChooser` and `DatePopover`, beside the panel and larger; one
+    calendar for both dates, as in the capsule. The panel foot shows the
+    `tab` once the stay is valid, and before that only "Escolha as datas
+    para ver o total." (no price).
+    - The remote: `useSpatialKeys(!layer)` (see [TV mode](#tv-mode)); the
+      suite row is the start (`data-tv-start`).
+    - A key bar at the foot ("▲▼◀▶ mover", "OK escolher", "OK segurado:
+      reservar", "Voltar fechar") hides on the first key or touch and
+      returns after 6 s idle (`useIdleHint`): it fades and drops 1.6rem;
+      with less motion only the fade is animated.
   - `BookingStage`: the photo full screen, the name as a big centred `h1`
     (no kicker) and the arrows "‹ 1 / 2 ›" (they wrap around; the count is
     `aria-live`). The new photo sweeps in with the "luz na cal" over the old
@@ -221,11 +300,30 @@ before claiming the production image is green.
   - `BookingCapsule`: suite, dates in `DatePopover`, guests in
     `GuestStepper`. Every field is the same two-row grid (label | value);
     the dividers are a short `::before` in the middle of the `gap`. No price
-    anywhere until the stay is valid (the mobile bar says "Escolha as
-    datas"). The menu (`SuiteChooser`) is a panel: names on the left in
-    cascade, the pointed suite's photo on the right (`aria-hidden`), no
-    price. The capsule sits in a fixed dock; its anchor has the capsule's
-    width, so the tab behind it follows that width without measuring.
+    anywhere until the stay is valid. The menu (`SuiteChooser`) is a panel:
+    names on the left in cascade, the pointed suite's photo on the right
+    (`aria-hidden`), no price. The capsule sits in a fixed dock; its anchor
+    has the capsule's width, so the tab behind it follows that width
+    without measuring.
+  - `DatePopover` is one calendar for both dates: the capsule (and the TV
+    panel) switch `field` from `checkIn` to `checkOut` without a `key`, so
+    after the check-in it stays open on the same month. On the check-out,
+    the pointed day (mouse, else keyboard focus) previews the range when it
+    is a valid check-out: the end is a ring (`--color-ink`) and the foot
+    shows the previewed nights. A pick moves the Tab stop to that day.
+  - On phones (`below-header-desktop`, CSS only) the capsule is a bar:
+    "Sua estadia" (the name is already the page title) with "Escolha as
+    datas" or the nights and total, and "Ajustar". "Ajustar" opens the
+    sheet: the whole `.layer` is the modal dialog (`useModalFocus`, with
+    the `tab` above the fields inside it, so the Tab trap reaches "Segure
+    para reservar"). It is a glass panel that rises from the bar's place,
+    up to the header at most; the bar and the cover controls fade while it
+    is open; below 540px tall the fields sit in one row. An open chooser or
+    calendar scrolls into view (`scrollIntoView`, `block: "nearest"`). In
+    the sheet `SuiteChooser` turns into two columns of cards (photo through
+    `photoThumb` + name, outline on the current one, "Atual" hidden); the
+    `<img>` is `loading="lazy"` and `display: none` on desktop, so it never
+    downloads there.
   - Limits (`booking-state.ts`): check-in up to `MAX_ADVANCE_DAYS` (365)
     ahead, at most `MAX_NIGHTS` (30); `dayDisabled` greys those days and
     `canBook` is the one rule for "can book". The API checks again.
@@ -241,15 +339,20 @@ before claiming the production image is green.
     and `navigator.vibrate`, back to rest after `FAILED_MS` (2.6 s). A 401
     returns to rest and opens Entrar. Signed out, the first press opens
     Entrar (no hold). The pill state is reborn per stay (`key`), so a new
-    date after a success can book again.
+    date after a success can book again. On the TV the pill speaks of the
+    remote: "Segure OK para reservar", or "Entrar para reservar" when
+    nobody is signed in (OK then opens Entrar).
   - The dates start empty, and the dates and guests survive a suite change.
     A code that does not exist opens the first suite of the catalogue
     (`resolveSuite`). The address is `suitePage(code)` in `lib/pages.ts`,
-    the one place that builds it. Settings here show only the pointer and
-    "Acessibilidade" (`settings-routes.ts`). Both pages mark their `<main>`
-    with `data-one-screen`, which drops the scrollbar gutter (`_reset.scss`).
-  - Not designed yet: a way back on phones, the fine phone layout, large
-    screens beyond the 1.5x zoom, and the TV.
+    the one place that builds it. Settings here show the pointer,
+    "Acessibilidade" and, outside production, "Tela" (`settings-routes.ts`).
+    Both pages mark their `<main>` with `data-one-screen`, which drops the
+    scrollbar gutter (`_reset.scss`).
+  - Not done yet: large screens beyond the 1.5x zoom. On the TV, booking
+    still means two route changes from the TV landing (Reservar →
+    `/acomodacoes` → the suite page), and the calendar opens beside the
+    panel, not inside it.
 - **`/minhas-reservas`:** the signed-in guest's bookings (#154), from
   `GET /api/reservas` (`endpoints/bookings.ts`, `hooks/useBookings.ts`).
   Each card shows the accommodation photo and name, the status, check-in,
@@ -413,11 +516,21 @@ favicon.ico apple-icon.png    the site icon, Jörmungandr (Next adds the <link> 
                               SuiteViewer/ (a suite's photos and details, by portal)
   landing-tv/                 LandingScreen/ (picks the TV or the normal landing)
                               TvLanding/ TvArc/ TvSection/ tv-chapters.ts
+                              tv-scroll.ts (▼ ▲ scroll the text that does not fit)
                               TvIsland/ (+ tv-island.ts) IslandMini/ ("A ilha": the map)
 ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D route:
                               [ambiente]/ _r3f/SceneCanvas/ ambients-layout/AmbientsMain/
                               (SceneControls SceneInfo SceneLayout SceneTopBar), all empty
 acomodacoes/                  /acomodacoes           (accommodations-layout/AccommodationsMain/)
+  [codigo]/                   /acomodacoes/<codigo>  the suite page:
+    booking-layout/           BookingMain/ (state) BookingScreen/ (picks the version)
+                              BookingDesktop/ BookingStage/ SuiteDrawers/ SuiteFacts/
+                              BookingCapsule/ SuiteChooser/ DatePopover/ GuestStepper/
+                              BookingTab/ HoldButton/ PanelContent/
+    booking-mobile/           BookingMobile/ SuiteThumbs/ DetailsPanel/ SuiteDetailsTabs/
+    booking-tv/               BookingTv/ TvBookingPanel/ ("Sua reserva")
+    booking-utils/            booking-view.ts (BookingView) suite-sections.tsx booking-state.ts
+                              booking-dates.ts calendar-keys.ts hold-machine.ts
 minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBookingsMain/
                                                       BookingsEmpty/ (the postcard)
                                                       + my-bookings-utils.ts)
@@ -465,6 +578,8 @@ _shared/
                               dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
+                                      spatial-nav.ts useSpatialKeys.ts (the remote's arrows)
+                                      useIdleHint.ts (the TV key hint)
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
                                     suite-details.ts place-notes.ts hotel-counts.ts island.ts
                                     number-words.ts photo-paths.ts
@@ -581,7 +696,9 @@ Import with the alias and the full path to the component file, e.g.
     accommodation type in `suite-details.ts`, and the extras). Photo paths:
     `photoSrc()` / `thumbSrc()` (`photo-paths.ts`, re-exported by `places.ts`).
     Which photos have an HD version, and their widths: `photoSrcSet()` (same
-    file).
+    file). The thumbnail of a photo that already comes as an address (the
+    API's, the suite page's): `photoThumb(src)`, same file; an address
+    outside `/photos/` stays as it came.
   - What the API does not send about a type (extra photos, plan, tech,
     units): `suite-details.ts`, keyed by the API `codigo`. `withDetails(type)`
     merges them; the API always wins (name, rate, capacity, main photo,
@@ -615,7 +732,13 @@ Import with the alias and the full path to the component file, e.g.
       suite name, read from the catalogue (`useAccommodationTypes`), or "Sua
       suíte" while it loads or for an unknown code. The current step has
       `aria-current="page"` and the sliding pill (`usePillIndicator`). Where
-      the mobile header would show, only the brand and the current step stay.
+      the mobile header would show, only the brand and the current step stay;
+      on a suite page there the name leaves (it is the page title) and
+      "Acomodações" becomes a round glass "‹" back button (4.6rem, like the
+      account circle; its text is visually hidden), with no sliding pill.
+      With the phone page (`BookingMobile`) the header has no pill glass and
+      sits over the photo: the back button on the left, AEGIR centred in
+      light ink, the account on the right.
       On a TV the pill is 1.5x (no TV header there). The suite step has an
       explicit px width (its text's, measured in `BookingSteps`) that
       transitions with the sliding pill (0.55s, same curve), so the header
@@ -703,9 +826,12 @@ Import with the alias and the full path to the component file, e.g.
     under the new one and blinked on quick clicks); the tab pill carries
     the motion. Both scroll boxes keep `scrollbar-gutter: stable`, so a
     short tab without a scrollbar does not widen the text.
-  - Focus: `lib/dialog/useModalFocus.ts`, shared with `SidePanel`. The rest
-    of the page goes `inert`, Tab is trapped, Esc / Back closes, and the
-    focus returns to the opener without scrolling.
+  - Focus: `lib/dialog/useModalFocus.ts`, shared with `SidePanel` (and the
+    phone stay sheet). The rest of the page goes `inert`, Tab is trapped, Esc
+    / Back closes, and the focus returns to the opener without scrolling.
+    The trap skips controls inside `[hidden]` or `[inert]` (the hidden
+    booking tab): the browser never focuses them, and counting one as first
+    or last let Tab escape.
   - Scroll: `holdScroll(true)` in `section-nav.ts` stops Lenis and sets
     `overflow: hidden` on `<html>`. `SmoothScrollProvider` checks `isHeld()`,
     so a panel that closes meanwhile does not restart the page scroll.
@@ -789,12 +915,21 @@ Import with the alias and the full path to the component file, e.g.
     - on a page marked `[data-theme-cascade]` (the suite page, where the
       photo is the same in both themes), a cascade instead: each
       `[data-theme-piece]` (header, account, drawers, arrows, capsule, tab,
-      Settings) changes colour after a delay that grows with its distance
-      from the control (up to 480 ms), and a band of light
-      (`[data-theme-sheen]`, added and removed by the script) crosses it.
-      The CSS is in `_theme-switch.scss` (`data-theme-cascade-run`);
-    - without the API, a crossfade (`data-theme-fade`);
-    - instant with reduced motion, a hidden tab or on the TV.
+      Settings, the phone "Detalhes", the TV "Sua reserva") changes colour
+      after a delay that grows with its distance from the control (up to
+      480 ms), and a band of light (`[data-theme-sheen]`, added and removed
+      by the script) crosses it. The CSS is in `_theme-switch.scss`
+      (`data-theme-cascade-run`). A cascade page cascades even without View
+      Transitions;
+    - instant (only the toggle icon animates, in its own CSS) with reduced
+      motion, a hidden tab, on Samsung Internet (`SamsungBrowser/` in the
+      user agent: it draws the transition from the top of the address bar,
+      so the page lifted and the circle was born above the control; no CSS
+      fix holds, because Chrome draws it right) and, on non-cascade pages,
+      without View Transitions. A whole-page crossfade and a veil were tried
+      and dropped: on phones they froze the screen for seconds;
+    - the TV animates like any other screen when its browser has the API
+      (Neto's call, 2026-12-06).
     While it runs, every `[data-theme-control]` gets `aria-disabled` and
     another request is ignored. A click on another control, a wheel or a
     touch ends it at once (the click is passed on).
@@ -906,12 +1041,18 @@ Import with the alias and the full path to the component file, e.g.
   value through `lib/device/tv-preview.ts` (`getTvRequest`: `"on"`, `"off"`
   or `"auto"`, with `useSyncExternalStore` on `hashchange`, `popstate` and
   `URL_CHANGE_EVENT`, see below).
-- **The "Modo TV" switch** (Settings, section "Tela", only on `/`, in both
-  landings: it is the only way out of the TV). `setTvMode` in `tv-preview.ts`
-  adds or removes `#tv` with `replaceState` and, to switch a real TV off,
-  sets `data-tv-off` (`TV_OFF_ATTRIBUTE`) on `<html>`. Nothing is saved:
-  a reload goes back to what the device is. While a panel is open, the TV
-  arc does not take the focus.
+- **The "Modo TV" switch** (Settings, section "Tela") is for testing only
+  (Neto's call, 2026-12-06). It shows on every page with a TV version: `/`
+  (both landings), `/acomodacoes` and the suite page. It shows only outside
+  production: `TV_SWITCH_SHOWN = process.env.NODE_ENV !== "production"` in
+  `settings-routes.ts`, the default of `getRouteSettings`'s third argument
+  (`tvSwitch`), so `next dev` and the tests (`"test"`) see it. In a
+  production build the section is gone and a real TV always stays in TV;
+  `#tv` works everywhere. `setTvMode` in `tv-preview.ts` adds or removes
+  `#tv` with `replaceState` and, to switch a real TV off, sets `data-tv-off`
+  (`TV_OFF_ATTRIBUTE`) on `<html>`. Nothing is saved: a reload goes back to
+  what the device is. While a panel is open, the TV arc does not take the
+  focus.
 - **Other media queries.** `lib/device/useMediaQuery.ts` is the generic hook
   (e.g. the `CustomCursor` asks `(hover: hover) and (pointer: fine)`, a
   different fact from the pointer kind).
@@ -928,8 +1069,10 @@ Import with the alias and the full path to the component file, e.g.
     never drift apart. The marker is only rewritten when it changes
     (`section-nav.ts` replaces the hash on every scrolled section).
   - In SCSS (`tools/_breakpoints.scss`): `on-tv` (the marker only),
-    `from-wide` (width only, `$wide: 2560px`, a big monitor, never "TV") and
-    `wide-or-tv` (both, for panels and shared controls).
+    `from-wide` (width only, `$wide: 2560px`, a big monitor, never "TV"),
+    `wide-or-tv` (both, for panels and shared controls) and `desktop-or-tv`
+    (`from-desktop` or the marker: the desktop layout on a TV, which may
+    report fewer CSS pixels than a tablet).
   - `:root[data-tv]` adds specificity. When a state (`[data-open]`, `:hover`…)
     changes the same property, the TV block changes only a CSS variable the
     base rule reads (see `--panel-out` in `SidePanel.module.scss`).
@@ -957,8 +1100,40 @@ Import with the alias and the full path to the component file, e.g.
     `lib/keyboard.ts`, also used by `useModalFocus` (`lib/dialog/`, for
     `SidePanel`, `SuiteViewer` and `GalleryDetail`). `isTyping` is shared by `SidePanel` and
     `keyboard-scroll.ts`. `Backspace` never counts inside a text field;
-  - focus can climb to the Theme/Settings capsule
-    (`[data-settings-capsule] button`).
+  - ▲ on the arc climbs to the bar: "Reservar" and the account
+    (`[data-tv-top]`, only on the arc; inside a section ▲ goes back to the
+    arc), then the Theme/Settings capsule (`[data-settings-capsule]
+    button`). ◀ ▶ walk them as one group, in the order `barControls()`
+    builds (not the DOM order: the capsule may come first in the HTML).
+    ▼ or Back returns to the arc;
+  - inside a section, ▼ ▲ first scroll the text that does not fit
+    (`tv-scroll.ts`: boxes marked `[data-tv-scroll]` in `TvSection` and the
+    `TvIsland` card; a step is 70% of the visible height; `watchScrollEdges`
+    sets `data-more-above` / `data-more-below` for the fade and the ▼
+    arrow). ▲ at the top goes back to the arc. At 1920x1080 and 960x540
+    (proportional, `--u`), Normal text fits on every page; Grande and Maior
+    scroll;
+  - the key hint hides on the first key or touch and returns after 6 s
+    idle (`useIdleHint`, as on the suite page).
+- **TV chapter data.** `tv-chapters.ts` shows every fact and highlight.
+  `freshNote` drops a place's foot note when any part of it repeats a fact
+  (the whole value, or only hours the fact already shows). The
+  "Informações" items have no text, only facts and the contact note.
+- **The remote on the booking pages** (`/acomodacoes` and the suite page on
+  a TV): `lib/device/useSpatialKeys.ts` + `spatial-nav.ts`. Each arrow goes
+  to the nearest control in that direction, by position on screen, so no
+  neighbour list is written by hand.
+  - `nextInDirection` keeps only boxes wholly ahead and scores the
+    edge-to-edge gap along the arrow plus twice the side gap (0 when they
+    overlap). Centre distances made the small − of the guests "farther"
+    than the hold pill, and ▼ skipped it.
+  - It listens in the capture phase: `keyboard-scroll.ts` marked ▲ ▼ as used
+    before a bubbling listener saw them.
+  - It leaves alone whoever owns the arrows (`OWNS_ARROWS`: dialogs,
+    listboxes, form fields, or a `preventDefault`), and a row marked
+    `[data-arrows-x]` keeps ◀ ▶; ▲ ▼ enter it only at its `aria-current`
+    item. With no focus, the first arrow focuses `[data-tv-start]`.
+  - Callers turn it off while a side panel is open (`enabled = !layer`).
 - On the TV, the Settings panel shows only the essentials.
 
 ## 3D (planned, not in the code yet)
@@ -984,7 +1159,8 @@ Import with the alias and the full path to the component file, e.g.
 - the providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
   `SmoothScrollProvider`, `ActiveSectionProvider`,
   `CatalogProvider`);
-- `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
+- `LandingScreen`, `BookingScreen`, `BookingDesktop`, `HeaderIcons`,
+  `SectionLink` and `SceneCanvas`;
 - plain `.ts` modules.
 
 **Seams** (`base/_seams.scss`): a section with its own background marks itself
@@ -1006,6 +1182,12 @@ tools/   _variables _mixins _breakpoints
 Any module can `@use "tools/mixins" as *;`, because `next.config.ts` sets
 `sassOptions.includePaths: [app/_styles]` (and silences the `legacy-js-api`
 deprecation).
+
+The fluid sizes (`fluid()`, `fluid-value()`, `fluid-extra()` in
+`tools/_mixins.scss`) measure `var(--fluid-vw, 100vw)`, not `100vw`. A page
+can set `--fluid-vw` to size its text for another width: on a TV,
+`/acomodacoes` sets `256rem`, the 2560 design in the TV rem, which already
+follows the 16:9 frame (so a 960x540 TV is exactly half of a 1920 one).
 
 Font stacks already carry their fallbacks (`--font-title`, `--font-body`,
 `--font-mono` in `_root.scss`), so write `font-family: var(--font-body);` with no
@@ -1081,7 +1263,7 @@ existing files, one file at a time.
 ```bash
 pnpm typecheck
 pnpm test                      # vitest run; exits (in Docker: docker compose exec website pnpm test)
-pnpm build                     # must list /, /_not-found, /acomodacoes, /minhas-reservas, /pagamentos, /redefinir-senha
+pnpm build                     # must list /, /_not-found, /acomodacoes, /acomodacoes/[codigo], /minhas-reservas, /pagamentos, /redefinir-senha
 ```
 
 To test the Docker `production` image (`output: "standalone"`):
