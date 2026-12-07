@@ -59,7 +59,7 @@ function renderBar() {
   header.setAttribute("data-site-header", "");
   header.innerHTML =
     '<header><a href="/">AEGIR</a><a href="/minhas-reservas">Minhas reservas</a>' +
-    '<a href="/pagamentos">Pagamentos</a><a href="/dados-da-conta" aria-current="page">Dados da conta</a>' +
+    '<a href="/dados-da-conta" aria-current="page">Dados da conta</a>' +
     '<button type="button">Menu</button></header><button type="button">Conta</button>';
   const capsule = document.createElement("div");
   capsule.setAttribute("data-settings-capsule", "");
@@ -196,7 +196,7 @@ describe("AccountDataMain na TV", () => {
       expect(focusedText()).toBe("Ajustes");
 
       for (let step = 0; step < 4; step += 1) press("ArrowLeft");
-      expect(focusedText()).toBe("Pagamentos");
+      expect(focusedText()).toBe("Minhas reservas");
 
       press("ArrowDown");
       expect(document.activeElement).toBe(toggle("Alterar o nome"));

@@ -6,7 +6,9 @@ import { formatPrice } from "@/app/_shared/lib/data/places";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { formatDay, plural, postcardWhen, stayDays } from "../my-bookings-utils";
+import PixPanel from "../PixPanel/PixPanel";
 import { useCancelFlow } from "../useCancelFlow";
+import { usePixFlow, type PaymentCheck } from "../usePixFlow";
 import styles from "./TvPostcard.module.scss";
 
 type TvPostcardProps = {
@@ -20,6 +22,8 @@ type TvPostcardProps = {
   onExit?: () => void;
   /* Um painel aberto: as teclas são dele. */
   paused: boolean;
+  /* O "Já paguei" do PIX: a página confere a reserva na API. */
+  onCheckPayment?: (id: string) => Promise<PaymentCheck>;
 };
 
 const TEXT = {
@@ -37,6 +41,10 @@ const TEXT = {
   confirm: "Confirmar cancelamento",
   canceling: "Cancelando…",
   back: "Voltar",
+  pay: "Pagar com PIX",
+  requesting: "Gerando o QR code…",
+  paid: "Já paguei",
+  checking: "Conferindo…",
 } as const;
 
 /* A frase da frente: o que a pessoa precisa saber da reserva, pelo status. */
@@ -62,20 +70,35 @@ function focusSibling(container: HTMLElement, step: -1 | 1): void {
  * estiver aberto (a pergunta, as ações, a foto) e só então sai da página.
  * A mesa monta um postal novo a cada troca (key), então a foto virada e a
  * confirmação nunca passam de uma reserva para outra.
+ *
+ * Na pendente, "Pagar com PIX" vira o cartão para o QR code, grande, para o
+ * celular ler da TV (sem o link: a TV não tem onde abrir). "Já paguei" fica
+ * nas ações, ao alcance das setas. Voltar fecha o PIX antes de virar de novo.
  */
-export default function TvPostcard({ booking, onCancel, onCancelled, onMove, onExit, paused }: TvPostcardProps) {
+export default function TvPostcard({
+  booking,
+  onCancel,
+  onCancelled,
+  onMove,
+  onExit,
+  paused,
+  onCheckPayment,
+}: TvPostcardProps) {
   const [flipped, setFlipped] = useState(false);
   const nameId = useId();
   const cardRef = useRef<HTMLElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const flipRef = useRef<HTMLButtonElement>(null);
+  const payRef = useRef<HTMLButtonElement>(null);
   const flow = useCancelFlow(booking, onCancel);
+  const pix = usePixFlow(booking, onCheckPayment);
 
   const today = todayInAthens();
   const days = stayDays(booking);
   const when = postcardWhen(booking, today);
   const note = noteFor(booking, today);
   const pending = booking.status === "PENDENTE";
+  const showPix = pix.open && !!pix.payment;
   const context = [
     booking.accommodation.name,
     `check-in ${formatDay(booking.checkIn)}`,
@@ -100,6 +123,7 @@ export default function TvPostcard({ booking, onCancel, onCancelled, onMove, onE
         if (flow.cancelling) return;
         if (flow.confirming) flow.back();
         else if (inActions) card.focus({ preventScroll: true });
+        else if (showPix) void pix.toggle();
         else if (flipped) setFlipped(false);
         else onExit?.();
         return;
@@ -115,7 +139,7 @@ export default function TvPostcard({ booking, onCancel, onCancelled, onMove, onE
 
       if (event.key === "ArrowDown" && !inActions) {
         event.preventDefault();
-        (flow.refs.cancel.current ?? flipRef.current)?.focus();
+        (payRef.current ?? flow.refs.cancel.current ?? flipRef.current)?.focus();
       } else if (event.key === "ArrowUp" && inActions && !flow.confirming) {
         event.preventDefault();
         card.focus({ preventScroll: true });
@@ -127,7 +151,7 @@ export default function TvPostcard({ booking, onCancel, onCancelled, onMove, onE
 
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [paused, flipped, flow, onMove, onExit]);
+  }, [paused, flipped, flow, pix, showPix, onMove, onExit]);
 
   async function handleConfirm(): Promise<void> {
     if (await flow.confirm()) onCancelled?.();
@@ -139,11 +163,15 @@ export default function TvPostcard({ booking, onCancel, onCancelled, onMove, onE
       className={styles.root}
       aria-labelledby={nameId}
       aria-current="true"
-      aria-busy={flow.cancelling || undefined}
+      aria-busy={flow.cancelling || pix.requesting || undefined}
       tabIndex={-1}
     >
-      <div className={styles.card} data-side={flipped ? "back" : "front"} data-status={booking.status}>
-        <div className={styles.front} aria-hidden={flipped || undefined}>
+      <div
+        className={styles.card}
+        data-side={flipped || showPix ? "back" : "front"}
+        data-status={booking.status}
+      >
+        <div className={styles.front} aria-hidden={flipped || showPix || undefined}>
           <div className={styles.message}>
             <img className={styles.photo} src={booking.accommodation.photoUrl} alt="" decoding="async" />
             {when && <p className={styles.when}>{when}</p>}
@@ -193,9 +221,17 @@ export default function TvPostcard({ booking, onCancel, onCancelled, onMove, onE
           </div>
         </div>
 
-        <div className={styles.back} aria-hidden={!flipped || undefined}>
-          <img src={booking.accommodation.photoUrl} alt="" decoding="async" />
-          <p>{booking.accommodation.name}</p>
+        <div id={pix.panelId} className={styles.back} aria-hidden={!(flipped || showPix) || undefined}>
+          {showPix ? (
+            <div className={styles.pixBack}>
+              <PixPanel flow={pix} withLink={false} canCheck={false} />
+            </div>
+          ) : (
+            <>
+              <img src={booking.accommodation.photoUrl} alt="" decoding="async" />
+              <p>{booking.accommodation.name}</p>
+            </>
+          )}
         </div>
       </div>
 
@@ -227,9 +263,35 @@ export default function TvPostcard({ booking, onCancel, onCancelled, onMove, onE
           </>
         ) : (
           <>
-            <button ref={flipRef} type="button" className={styles.action} onClick={() => setFlipped((value) => !value)}>
-              {TEXT.flip}
-            </button>
+            {!showPix && (
+              <button ref={flipRef} type="button" className={styles.action} onClick={() => setFlipped((value) => !value)}>
+                {TEXT.flip}
+              </button>
+            )}
+            {pix.canPay && (
+              <button
+                ref={payRef}
+                type="button"
+                className={styles.action}
+                aria-label={`${pix.requesting ? TEXT.requesting : TEXT.pay}: ${context}`}
+                aria-expanded={pix.open}
+                aria-controls={pix.panelId}
+                aria-disabled={pix.requesting || undefined}
+                onClick={() => void pix.toggle()}
+              >
+                {pix.requesting ? TEXT.requesting : TEXT.pay}
+              </button>
+            )}
+            {showPix && onCheckPayment && (
+              <button
+                type="button"
+                className={styles.action}
+                aria-disabled={pix.checking || undefined}
+                onClick={() => void pix.check()}
+              >
+                {pix.checking ? TEXT.checking : TEXT.paid}
+              </button>
+            )}
             {flow.canCancel && (
               <button
                 ref={flow.refs.cancel}
@@ -247,6 +309,12 @@ export default function TvPostcard({ booking, onCancel, onCancelled, onMove, onE
         {flow.error && (
           <p className={styles.error} role="alert">
             {flow.error}
+          </p>
+        )}
+
+        {pix.error && (
+          <p className={styles.error} role="alert">
+            {pix.error}
           </p>
         )}
       </div>

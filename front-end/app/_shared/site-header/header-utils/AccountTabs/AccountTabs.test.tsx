@@ -34,22 +34,21 @@ describe("AccountTabs", () => {
     render(<AccountTabs />);
 
     expect(screen.getByRole("link", { name: "Minhas reservas" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Pagamentos" }).getAttribute("aria-current")).toBeNull();
     expect(screen.getByRole("link", { name: "Dados da conta" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("num subcaminho, a aba da página-mãe continua marcada", () => {
-    path.current = "/pagamentos/recibo";
+    path.current = "/minhas-reservas/";
     render(<AccountTabs />);
 
-    expect(screen.getByRole("link", { name: "Pagamentos" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Minhas reservas" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("as abas levam às páginas da conta", () => {
     render(<AccountTabs />);
 
     expect(screen.getByRole("link", { name: "Minhas reservas" }).getAttribute("href")).toBe("/minhas-reservas");
-    expect(screen.getByRole("link", { name: "Pagamentos" }).getAttribute("href")).toBe("/pagamentos");
+    expect(screen.queryByRole("link", { name: "Pagamentos" })).toBeNull();
     expect(screen.getByRole("link", { name: "Dados da conta" }).getAttribute("href")).toBe("/dados-da-conta");
   });
 

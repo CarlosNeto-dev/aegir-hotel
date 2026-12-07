@@ -5,7 +5,6 @@ describe("ACCOUNT_TABS", () => {
   it("as abas da conta apontam para as páginas da conta, Dados da conta inclusive", () => {
     expect(ACCOUNT_TABS.map((tab) => [tab.label, tab.href])).toEqual([
       ["Minhas reservas", "/minhas-reservas"],
-      ["Pagamentos", "/pagamentos"],
       ["Dados da conta", "/dados-da-conta"],
     ]);
   });

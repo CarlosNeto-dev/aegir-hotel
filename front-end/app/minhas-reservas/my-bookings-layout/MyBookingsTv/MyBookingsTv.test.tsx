@@ -3,6 +3,11 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import type { BookingGroups } from "../my-bookings-utils";
+
+const { requestPixPayment } = vi.hoisted(() => ({ requestPixPayment: vi.fn() }));
+
+vi.mock("@/app/_shared/lib/api/endpoints/payments", () => ({ requestPixPayment }));
+
 import MyBookingsTv from "./MyBookingsTv";
 
 /* Uma reserva; cada teste troca só o que importa para ele. */
@@ -108,6 +113,36 @@ describe("MyBookingsTv", () => {
     expect(screen.getByText("Aguardando pagamento")).toBeTruthy();
     expect(screen.queryByText(/^Faltam/)).toBeNull();
     expect(screen.getAllByText("A pagar").length).toBeGreaterThan(0);
+  });
+
+  it("na pendente, ▼ desce a Pagar com PIX, que vira o postal para o QR code, sem link", async () => {
+    requestPixPayment.mockResolvedValue({
+      ok: true,
+      payment: { link: "http://localhost:5173/pix?token=abc", qrCode: "data:image/svg+xml,x", total: 34800, expiresAt: "2026-12-07T12:30:00Z" },
+    });
+    const onCheckPayment = vi.fn().mockResolvedValue("pending");
+    render(<MyBookingsTv next={null} groups={groups()} onCancel={vi.fn()} onCheckPayment={onCheckPayment} />);
+
+    press("ArrowDown");
+    const pay = screen.getByRole("button", { name: /^Pagar com PIX: Villa Enseada/ });
+    expect(document.activeElement).toBe(pay);
+    await act(async () => {
+      fireEvent.click(pay);
+    });
+
+    expect(activeCard().querySelector("[data-side]")?.getAttribute("data-side")).toBe("back");
+    expect(screen.getByRole("img", { name: "QR code do pagamento PIX" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Abrir o link do pagamento" })).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Já paguei" }));
+    });
+    expect(onCheckPayment).toHaveBeenCalledWith("enseada");
+    expect(screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.")).toBeTruthy();
+
+    press("Escape");
+    press("Escape");
+    expect(activeCard().querySelector("[data-side]")?.getAttribute("data-side")).toBe("front");
   });
 
   it("OK vira o postal, e Voltar o desvira antes de sair", () => {

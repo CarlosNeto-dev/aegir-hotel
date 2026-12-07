@@ -4,8 +4,8 @@
 /*
  * O protótipo 04 ("Tudo no centro"): a foto de perfil fica no meio da borda
  * de baixo da capa, metade sobre a foto; o nome e a frase centralizados
- * embaixo; os blocos do #188 (reservas, Pagamentos e Dados, o relógio de
- * Milos e a barra Sair).
+ * embaixo; os blocos do #188 (reservas e Dados, o relógio de Milos e a
+ * barra Sair).
  */
 .root {
   --avatar: 10rem;
@@ -238,16 +238,6 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 1.2rem;
-
-    @include wide-or-tv {
-      gap: 2rem;
-    }
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.2rem;
 
     @include wide-or-tv {

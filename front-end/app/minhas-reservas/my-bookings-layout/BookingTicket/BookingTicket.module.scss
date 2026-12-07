@@ -320,6 +320,47 @@ $light: #fbf9f5;
 }
 
 /*
+ * O PIX abre de 0 até a altura dele (grid 0fr → 1fr) e fecha do mesmo
+ * jeito, como a capa. visibility só esconde no fim do fechamento, para o
+ * conteúdo não sumir antes da altura. Com menos movimento, só aparece.
+ */
+.pix {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+
+  @include motion-ok {
+    transition:
+      grid-template-rows calc(0.6s * var(--pace, 1)) var(--ease),
+      opacity calc(0.45s * var(--pace, 1)) linear,
+      visibility 0s linear calc(0.6s * var(--pace, 1));
+  }
+
+  &[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+
+    @include motion-ok {
+      transition:
+        grid-template-rows calc(0.6s * var(--pace, 1)) var(--ease),
+        opacity calc(0.45s * var(--pace, 1)) linear,
+        visibility 0s;
+    }
+  }
+}
+
+// O recorte deixa espaço para o anel de foco dos botões de dentro.
+.pixInner {
+  min-height: 0;
+  margin: 0 -0.4rem;
+  padding: 0 0.4rem 0.4rem;
+  overflow: hidden;
+}
+
+/*
  * Os cartões dos grupos viram horizontais (a foto à esquerda) quando o
  * próprio cartão é largo, não a tela: ao lado da capa, a coluna "A pagar" é
  * estreita, e o cartão horizontal quebrava "10 / jan" e "Cancelar / reserva".

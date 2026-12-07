@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
 
-const { auth, panels, bookings, nextStay, screenMode } = vi.hoisted(() => ({
+const { auth, panels, bookings, nextStay, screenMode, payments } = vi.hoisted(() => ({
+  payments: { request: vi.fn() },
   auth: {
     guest: { email: "ana@exemplo.com" } as { email: string } | null,
     status: "ready" as "ready" | "loading",
@@ -20,6 +21,7 @@ const { auth, panels, bookings, nextStay, screenMode } = vi.hoisted(() => ({
     retry: vi.fn(),
     loadMore: vi.fn(),
     cancelBooking: vi.fn(),
+    checkStatus: vi.fn(),
   },
   nextStay: { value: null as Booking | null, calls: [] as [boolean, number | undefined][] },
   screenMode: { tv: false },
@@ -46,6 +48,7 @@ vi.mock("@/app/_shared/lib/api/hooks/useNextBooking", () => ({
 }));
 vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => screenMode.tv }));
 vi.mock("@/app/_shared/lib/device/useIdleHint", () => ({ useIdleHint: () => false }));
+vi.mock("@/app/_shared/lib/api/endpoints/payments", () => ({ requestPixPayment: payments.request }));
 
 import MyBookingsMain from "./MyBookingsMain";
 
@@ -108,6 +111,8 @@ beforeEach(() => {
   bookings.retry.mockReset();
   bookings.loadMore.mockReset();
   bookings.cancelBooking.mockReset();
+  bookings.checkStatus.mockReset();
+  payments.request.mockReset();
   nextStay.value = null;
   nextStay.calls = [];
   screenMode.tv = false;
@@ -278,6 +283,54 @@ describe("MyBookingsMain cancelamento", () => {
     view.rerender(<MyBookingsMain />);
 
     expect(screen.getByRole("status").textContent).toBe("");
+    expect(nextStay.calls.at(-1)).toEqual([true, 0]);
+  });
+});
+
+describe("MyBookingsMain PIX", () => {
+  const PAYMENT = {
+    link: "http://localhost:5173/pix?token=abc",
+    qrCode: "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C%2Fsvg%3E",
+    total: 34800,
+    expiresAt: "2026-12-07T12:30:00Z",
+  };
+
+  /* Abre o PIX da Villa Enseada (pendente) e aperta "Já paguei". */
+  async function payAndCheck(): Promise<void> {
+    payments.request.mockResolvedValue({ ok: true, payment: PAYMENT });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Pagar com PIX: Villa Enseada/ }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Já paguei" }));
+    });
+  }
+
+  it("só a pendente oferece pagar com PIX", () => {
+    show([NEXT, TO_PAY, UPCOMING], NEXT);
+
+    expect(screen.getAllByRole("button", { name: /^Pagar com PIX/ })).toHaveLength(1);
+  });
+
+  it("Já paguei, e a API diz confirmada: a página avisa, leva o foco e a capa pergunta de novo", async () => {
+    show([NEXT, TO_PAY], NEXT);
+    bookings.checkStatus.mockResolvedValue("CONFIRMADA");
+
+    await payAndCheck();
+
+    expect(bookings.checkStatus).toHaveBeenCalledWith("enseada");
+    const notice = screen.getByText("Pagamento confirmado: Villa Enseada.");
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+    expect(nextStay.calls.at(-1)).toEqual([true, 1]);
+  });
+
+  it("Já paguei, ainda pendente: a frase fica no bilhete", async () => {
+    show([NEXT, TO_PAY], NEXT);
+    bookings.checkStatus.mockResolvedValue("PENDENTE");
+
+    await payAndCheck();
+
+    expect(screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.")).toBeTruthy();
     expect(nextStay.calls.at(-1)).toEqual([true, 0]);
   });
 });

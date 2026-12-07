@@ -44,9 +44,10 @@ um **banco de dados** e ferramentas em **Python** para o pipeline de assets/dado
 >   suíte numa tela só: a foto com setas, três gavetas com os detalhes e a
 >   cápsula da estadia (datas, hóspedes). Com a estadia válida, sobe dela uma
 >   aba: é só segurar para reservar.
-> - `/minhas-reservas` lista as reservas do hóspede logado.
-> - `/pagamentos` ainda é um placeholder. A rota `/redefinir-senha` faz a
->   redefinição de senha pela API de recuperação.
+> - `/minhas-reservas` lista as reservas do hóspede logado. Uma reserva
+>   pendente é paga ali com PIX: um QR code cujo link abre `/pix`.
+> - A rota `/redefinir-senha` faz a redefinição de senha pela API de
+>   recuperação.
 > - `/ambientes-3d` está desligada até as cenas 3D existirem.
 >
 > Detalhes em [`front-end/README.pt-BR.md`](front-end/README.pt-BR.md).

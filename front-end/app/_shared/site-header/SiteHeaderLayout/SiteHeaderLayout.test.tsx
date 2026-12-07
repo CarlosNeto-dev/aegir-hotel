@@ -40,7 +40,6 @@ describe("SiteHeaderLayout", () => {
     ["/acomodacoes", "booking", ["booking"]],
     ["/acomodacoes/villa-enseada", "booking", ["booking"]],
     ["/minhas-reservas", "account", ["desktop:account", "mobile-account"]],
-    ["/pagamentos", "account", ["desktop:account", "mobile-account"]],
     ["/redefinir-senha", "brand", ["brand"]],
   ])("em %s usa a versão %s", (pathname, version, expected) => {
     path.current = pathname;

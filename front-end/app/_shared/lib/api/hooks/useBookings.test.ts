@@ -197,6 +197,42 @@ describe("useBookings", () => {
     ]);
   });
 
+  it("conferir uma reserva busca a lista de novo, em silêncio, e diz o status dela", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings.mockResolvedValueOnce(page(["a", "b"], null));
+    fetchBookings.mockResolvedValueOnce({ bookings: [booking("a", "CONFIRMADA"), booking("b")], nextCursor: null });
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+
+    let status: Awaited<ReturnType<typeof result.current.checkStatus>> = null;
+    await act(async () => {
+      status = await result.current.checkStatus("a");
+    });
+
+    expect(status).toBe("CONFIRMADA");
+    expect(result.current.loading).toBe(false);
+    expect(result.current.data?.[0].status).toBe("CONFIRMADA");
+  });
+
+  it("conferir com a rede caída devolve null e deixa a lista como estava", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings.mockResolvedValueOnce(page(["a"], null));
+    fetchBookings.mockRejectedValueOnce(new Error("rede"));
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+
+    let status: Awaited<ReturnType<typeof result.current.checkStatus>> = "PENDENTE";
+    await act(async () => {
+      status = await result.current.checkStatus("a");
+    });
+
+    expect(status).toBeNull();
+    expect(result.current.error).toBe(false);
+    expect(result.current.data?.map((item) => item.id)).toEqual(["a"]);
+  });
+
   it("Carregar mais acrescenta a página seguinte, sem repetir reserva", async () => {
     auth.guest = { email: "ana@exemplo.com" };
     fetchBookings.mockResolvedValueOnce(page(["a", "b"], "b"));

@@ -119,10 +119,11 @@ async function renderWithRecent(value: unknown) {
 describe("SignedIn", () => {
   it("mostra o nome e os blocos, sem resumo inventado", () => {
     expect(screen.getAllByText("Ana Souza").length).toBeGreaterThan(0);
-    for (const label of ["Minhas reservas", "Pagamentos", "Dados da conta", "Sair"]) {
+    for (const label of ["Minhas reservas", "Dados da conta", "Sair"]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
-    expect(screen.getByText("Recibos do PIX")).toBeTruthy();
+    // O PIX mora em cada reserva pendente (#170): não há bloco de Pagamentos.
+    expect(screen.queryByText("Pagamentos")).toBeNull();
     expect(screen.queryByText(/próxima|passada|pagos?/)).toBeNull();
     expect(screen.getByTestId("milos-clock")).toBeTruthy();
   });

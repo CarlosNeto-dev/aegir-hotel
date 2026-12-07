@@ -2,7 +2,19 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
+
+const { requestPixPayment } = vi.hoisted(() => ({ requestPixPayment: vi.fn() }));
+
+vi.mock("@/app/_shared/lib/api/endpoints/payments", () => ({ requestPixPayment }));
+
 import BookingTicket from "./BookingTicket";
+
+const PAYMENT = {
+  link: "http://localhost:5173/pix?token=abc",
+  qrCode: "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C%2Fsvg%3E",
+  total: 52200,
+  expiresAt: "2026-12-07T12:30:00Z",
+};
 
 /* Uma reserva confirmada da Suíte Falésia, 11 dias depois de "hoje". */
 function booking(overrides: Partial<Booking> = {}): Booking {
@@ -52,13 +64,57 @@ describe("BookingTicket", () => {
     expect(screen.queryByText("Próxima estadia")).toBeNull();
   });
 
-  it("a pendente diz que aguarda pagamento, sem contagem e sem PIX", () => {
+  it("a pendente diz que aguarda pagamento, sem contagem, e oferece pagar com PIX", () => {
     render(<BookingTicket booking={booking({ status: "PENDENTE" })} onCancel={vi.fn()} />);
 
     expect(screen.getByText("Aguardando pagamento")).toBeTruthy();
     expect(screen.queryByText(/^Em \d+ dias$/)).toBeNull();
-    expect(screen.queryByText(/pix/i)).toBeNull();
+    const pay = screen.getByRole("button", { name: /^Pagar com PIX: Suíte Falésia/ });
+    expect(pay.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByRole("button", { name: /Cancelar reserva/ })).toBeTruthy();
+  });
+
+  it("a confirmada não oferece PIX", () => {
+    render(<BookingTicket booking={booking()} onCancel={vi.fn()} />);
+
+    expect(screen.queryByRole("button", { name: /Pagar com PIX/ })).toBeNull();
+  });
+
+  it("Pagar com PIX abre o QR code, o link e o Já paguei", async () => {
+    requestPixPayment.mockResolvedValue({ ok: true, payment: PAYMENT });
+    const onCheckPayment = vi.fn().mockResolvedValue("pending");
+    render(
+      <BookingTicket booking={booking({ status: "PENDENTE" })} onCancel={vi.fn()} onCheckPayment={onCheckPayment} />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Pagar com PIX/ }));
+    });
+
+    expect(screen.getByRole("button", { name: /^Pagar com PIX/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("img", { name: "QR code do pagamento PIX" }).getAttribute("src")).toBe(PAYMENT.qrCode);
+    expect(screen.getByText("Leia o QR code com o celular para confirmar o pagamento.")).toBeTruthy();
+    // O bilhete já mostra o total (no alto e no canhoto): o PIX não o repete.
+    expect(document.querySelector("[data-pix-total]")).toBeNull();
+    expect(screen.getByRole("link", { name: "Abrir o link do pagamento" }).getAttribute("href")).toBe(PAYMENT.link);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Já paguei" }));
+    });
+
+    expect(onCheckPayment).toHaveBeenCalledWith("r1");
+    expect(screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.")).toBeTruthy();
+  });
+
+  it("sem QR code, a frase da API aparece como alerta", async () => {
+    requestPixPayment.mockResolvedValue({ ok: false, message: "A reserva não está pendente." });
+    render(<BookingTicket booking={booking({ status: "PENDENTE" })} onCancel={vi.fn()} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Pagar com PIX/ }));
+    });
+
+    expect(screen.getByRole("alert").textContent).toBe("A reserva não está pendente.");
   });
 
   it("uma estadia que já passou não oferece cancelar", () => {

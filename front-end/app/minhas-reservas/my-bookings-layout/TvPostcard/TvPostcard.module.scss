@@ -262,19 +262,29 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
   // A foto ocupa o que sobra. Com a altura natural dela, o verso esticava o
   // cartão além do 900:580 e cortava as ações na TV; com `contain: size`
   // (no .back) quem decide a altura é a frente e a proporção do cartão.
-  img {
+  // Só os filhos diretos: o PIX, também no verso, tem os textos dele.
+  > img {
     flex: 1;
     min-height: 0;
     width: 100%;
     object-fit: cover;
   }
 
-  p {
+  > p {
     color: var(--color-ink);
     font-family: var(--font-title);
     font-size: t(30);
     font-style: italic;
   }
+}
+
+// O PIX no verso: o QR code e o total no meio do cartão, para o celular ler da TV.
+.pixBack {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+  padding: 0 c(24);
 }
 
 .actions {

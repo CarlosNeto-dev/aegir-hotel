@@ -6,6 +6,7 @@ import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { plural, type BookingGroups } from "../my-bookings-utils";
 import TvPostcard from "../TvPostcard/TvPostcard";
+import type { PaymentCheck } from "../usePixFlow";
 import styles from "./MyBookingsTv.module.scss";
 
 type MyBookingsTvProps = {
@@ -13,6 +14,7 @@ type MyBookingsTvProps = {
   groups: BookingGroups;
   onCancel: (id: string) => Promise<CancelBookingResult>;
   onCancelled?: () => void;
+  onCheckPayment?: (id: string) => Promise<PaymentCheck>;
   /* Voltar sem nada aberto. */
   onExit?: () => void;
   /* Um painel aberto: as teclas são dele. */
@@ -52,6 +54,7 @@ export default function MyBookingsTv({
   groups,
   onCancel,
   onCancelled,
+  onCheckPayment,
   onExit,
   paused = false,
 }: MyBookingsTvProps) {
@@ -121,6 +124,7 @@ export default function MyBookingsTv({
               booking={active}
               onCancel={onCancel}
               onCancelled={onCancelled}
+              onCheckPayment={onCheckPayment}
               onMove={move}
               onExit={onExit}
               paused={paused}
