@@ -1,10 +1,12 @@
 import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
 
 /*
- * A troca de tema. O tema novo se espalha como um círculo que nasce do centro
- * do controle clicado e cresce até o canto mais longe da tela (View
- * Transitions: o navegador fotografa a tela antiga e a nova, viva, aparece por
- * um clip-path circle()). Sem a API (uma TV com navegador velho), no Samsung
+ * A troca de tema. O tema novo se espalha como um círculo que nasce do canto
+ * inferior direito da tela e cresce até o canto oposto (View Transitions: o
+ * navegador fotografa a tela antiga e a nova, viva, aparece por um clip-path
+ * circle()). O canto vai em porcentagem da própria camada, e não em px medidos
+ * no controle: no celular a camada começa no topo da barra de endereço, e um
+ * ponto medido na página caía uns 56px acima do botão. Sem a API (uma TV com navegador velho), no Samsung
  * Internet, com menos movimento ou com a aba escondida, a cor troca na hora
  * (só o ícone do controle anima, no CSS dele). Na TV que tem a API, anima
  * igual (decisão do Neto, 2026-12-06).
@@ -37,6 +39,14 @@ export const THEME_CONTROL = "[data-theme-control]";
 const REVEAL_MS = 900;
 const REVEAL_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 
+/*
+ * O começo e o fim do círculo, no canto inferior direito. Em circle(), 100% é
+ * a diagonal da caixa dividida por √2; a diagonal inteira, que vai de um canto
+ * ao outro, é ~141,4%, então 142% cobre a tela toda.
+ */
+const REVEAL_FROM = "circle(0% at 100% 100%)";
+const REVEAL_TO = "circle(142% at 100% 100%)";
+
 /* A página que troca peça por peça, e cada peça dela. */
 const CASCADE_PAGE = "[data-theme-cascade]";
 const THEME_PIECE = "[data-theme-piece]";
@@ -51,8 +61,7 @@ const CASCADE_MS = 900;
 /*
  * O Samsung Internet (num motor do Chrome mais antigo) desenha a transição a
  * partir do topo da barra de endereço, não do topo da página: durante o
- * círculo a tela inteira subia e o círculo nascia acima do controle. O CSS não
- * corrige, porque o Chrome desenha certo e um ajuste fixo o estragaria. Lá
+ * círculo a tela inteira subia. O canto em porcentagem não corrige isso. Lá
  * a cor troca na hora, como no começo do site: esmaecer a página inteira (o
  * plano B antigo) travava o celular por segundos.
  */
@@ -143,20 +152,17 @@ export function applyTheme(value: Theme, save = true): void {
 }
 
 /*
- * De onde o círculo nasce: o centro do controle; sem ele, o centro da tela.
- * O raio vai até o canto mais distante, para no fim o círculo cobrir a tela
- * inteira.
+ * De onde a cascata parte: o centro do controle; sem ele, o centro da tela.
+ * Aqui medir serve, porque as peças e o controle estão na mesma régua (a da
+ * página); só a camada da View Transition usa outra.
  */
-function revealOrigin(origin?: Element | null): { x: number; y: number; radius: number } {
+function cascadeOrigin(origin?: Element | null): { x: number; y: number } {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const box = origin?.getBoundingClientRect();
   const x = box?.width ? box.left + box.width / 2 : width / 2;
   const y = box?.height ? box.top + box.height / 2 : height / 2;
-  const cx = Math.min(Math.max(x, 0), width);
-  const cy = Math.min(Math.max(y, 0), height);
-  const radius = Math.ceil(Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))) + 2;
-  return { x: Math.round(cx), y: Math.round(cy), radius };
+  return { x: Math.min(Math.max(x, 0), width), y: Math.min(Math.max(y, 0), height) };
 }
 
 /* Fecha a cascata: tira as marcas, as faixas de luz e os atrasos, e solta a trava. */
@@ -177,7 +183,7 @@ function endCascade(): void {
 function cascade(value: Theme, origin?: Element | null): void {
   const root = document.documentElement;
   const pace = savedPace(1);
-  const spot = revealOrigin(origin);
+  const spot = cascadeOrigin(origin);
   const pieces = Array.from(document.querySelectorAll<HTMLElement>(THEME_PIECE)).filter(
     (piece) => piece.getBoundingClientRect().width > 0,
   );
@@ -256,11 +262,11 @@ function listenWipe(on: boolean): void {
 
 /*
  * O círculo pela View Transition: a tela nova aparece por um clip-path que
- * cresce a partir de `origin`. Se a transição não começa, o tema troca na
- * hora. A trava só cai quando esta revelação acabou de verdade, e não
+ * cresce do canto inferior direito. Se a transição não começa, o tema troca
+ * na hora. A trava só cai quando esta revelação acabou de verdade, e não
  * quando outra já tomou o lugar dela.
  */
-function circleReveal(value: Theme, origin?: Element | null): void {
+function circleReveal(value: Theme): void {
   const root = document.documentElement;
   let done = false;
   const update = () => {
@@ -269,10 +275,6 @@ function circleReveal(value: Theme, origin?: Element | null): void {
     applyTheme(value);
   };
 
-  const spot = revealOrigin(origin);
-  const at = ` at ${spot.x}px ${spot.y}px)`;
-  root.style.setProperty("--reveal-x", `${spot.x}px`);
-  root.style.setProperty("--reveal-y", `${spot.y}px`);
   root.setAttribute("data-theme-wipe", "");
   setBusy(true);
 
@@ -294,7 +296,7 @@ function circleReveal(value: Theme, origin?: Element | null): void {
     .then(() => {
       if (wipe !== current) return;
       current.animation = root.animate(
-        { clipPath: [`circle(0px${at}`, `circle(${spot.radius}px${at}`] },
+        { clipPath: [REVEAL_FROM, REVEAL_TO] },
         {
           duration: REVEAL_MS * savedPace(1),
           easing: REVEAL_EASE,
@@ -355,7 +357,7 @@ export function switchTheme(next: Theme, origin?: Element | null): boolean {
   const instant = prefersLessMotion() || document.hidden || drawsTransitionsOffset();
   if (instant) applyTheme(next);
   else if (document.querySelector(CASCADE_PAGE)) cascade(next, origin);
-  else if (typeof document.startViewTransition === "function") circleReveal(next, origin);
+  else if (typeof document.startViewTransition === "function") circleReveal(next);
   else applyTheme(next);
   return true;
 }
