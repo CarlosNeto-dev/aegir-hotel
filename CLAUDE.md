@@ -37,17 +37,21 @@ Current state (checked 2026-12-07):
   cancelled ones, each a ticket that can be cancelled in place. On a TV they
   are postcards on a table. A pending booking is paid there with PIX
   (#170): a QR code under the ticket, "Já paguei" checks the API.
-- `/dados-da-conta` lets the signed-in guest change the name and the
-  password through the API (#214). It shows the cards "01 Nome" and
-  "02 Senha", one open at a time (with the e-mail, #215, Senha becomes 03).
+- `/dados-da-conta` lets the signed-in guest change the name, the e-mail
+  and the password through the API (#214, #215). It shows the cards
+  "01 Nome", "02 E-mail" and "03 Senha", one open at a time. The e-mail
+  changes only when the guest opens the link the API sends to the new
+  address, which lands on `/confirmar-email`.
 - `/redefinir-senha` resets the password through the API (#60).
+- `/confirmar-email` confirms the new e-mail through the API (#215),
+  without sign-in (the token in `#token=` is the credential).
 - `/pix` is the page the PIX link opens: it confirms the payment through
   the API, without sign-in (the token is the credential). The old
   `/pagamentos` placeholder is gone.
 - The header follows the route (#37): the landing's sections, the booking
   steps on `/acomodacoes` and `/acomodacoes/<codigo>`, the account tabs on
   `/minhas-reservas` and `/dados-da-conta`, and only the brand on
-  `/redefinir-senha` and `/pix`.
+  `/redefinir-senha`, `/pix` and `/confirmar-email`.
 - `/ambientes-3d` has no `page.tsx`. It stays switched off until the 3D exists.
 
 `front-end/CLAUDE.md` is the source of truth for `front-end/`.

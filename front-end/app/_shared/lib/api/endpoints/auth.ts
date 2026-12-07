@@ -61,6 +61,29 @@ export type ChangePasswordResult =
   | { ok: true }
   | { ok: false; sessionEnded: boolean; errors: PasswordChangeErrors };
 
+/*
+ * Os dois campos do pedido de troca de e-mail (/dados-da-conta): o novo
+ * endereço e a senha atual, que confirma que é a própria pessoa.
+ */
+export type EmailChangeField = "email" | "currentPassword";
+
+export type EmailChangeErrors = Partial<Record<EmailChangeField | "form", string>>;
+
+export type RequestEmailChangeResult =
+  | { ok: true }
+  | { ok: false; sessionEnded: boolean; errors: EmailChangeErrors };
+
+/*
+ * A confirmação pelo link (/confirmar-email) não tem campo: a tela troca de
+ * estado. "invalid" é o link inválido ou vencido (400), "taken" o endereço
+ * que outra conta pegou enquanto isso (409; o link continua valendo) e
+ * "failed" a rede ou o servidor (dá para tentar de novo).
+ */
+export type ConfirmEmailResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid" }
+  | { ok: false; reason: "taken" | "failed"; message: string };
+
 type ValidationDetail = components["schemas"]["ValidationErrorDetail"];
 
 const LOGIN_FALLBACK = "Não foi possível entrar agora. Tente de novo.";
@@ -73,6 +96,10 @@ const RESET_REQUEST_FALLBACK = "Não foi possível pedir o link agora. Tente de 
 const PASSWORD_FALLBACK = "Não foi possível trocar a senha agora. Tente de novo.";
 
 const NAME_FALLBACK = "Não foi possível salvar o nome agora. Tente de novo.";
+
+const EMAIL_CHANGE_FALLBACK = "Não foi possível pedir a troca do e-mail agora. Tente de novo.";
+
+const CONFIRM_EMAIL_FALLBACK = "Não foi possível confirmar o e-mail agora. Tente de novo.";
 
 /* O 403 da troca logada, se a API não mandar a frase dela no detail. */
 const WRONG_PASSWORD = "Senha atual incorreta.";
@@ -94,6 +121,12 @@ const API_FIELDS: Readonly<Record<string, FormField>> = {
 const PASSWORD_CHANGE_FIELDS: Readonly<Record<string, PasswordChangeField>> = {
   senha_atual: "currentPassword",
   senha_nova: "newPassword",
+};
+
+/* Os campos do pedido de troca de e-mail, com os nomes da tela. */
+const EMAIL_CHANGE_FIELDS: Readonly<Record<string, EmailChangeField>> = {
+  email: "email",
+  senha_atual: "currentPassword",
 };
 
 /*
@@ -289,6 +322,85 @@ export async function changePassword(
   } catch {
     return { ok: false, sessionEnded: false, errors: { form: OFFLINE_MESSAGE } };
   }
+}
+
+/*
+ * Pedir a troca do e-mail de quem está logado, com a senha atual. A API
+ * manda um link ao novo endereço e só um aviso ao atual; o e-mail só muda
+ * quando a pessoa abre o link (confirmEmailChange). Para não revelar quem
+ * tem conta, um endereço já cadastrado também recebe 204, só que sem link.
+ * O 403 é a senha atual errada (campo dela); o 401, o fim da sessão.
+ */
+export async function requestEmailChange(
+  email: string,
+  senhaAtual: string,
+): Promise<RequestEmailChangeResult> {
+  try {
+    const { error, response } = await client.POST("/api/auth/change-email", {
+      body: { email: email.trim(), senha_atual: senhaAtual },
+    });
+
+    if (response.status === 204) return { ok: true };
+
+    if (response.status === 403) {
+      const message = typeof error?.detail === "string" ? error.detail : WRONG_PASSWORD;
+      return { ok: false, sessionEnded: false, errors: { currentPassword: message } };
+    }
+
+    if (response.status === 401) {
+      return { ok: false, sessionEnded: true, errors: { form: SESSION_ENDED } };
+    }
+
+    if (response.status === 422 && error?.detail) {
+      return {
+        ok: false,
+        sessionEnded: false,
+        errors: fieldErrors(error.detail, "form", EMAIL_CHANGE_FIELDS),
+      };
+    }
+
+    return { ok: false, sessionEnded: false, errors: { form: EMAIL_CHANGE_FALLBACK } };
+  } catch {
+    return { ok: false, sessionEnded: false, errors: { form: OFFLINE_MESSAGE } };
+  }
+}
+
+/*
+ * Confirmar o e-mail novo com o token do link. Não precisa de sessão: o
+ * link pode ser aberto em outro aparelho. A confirmação não entra nem sai
+ * de nenhuma conta; quem já estava logado continua.
+ */
+export async function confirmEmailChange(token: string): Promise<ConfirmEmailResult> {
+  try {
+    const { error, response } = await client.POST("/api/auth/confirm-email", {
+      body: { token },
+    });
+
+    if (response.status === 204) return { ok: true };
+
+    if (response.status === 400) return { ok: false, reason: "invalid" };
+
+    if (response.status === 409) {
+      const message = typeof error?.detail === "string" ? error.detail : EMAIL_TAKEN;
+      return { ok: false, reason: "taken", message };
+    }
+
+    return { ok: false, reason: "failed", message: CONFIRM_EMAIL_FALLBACK };
+  } catch {
+    return { ok: false, reason: "failed", message: OFFLINE_MESSAGE };
+  }
+}
+
+/*
+ * Pedir cookies novos. O /me lê a sessão dos próprios cookies, então depois
+ * de o e-mail mudar ele ainda diz o antigo; o refresh emite a sessão de
+ * novo com os dados atuais. Uma falha aqui não é um erro da tela: o pior
+ * caso é o e-mail antigo aparecer até a próxima renovação.
+ */
+export async function refreshSession(): Promise<void> {
+  try {
+    await client.POST("/api/auth/refresh");
+  } catch {}
 }
 
 /*

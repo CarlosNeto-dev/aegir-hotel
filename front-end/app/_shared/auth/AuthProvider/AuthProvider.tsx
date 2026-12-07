@@ -16,6 +16,7 @@ import {
   fetchSessionUser,
   login,
   logout,
+  refreshSession,
   type FieldErrors,
 } from "@/app/_shared/lib/api/endpoints/auth";
 import { hasSessionHint, setSessionHint, toGuest, type Guest } from "../auth-utils";
@@ -52,6 +53,7 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<SignInFailure | null>;
   signOut: () => Promise<void>;
   changeName: (name: string) => Promise<NameChangeFailure | null>;
+  syncSession: () => Promise<void>;
 };
 
 const SESSION_LOST = "Não foi possível abrir a sua sessão. Tente de novo.";
@@ -145,9 +147,23 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   }, []);
 
+  /*
+   * Depois de o e-mail mudar por fora (o link de /confirmar-email), o /me
+   * ainda diria o antigo: ele lê a sessão dos cookies. O refresh emite a
+   * sessão de novo com os dados atuais, e o /me relido vale no site todo.
+   * Sem a marca da sessão neste aparelho, não há o que atualizar.
+   */
+  const syncSession = useCallback(async () => {
+    if (!hasSessionHint()) return;
+
+    await refreshSession();
+    const user = await fetchSessionUser();
+    if (user) setGuest(toGuest(user));
+  }, []);
+
   const value = useMemo(
-    () => ({ guest, status, sessionEndings, signIn, signOut, changeName }),
-    [guest, status, sessionEndings, signIn, signOut, changeName],
+    () => ({ guest, status, sessionEndings, signIn, signOut, changeName, syncSession }),
+    [guest, status, sessionEndings, signIn, signOut, changeName, syncSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

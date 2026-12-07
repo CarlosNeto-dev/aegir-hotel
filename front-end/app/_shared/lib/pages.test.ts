@@ -9,6 +9,7 @@ describe("PAGES", () => {
       accountData: "/dados-da-conta",
       resetPassword: "/redefinir-senha",
       pix: "/pix",
+      confirmEmail: "/confirmar-email",
     });
   });
 });

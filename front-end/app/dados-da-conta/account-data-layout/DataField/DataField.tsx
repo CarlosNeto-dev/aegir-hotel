@@ -16,7 +16,7 @@ type DataFieldProps = {
   id: string;
   label?: string;
   labelledBy?: string;
-  type: "text" | "password";
+  type: "text" | "email" | "password";
   value: string;
   autoComplete: string;
   error?: string;

@@ -6,7 +6,7 @@ import { PAGES, codeFromAddress } from "@/app/_shared/lib/pages";
  * - "account": a pílula com as abas da conta (Minhas reservas, Dados da
  *   conta);
  * - "brand": só a marca, para uma página que não deve levar a outro lugar
- *   (redefinir a senha, o link do PIX);
+ *   (redefinir a senha, o link do PIX, confirmar o e-mail);
  * - "booking": as etapas da reserva (Acomodações › a suíte escolhida).
  */
 export type HeaderVersion = "landing" | "account" | "brand" | "booking";
@@ -24,6 +24,7 @@ const ROUTES = [
   { match: PAGES.accountData, version: "account" },
   { match: PAGES.resetPassword, version: "brand" },
   { match: PAGES.pix, version: "brand" },
+  { match: PAGES.confirmEmail, version: "brand" },
   { match: PAGES.accommodations, version: "booking" },
 ] as const satisfies readonly { match: string; version: HeaderVersion }[];
 

@@ -148,6 +148,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/change-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Solicitar alteração de e-mail
+         * @description Envia ao novo e-mail um link com um token de confirmação de e-mail, de uso único e válido por 30 minutos. O e-mail atual recebe um aviso. O e-mail só muda na confirmação; até lá, o e-mail atual continua valendo. Toda solicitação invalida as alterações de e-mail abertas do usuário. Com um e-mail já cadastrado, mesmo o atual, a API responde o mesmo `204` e não envia mensagem. A entrega não é garantida. A resposta não tem corpo.
+         */
+        post: operations["change_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/confirm-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar e-mail
+         * @description Conclui a alteração de e-mail: o novo e-mail do token passa a ser o das credenciais. As demais alterações de e-mail abertas do usuário e os links de recuperação abertos deixam de valer. A confirmação não autentica o usuário e mantém as sessões. Com o novo e-mail em uso por outra conta, a API responde `409` e o token continua válido.
+         */
+        post: operations["confirm_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/refresh": {
         parameters: {
             query?: never;
@@ -637,6 +677,20 @@ export interface components {
             check_out_maximo: string;
         };
         /**
+         * ConfirmacaoEmail
+         * @example {
+         *       "token": "token-recebido-por-e-mail"
+         *     }
+         */
+        ConfirmacaoEmail: {
+            /**
+             * Token
+             * Format: password
+             * @description Token de confirmação de e-mail recebido no novo e-mail.
+             */
+            token: string;
+        };
+        /**
          * ConfirmacaoPix
          * @example {
          *       "token": "token-do-link-do-pix"
@@ -891,6 +945,27 @@ export interface components {
              * @description Fim da validade da sessão; renove-a antes desse instante.
              */
             expira_em: string;
+        };
+        /**
+         * SolicitacaoAlteracaoEmail
+         * @example {
+         *       "email": "ana.souza@example.com",
+         *       "senha_atual": "senha-de-exemplo"
+         *     }
+         */
+        SolicitacaoAlteracaoEmail: {
+            /**
+             * Email
+             * Format: email
+             * @description Novo e-mail das credenciais.
+             */
+            email: string;
+            /**
+             * Senha Atual
+             * Format: password
+             * @description Senha atual do usuário, de 1 a 128 caracteres.
+             */
+            senha_atual: string;
         };
         /**
          * SolicitacaoRecuperacaoSenha
@@ -1446,6 +1521,122 @@ export interface operations {
             };
             /** @description Senha atual incorreta. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    change_email: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitacaoAlteracaoEmail"];
+            };
+        };
+        responses: {
+            /** @description Solicitação recebida. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Senha atual incorreta. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_email: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacaoEmail"];
+            };
+        };
+        responses: {
+            /** @description E-mail confirmado. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token de confirmação de e-mail inválido ou expirado. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description E-mail já cadastrado. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

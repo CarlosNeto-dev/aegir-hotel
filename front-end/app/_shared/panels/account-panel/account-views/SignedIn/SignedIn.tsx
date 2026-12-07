@@ -196,7 +196,7 @@ export default function SignedIn({ onNavigate }: ViewProps) {
                     Dados da conta
                   </span>
                   <span className={styles.line}>
-                    Nome e senha
+                    Nome, e-mail, senha
                     <span className={styles.dim}>e a segurança da conta</span>
                   </span>
                 </button>

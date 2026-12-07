@@ -9,6 +9,7 @@ export const PAGES = {
   accountData: "/dados-da-conta",
   resetPassword: "/redefinir-senha",
   pix: "/pix",
+  confirmEmail: "/confirmar-email",
 } as const;
 
 /*

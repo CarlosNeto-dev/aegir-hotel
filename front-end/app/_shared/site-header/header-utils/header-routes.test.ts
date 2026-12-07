@@ -13,6 +13,7 @@ describe("getHeaderVersion", () => {
     ["/dados-da-conta", "account"],
     ["/redefinir-senha", "brand"],
     ["/pix", "brand"],
+    ["/confirmar-email", "brand"],
   ])("%s usa o header %s", (pathname, version) => {
     expect(getHeaderVersion(pathname)).toBe(version);
   });
@@ -27,6 +28,7 @@ describe("showsAccount", () => {
     ["/acomodacoes/villa-enseada", true],
     ["/redefinir-senha", false],
     ["/pix", false],
+    ["/confirmar-email", false],
     ["/rota-que-nao-existe", false],
   ])("conta em %s: %s", (pathname, shown) => {
     expect(showsAccount(pathname)).toBe(shown);

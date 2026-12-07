@@ -41,13 +41,15 @@ você faz aqui é o que roda.
 > a próxima estadia como uma capa grande, depois "A pagar", "Próximas", "Já
 > passaram" e as canceladas, cada reserva como um bilhete que pode ser
 > cancelado ali mesmo (cartões-postais na TV). `/dados-da-conta` deixa o
-> hóspede trocar o nome e a senha. Uma reserva pendente é paga ali mesmo
+> hóspede trocar o nome, o e-mail e a senha; o e-mail novo só vale depois que
+> o link mandado a ele abre `/confirmar-email`. Uma reserva pendente é paga ali mesmo
 > com PIX (um QR code); o link do QR abre `/pix`, que confirma o pagamento.
 > `/redefinir-senha` está conectada à API de
 > recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
 > O header segue a rota: as etapas da reserva (Acomodações › a suíte) em
 > `/acomodacoes` e `/acomodacoes/<codigo>`, abas da conta em `/minhas-reservas`
-> e `/dados-da-conta`, e só a marca em `/redefinir-senha` e `/pix`.
+> e `/dados-da-conta`, e só a marca em `/redefinir-senha`, `/pix` e
+> `/confirmar-email`.
 > Veja
 > [Estado atual](#-estado-atual).
 
@@ -90,7 +92,8 @@ front-end/
     │       │                            #     BookingStage/ · SuiteDrawers/ · SuiteFacts/ · BookingCapsule/ · BookingTab/ …
     │       ├── booking-mobile/          #     BookingMobile/ · SuiteThumbs/ · DetailsPanel/ · SuiteDetailsTabs/
     │       └── booking-utils/           #     useBookingState (a estadia, também na TV) · booking-view · suite-sections · booking-state …
-    ├── dados-da-conta/                  # /dados-da-conta (troca do nome e da senha, via API)
+    ├── confirmar-email/                 # /confirmar-email (o link da troca de e-mail: confirma o novo, via API)
+    ├── dados-da-conta/                  # /dados-da-conta (troca do nome, do e-mail e da senha, via API)
     ├── minhas-reservas/                 # /minhas-reservas (as reservas do hóspede, vindas da API)
     │   └── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
     │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · useCancelFlow · usePixFlow · my-bookings-utils
@@ -270,8 +273,8 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-07 | ✅ 1130 testes em 131 arquivos |
-| `pnpm build` | 2026-12-07 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
+| `pnpm test` | 2026-12-07 | ✅ 1164 testes em 133 arquivos |
+| `pnpm build` | 2026-12-07 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
 | Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |

@@ -116,6 +116,13 @@ const ROUTES = [
     graphics: [],
   },
   {
+    // O link da troca de e-mail: o mesmo cartão curto.
+    match: (pathname: string) => pathname.startsWith(PAGES.confirmEmail),
+    label: "Confirmar e-mail",
+    sections: ["pointer", "accessibility"],
+    graphics: [],
+  },
+  {
     // A página de cada suíte: uma tela só, sem rolagem e sem letras que
     // entram e somem. Letras, Velocidade e Gráficos não mudam nada aqui;
     // ficam o cursor, a acessibilidade e a Tela (ela tem versão de TV).

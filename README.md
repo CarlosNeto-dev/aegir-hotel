@@ -46,6 +46,9 @@ Planned for later, and already accounted for in the stack and the container setu
 >   tab rises from the capsule: hold it to book.
 > - `/minhas-reservas` lists the signed-in guest's bookings. A pending booking
 >   is paid there with PIX: a QR code whose link opens `/pix`.
+> - `/dados-da-conta` lets the signed-in guest change the name, the e-mail and
+>   the password. A new e-mail counts only after the guest opens the link sent
+>   to it, which lands on `/confirmar-email`.
 > - `/redefinir-senha` handles password resets through the recovery API.
 > - `/ambientes-3d` is switched off until the 3D scenes exist.
 >
