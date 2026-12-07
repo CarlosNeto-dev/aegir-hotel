@@ -30,7 +30,7 @@ vi.mock("@/app/_shared/auth/GuestAvatar/GuestAvatar", async () => {
   const { createElement } = await import("react");
   return { default: () => createElement("span", { "data-testid": "avatar" }) };
 });
-vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({ changePassword: vi.fn() }));
+vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({ changePassword: vi.fn(), requestEmailChange: vi.fn() }));
 
 import AccountDataMain from "./AccountDataMain";
 
@@ -113,12 +113,12 @@ describe("AccountDataMain sem login", () => {
 });
 
 describe("AccountDataMain logado", () => {
-  it("mostra só os cartões 01 Nome e 02 Senha, o avatar e Hóspede desde", () => {
+  it("mostra os cartões 01 Nome, 02 E-mail e 03 Senha, o avatar e Hóspede desde", () => {
     render(<AccountDataMain />);
 
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual(["01 · Nome", "02 · Senha"]);
-    expect(screen.queryByText(/E-mail ·|Excluir/)).toBeNull();
+    expect(headings).toEqual(["01 · Nome", "02 · E-mail", "03 · Senha"]);
+    expect(screen.queryByText(/Excluir/)).toBeNull();
     expect(screen.getByTestId("avatar")).toBeTruthy();
     expect(screen.getByText("Hóspede desde março de 2025")).toBeTruthy();
   });
@@ -172,11 +172,13 @@ describe("AccountDataMain na TV", () => {
     press("ArrowDown");
     expect(document.activeElement).toBe(toggle("Alterar o nome"));
     press("ArrowDown");
+    expect(document.activeElement).toBe(toggle("Alterar o e-mail"));
+    press("ArrowDown");
     expect(document.activeElement).toBe(toggle("Alterar a senha"));
     press("ArrowDown");
     expect(document.activeElement).toBe(toggle("Alterar a senha"));
     press("ArrowUp");
-    expect(document.activeElement).toBe(toggle("Alterar o nome"));
+    expect(document.activeElement).toBe(toggle("Alterar o e-mail"));
   });
 
   it("▲ no primeiro cartão sobe para a aba da página no header; ◀ ▶ andam na barra; ▼ volta", () => {

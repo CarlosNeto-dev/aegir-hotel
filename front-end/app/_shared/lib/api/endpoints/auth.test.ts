@@ -9,10 +9,13 @@ vi.mock("../core/client", () => ({
 import {
   changeName,
   changePassword,
+  confirmEmailChange,
   fetchSessionUser,
   login,
   logout,
+  refreshSession,
   register,
+  requestEmailChange,
   requestPasswordReset,
   resetPassword,
 } from "./auth";
@@ -413,5 +416,141 @@ describe("changePassword", () => {
       sessionEnded: false,
       errors: { form: "Sem conexão com o servidor. Tente de novo." },
     });
+  });
+});
+
+describe("requestEmailChange", () => {
+  it("envia o e-mail sem os espaços das pontas e a senha como foi digitada; 204 dá certo", async () => {
+    post.mockResolvedValue({ response: { status: 204 } });
+
+    expect(await requestEmailChange("  nova@exemplo.com ", " Antiga#1")).toEqual({ ok: true });
+    expect(post).toHaveBeenCalledWith("/api/auth/change-email", {
+      body: { email: "nova@exemplo.com", senha_atual: " Antiga#1" },
+    });
+  });
+
+  it("o 403 é a senha atual errada, no campo dela, sem encerrar a sessão", async () => {
+    post.mockResolvedValue({ response: { status: 403 }, error: { detail: "Senha atual incorreta." } });
+
+    expect(await requestEmailChange("nova@exemplo.com", "errada")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { currentPassword: "Senha atual incorreta." },
+    });
+  });
+
+  it("o 401 é a sessão encerrada", async () => {
+    post.mockResolvedValue({ response: { status: 401 }, error: { detail: "Autenticação inválida." } });
+
+    expect(await requestEmailChange("nova@exemplo.com", "Antiga#1")).toEqual({
+      ok: false,
+      sessionEnded: true,
+      errors: { form: "Sua sessão terminou. Entre de novo para salvar." },
+    });
+  });
+
+  it("põe cada msg do 422 no campo certo, e o que não conhece no formulário", async () => {
+    post.mockResolvedValue({
+      response: { status: 422 },
+      error: {
+        detail: [
+          { loc: ["body", "email"], type: "value_error", msg: "E-mail inválido." },
+          { loc: ["body", "senha_atual"], type: "string_too_short", msg: "Informe a senha atual." },
+          { loc: ["body"], type: "missing", msg: "Corpo inválido." },
+        ],
+      },
+    });
+
+    expect(await requestEmailChange("nova", "")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { email: "E-mail inválido.", currentPassword: "Informe a senha atual.", form: "Corpo inválido." },
+    });
+  });
+
+  it("usa uma frase própria em outros erros", async () => {
+    post.mockResolvedValue({ response: { status: 500 }, error: { detail: "Erro interno." } });
+
+    expect(await requestEmailChange("nova@exemplo.com", "Antiga#1")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { form: "Não foi possível pedir a troca do e-mail agora. Tente de novo." },
+    });
+  });
+
+  it("avisa quando a rede falha", async () => {
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    expect(await requestEmailChange("nova@exemplo.com", "Antiga#1")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      errors: { form: "Sem conexão com o servidor. Tente de novo." },
+    });
+  });
+});
+
+describe("confirmEmailChange", () => {
+  it("envia o token do link e dá certo com 204", async () => {
+    post.mockResolvedValue({ response: { status: 204 } });
+
+    expect(await confirmEmailChange("abc.123")).toEqual({ ok: true });
+    expect(post).toHaveBeenCalledWith("/api/auth/confirm-email", { body: { token: "abc.123" } });
+  });
+
+  it("o 400 é o link inválido ou vencido", async () => {
+    post.mockResolvedValue({ response: { status: 400 }, error: { detail: "Token inválido." } });
+
+    expect(await confirmEmailChange("velho")).toEqual({ ok: false, reason: "invalid" });
+  });
+
+  it("o 409 é o e-mail que outra conta pegou, com a frase da API", async () => {
+    post.mockResolvedValue({ response: { status: 409 }, error: { detail: "E-mail já cadastrado." } });
+
+    expect(await confirmEmailChange("abc.123")).toEqual({
+      ok: false,
+      reason: "taken",
+      message: "E-mail já cadastrado.",
+    });
+  });
+
+  it("o 409 sem frase usa a do cadastro", async () => {
+    post.mockResolvedValue({ response: { status: 409 } });
+
+    expect(await confirmEmailChange("abc.123")).toEqual({
+      ok: false,
+      reason: "taken",
+      message: "E-mail já cadastrado.",
+    });
+  });
+
+  it("outros erros e a rede caída deixam tentar de novo", async () => {
+    post.mockResolvedValue({ response: { status: 500 }, error: { detail: "Erro interno." } });
+    expect(await confirmEmailChange("abc.123")).toEqual({
+      ok: false,
+      reason: "failed",
+      message: "Não foi possível confirmar o e-mail agora. Tente de novo.",
+    });
+
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await confirmEmailChange("abc.123")).toEqual({
+      ok: false,
+      reason: "failed",
+      message: "Sem conexão com o servidor. Tente de novo.",
+    });
+  });
+});
+
+describe("refreshSession", () => {
+  it("pede cookies novos, com os dados atuais do usuário", async () => {
+    post.mockResolvedValue({ response: { status: 204 } });
+
+    await refreshSession();
+    expect(post).toHaveBeenCalledWith("/api/auth/refresh");
+  });
+
+  it("não quebra quando a rede falha", async () => {
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(refreshSession()).resolves.toBeUndefined();
   });
 });

@@ -46,6 +46,9 @@ um **banco de dados** e ferramentas em **Python** para o pipeline de assets/dado
 >   aba: é só segurar para reservar.
 > - `/minhas-reservas` lista as reservas do hóspede logado. Uma reserva
 >   pendente é paga ali com PIX: um QR code cujo link abre `/pix`.
+> - `/dados-da-conta` deixa o hóspede logado trocar o nome, o e-mail e a
+>   senha. Um e-mail novo só vale depois que o hóspede abre o link mandado a
+>   ele, que leva a `/confirmar-email`.
 > - A rota `/redefinir-senha` faz a redefinição de senha pela API de
 >   recuperação.
 > - `/ambientes-3d` está desligada até as cenas 3D existirem.

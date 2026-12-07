@@ -46,7 +46,7 @@ describe("PasswordCard", () => {
   it("fechado, mostra só pontos (a senha nunca vem da API)", () => {
     render(<Harness tv={false} />);
 
-    expect(screen.getByRole("heading", { name: "Senha" }).textContent).toBe("02 · Senha");
+    expect(screen.getByRole("heading", { name: "Senha" }).textContent).toBe("03 · Senha");
     expect(screen.getByText("Senha guardada")).toBeTruthy();
   });
 

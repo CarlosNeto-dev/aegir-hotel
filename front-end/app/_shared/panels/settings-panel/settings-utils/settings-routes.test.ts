@@ -22,6 +22,7 @@ describe("getRouteSettings", () => {
 
   it("reconhece as outras rotas pelo começo do endereço", () => {
     expect(getRouteSettings("/pix").label).toBe("Pagamento PIX");
+    expect(getRouteSettings("/confirmar-email").label).toBe("Confirmar e-mail");
     expect(getRouteSettings("/redefinir-senha").label).toBe("Redefinir senha");
     expect(getRouteSettings("/acomodacoes").label).toBe("Acomodações");
     expect(getRouteSettings("/minhas-reservas").label).toBe("Minhas reservas");
@@ -52,6 +53,11 @@ describe("getRouteSettings", () => {
   it("no link do PIX (um cartão, sem rolagem nem animação) dá o ponteiro e a acessibilidade", () => {
     expect(getRouteSettings("/pix").sections).toEqual(["pointer", "accessibility"]);
     expect(getRouteSettings("/pix").graphics).toEqual([]);
+  });
+
+  it("no link de confirmar o e-mail (o mesmo cartão curto) dá o ponteiro e a acessibilidade", () => {
+    expect(getRouteSettings("/confirmar-email").sections).toEqual(["pointer", "accessibility"]);
+    expect(getRouteSettings("/confirmar-email").graphics).toEqual([]);
   });
 
   it("volta à página inicial numa rota desconhecida", () => {

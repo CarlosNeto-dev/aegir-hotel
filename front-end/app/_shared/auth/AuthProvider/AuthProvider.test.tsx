@@ -9,6 +9,7 @@ const { api } = vi.hoisted(() => ({
     login: vi.fn(),
     logout: vi.fn(),
     changeName: vi.fn(),
+    refreshSession: vi.fn(),
   },
 }));
 
@@ -24,14 +25,19 @@ const USER = {
   atualizado_em: "2025-03-10T12:00:00Z",
 };
 
-/* Quem lê a sessão: mostra o nome e guarda o changeName para o teste chamar. */
-const handle: { changeName: ((name: string) => Promise<NameChangeFailure | null>) | null } = {
+/* Quem lê a sessão: mostra o nome e guarda o changeName e o syncSession para o teste chamar. */
+const handle: {
+  changeName: ((name: string) => Promise<NameChangeFailure | null>) | null;
+  syncSession: (() => Promise<void>) | null;
+} = {
   changeName: null,
+  syncSession: null,
 };
 
 function Reader() {
-  const { guest, status, changeName } = useAuth();
+  const { guest, status, changeName, syncSession } = useAuth();
   handle.changeName = changeName;
+  handle.syncSession = syncSession;
   return <p data-testid="guest">{status === "ready" ? (guest ? `${guest.name}|${guest.createdAt}` : "visitante") : "…"}</p>;
 }
 
@@ -88,5 +94,36 @@ describe("AuthProvider", () => {
 
     expect(failure).toEqual({ sessionEnded: false, errors: { name: "Nome curto." } });
     expect(screen.getByTestId("guest").textContent).toBe("Ana Lima|2025-03-10T12:00:00Z");
+  });
+
+  it("syncSession renova os cookies e relê o /me, para o e-mail novo valer no site", async () => {
+    await renderSignedIn();
+    api.refreshSession.mockResolvedValue(undefined);
+    api.fetchSessionUser.mockResolvedValue({ ...USER, nome: "Ana Nova" });
+
+    await act(async () => {
+      await handle.syncSession!();
+    });
+
+    expect(api.refreshSession).toHaveBeenCalledTimes(1);
+    expect(api.refreshSession.mock.invocationCallOrder[0]).toBeLessThan(api.fetchSessionUser.mock.invocationCallOrder[1]);
+    expect(screen.getByTestId("guest").textContent).toBe("Ana Nova|2025-03-10T12:00:00Z");
+  });
+
+  it("syncSession sem sessão neste aparelho não pergunta nada à API", async () => {
+    localStorage.clear();
+    render(
+      <AuthProvider>
+        <Reader />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId("guest").textContent).toBe("visitante"));
+
+    await act(async () => {
+      await handle.syncSession!();
+    });
+
+    expect(api.refreshSession).not.toHaveBeenCalled();
+    expect(api.fetchSessionUser).not.toHaveBeenCalled();
   });
 });

@@ -1,11 +1,10 @@
 import { MONTH_NAMES } from "@/app/_shared/lib/dates";
 
 /*
- * Os cartões da página, na ordem da tela, numerados em sequência: hoje 01
- * Nome e 02 Senha. Quando o e-mail entrar (#215), ele vira o 02 e a senha
- * passa a 03; "Excluir conta" (#216) vem por último.
+ * Os cartões da página, na ordem da tela, numerados em sequência: 01 Nome,
+ * 02 E-mail e 03 Senha. "Excluir conta" (#216) vem por último.
  */
-export type CardId = "name" | "password";
+export type CardId = "name" | "email" | "password";
 
 /*
  * O estado de um cartão vem da página, que deixa um aberto por vez. hidden

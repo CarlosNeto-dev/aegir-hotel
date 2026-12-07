@@ -133,7 +133,7 @@ describe("SignedIn", () => {
   });
 
   it("Dados da conta resume o que a página tem hoje, sem expor o e-mail", () => {
-    expect(screen.getByText("Nome e senha")).toBeTruthy();
+    expect(screen.getByText("Nome, e-mail, senha")).toBeTruthy();
     expect(screen.getAllByText("Ana Souza")).toHaveLength(1);
     expect(screen.queryByText(/ana@email\.com/)).toBeNull();
   });

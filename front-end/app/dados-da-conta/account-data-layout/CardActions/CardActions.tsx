@@ -7,11 +7,14 @@ import styles from "./CardActions.module.scss";
 /*
  * error é o que não pertence a um campo (rede, servidor, sessão encerrada).
  * blocked deixa o salvar esmaecido antes de enviar (a nova senha que ainda
- * não cumpre a regra). tv tira o "Cancelar": na TV quem cancela é o Voltar.
+ * não cumpre a regra). busyLabel é o que o botão diz enquanto espera: o
+ * e-mail não salva nada, só envia o link. tv tira o "Cancelar": na TV quem
+ * cancela é o Voltar.
  */
 type CardActionsProps = {
   phase: FeedbackPhase;
   label: string;
+  busyLabel?: string;
   error?: string;
   blocked?: boolean;
   tv: boolean;
@@ -25,7 +28,15 @@ type CardActionsProps = {
  * Cancelar fica aria-disabled: o pedido já saiu, e fechar no meio
  * esconderia a resposta.
  */
-export default function CardActions({ phase, label, error, blocked = false, tv, onCancel }: CardActionsProps) {
+export default function CardActions({
+  phase,
+  label,
+  busyLabel = "Salvando…",
+  error,
+  blocked = false,
+  tv,
+  onCancel,
+}: CardActionsProps) {
   const waiting = phase === "busy" || phase === "success";
 
   return (
@@ -40,7 +51,7 @@ export default function CardActions({ phase, label, error, blocked = false, tv, 
         <FeedbackButton
           phase={phase}
           label={label}
-          busyLabel="Salvando…"
+          busyLabel={busyLabel}
           status=""
           showStatus={false}
           blocked={blocked}

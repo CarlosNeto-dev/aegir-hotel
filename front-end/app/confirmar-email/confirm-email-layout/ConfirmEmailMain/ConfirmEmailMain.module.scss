@@ -1,0 +1,90 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+// O mesmo cartão de /redefinir-senha e /pix: uma página curta, aberta por um link.
+.root {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 12rem 2.4rem 6rem;
+}
+
+.card {
+  display: flex;
+  width: min(100%, 54rem);
+  flex-direction: column;
+  gap: 2rem;
+  padding: clamp(2.4rem, 5vw, 5.6rem);
+  border: 1px solid var(--color-line);
+}
+
+.eyebrow {
+  color: var(--color-grey);
+  font: 500 1.3rem/1.2 var(--font-body);
+  text-transform: uppercase;
+}
+
+.title {
+  color: var(--color-ink);
+  font: 400 clamp(2.8rem, 5vw, 4.8rem)/1.1 var(--font-title);
+}
+
+.message {
+  color: var(--color-grey);
+  font: 400 1.5rem/1.55 var(--font-body);
+}
+
+.primary {
+  @include pill-button;
+
+  &[aria-disabled="true"] {
+    cursor: progress;
+  }
+}
+
+.error {
+  color: var(--color-error);
+  font: 400 1.3rem/1.45 var(--font-body);
+}
+
+.done {
+  color: var(--color-ink);
+  font: 500 1.6rem/1.4 var(--font-body);
+}
+
+// O foco programático vai para a frase; o anel só aparece pelo teclado.
+.done:focus,
+.error:focus {
+  outline: none;
+}
+
+// Numa tela larga ou na TV o cartão cresce junto com o texto: com 54rem e
+// letras de computador, ele virava um selo no meio de um 4K.
+@include wide-or-tv {
+  .card {
+    width: min(100%, 84rem);
+    gap: 3.2rem;
+    padding: 7.2rem;
+  }
+
+  .eyebrow {
+    font-size: 2rem;
+  }
+
+  .title {
+    font-size: 7.2rem;
+  }
+
+  .message {
+    font-size: 2.4rem;
+  }
+
+  .done {
+    font-size: 2.6rem;
+  }
+
+  .error {
+    font-size: 2.2rem;
+  }
+}
+

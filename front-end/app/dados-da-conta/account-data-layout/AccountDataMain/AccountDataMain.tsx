@@ -9,6 +9,7 @@ import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { TV_HINTS, guestSince, type CardId, type CardProps } from "../account-data-utils";
+import EmailCard from "../EmailCard/EmailCard";
 import NameCard from "../NameCard/NameCard";
 import PasswordCard from "../PasswordCard/PasswordCard";
 import { useCardKeys } from "../useCardKeys";
@@ -44,11 +45,10 @@ function TvHint({ open }: { open: boolean }) {
 /*
  * Dados da conta (opção A, "Canhotos"). À esquerda, fixa no computador, a
  * apresentação: o título, o que cada dado faz, o avatar e "Hóspede desde".
- * À direita, os cartões numerados que abrem no lugar, um por vez: 01 Nome e
- * 02 Senha. Quando o e-mail entrar (#215), ele vira o 02 e a senha passa a
- * 03; "Excluir conta" (#216) vem por último. Sem ninguém logado, a página
- * convida a entrar pelo painel da conta, como Minhas reservas; ao entrar,
- * os cartões aparecem sem recarregar.
+ * À direita, os cartões numerados que abrem no lugar, um por vez: 01 Nome,
+ * 02 E-mail e 03 Senha; "Excluir conta" (#216) vem por último. Sem ninguém
+ * logado, a página convida a entrar pelo painel da conta, como Minhas
+ * reservas; ao entrar, os cartões aparecem sem recarregar.
  *
  * Na TV (ou com #tv): ▲ ▼ andam entre os cartões, e ▲ no primeiro sobe
  * para o header (as abas, a conta e os Ajustes); OK abre, os outros somem
@@ -111,6 +111,7 @@ export default function AccountDataMain() {
         {guest && (
           <ul ref={listRef} className={styles.list} aria-label="Seus dados">
             <NameCard {...cardProps("name")} />
+            <EmailCard {...cardProps("email")} />
             <PasswordCard {...cardProps("password")} />
           </ul>
         )}

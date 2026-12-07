@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1130 tests in 131 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1164 tests in 133 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -78,9 +78,8 @@ before claiming the production image is green.
         on the page it opens. Loading or error: only the label. No bookings: "Sua primeira estadia
         começa aqui" and a click goes to `/acomodacoes`; otherwise it closes
         the panel and opens `/minhas-reservas` (#154);
-      - Dados da conta ("Nome e senha", fixed text, what the page changes
-        today; it becomes "Nome, e-mail e senha" when the e-mail card
-        arrives, #215), full width. It is a button (`.door`): it closes the
+      - Dados da conta ("Nome, e-mail, senha", fixed text, what the page
+        changes), full width. It is a button (`.door`): it closes the
         panel and opens `/dados-da-conta` (#214). There is no Pagamentos
         block: the PIX lives in each pending booking (#170);
       - `MilosClock` ("Milos agora"): the hotel time (`Europe/Athens`), the
@@ -547,10 +546,9 @@ before claiming the production image is green.
     e-mail are for, `GuestAvatar` and "Hóspede desde <mês> de <ano>"
     (`guestSince`, from `criado_em` in `Europe/Athens`; the line hides when
     the date does not parse). Right, a list of cards (`DataCard`): "01 ·
-    Nome" and "02 · Senha" only. The numbers run in sequence: with the
-    e-mail card (#215) E-mail is 02 and Senha 03; "Excluir conta" (#216)
-    comes last. Each shows the label, the value (the name; dots for the
-    password, which the API never returns) and "Alterar"; open, the
+    Nome", "02 · E-mail" and "03 · Senha". The numbers run in sequence;
+    "Excluir conta" (#216) comes last. Each shows the label, the value (the
+    name; the e-mail; dots for the password, which the API never returns) and "Alterar"; open, the
     button's accessible name is just "Fechar". One card open at a time
     (`AccountDataMain` owns `open`).
   - The disclosure animates like the site's other drawers: the body grows
@@ -600,6 +598,21 @@ before claiming the production image is green.
     says "Sua sessão terminou. Entre de novo para salvar.". The note "O
     link de recuperação que estiver aberto deixa de valer." sits under the
     form.
+  - E-mail (`EmailCard`, #215): Novo e-mail (`type="email"`, empty on
+    open) and Senha atual ("Mostrar"), side by side like the password
+    fields. Checked before sending: empty says "Informe o novo e-mail.",
+    the format uses `checkEmail`, and the current address (trimmed, any
+    case) says "Esse já é o seu e-mail." (the API would answer 204 and
+    send nothing). "Enviar o link" (busy "Enviando…", `busyLabel` of
+    `CardActions`) sends `POST /api/auth/change-email`
+    (`requestEmailChange`): nothing changes in the account yet. 204 closes
+    with "Se <novo> puder ser usado, o link chega lá e vale por 30
+    minutos. Até lá, o e-mail atual continua valendo." (the API also
+    answers 204 for an address of another account, without a link, so the
+    sentence does not promise it); 403 marks Senha atual; 401 is the ended
+    session, as in Senha. The note "Vamos mandar um link para o novo
+    endereço. Até você abrir esse link, o e-mail atual continua sendo o seu
+    acesso." sits under the form.
   - Feedback: field errors and form errors are `role="alert"`; the
     "salvo" line is a `role="status"` in the card head and stays after it
     closes. One submit at a time (`FeedbackButton` busy, Cancelar
@@ -640,6 +653,24 @@ before claiming the production image is green.
   Ajustes has the pointer and the accessibility. Not indexed. The old
   `/pagamentos` placeholder (and its "Pagamentos" tab) is gone: paying
   happens in `/minhas-reservas`.
+- **`/confirmar-email`:** the page the e-mail change link opens (#215),
+  `/confirmar-email#token=…`. No sign-in: the token is the credential, and
+  the link may open on another device. The token comes in the fragment
+  (never sent to a server); `ConfirmEmailMain` reads it once
+  (`readRecoveryToken` from `/redefinir-senha`, with the same Strict Mode
+  guard) and removes it from the address bar. Nothing happens on load:
+  "Confirmar o e-mail" sends `POST /api/auth/confirm-email`
+  (`confirmEmailChange`). 204: "E-mail alterado.", "Daqui em diante, entre
+  com o e-mail novo." and "Ver dados da conta"; it also calls
+  `useAuth().syncSession()` (below), so a signed-in device shows the new
+  e-mail. 400: "Este link não vale mais: ele vence em 30 minutos e só
+  funciona uma vez." with the way to ask again; 409: the API detail ("E-mail
+  já cadastrado.") and the way to pick another; a missing token: "Link
+  incompleto…" without calling the API. These three have no button (it
+  would do nothing), only "Ir para Dados da conta". A network error keeps
+  the button. Focus moves to the new sentence. The same card as `/pix`
+  (`ConfirmEmailMain.module.scss`), the header is only the brand, Ajustes
+  has the pointer and the accessibility. Not indexed.
 - **`/redefinir-senha`:** the password reset (#60). The e-mail link brings the
   token in the fragment (`#token=…`); the page reads it and sends the new
   password to `POST /api/auth/reset-password`.
@@ -651,7 +682,7 @@ before claiming the production image is green.
   - Eight place photos slide in as slices and turn into the aerial photo, which
     then flies into the hero.
   - Only `(landing)/page.tsx` renders it (and the 3D route will, later). It never
-    appears on `/pix` or `/redefinir-senha`.
+    appears on `/pix`, `/redefinir-senha` or `/confirmar-email`.
   - It shows on **every visit and every reload (F5)**. Nothing is kept in
     `sessionStorage`.
   - When it finishes, it sets `html[data-site-loader="done"]` (`LOADER_DONE` in
@@ -807,10 +838,11 @@ minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBooki
                                                       usePixFlow.ts)
 dados-da-conta/               /dados-da-conta        (account-data-layout/AccountDataMain/
                                                       DataCard/ DataField/ NameCard/
-                                                      PasswordCard/ PasswordRules/
+                                                      EmailCard/ PasswordCard/ PasswordRules/
                                                       CardActions/ useCardKeys.ts
                                                       + account-data-utils.ts)
 pix/                          /pix                   (pix-layout/PixMain/)
+confirmar-email/              /confirmar-email       (confirm-email-layout/ConfirmEmailMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
 _shared/
   catalog/                    FactList/ CatalogStatus/ catalog-shards.ts (used by the landing
@@ -846,7 +878,7 @@ _shared/
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready;
-                                             changeName)
+                                             changeName; syncSession: refresh, then /me)
                               GuestAvatar/ ProfileIcon/ auth-utils.ts (Guest + toGuest;
                                                         createdAt from criado_em)
                               guest-profile.ts profile-store.ts profile-catalog.ts
@@ -869,7 +901,8 @@ _shared/
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
                                               password reset, me, logout,
-                                              changeName, changePassword) appearance (profile)
+                                              changeName, changePassword, requestEmailChange,
+                                              confirmEmailChange, refreshSession) appearance (profile)
                                               preferences.ts (GET/PATCH /api/preferencias)
                                               bookings (the guest's, by cursor; the next stay; createBooking, cancel)
                                               chat payments (empty)
@@ -1045,7 +1078,7 @@ Import with the alias and the full path to the component file, e.g.
       keyboard rules (focus on open, Esc, Tab trap, focus back to the button,
       close on desktop width) in `header-hooks/useMenuFocus.ts`. On a TV these
       pages keep the desktop pill at 1.5x (no TV header there);
-    - `brand` (`/redefinir-senha`): only AEGIR, no tabs, CTA or account.
+    - `brand` (`/redefinir-senha`, `/pix`, `/confirmar-email`): only AEGIR, no tabs, CTA or account.
     - The account circle (`HeaderAccount`) shows on `/` exactly and on the
       `account` and `booking` routes (`showsAccount`), never on `brand`.
     - The TV look of the shared pieces (brand, links, Reservar) is scoped with
@@ -1553,7 +1586,7 @@ existing files, one file at a time.
 ```bash
 pnpm typecheck
 pnpm test                      # vitest run; exits (in Docker: docker compose exec website pnpm test)
-pnpm build                     # must list /, /_not-found, /acomodacoes, /acomodacoes/[codigo], /dados-da-conta, /minhas-reservas, /pix, /redefinir-senha
+pnpm build                     # must list /, /_not-found, /acomodacoes, /acomodacoes/[codigo], /confirmar-email, /dados-da-conta, /minhas-reservas, /pix, /redefinir-senha
 ```
 
 To test the Docker `production` image (`output: "standalone"`):

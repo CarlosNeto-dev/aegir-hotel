@@ -151,10 +151,9 @@ function PasswordForm({ tv, onCancel, onSaved }: PasswordFormProps) {
 }
 
 /*
- * 02 · Senha. Fechado, só pontos (a senha nunca vem da API); aberto, a
+ * 03 · Senha. Fechado, só pontos (a senha nunca vem da API); aberto, a
  * senha atual, a nova com a regra ao vivo e o aviso do link. O retorno de
- * "trocada" fica no cartão depois que ele fecha. Quando o e-mail entrar
- * (#215), ele vira o 02 e a senha passa a 03.
+ * "trocada" fica no cartão depois que ele fecha.
  */
 export default function PasswordCard({ open, hidden, tv, onOpenChange }: CardProps) {
   const titleId = useId();
@@ -172,7 +171,7 @@ export default function PasswordCard({ open, hidden, tv, onOpenChange }: CardPro
 
   return (
     <DataCard
-      number="02"
+      number="03"
       label="Senha"
       titleId={titleId}
       subject="a senha"
