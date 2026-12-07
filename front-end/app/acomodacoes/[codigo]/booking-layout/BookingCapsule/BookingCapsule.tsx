@@ -24,6 +24,7 @@ type BookingCapsuleProps = {
   tab?: ReactNode;
 };
 
+/* O popover aberto: a lista de suítes, o calendário ou nenhum. */
 type Open = "suite" | "dates" | null;
 
 /* A folha do celular fecha sozinha quando a tela passa a mostrar a cápsula inteira. */
@@ -49,17 +50,17 @@ function moveBetweenFields(event: KeyboardEvent<HTMLDivElement>): void {
 
 /*
  * A cápsula da estadia: a suíte, as datas (um campo só, "Datas": o
- * calendário escolhe a chegada e depois a saída) e os hóspedes. O total não mora
- * aqui: ele só existe quando a estadia é válida, e aparece na aba de reserva
- * (BookingTab), junto do botão. Antes disso, nenhum preço na página.
+ * calendário escolhe a chegada e depois a saída) e os hóspedes. O total não
+ * mora aqui: ele só existe quando a estadia é válida, e aparece na aba de
+ * reserva (BookingTab), junto do botão. Antes disso, nenhum preço na página.
  * Só um popover abre por vez (open). O foco volta ao campo que abriu quando
  * a pessoa fecha com Esc; com Tab ou clique fora ele já está em outro lugar.
  *
  * No celular a cápsula não cabe: embaixo fica uma barra com "Sua estadia"
  * (o nome já é o título da página), as noites e o total (só com a estadia
- * escolhida) e "Ajustar", que abre os
- * mesmos campos numa folha (um dialog modal). O corte é o do header
- * (below-header-desktop), decidido só no CSS; aqui só mora o estado da folha.
+ * escolhida) e "Ajustar", que abre os mesmos campos numa folha (um dialog
+ * modal). O corte é o do header (below-header-desktop), decidido só no CSS;
+ * aqui só mora o estado da folha.
  */
 export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, tab }: BookingCapsuleProps) {
   const [open, setOpen] = useState<Open>(null);
@@ -80,9 +81,11 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     setOpen(null);
   }, []);
 
-  // No celular a aba sobe acima dos campos, dentro da folha: o Tab fica preso
-  // na folha inteira (a aba e os campos), para o "Segure para reservar" estar
-  // ao alcance do teclado.
+  /*
+   * No celular a aba sobe acima dos campos, dentro da folha: o Tab fica preso
+   * na folha inteira (a aba e os campos), para o "Segure para reservar" estar
+   * ao alcance do teclado.
+   */
   useModalFocus({
     open: sheet,
     root: layer,
@@ -106,13 +109,16 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     };
   }, [sheet, closeSheet]);
 
-  // Na folha, o calendário (ou a lista) abre embaixo do campo e, num celular
-  // baixo, passava da borda: a folha rola até ele.
+  /*
+   * Na folha, o calendário (ou a lista) abre embaixo do campo e, num celular
+   * baixo, passava da borda: a folha rola até ele.
+   */
   useEffect(() => {
     if (!sheet || !open) return;
     popover.current?.scrollIntoView({ block: "nearest", behavior: prefersLessMotion() ? "auto" : "smooth" });
   }, [sheet, open]);
 
+  /* Fecha o popover aberto; com Esc (returnFocus), o foco volta ao campo dele. */
   function close(returnFocus: boolean): void {
     const field = open;
     setOpen(null);
@@ -130,6 +136,7 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     if (open === field) event.preventDefault();
   }
 
+  /* Escolher fecha a lista e devolve o foco ao campo; a suíte de agora não muda nada. */
   function handleSuite(code: string): void {
     setOpen(null);
     fields.current.suite?.focus();

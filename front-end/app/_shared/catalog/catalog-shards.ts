@@ -10,6 +10,7 @@ const SHARDS: readonly Shard[] = [
   [[4, 10], [62, 0], [100, 18], [100, 86], [58, 100], [10, 96], [0, 50]],
 ];
 
+/* A forma da foto na posição index: depois da última, o rodízio recomeça. */
 export function shardFor(index: number): Shard {
   return SHARDS[index % SHARDS.length];
 }

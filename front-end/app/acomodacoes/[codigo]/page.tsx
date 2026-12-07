@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import BookingMain from "./booking-layout/BookingMain/BookingMain";
 import { codeFromAddress } from "@/app/_shared/lib/pages";
 
+type PageProps = {
+  params: Promise<{ codigo: string }>;
+};
+
 export const metadata: Metadata = {
   title: "Reservar",
   description: "Escolha a suíte, as datas e os hóspedes da sua estadia no Aegir.",
-};
-
-type PageProps = {
-  params: Promise<{ codigo: string }>;
 };
 
 /*

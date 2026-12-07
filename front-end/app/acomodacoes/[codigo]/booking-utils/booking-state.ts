@@ -7,7 +7,12 @@ import { addDays, nightsBetween } from "./booking-dates";
  */
 export type Stay = { checkIn: string | null; checkOut: string | null; guests: number };
 
+/* A estimativa da estadia: as noites e o total delas pela diária. */
 export type Estimate = { nights: number; total: number };
+
+/* Até um ano de antecedência e até 30 noites: fora disso, o dia fica apagado. */
+export const MAX_ADVANCE_DAYS = 365;
+export const MAX_NIGHTS = 30;
 
 /*
  * A suíte do código, ou a primeira do catálogo quando o código falta ou não
@@ -53,10 +58,6 @@ export function nextDateStep(step: "checkIn" | "checkOut", day: string, next: St
   if (step === "checkOut" && next.checkOut === day) return null;
   return "checkOut";
 }
-
-/* Até um ano de antecedência e até 30 noites: fora disso, o dia fica apagado. */
-export const MAX_ADVANCE_DAYS = 365;
-export const MAX_NIGHTS = 30;
 
 /*
  * Se o dia não pode ser escolhido naquele campo. Uma saída sem chegada vira

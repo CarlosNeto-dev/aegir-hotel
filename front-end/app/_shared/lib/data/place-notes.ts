@@ -31,6 +31,7 @@ const SUITE_TAILS: Record<SuiteCode, string> = {
   "residencia-aegir": `anfitrião ${ALWAYS}`,
 };
 
+/* As mesmas notas, com a primeira letra maiúscula, prontas para PLACE_NOTES. */
 const SUITE_NOTES = Object.fromEntries(
   Object.entries(SUITE_TAILS).map(([code, tail]) => [code, capitalize(tail)]),
 ) as Record<SuiteCode, string>;

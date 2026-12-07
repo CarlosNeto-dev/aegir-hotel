@@ -4,6 +4,7 @@ import { detailsFor } from "./suite-details";
 /* Cerca de três pessoas da equipe para cada chave. */
 export const STAFF_PER_KEY = 3;
 
+/* Os números do hotel que o texto do site escreve. */
 export type HotelCounts = {
   /* Chaves: a soma das unidades de todos os tipos. */
   keys: number;

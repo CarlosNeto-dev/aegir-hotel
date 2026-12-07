@@ -4,6 +4,10 @@
  */
 export type HoldState = "idle" | "holding" | "sending" | "done" | "failed";
 
+/*
+ * O que acontece com a pílula: o dedo (press, release), o fim do enchimento
+ * (filled), a resposta da API (accepted, refused) e a volta ao repouso (reset).
+ */
 export type HoldEvent = "press" | "release" | "filled" | "accepted" | "refused" | "reset";
 
 /* Quanto segurar; quanto a pílula leva para esvaziar; quanto o vermelho fica. */
@@ -24,6 +28,7 @@ const NEXT: Record<HoldState, Partial<Record<HoldEvent, HoldState>>> = {
   failed: { reset: "idle" },
 };
 
+/* O reducer do useReducer da pílula (BookingTab): só consulta a tabela. */
 export function holdReducer(state: HoldState, event: HoldEvent): HoldState {
   return NEXT[state][event] ?? state;
 }

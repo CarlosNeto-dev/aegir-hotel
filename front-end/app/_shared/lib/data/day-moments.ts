@@ -1,5 +1,6 @@
 import type { PlaceId } from "./places";
 
+/* Um momento do dia no hotel: a hora, o lugar, a foto e o texto que o contam. */
 export type DayMoment = {
   /* Em horas, com fração para os minutos: 19.5 é 19h30. */
   hour: number;
@@ -12,6 +13,7 @@ export type DayMoment = {
   sunset?: boolean;
 };
 
+/* Os momentos em ordem de hora: o primeiro e o último marcam DAY_START e DAY_END. */
 export const DAY_MOMENTS: readonly DayMoment[] = [
   {
     hour: 8,
@@ -78,7 +80,7 @@ export const DAY_START = DAY_MOMENTS[0].hour;
 export const DAY_END = DAY_MOMENTS[DAY_MOMENTS.length - 1].hour;
 
 /* 8 → "08h"; 19.5 → "19h30". */
-export function formatHour(hour: number) {
+export function formatHour(hour: number): string {
   const whole = Math.floor(hour);
   const minutes = Math.round((hour - whole) * 60);
   return `${String(whole).padStart(2, "0")}h${minutes ? String(minutes).padStart(2, "0") : ""}`;

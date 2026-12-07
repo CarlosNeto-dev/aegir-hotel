@@ -6,6 +6,7 @@ import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { suiteSections, type SectionId } from "../../booking-utils/suite-sections";
 import styles from "./SuiteDrawers.module.scss";
 
+/* Cada gaveta é uma das partes de suite-sections. */
 type DrawerId = SectionId;
 
 /*
@@ -25,7 +26,7 @@ export default function SuiteDrawers({ suite }: { suite: SuiteView }) {
   useEffect(() => {
     if (!open) return;
 
-    // Esc, ou o Voltar do controle da TV, fecha a gaveta em vez de sair da página.
+    /* Esc, ou o Voltar do controle da TV, fecha a gaveta em vez de sair da página. */
     function handleKey(event: KeyboardEvent): void {
       if (!isBackKey(event) || !open) return;
       event.preventDefault();

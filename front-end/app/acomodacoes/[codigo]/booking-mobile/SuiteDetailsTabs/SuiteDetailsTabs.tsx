@@ -25,7 +25,7 @@ export default function SuiteDetailsTabs({ suite }: { suite: SuiteView }) {
   const baseId = useId();
   const current = sections.find((section) => section.id === active) ?? sections[0];
 
-  // O fio mede a aba ativa: começo e largura, menos a folga.
+  /* O fio mede a aba ativa: começo e largura, menos a folga. */
   useLayoutEffect(() => {
     const tab = tabs.current[active];
     if (!tab) return;
@@ -33,7 +33,7 @@ export default function SuiteDetailsTabs({ suite }: { suite: SuiteView }) {
     setFio({ "--fio-x": `${tab.offsetLeft + inset}px`, "--fio-w": `${tab.offsetWidth - 2 * inset}px` } as CSSProperties);
   }, [active]);
 
-  // A altura do painel segue o conteúdo (troca de aba, fonte que carrega).
+  /* A altura do painel segue o conteúdo (troca de aba, fonte que carrega). */
   useEffect(() => {
     const node = inner.current;
     if (!node || typeof ResizeObserver === "undefined") return;
@@ -42,11 +42,13 @@ export default function SuiteDetailsTabs({ suite }: { suite: SuiteView }) {
     return () => observer.disconnect();
   }, []);
 
+  /* Ativação automática: a aba nova já mostra o conteúdo e leva o foco. */
   function select(id: SectionId): void {
     setActive(id);
     tabs.current[id]?.focus();
   }
 
+  /* ← → dão a volta nas pontas; Home e End vão à primeira e à última aba. */
   function handleKey(event: KeyboardEvent<HTMLButtonElement>): void {
     const at = sections.findIndex((section) => section.id === active);
     const last = sections.length - 1;

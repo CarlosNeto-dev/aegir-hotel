@@ -5,7 +5,11 @@
  * frases juntas.
  */
 
+/* Uma linha das tabelas de informação (STAY, ARRIVAL, HOURS, POLICIES): rótulo e valor. */
 export type InfoRow = readonly [label: string, value: string];
+
+/* Um horário de funcionamento, da abertura ao fechamento. */
+export type Opening = { readonly from: string; readonly to: string };
 
 export const CHECK_IN = "15h";
 export const CHECK_OUT = "12h";
@@ -35,8 +39,6 @@ export const SPA_HOURS = { from: "9h", to: "21h" } as const;
 export const CASA_DO_MAR_HOURS = { from: "10h", to: "18h" } as const;
 export const TASTING_AT = "18h";
 export const CASA_DO_MAR_TOUR_AT = "17h";
-
-export type Opening = { readonly from: string; readonly to: string };
 
 /* "7h às 21h". Com 1h o artigo vai para o singular: "17h à 1h". */
 export function hoursText({ from, to }: Opening): string {

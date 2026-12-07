@@ -43,6 +43,7 @@ const REST_TOP = "Segure para reservar";
 const TV_REST_TOP = "Segure OK para reservar";
 const SIGN_IN_TOP = "Entrar para reservar";
 
+/* O que a pílula e o resumo dizem para cada recusa. */
 const REFUSALS: Record<Refusal, { pill: HoldText; label: string; text: string }> = {
   unavailable: {
     pill: { top: "Não foi possível", big: "Escolha outras datas" },
@@ -56,6 +57,7 @@ const REFUSALS: Record<Refusal, { pill: HoldText; label: string; text: string }>
   },
 };
 
+/* "1 noite", "3 noites": o número com a palavra no singular ou no plural. */
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
@@ -94,6 +96,41 @@ function StayPill({
   const price = nights ? formatPrice(nights.total) : "";
   const failed = REFUSALS[refusal];
   const restTop = !tv ? REST_TOP : status === "ready" && !guest ? SIGN_IN_TOP : TV_REST_TOP;
+
+  const full = {
+    sending: { top: "Reservando a suíte", big: "Um instante…", icon: "•" },
+    done: { top: `${suite.name} · ${rangeText(chosen.checkIn, chosen.checkOut)}`, big: "Reserva solicitada", icon: "✓" },
+    failed: { ...failed.pill, icon: "!" },
+  };
+  const shown = state === "sending" || state === "done" || state === "failed" ? full[state] : null;
+
+  const info = (
+    <p className={styles.info} aria-live="polite">
+      {state === "done" ? (
+        <>
+          <span className={styles.label}>Próximo passo</span>
+          <span className={styles.text}>
+            Pague para confirmar · <Link href={PAGES.myBookings}>Minhas reservas ›</Link>
+          </span>
+        </>
+      ) : state === "failed" ? (
+        <>
+          <span className={styles.label}>{failed.label}</span>
+          <span className={styles.text}>{failed.text}</span>
+        </>
+      ) : (
+        <>
+          <span className={styles.label}>Sua estadia</span>
+          <span className={styles.text}>
+            {plural(nights?.nights ?? 0, "noite", "noites")} · {plural(chosen.guests, "hóspede", "hóspedes")}
+          </span>
+        </>
+      )}
+    </p>
+  );
+
+  /* Num lugar de fora, o resumo só fica enquanto a aba está em cima; descendo, o pé volta ao aviso. */
+  const placedInfo = infoSlot === undefined ? info : up && infoSlot ? createPortal(info, infoSlot) : null;
 
   useEffect(
     () => () => {
@@ -134,41 +171,6 @@ function StayPill({
     navigator.vibrate?.([60, 40, 60]);
   }
 
-  const full: Record<"sending" | "done" | "failed", HoldText & { icon: string }> = {
-    sending: { top: "Reservando a suíte", big: "Um instante…", icon: "•" },
-    done: { top: `${suite.name} · ${rangeText(chosen.checkIn, chosen.checkOut)}`, big: "Reserva solicitada", icon: "✓" },
-    failed: { ...failed.pill, icon: "!" },
-  };
-  const shown = state === "sending" || state === "done" || state === "failed" ? full[state] : null;
-
-  const info = (
-    <p className={styles.info} aria-live="polite">
-      {state === "done" ? (
-        <>
-          <span className={styles.label}>Próximo passo</span>
-          <span className={styles.text}>
-            Pague para confirmar · <Link href={PAGES.myBookings}>Minhas reservas ›</Link>
-          </span>
-        </>
-      ) : state === "failed" ? (
-        <>
-          <span className={styles.label}>{failed.label}</span>
-          <span className={styles.text}>{failed.text}</span>
-        </>
-      ) : (
-        <>
-          <span className={styles.label}>Sua estadia</span>
-          <span className={styles.text}>
-            {plural(nights?.nights ?? 0, "noite", "noites")} · {plural(chosen.guests, "hóspede", "hóspedes")}
-          </span>
-        </>
-      )}
-    </p>
-  );
-
-  /* Num lugar de fora, o resumo só fica enquanto a aba está em cima; descendo, o pé volta ao aviso. */
-  const placedInfo = infoSlot === undefined ? info : up && infoSlot ? createPortal(info, infoSlot) : null;
-
   return (
     <div className={styles.content} data-state={state}>
       {placedInfo}
@@ -197,7 +199,7 @@ export default function BookingTab({ suite, stay, today, infoSlot }: BookingTabP
   const key = chosen ? `${suite.code}|${chosen.checkIn}|${chosen.checkOut}|${chosen.guests}` : "none";
   const [last, setLast] = useState<{ key: string; chosen: Chosen } | null>(chosen && { key, chosen });
 
-  // Descendo, a aba guarda a última estadia, para o texto não sumir no meio da animação.
+  /* Descendo, a aba guarda a última estadia, para o texto não sumir no meio da animação. */
   if (chosen && last?.key !== key) setLast({ key, chosen });
   const visible = chosen ? { key, chosen } : last;
 

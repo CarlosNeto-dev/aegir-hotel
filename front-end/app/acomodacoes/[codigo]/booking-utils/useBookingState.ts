@@ -2,11 +2,7 @@ import { useCallback, useState } from "react";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { clampGuests, resolveSuite, type Stay } from "./booking-state";
 
-/* A estadia começa sem datas: a página nunca escolhe dias pela pessoa. */
-const START: Stay = { checkIn: null, checkOut: null, guests: 2 };
-
-const NO_SUITES: readonly SuiteView[] = [];
-
+/* O que o hook entrega: a suíte, a estadia e a foto, com o jeito de trocar cada uma. */
 export type BookingState = {
   /* null enquanto o catálogo não chegou (ou veio vazio). */
   suite: SuiteView | null;
@@ -19,6 +15,15 @@ export type BookingState = {
   onSuite: (code: string) => void;
   onStay: (stay: Stay) => void;
 };
+
+/* A estadia começa sem datas: a página nunca escolhe dias pela pessoa. */
+const START: Stay = { checkIn: null, checkOut: null, guests: 2 };
+
+/*
+ * Uma lista vazia que é sempre a mesma: com uma nova a cada render, o
+ * onSuite (useCallback com [list]) mudaria a cada render também.
+ */
+const NO_SUITES: readonly SuiteView[] = [];
 
 /*
  * A regra da estadia num lugar só, para a página da suíte (computador e

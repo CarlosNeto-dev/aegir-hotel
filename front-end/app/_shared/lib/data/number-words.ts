@@ -4,11 +4,13 @@
  * dado muda a frase junto.
  */
 
+/* De zero a dezenove: em português cada um tem nome próprio. */
 const UNITS = [
   "zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove",
   "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove",
 ];
 
+/* As dezenas, pelo algarismo das dezenas. As casas 0 e 1 ficam vazias: abaixo de 20 vale UNITS. */
 const TENS = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
 
 /* De 0 a 99 por extenso; fora disso (ou com fração), os algarismos. */
@@ -22,6 +24,7 @@ export function numberWords(value: number, feminine = false): string {
   return TENS[(value - rest) / 10] + (rest ? ` e ${unit(rest)}` : "");
 }
 
+/* A primeira letra em maiúscula, para um texto que abre a frase ("Quatro unidades"). */
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

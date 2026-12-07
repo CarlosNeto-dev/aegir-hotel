@@ -3,6 +3,7 @@ import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details
 import PanelContent, { amenityItems } from "../booking-layout/PanelContent/PanelContent";
 import SuiteFacts from "../booking-layout/SuiteFacts/SuiteFacts";
 
+/* As três partes dos detalhes: os fatos, o que a suíte tem e o percurso com as regras. */
 export type SectionId = "facts" | "amenities" | "rules";
 
 /*

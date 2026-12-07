@@ -1,5 +1,6 @@
 import type { PlaceId } from "./places";
 
+/* Uma foto do hotel: o arquivo em public/photos, o lugar que ela mostra e os textos dela. */
 export type Photo = {
   file: string;
   placeId: PlaceId;

@@ -4,6 +4,7 @@ import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react"
 import { HOLD_MS, RELEASE_MS, type HoldEvent, type HoldState } from "../../booking-utils/hold-machine";
 import styles from "./HoldButton.module.scss";
 
+/* As duas linhas da pílula: a pequena em cima (top) e a grande (big). */
 export type HoldText = { top: string; big: string };
 
 type HoldButtonProps = {
@@ -48,6 +49,7 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
 
   const isFull = state === "sending" || state === "done" || state === "failed";
 
+  /* De volta ao repouso (reset) com a pílula cheia: ela esvazia de uma vez. */
   useEffect(() => {
     if (state === "idle" && !holding.current && progress.current === 1) paint(0);
   }, [state]);
@@ -60,16 +62,19 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
     [],
   );
 
+  /* Guarda o progresso no ref e o escreve em --p, sem re-render. */
   function paint(value: number): void {
     progress.current = value;
     button.current?.style.setProperty("--p", String(value));
   }
 
+  /* Um quadro do enchimento, pelo tempo desde o começo; segue enquanto a pessoa segura. */
   function grow(): void {
     paint(Math.min((performance.now() - startedAt.current) / HOLD_MS, 1));
     if (holding.current) frame.current = requestAnimationFrame(grow);
   }
 
+  /* O fim do HOLD_MS (o setTimeout): a pílula fica cheia e avisa a página. */
   function fill(): void {
     holding.current = false;
     cancelAnimationFrame(frame.current);
@@ -78,6 +83,10 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
     onFilled();
   }
 
+  /*
+   * Começa a segurar a partir do ponto onde a pílula está (ela pode ainda
+   * estar esvaziando), e o tempo que falta encolhe na mesma medida.
+   */
   function press(): void {
     if (state !== "idle" || holding.current || !canStart()) return;
 
@@ -96,6 +105,7 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
     if (value > 0) frame.current = requestAnimationFrame(() => shrink(from, at));
   }
 
+  /* Soltou antes de encher: a pílula esvazia, e um toque rápido ainda balança o círculo. */
   function release(): void {
     if (!holding.current) return;
 
@@ -126,6 +136,7 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
     press();
   }
 
+  /* A repetição da tecla presa (event.repeat) não recomeça a segurar. */
   function handleKeyDown(event: KeyboardEvent): void {
     if (!isHoldKey(event.key)) return;
     event.preventDefault();

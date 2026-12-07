@@ -13,8 +13,10 @@ import type { Fact, Shard } from "./places";
  * sem detalhes (os antigos duna, mare e terraco) mostra só os campos da API.
  */
 
+/* Uma foto extra da suíte: o nome do arquivo em public/photos, o cômodo e a legenda. */
 export type SuitePhoto = { img: string; room: string; caption: string };
 
+/* Os detalhes do front de um tipo de acomodação. */
 export type SuiteDetails = {
   code: string;
   slug: string;
@@ -34,6 +36,17 @@ export type SuiteDetails = {
   plan: readonly string[];
 };
 
+/* Uma foto da página da suíte, já com o endereço pronto. */
+export type SuiteViewPhoto = { src: string; room: string; caption: string };
+
+/* Um tipo da API somado aos detalhes do front (ou null, quando não há). */
+export type SuiteView = AccommodationType & {
+  details: SuiteDetails | null;
+  /* A foto da API sempre primeiro; depois as outras dos detalhes. */
+  photos: readonly SuiteViewPhoto[];
+};
+
+/* As frases de tecnologia que várias suítes repetem, escritas uma vez só. */
 const TECH = {
   tv65: "TV de 65\" na parede lateral, que mostra arte quando está desligada",
   tv77: "TV de 77\" na sala, que mostra arte quando está desligada",
@@ -438,6 +451,7 @@ const SOURCE = [
   },
 ] as const satisfies readonly SuiteDetails[];
 
+/* Os códigos que têm detalhes no front, tirados da própria lista. */
 export type SuiteCode = (typeof SOURCE)[number]["code"];
 
 /* Troca os {marcadores} dos textos pelos números da própria suíte. */
@@ -458,8 +472,10 @@ function withCounts<Code extends string>(suite: SuiteDetails & { code: Code }): 
   };
 }
 
+/* Os detalhes com os {marcadores} já trocados pelos números. */
 export const SUITE_DETAILS = SOURCE.map(withCounts);
 
+/* Os detalhes de um código da API, ou null quando o front não tem detalhes dele. */
 export function detailsFor(code: string): SuiteDetails | null {
   return SUITE_DETAILS.find((suite) => suite.code === code) ?? null;
 }
@@ -475,14 +491,6 @@ export function guestFacts(details: SuiteDetails | null, capacity: number): Fact
   const at = details.facts.findIndex(([label]) => label === "Área") + 1;
   return [...details.facts.slice(0, at), guests, ...details.facts.slice(at)];
 }
-
-export type SuiteViewPhoto = { src: string; room: string; caption: string };
-
-export type SuiteView = AccommodationType & {
-  details: SuiteDetails | null;
-  /* A foto da API sempre primeiro; depois as outras dos detalhes. */
-  photos: readonly SuiteViewPhoto[];
-};
 
 /* Junta o tipo da API com os detalhes do front. A API vence em tudo que ela traz. */
 export function withDetails(type: AccommodationType): SuiteView {
