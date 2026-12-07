@@ -9,6 +9,7 @@ import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { LOADER_DONE, LOADER_RUNNING } from "./site-loader-script";
 import styles from "./SiteLoader.module.scss";
 
+/* Os lugares das fatias, na ordem em que aparecem; a contagem da legenda sai deste número. */
 const SLICE_PLACES: readonly PlaceId[] = [
   "lobby",
   "pool",
@@ -34,6 +35,12 @@ const MIN_SECONDS = 1.8;
 const MAX_SECONDS = 8;
 const EXIT_GUARD_SECONDS = 3;
 const HARD_STOP_MS = (MAX_SECONDS + EXIT_GUARD_SECONDS + 2) * 1000;
+
+/*
+ * O ritmo, em fração da contagem: cada fatia entra ENTER_STEP depois da
+ * anterior; a virada para o hotel começa em TURN, cada camada dela leva
+ * TURN_SPAN e acende TURN_STEP depois da anterior.
+ */
 const ENTER_STEP = 0.06;
 const TURN = 0.55;
 const TURN_SPAN = 0.3;
@@ -72,17 +79,26 @@ type Signal = keyof typeof WEIGHTS;
 
 /* As duas fatias do meio ficam sob o número (com um número ímpar de fatias, a do meio vale pelas duas). */
 const COUNT_SLICES = [Math.ceil(SLICES.length / 2) - 1, Math.floor(SLICES.length / 2)];
+
+/* A legenda fica sobre a última fatia e troca de texto na virada para o hotel (TURN). */
 const CAPTION_SLICE = SLICES.length - 1;
 const CAPTION_PLACES = `${capitalize(numberWords(SLICES.length))} lugares`;
 const CAPTION_HOTEL = "Um hotel";
 
+/*
+ * A trava da rolagem enquanto a tela está no ar: as teclas que rolam a página
+ * e as opções das escutas (na captura, para chegar antes das outras, e não
+ * passivas, para o preventDefault valer).
+ */
 const SCROLL_KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"]);
 const BLOCK: AddEventListenerOptions = { capture: true, passive: false };
 
+/* Prende um valor entre 0 e 1. */
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
 }
 
+/* A contagem como texto de três dígitos, de "000" a "100". */
 function percent(progress: number) {
   return String(Math.round(progress * 100)).padStart(3, "0");
 }
@@ -108,6 +124,10 @@ function heroPhoto(): HTMLImageElement | null {
   );
 }
 
+/*
+ * O canto arredondado da foto do hero, para a foto que voa pousar com ele. O
+ * border-radius pode estar num dos pais (até 4 níveis acima).
+ */
 function cornerOf(element: HTMLElement) {
   let node: HTMLElement | null = element;
   for (let depth = 0; node && depth < 4; depth += 1, node = node.parentElement) {
@@ -131,6 +151,7 @@ function clipOf(element: HTMLElement) {
   return null;
 }
 
+/* Os pontos de um recorte polygon() em %, ou null se o recorte for de outro tipo. */
 function polygonPoints(clip: string) {
   const match = /^polygon\((.*)\)$/.exec(clip.trim());
   if (!match) return null;
@@ -138,6 +159,10 @@ function polygonPoints(clip: string) {
   return points.every((point) => point.length === 2 && point.every(Number.isFinite)) ? points : null;
 }
 
+/*
+ * O mesmo polígono afastado do centro por `spread`: com spread acima de 1 o
+ * recorte sobra para fora da foto, e ao voltar a 1 ele fecha no recorte do hero.
+ */
 function spreadPolygon(points: number[][], spread: number) {
   const coords = points.map(
     ([x, y]) => `${(50 + (x - 50) * spread).toFixed(2)}% ${(50 + (y - 50) * spread).toFixed(2)}%`,
@@ -165,15 +190,18 @@ function coverTransform(box: DOMRect, screen: HTMLElement): { x: number; y: numb
   };
 }
 
+/* Cancela a rolagem e não deixa o evento chegar às outras escutas. */
 function stopScroll(event: Event) {
   event.preventDefault();
   event.stopImmediatePropagation();
 }
 
+/* Cancela só as teclas que rolam a página: as outras seguem. */
 function stopScrollKeys(event: KeyboardEvent) {
   if (SCROLL_KEYS.has(event.key)) stopScroll(event);
 }
 
+/* Liga ou desliga a trava da rolagem: roda, toque, teclas e o overflow do <html>. */
 function lockScroll(on: boolean) {
   if (on) {
     window.addEventListener("wheel", stopScroll, BLOCK);
@@ -246,6 +274,10 @@ export default function SiteLoader() {
 
     const onLoad = () => got.add("page");
 
+    /*
+     * Termina a tela, uma vez só: para os relógios e o ticker, solta a
+     * rolagem e marca o <html> como "done". Depois de desmontada, não faz nada.
+     */
     const finish = () => {
       if (!alive || done) return;
       done = true;
@@ -259,6 +291,7 @@ export default function SiteLoader() {
       setGone(true);
     };
 
+    /* A saída sem voo: a tela só esmaece. */
     const fadeAway = () => {
       if (!alive) return;
       gsap.to(root, { autoAlpha: 0, duration: 0.3, onComplete: finish });
@@ -318,6 +351,11 @@ export default function SiteLoader() {
       });
     };
 
+    /*
+     * A saída com voo: a foto do hotel cobre a tela e encolhe até pousar na
+     * foto do hero, com o mesmo canto ou recorte dela. Sem hero na tela, só
+     * esmaece; qualquer erro termina em finish.
+     */
     const flyToHero = () => {
       if (!alive) return;
       try {
@@ -364,6 +402,11 @@ export default function SiteLoader() {
       }
     };
 
+    /*
+     * Começa a saída: as fatias assentam, o hotel acende, o número e a legenda
+     * somem e a foto voa. Com menos movimento, só esmaece. O exitGuard fecha a
+     * tela se a saída não terminar.
+     */
     const leave = () => {
       if (!alive) return;
       exitGuard = gsap.delayedCall(EXIT_GUARD_SECONDS, finish);
@@ -377,11 +420,16 @@ export default function SiteLoader() {
       flyCall = gsap.delayedCall(0.9, flyToHero);
     };
 
-    // Cada escrita no DOM invalida o estilo: o texto só muda quando muda.
+    /* Cada escrita no DOM invalida o estilo: o texto só muda quando muda. */
     const setText = (node: HTMLElement, text: string) => {
       if (node.textContent !== text) node.textContent = text;
     };
 
+    /*
+     * Desenha um quadro da contagem: o número, a legenda, se cada um já está
+     * sobre uma foto, e a virada para o hotel (no compositor, ou camada a
+     * camada quando ele não anima).
+     */
     const paint = (progress: number) => {
       setText(count, percent(progress));
       setText(caption, progress < TURN ? CAPTION_PLACES : CAPTION_HOTEL);
@@ -417,17 +465,23 @@ export default function SiteLoader() {
         .finally(() => got.add("hero"));
     };
 
+    /*
+     * Um quadro do ticker: recolhe os sinais que chegaram, anda a contagem
+     * em direção à carga real e começa a saída quando ela chega a 100%.
+     *
+     * Na TV não existe a Abertura: o coverflow já está pronto quando aparece.
+     * O catálogo é a marca data-catalog="ready", que LandingMain e TvLanding
+     * põem quando a busca termina (com dados ou erro).
+     */
     const tick = () => {
       if (leaving || done) return;
       try {
         const now = performance.now();
         const seconds = (now - start) / 1000;
-        // Na TV não existe a Abertura: o coverflow já está pronto quando aparece.
         const tvReady = html.hasAttribute("data-tv-landing");
         const openingReady =
           tvReady || document.querySelector("#abertura [data-ready]") !== null;
         if (!got.has("opening") && openingReady) got.add("opening");
-        // LandingMain e TvLanding marcam data-catalog="ready" quando a busca termina (com dados ou erro).
         if (!got.has("catalog") && document.querySelector('[data-catalog="ready"]')) got.add("catalog");
         const heroDue = now - heroCheck >= HERO_CHECK_MS && document.readyState !== "loading";
         if (!heroAsked && !got.has("hero") && heroDue) {

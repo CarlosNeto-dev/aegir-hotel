@@ -27,6 +27,10 @@ import ActiveSectionProvider from "./_shared/site-header/header-hooks/ActiveSect
 import SiteHeaderLayout from "./_shared/site-header/SiteHeaderLayout/SiteHeaderLayout";
 import "./_styles/main.scss";
 
+/*
+ * As fontes padrão, servidas pelo next/font como variáveis CSS (--font-*-web),
+ * que o _root.scss lê com um nome de reserva.
+ */
 const fontTitle = Playfair_Display({
   subsets: ["latin"],
   style: ["normal", "italic"],
@@ -88,6 +92,7 @@ const fontEasy = Atkinson_Hyperlegible({
   preload: false,
 });
 
+/* Todas as variáveis de fonte no <html>, para os Ajustes trocarem a fonte só pelo CSS. */
 const FONT_VARIABLES = [
   fontTitle,
   fontBody,
@@ -111,11 +116,20 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-// O tema salvo (sem escolha, o do sistema), e a marca data-js: o JavaScript
-// está rodando. Sem ela (JS desligado ou bloqueado), o mixin no-js mostra as
-// cenas paradas e legíveis.
+/*
+ * O tema salvo (sem escolha, o do sistema), e a marca data-js: o JavaScript
+ * está rodando. Sem ela (JS desligado ou bloqueado), o mixin no-js mostra as
+ * cenas paradas e legíveis.
+ */
 const themeScript = `(function(){var d=document.documentElement;d.setAttribute("data-js","");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="dark"&&t!=="light"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.dataset.theme=t})()`;
 
+/*
+ * A casca de todas as páginas. Os scripts do <head> marcam o <html> (tema,
+ * Ajustes e TV) antes da primeira pintura; por isso o <html> tem
+ * suppressHydrationWarning, já que os atributos dele não batem com os do
+ * servidor. Os providers e as camadas fixas (painéis, cortina, cursor)
+ * envolvem cada rota.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html

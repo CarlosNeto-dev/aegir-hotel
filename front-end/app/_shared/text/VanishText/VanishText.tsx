@@ -1,8 +1,10 @@
 import type { CSSProperties, ElementType } from "react";
 import styles from "./VanishText.module.scss";
 
+/* Um pedaço da frase: texto comum, ou { accent } para o trecho em destaque (vira <em>). */
 export type TextPart = string | { accent: string };
 
+/* `as` troca a tag de fora (um <p>, se nada for dito). */
 type VanishTextProps = {
   as?: ElementType;
   parts: readonly TextPart[];
@@ -15,8 +17,10 @@ type VanishTextProps = {
   split?: "letters" | "words";
 };
 
+/* Uma peça animada e a posição dela na frase inteira (a --i do CSS). */
 type Unit = { text: string; index: number };
 
+/* O texto de uma parte, com ou sem destaque. */
 function partText(part: TextPart) {
   return typeof part === "string" ? part : part.accent;
 }
@@ -37,6 +41,11 @@ function splitParts(parts: readonly TextPart[], split: "letters" | "words") {
   }));
 }
 
+/*
+ * Uma frase que entra e some peça por peça, guiada pelas variáveis --in e
+ * --out do CSS, que quem a usa escreve. O leitor de tela lê a frase inteira;
+ * as peças ficam escondidas dele.
+ */
 export default function VanishText({
   as: Tag = "p",
   parts,

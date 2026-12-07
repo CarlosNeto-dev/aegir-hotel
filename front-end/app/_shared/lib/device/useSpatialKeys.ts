@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { nextInDirection, type Direction } from "./spatial-nav";
 
+/* As setas, pelo nome da tecla; qualquer outra tecla não acha nada aqui e passa direto. */
 const DIRECTIONS: Record<string, Direction> = {
   ArrowUp: "up",
   ArrowDown: "down",
@@ -10,6 +11,7 @@ const DIRECTIONS: Record<string, Direction> = {
   ArrowRight: "right",
 };
 
+/* Os candidatos à seta: o tabindex="-1" fica de fora, porque só recebe foco pelo código. */
 const FOCUSABLE = "button, a[href], [tabindex]:not([tabindex='-1'])";
 
 /* Onde as setas já têm dono: o calendário, a lista de suítes e os campos de texto. */

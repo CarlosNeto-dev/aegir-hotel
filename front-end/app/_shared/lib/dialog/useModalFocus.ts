@@ -3,6 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { isBackKey } from "../keyboard";
 
+/* O que o diálogo entrega ao hook: se está aberto, as suas partes e como fechar. */
 type ModalFocus = {
   open: boolean;
   /* O invólucro do diálogo: tudo o que está fora dele fica inerte. */
@@ -20,6 +21,10 @@ type ModalFocus = {
   returnFocus?: () => HTMLElement | null;
 };
 
+/*
+ * O que o Tab pode alcançar: um controle desligado não recebe foco, e o
+ * tabindex="-1" só recebe pelo código.
+ */
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -85,9 +90,11 @@ function trapTab(event: KeyboardEvent, panel: HTMLElement): void {
  * ao abrir, o resto da página fica inerte e o foco vai para `initial`; o Tab
  * fica preso no painel; Esc (ou o "Voltar" do controle) fecha; ao fechar, o
  * foco volta para quem abriu, sem rolar a página.
+ *
+ * O returnFocus mora num ref, para a versão mais nova valer sem refazer o
+ * efeito de abrir.
  */
 export function useModalFocus({ open, root, panel, initial, onClose, returnFocus }: ModalFocus): void {
-  // Num ref, para a versão mais nova valer sem refazer o efeito de abrir.
   const returnTo = useRef(returnFocus);
 
   useEffect(() => {

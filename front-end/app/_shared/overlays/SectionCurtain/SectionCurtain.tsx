@@ -42,7 +42,6 @@ export default function SectionCurtain() {
       });
       running = timeline;
 
-      // Troca de página: a cortina para fechada até a página nova ficar pronta.
       let released = !hold;
       void hold?.then(() => {
         released = true;

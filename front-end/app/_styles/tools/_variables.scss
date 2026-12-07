@@ -1,4 +1,8 @@
+// O raio de uma pílula: maior que qualquer altura, então as pontas ficam
+// sempre redondas.
 $pill: 999px;
+
+// O desfoque do vidro (o mixin glass).
 $blur: 1.4rem;
 
 // A altura que a cápsula de Ajustes (tema e engrenagem) ocupa no pé da tela:
@@ -10,6 +14,8 @@ $settings-room: 8.4rem;
 // texto Grande ou Maior aumenta a cápsula de Ajustes junto.
 $settings-room-wide: 15.6rem;
 
+// A pilha das camadas fixas, da mais alta para a mais baixa: o cursor fica
+// por cima de tudo, e a tela de carregamento por cima do site.
 $z-cursor: 1000;
 $z-loader: 900;
 $z-panel: 200;

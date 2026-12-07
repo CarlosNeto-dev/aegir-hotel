@@ -4,8 +4,11 @@
  * para qualquer desenho (o painel à esquerda, as gavetas e as setas da foto à
  * direita) sem uma lista de vizinhos escrita à mão.
  */
+
+/* Uma caixa na tela, nas medidas do getBoundingClientRect, sem depender do DOM. */
 export type Box = { left: number; top: number; right: number; bottom: number };
 
+/* A seta apertada no controle. */
 export type Direction = "up" | "down" | "left" | "right";
 
 /* Um desalinho de 1px não conta como "ao lado". */

@@ -1,5 +1,6 @@
 @use "tools/mixins" as *;
 
+/* Quantas peças a onda de entrada e de saída atravessa ao mesmo tempo. */
 $spread: 7;
 
 /* A frase inteira para o leitor de tela; as letras animadas ficam escondidas dele. */
