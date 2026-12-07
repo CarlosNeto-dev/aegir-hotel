@@ -6,6 +6,11 @@ import FooterContent from "./footer-utils/FooterContent/FooterContent";
 import FooterFragments from "./FooterFragments/FooterFragments";
 import styles from "./LandingFooter.module.scss";
 
+/*
+ * O rodapé da landing. Com animação (Ajustes fora do "simples" e sem
+ * "menos movimento"), a cena dos fragmentos, que já traz o conteúdo dentro;
+ * senão, só o conteúdo, parado.
+ */
 export default function LandingFooter() {
   const { settings, ready } = useSettings();
   const lessMotion = useMediaQuery("(prefers-reduced-motion: reduce)");

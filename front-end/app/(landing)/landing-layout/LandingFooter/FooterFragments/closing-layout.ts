@@ -20,39 +20,17 @@ import { clamp, ease, lerp } from "@/app/_shared/lib/scroll-frame";
  * anterior. A rolagem gira a concha.
  */
 
-export const COMPACT_WIDTH = 760;
-const FRAGMENT_RATIO = 0.78;
-const COUNT = PLACES.length;
-const RUNGS_PER_GAP = 2;
-
-/*
- * A concha: uma espiral logarítmica (a do náutilo), r = r0 · e^(b·θ). Os
- * fragmentos ficam a passos iguais de ângulo, então cada um é o anterior
- * ampliado: o primeiro no centro, o último na volta de fora, SHELL_GROWTH
- * vezes mais longe do centro.
- */
-const SHELL_STEP = 0.75; // radianos entre um fragmento e o seguinte
-const SHELL_GROWTH = 5;
-const SHELL_SPAN = SHELL_STEP * (COUNT - 1);
-const SHELL_B = Math.log(SHELL_GROWTH) / SHELL_SPAN;
-/* Uma volta inteira multiplica o raio por isto: a parede da volta de dentro. */
-const SHELL_TURN = Math.exp(SHELL_B * Math.PI * 2);
-/* O tamanho do fragmento acompanha o raio (0,6 do raio cabe entre vizinhos). */
-const SHELL_SIZE = 0.6;
-/* O fragmento de fora passa do raio pela metade da altura dele: a conta de quanto cabe. */
-function shellReach() {
-  return 1 + (SHELL_SIZE * FRAGMENT_RATIO) / 2;
-}
-/* Tela deitada: a concha se alarga para os lados (sobra largura); os fragmentos não esticam. */
-const SHELL_WIDE_STRETCH = 1.55;
-/* A concha gira mais devagar que a hélice (a mesma rolagem, meia volta a menos). */
-const SHELL_SPIN = 0.45;
-
+/* O ponto em que a cena está: os dois números que a timeline anima. */
 export type ClosingState = {
   build: number; // 0 → 1: os fragmentos chegam e a hélice se monta
   twist: number; // radianos: quanto a hélice já girou
 };
 
+/*
+ * As medidas da tela, tiradas só quando a cena mede de novo (e não a cada
+ * quadro): o tamanho dos fragmentos, o eixo e a onda da hélice e o centro e o
+ * raio da concha.
+ */
 export type ClosingFrame = {
   vertical: boolean;
   width: number;
@@ -75,6 +53,7 @@ export type ClosingFrame = {
 /* A forma do fechamento, escolhida nos Ajustes. */
 export type ClosingShape = "helix" | "shell";
 
+/* Onde e como um fragmento aparece: centro, tamanho, giro, opacidade e camada. */
 export type Pose = {
   x: number;
   y: number;
@@ -85,10 +64,68 @@ export type Pose = {
   z: number;
 };
 
+/* Um ponto em coordenadas da tela (px). */
+type Point = { x: number; y: number };
+
+/*
+ * Os caminhos SVG das linhas finas. A concha usa só uma linha contínua (a
+ * espiral), por isso deixa strandB vazio.
+ */
+type ClosingPaths = { strandA: string; strandB: string; rungs: string };
+
+/* Abaixo desta largura a tela é compacta (celular): margens e fragmentos menores. */
+export const COMPACT_WIDTH = 760;
+
+/* Altura sobre largura de um fragmento (o mesmo 1 / 0.78 das fotos do rodapé). */
+const FRAGMENT_RATIO = 0.78;
+
+const COUNT = PLACES.length;
+
+/* Quantos degraus (ou paredes, na concha) entre dois fragmentos vizinhos. */
+const RUNGS_PER_GAP = 2;
+
+/*
+ * A concha: uma espiral logarítmica (a do náutilo), r = r0 · e^(b·θ). Os
+ * fragmentos ficam a passos iguais de ângulo, então cada um é o anterior
+ * ampliado: o primeiro no centro, o último na volta de fora, SHELL_GROWTH
+ * vezes mais longe do centro. SHELL_STEP é o ângulo, em radianos, entre um
+ * fragmento e o seguinte.
+ */
+const SHELL_STEP = 0.75;
+
+const SHELL_GROWTH = 5;
+
+const SHELL_SPAN = SHELL_STEP * (COUNT - 1);
+
+const SHELL_B = Math.log(SHELL_GROWTH) / SHELL_SPAN;
+
+/* Uma volta inteira multiplica o raio por isto: a parede da volta de dentro. */
+const SHELL_TURN = Math.exp(SHELL_B * Math.PI * 2);
+
+/* O tamanho do fragmento acompanha o raio (0,6 do raio cabe entre vizinhos). */
+const SHELL_SIZE = 0.6;
+
+/* Tela deitada: a concha se alarga para os lados (sobra largura); os fragmentos não esticam. */
+const SHELL_WIDE_STRETCH = 1.55;
+
+/* A concha gira mais devagar que a hélice (a mesma rolagem, meia volta a menos). */
+const SHELL_SPIN = 0.45;
+
+/* O fragmento de fora passa do raio pela metade da altura dele: a conta de quanto cabe. */
+function shellReach(): number {
+  return 1 + (SHELL_SIZE * FRAGMENT_RATIO) / 2;
+}
+
+/* A cena antes de a timeline andar: nada montado, nada girado. */
 export function createClosingState(): ClosingState {
   return { build: 0, twist: 0 };
 }
 
+/*
+ * Mede a tela para as duas formas de uma vez. A frase (de altura
+ * messageHeight) fica logo abaixo do header, e a faixa entre ela e a borda de
+ * baixo é onde a hélice ou a concha cabem.
+ */
 export function measureClosing(messageHeight: number): ClosingFrame {
   const width = window.innerWidth;
   const height = window.innerHeight;
@@ -155,31 +192,44 @@ export function measureClosing(messageHeight: number): ClosingFrame {
 }
 
 /* Converte (posição no eixo, deslocamento na onda) em coordenadas da tela. */
-function toScreen(frame: ClosingFrame, along: number, across: number) {
+function toScreen(frame: ClosingFrame, along: number, across: number): Point {
   return frame.vertical
     ? { x: frame.center + across, y: along }
     : { x: along, y: frame.center + across };
 }
 
-/* Onde a fita (+1 ou -1) passa num ponto do eixo, e o quanto está "na frente". */
-function strandAt(frame: ClosingFrame, state: ClosingState, along: number, side: 1 | -1) {
+/*
+ * Onde a fita (+1 ou -1) passa num ponto do eixo, e o quanto está "na
+ * frente": depth 1 é a frente, -1 é o fundo.
+ */
+function strandAt(
+  frame: ClosingFrame,
+  state: ClosingState,
+  along: number,
+  side: 1 | -1,
+): { across: number; depth: number } {
   const angle = state.twist + frame.wave * (along - frame.axisStart);
   return {
     across: side * Math.sin(angle) * frame.amplitude,
-    depth: side * Math.cos(angle), // 1 = frente, -1 = fundo
+    depth: side * Math.cos(angle),
   };
 }
 
-function alongOf(frame: ClosingFrame, order: number) {
+/* A posição no eixo do fragmento de ordem order: os 14 a passos iguais, de ponta a ponta. */
+function alongOf(frame: ClosingFrame, order: number): number {
   return lerp(frame.axisStart, frame.axisEnd, order / (COUNT - 1));
 }
 
 /* Quanto da hélice já se montou num ponto do eixo (0 → 1), da ponta inicial à final. */
-function builtAt(frame: ClosingFrame, state: ClosingState, along: number) {
+function builtAt(frame: ClosingFrame, state: ClosingState, along: number): number {
   const t = (along - frame.axisStart) / Math.max(1, frame.axisEnd - frame.axisStart);
   return ease(clamp(state.build * 1.6 - t * 0.6));
 }
 
+/*
+ * A pose de um fragmento na hélice. Os pares vão numa fita e os ímpares na
+ * outra; o da frente fica maior e por cima.
+ */
 export function helixPose(order: number, frame: ClosingFrame, state: ClosingState): Pose {
   const side: 1 | -1 = order % 2 === 0 ? 1 : -1;
   const along = alongOf(frame, order);
@@ -206,7 +256,7 @@ export function helixPose(order: number, frame: ClosingFrame, state: ClosingStat
  * As linhas finas da hélice: as duas fitas e os "degraus" entre elas.
  * Só a parte já montada é desenhada.
  */
-export function helixPaths(frame: ClosingFrame, state: ClosingState) {
+export function helixPaths(frame: ClosingFrame, state: ClosingState): ClosingPaths {
   const length = frame.axisEnd - frame.axisStart;
   const line = (along: number) => {
     const a = toScreen(frame, along, strandAt(frame, state, along, 1).across);
@@ -239,12 +289,17 @@ export function helixPaths(frame: ClosingFrame, state: ClosingState) {
 }
 
 /* O raio da espiral num ângulo θ (0 = o primeiro fragmento, SHELL_SPAN = o último). */
-function shellRadius(frame: ClosingFrame, theta: number) {
+function shellRadius(frame: ClosingFrame, theta: number): number {
   return (frame.shellR / SHELL_GROWTH) * Math.exp(SHELL_B * theta);
 }
 
 /* Um ponto da espiral na tela, já girado pela rolagem. */
-function shellPoint(frame: ClosingFrame, state: ClosingState, theta: number, radius = shellRadius(frame, theta)) {
+function shellPoint(
+  frame: ClosingFrame,
+  state: ClosingState,
+  theta: number,
+  radius = shellRadius(frame, theta),
+): Point {
   const angle = theta + state.twist * SHELL_SPIN;
   return {
     x: frame.shellX + Math.cos(angle) * radius * frame.shellStretch,
@@ -253,10 +308,14 @@ function shellPoint(frame: ClosingFrame, state: ClosingState, theta: number, rad
 }
 
 /* Quanto da concha já se montou num ponto (0 → 1): do centro para fora. */
-function shellBuiltAt(state: ClosingState, theta: number) {
+function shellBuiltAt(state: ClosingState, theta: number): number {
   return ease(clamp(state.build * 1.6 - (theta / SHELL_SPAN) * 0.6));
 }
 
+/*
+ * A pose de um fragmento na concha. A camada cresce com a ordem: os de fora
+ * (maiores) ficam por cima dos de dentro.
+ */
 export function shellPose(order: number, frame: ClosingFrame, state: ClosingState): Pose {
   const theta = order * SHELL_STEP;
   const radius = shellRadius(frame, theta);
@@ -273,7 +332,6 @@ export function shellPose(order: number, frame: ClosingFrame, state: ClosingStat
     h: w * FRAGMENT_RATIO,
     rot: lerp(order % 2 === 0 ? 16 : -16, Math.sin(theta) * 4, enter),
     opacity: clamp(enter * 3),
-    // Os de fora (maiores) ficam por cima dos de dentro.
     z: 10 + order,
   };
 }
@@ -283,7 +341,7 @@ export function shellPose(order: number, frame: ClosingFrame, state: ClosingStat
  * paredes das câmaras, do ponto da espiral até a volta de dentro (no centro,
  * até perto do miolo). Só a parte já montada é desenhada.
  */
-export function shellPaths(frame: ClosingFrame, state: ClosingState) {
+export function shellPaths(frame: ClosingFrame, state: ClosingState): ClosingPaths {
   const steps = 120;
   let spiral = "";
   for (let i = 0; i <= steps; i += 1) {
@@ -307,12 +365,22 @@ export function shellPaths(frame: ClosingFrame, state: ClosingState) {
   return { strandA: spiral, strandB: "", rungs: walls };
 }
 
-/* A pose de um fragmento e as linhas, na forma escolhida. */
-export function closingPose(shape: ClosingShape, order: number, frame: ClosingFrame, state: ClosingState) {
+/* A pose de um fragmento na forma escolhida. */
+export function closingPose(
+  shape: ClosingShape,
+  order: number,
+  frame: ClosingFrame,
+  state: ClosingState,
+): Pose {
   return shape === "shell" ? shellPose(order, frame, state) : helixPose(order, frame, state);
 }
 
-export function closingPaths(shape: ClosingShape, frame: ClosingFrame, state: ClosingState) {
+/* As linhas finas na forma escolhida. */
+export function closingPaths(
+  shape: ClosingShape,
+  frame: ClosingFrame,
+  state: ClosingState,
+): ClosingPaths {
   return shape === "shell" ? shellPaths(frame, state) : helixPaths(frame, state);
 }
 
@@ -329,6 +397,10 @@ export function slotPose(rect: DOMRect): Pose {
   };
 }
 
+/*
+ * O meio do caminho entre duas poses (amount 0 → 1). A camada não tem meio
+ * termo: passa para a do destino logo que o fragmento sai do lugar.
+ */
 export function blend(from: Pose, to: Pose, amount: number): Pose {
   return {
     x: lerp(from.x, to.x, amount),
@@ -341,7 +413,11 @@ export function blend(from: Pose, to: Pose, amount: number): Pose {
   };
 }
 
-export function applyPose(element: HTMLElement, pose: Pose, visible: boolean) {
+/*
+ * Escreve a pose no elemento. Escondido (ou quase transparente), só troca a
+ * visibility e não escreve o resto: um fragmento que já pousou fica só nisso.
+ */
+export function applyPose(element: HTMLElement, pose: Pose, visible: boolean): void {
   if (!visible || pose.opacity < 0.01) {
     element.style.visibility = "hidden";
     return;

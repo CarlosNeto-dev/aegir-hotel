@@ -28,18 +28,45 @@ type SuitesSectionProps = {
   onOpen: (code: string) => void;
 };
 
+/*
+ * O que layout() devolve para o giro: se o palco está no modo compacto e o
+ * raio do prisma (a distância do centro até cada face).
+ */
 type Geometry = { compact: boolean; radius: number };
 
 const LESS_MOTION = "(prefers-reduced-motion: reduce)";
+
+/* Abaixo desta largura do palco, a foto fica em cima e o texto embaixo. */
 const COMPACT_WIDTH = 900;
+
+/*
+ * As medidas do computador foram desenhadas para 1440 px de largura; acima
+ * disso crescem junto com a tela, até MAX_UNIT vezes.
+ */
 const DESIGN_WIDTH = 1440;
+
 const MAX_UNIT = 1.78;
+
+/* Altura sobre largura da foto. */
 const PHOTO_RATIO = 0.72;
+
+/* No computador, o espaço livre entre a margem e a foto (multiplicado pela escala). */
 const ASIDE_ROOM = 40;
+
+/* No modo compacto, o espaço embaixo do texto para a cápsula fixa. */
 const CAPSULE_ROOM = 96;
+
+/* Segundos da linha do tempo para cada suíte: um passo da régua por suíte. */
 const STEP = 1.6;
+
+/*
+ * A altura da foto no modo compacto: ela nunca encolhe abaixo de MIN_SCENE, e
+ * se ficaria abaixo de GOOD_SCENE, o título sai da vista antes (tight).
+ */
 const MIN_SCENE = 70;
+
 const GOOD_SCENE = 160;
+
 /* Quanto da foto pode ceder para os fatos (área, cama…) continuarem à vista. */
 const FACTS_TRIM = 0.15;
 
@@ -80,6 +107,7 @@ function refreshInPageOrder(): void {
   ScrollTrigger.refresh();
 }
 
+/* Um número como valor CSS em px, com uma casa decimal. */
 function px(value: number): string {
   return `${value.toFixed(1)}px`;
 }
@@ -155,7 +183,7 @@ function layout(
     set("--head-left", sceneLeft);
     set("--head-right", gutter + spare + textWidth + gap);
 
-    // O título mudou de largura e pode ter quebrado em outra linha: mede de novo.
+    /* O título mudou de largura e pode ter quebrado em outra linha: mede de novo. */
     if (!tight && pass < 2 && Math.abs(headingBottom() - headBottom) > 1) {
       return layout(root, stage, heading, articles, tight, pass + 1);
     }
@@ -224,12 +252,15 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
   const { settings, ready } = useSettings();
   const lessMotion = useMediaQuery(LESS_MOTION);
   const pace = scrollPace(settings.speed);
-  const paceRef = useRef<number>(pace);
+  const paceRef = useRef(pace);
 
   const suites = (catalog.data ?? []).map(withDetails);
   const turning = suites.length >= SIDES;
 
-  // Os Ajustes (o provedor, pai deste) gravam a velocidade no <html> depois deste efeito: mede no quadro seguinte.
+  /*
+   * Os Ajustes (o provedor, pai deste) gravam a velocidade no <html> depois
+   * deste efeito: mede no quadro seguinte.
+   */
   useEffect(() => {
     if (!ready || paceRef.current === pace) return;
     paceRef.current = pace;
@@ -245,7 +276,7 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
       const prism = prismRef.current;
       if (!root || !stage || !heading) return;
 
-      // A tela é a fonte da verdade: na hidratação o lessMotion ainda vem do servidor (false).
+      /* A tela é a fonte da verdade: na hidratação o lessMotion ainda vem do servidor (false). */
       if (!prism || prefersLessMotion()) {
         delete root.dataset.tight;
         refreshInPageOrder();
@@ -253,7 +284,7 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
       }
 
       const articles = gsap.utils.toArray<HTMLElement>("[data-suite]", root);
-      // Cópias de agora: num novo render o React zera os refs (null) antes desta limpeza rodar.
+      /* Cópias de agora: num novo render o React zera os refs (null) antes desta limpeza rodar. */
       const faceList = faces.current.slice(0, articles.length);
       const barList = bars.current.slice(0, articles.length);
       setActive(0);
@@ -330,10 +361,13 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
 
       timeline.to({}, { duration: 0.4 });
 
-      // Um passo da régua a cada suíte (STEP segundos da linha do tempo).
+      /* Um passo da régua a cada suíte (STEP segundos da linha do tempo). */
       const run = () => sceneRun(timeline.duration() / STEP);
 
-      // O percurso vira altura da seção antes de cada medição: o fim do gatilho é o quadro em que o palco solta.
+      /*
+       * O percurso vira altura da seção antes de cada medição: o fim do
+       * gatilho é o quadro em que o palco solta.
+       */
       const setRun = () => root.style.setProperty("--su-run", `${run()}px`);
       setRun();
       ScrollTrigger.addEventListener("refreshInit", setRun);
@@ -355,9 +389,11 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
       remeasure();
       refreshInPageOrder();
 
-      // O que não é tween do GSAP (o revert não desfaz): volta tudo para a grade parada.
-      // O revert ainda roda a linha do tempo de volta ao início; live = false
-      // impede esse último render de escrever as poses de novo.
+      /*
+       * O que não é tween do GSAP (o revert não desfaz): volta tudo para a
+       * grade parada. O revert ainda roda a linha do tempo de volta ao início;
+       * live = false impede esse último render de escrever as poses de novo.
+       */
       return () => {
         live = false;
         ScrollTrigger.removeEventListener("refreshInit", setRun);

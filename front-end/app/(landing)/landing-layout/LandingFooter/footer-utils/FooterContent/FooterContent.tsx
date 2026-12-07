@@ -35,6 +35,11 @@ const CARDS = {
 /* O cartão "A ilha" usa o mapa de relevo: no tema escuro, o mapa escuro (troca pelo CSS). */
 const DARK_MAP = { "--photo-dark": `url(${thumbSrc(ISLAND.map.dark)})` } as CSSProperties;
 
+/*
+ * O conteúdo do rodapé: a faixa de fotos dos lugares (onde os fragmentos
+ * pousam), a chamada para reservar, as informações práticas, a equipe, as
+ * seções em cartões e a linha final.
+ */
 export default function FooterContent({ awaiting = false, contentRef }: FooterContentProps) {
   const { data } = useCatalog();
   /* O nome de uma acomodação é o da API; sem catálogo, a foto fica só com a legenda. */

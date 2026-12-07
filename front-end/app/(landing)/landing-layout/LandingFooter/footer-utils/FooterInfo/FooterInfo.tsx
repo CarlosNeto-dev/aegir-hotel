@@ -6,9 +6,19 @@ import { ARRIVAL, HOURS, STAY, type InfoRow } from "@/app/_shared/lib/data/hotel
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import styles from "./FooterInfo.module.scss";
 
+/* Uma aba: o título dela e as linhas (rótulo e valor) da lista. */
 type InfoBlock = { id: string; title: string; rows: readonly InfoRow[] };
 
-/* Uma lista por vez. Para voltar "Bom saber", acrescente { id: "combinados", title: "Bom saber", rows: POLICIES }. */
+/*
+ * Uma troca pedida e ainda não animada: a lista que sai e as medidas de antes
+ * da troca, que o efeito usa como ponto de partida.
+ */
+type Switch = { from: number; fromOpacity: number; enterOpacity: number; fromHeight: number };
+
+/*
+ * Uma lista por vez. Para voltar "Bom saber", acrescente
+ * { id: "combinados", title: "Bom saber", rows: POLICIES }.
+ */
 const INFO: readonly InfoBlock[] = [
   { id: "estadia", title: "Estadia", rows: STAY },
   { id: "chegada", title: "Como chegar", rows: ARRIVAL },
@@ -17,8 +27,6 @@ const INFO: readonly InfoBlock[] = [
 
 /* A velha sai em 135 ms; a nova entra de 90 a 315 ms. */
 const SWITCH_MS = 300;
-
-type Switch = { from: number; fromOpacity: number; enterOpacity: number; fromHeight: number };
 
 /*
  * As informações práticas em abas (padrão WAI-ARIA, ativação automática): só a
@@ -34,7 +42,7 @@ export default function FooterInfo() {
   const running = useRef<Animation[]>([]);
   const pending = useRef<Switch | null>(null);
 
-  // Para as animações da troca em curso (a altura e as opacidades voltam ao CSS).
+  /* Para as animações da troca em curso (a altura e as opacidades voltam ao CSS). */
   function stop() {
     running.current.forEach((animation) => animation.cancel());
     running.current = [];
@@ -52,7 +60,7 @@ export default function FooterInfo() {
     stop();
   }
 
-  // Quanto a lista aparece agora (0 quando está fora do layout).
+  /* Quanto a lista aparece agora (0 quando está fora do layout). */
   function shown(index: number) {
     const panel = panelRefs.current[index];
     if (!panel) return 0;
@@ -60,33 +68,10 @@ export default function FooterInfo() {
     return style.display === "none" ? 0 : Number(style.opacity) || 0;
   }
 
-  function select(index: number, moveFocus: boolean) {
-    const count = INFO.length;
-    const next = ((index % count) + count) % count;
-    if (moveFocus) tabRefs.current[next]?.focus();
-    if (next === current) return;
-
-    // No meio de outra troca há duas listas à vista: sai a mais visível delas, e a outra some.
-    const from = [current, leaving]
-      .filter((at) => at >= 0 && at !== next)
-      .reduce((best, at) => (shown(at) > shown(best) ? at : best));
-    const box = boxRef.current;
-    const old = panelRefs.current[from];
-    const animate = !!box && !!old && typeof box.animate === "function" && !prefersLessMotion();
-    // Medido antes de trocar: no meio de outra troca, as opacidades e a altura de agora.
-    pending.current = animate
-      ? {
-          from,
-          fromOpacity: shown(from),
-          enterOpacity: shown(next),
-          fromHeight: box.getBoundingClientRect().height,
-        }
-      : null;
-    stop();
-    setLeaving(animate ? from : -1);
-    setCurrent(next);
-  }
-
+  /*
+   * Anima a troca que select() deixou em pending, logo depois de o React
+   * mostrar a lista nova e antes da pintura.
+   */
   useLayoutEffect(() => {
     const job = pending.current;
     pending.current = null;
@@ -95,8 +80,11 @@ export default function FooterInfo() {
     const entering = panelRefs.current[current];
     if (!job || !box || !old || !entering) return;
 
-    // A velha continua visível por cima (mesma célula da grade) e some; a nova entra.
-    // Se a nova ainda estava à vista (voltaram para ela no meio da troca), ela sobe dali, sem esperar.
+    /*
+     * A velha continua visível por cima (mesma célula da grade) e some; a nova
+     * entra. Se a nova ainda estava à vista (voltaram para ela no meio da
+     * troca), ela sobe dali, sem esperar.
+     */
     const animations = [
       old.animate([{ opacity: job.fromOpacity }, { opacity: 0 }], {
         duration: SWITCH_MS * 0.45,
@@ -110,7 +98,7 @@ export default function FooterInfo() {
         fill: "backwards",
       }),
     ];
-    // A caixa vai da altura velha à nova junto com a troca.
+    /* A caixa vai da altura velha à nova junto com a troca. */
     const toHeight = entering.getBoundingClientRect().height;
     if (Math.abs(toHeight - job.fromHeight) > 1) {
       box.setAttribute("data-resizing", "");
@@ -124,20 +112,23 @@ export default function FooterInfo() {
     }
     running.current = animations;
 
-    // A troca acaba quando a nova termina de entrar; sem quadros (aba em segundo plano), pelo relógio.
+    /*
+     * A troca acaba quando a nova termina de entrar; sem quadros (aba em
+     * segundo plano), pelo relógio.
+     */
     const done = animations[1];
     const finish = () => {
       if (running.current[1] !== done) return;
       end();
     };
     done.finished.then(finish).catch(() => {
-      // Cancelada por outra troca: quem cancelou já arrumou.
+      /* Cancelada por outra troca: quem cancelou já arrumou. */
     });
     const timer = window.setTimeout(finish, SWITCH_MS * 1.2 + 200);
     return () => window.clearTimeout(timer);
   }, [current]);
 
-  // Desligaram as animações no meio de uma troca: termina já.
+  /* Desligaram as animações no meio de uma troca: termina já. */
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
@@ -150,6 +141,39 @@ export default function FooterInfo() {
     };
   }, []);
 
+  /*
+   * Escolhe a aba index (dá a volta nas pontas) e prepara a troca. As medidas
+   * saem daqui, antes de o React trocar as listas; quem anima é o
+   * useLayoutEffect.
+   */
+  function select(index: number, moveFocus: boolean) {
+    const count = INFO.length;
+    const next = ((index % count) + count) % count;
+    if (moveFocus) tabRefs.current[next]?.focus();
+    if (next === current) return;
+
+    /* No meio de outra troca há duas listas à vista: sai a mais visível delas, e a outra some. */
+    const from = [current, leaving]
+      .filter((at) => at >= 0 && at !== next)
+      .reduce((best, at) => (shown(at) > shown(best) ? at : best));
+    const box = boxRef.current;
+    const old = panelRefs.current[from];
+    const animate = !!box && !!old && typeof box.animate === "function" && !prefersLessMotion();
+    /* Medido antes de trocar: no meio de outra troca, as opacidades e a altura de agora. */
+    pending.current = animate
+      ? {
+          from,
+          fromOpacity: shown(from),
+          enterOpacity: shown(next),
+          fromHeight: box.getBoundingClientRect().height,
+        }
+      : null;
+    stop();
+    setLeaving(animate ? from : -1);
+    setCurrent(next);
+  }
+
+  /* As setas, Home e End entre as abas (padrão WAI-ARIA de abas). */
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const at = tabRefs.current.findIndex((tab) => tab === document.activeElement);

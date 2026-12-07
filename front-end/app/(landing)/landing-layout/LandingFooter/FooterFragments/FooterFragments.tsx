@@ -19,22 +19,29 @@ import {
   createClosingState,
   measureClosing,
   slotPose,
-  type ClosingFrame,
   type ClosingShape,
 } from "./closing-layout";
 import styles from "./FooterFragments.module.scss";
 
-/* Na régua (sceneRun): os fragmentos chegam, a forma gira, a mensagem fica. Mais curto que um passo por parte: o fim não se arrasta. */
-const FOOTER_STEPS = 1.8;
-
-/* Quando cada fragmento pousa: um atrás do outro, na ordem da faixa. */
-function landingDelay(order: number) {
-  return order * 0.015;
-}
-
 /* A forma dos fragmentos antes de pousarem: a hélice (DNA) ou a concha. */
 type FooterFragmentsProps = { shape: ClosingShape };
 
+/*
+ * Na régua (sceneRun): os fragmentos chegam, a forma gira, a mensagem fica.
+ * Mais curto que um passo por parte: o fim não se arrasta.
+ */
+const FOOTER_STEPS = 1.8;
+
+/* Quando cada fragmento pousa: um atrás do outro, na ordem da faixa. */
+function landingDelay(order: number): number {
+  return order * 0.015;
+}
+
+/*
+ * O fechamento animado do rodapé: os 14 fragmentos montam a forma escolhida
+ * nos Ajustes enquanto a cena fica parada, e depois pousam nas fotos do
+ * conteúdo do rodapé, que vem logo abaixo.
+ */
 export default function FooterFragments({ shape }: FooterFragmentsProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const fragRef = useRef<HTMLDivElement>(null);
@@ -46,9 +53,9 @@ export default function FooterFragments({ shape }: FooterFragmentsProps) {
   const fragments = useRef<(HTMLSpanElement | null)[]>([]);
   const { settings, ready } = useSettings();
   const pace = scrollPace(settings.speed);
-  const paceRef = useRef<number>(pace);
-  // A forma é lida a cada quadro: trocar nos Ajustes redesenha sem montar a cena de novo.
-  const shapeRef = useRef<ClosingShape>(shape);
+  const paceRef = useRef(pace);
+  /* A forma é lida a cada quadro: trocar nos Ajustes redesenha sem montar a cena de novo. */
+  const shapeRef = useRef(shape);
   const redrawRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -57,7 +64,10 @@ export default function FooterFragments({ shape }: FooterFragmentsProps) {
     redrawRef.current();
   }, [shape]);
 
-  // Os Ajustes (o provedor, pai deste) gravam a velocidade no <html> depois deste efeito: mede no quadro seguinte.
+  /*
+   * Os Ajustes (o provedor, pai deste) gravam a velocidade no <html> depois
+   * deste efeito: mede no quadro seguinte.
+   */
   useEffect(() => {
     if (!ready || paceRef.current === pace) return;
     paceRef.current = pace;
@@ -80,8 +90,8 @@ export default function FooterFragments({ shape }: FooterFragmentsProps) {
         content.querySelector<HTMLElement>(`[data-slot="${order}"]`),
       );
       const state = createClosingState();
-      let frame: ClosingFrame = measureClosing(message.offsetHeight);
-      // "before" / "after": já desenhado parado fora da cena.
+      let frame = measureClosing(message.offsetHeight);
+      /* "before" / "after": já desenhado parado fora da cena. */
       let idle = "";
       /*
        * Longe do rodapé (mais de uma tela), o quadro nem mede nada. Medir aqui
@@ -185,7 +195,7 @@ export default function FooterFragments({ shape }: FooterFragmentsProps) {
        * tem 2 telas para 3,2 unidades).
        */
       const LEAD = 1.6;
-      // Os fragmentos se juntam numa dupla hélice, que gira enquanto a pessoa rola.
+      /* Os fragmentos se juntam na forma, que gira enquanto a pessoa rola. */
       timeline
         .fromTo(state, { build: 0 }, { build: 1, duration: 1.8, ease: "power2.out" }, 0.5)
         .fromTo(
@@ -214,7 +224,7 @@ export default function FooterFragments({ shape }: FooterFragmentsProps) {
 
       const length = () => sceneRun(FOOTER_STEPS);
 
-      // O bloco ganha a altura do percurso; a cena, sticky dentro dele, fica parada nesse trecho.
+      /* O bloco ganha a altura do percurso; a cena, sticky dentro dele, fica parada nesse trecho. */
       const setRun = () => wrap.style.setProperty("--ft-run", `${Math.round(length())}px`);
       setRun();
       ScrollTrigger.addEventListener("refreshInit", setRun);
@@ -229,7 +239,7 @@ export default function FooterFragments({ shape }: FooterFragmentsProps) {
         trigger: wrap,
         start: "top bottom",
         end: () => `+=${Math.round(window.innerHeight + length())}`,
-        // A última cena da página: medida depois de todas as outras.
+        /* A última cena da página: medida depois de todas as outras. */
         refreshPriority: -100,
         scrub: window.innerWidth < COMPACT_WIDTH ? 0.35 : 0.6,
         animation: timeline,
