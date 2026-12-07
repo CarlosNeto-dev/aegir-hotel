@@ -40,6 +40,27 @@ export type PasswordResetResult =
   | { ok: false; tokenRejected: true }
   | { ok: false; tokenRejected: false; errors: FieldErrors };
 
+/*
+ * Os dois campos da troca de senha de quem está logado (/dados-da-conta).
+ * Ficam fora de FormField porque o cadastro não tem senha atual.
+ */
+export type PasswordChangeField = "currentPassword" | "newPassword";
+
+export type PasswordChangeErrors = Partial<Record<PasswordChangeField | "form", string>>;
+
+/*
+ * Na página Dados da conta, sessionEnded diz que a API recusou a sessão
+ * (401) mesmo depois da renovação: não é erro de um campo, a pessoa precisa
+ * entrar de novo. No nome, o 200 traz o usuário já com o nome novo.
+ */
+export type ChangeNameResult =
+  | { ok: true; user: SessionUser }
+  | { ok: false; sessionEnded: boolean; errors: FieldErrors };
+
+export type ChangePasswordResult =
+  | { ok: true }
+  | { ok: false; sessionEnded: boolean; errors: PasswordChangeErrors };
+
 type ValidationDetail = components["schemas"]["ValidationErrorDetail"];
 
 const LOGIN_FALLBACK = "Não foi possível entrar agora. Tente de novo.";
@@ -48,35 +69,54 @@ const REGISTER_FALLBACK = "Não foi possível criar a conta agora. Tente de novo
 
 const RESET_REQUEST_FALLBACK = "Não foi possível pedir o link agora. Tente de novo.";
 
-const RESET_FALLBACK = "Não foi possível trocar a senha agora. Tente de novo.";
+/* A troca pelo link e a troca logada dizem o mesmo quando o servidor falha. */
+const PASSWORD_FALLBACK = "Não foi possível trocar a senha agora. Tente de novo.";
+
+const NAME_FALLBACK = "Não foi possível salvar o nome agora. Tente de novo.";
+
+/* O 403 da troca logada, se a API não mandar a frase dela no detail. */
+const WRONG_PASSWORD = "Senha atual incorreta.";
+
+const SESSION_ENDED = "Sua sessão terminou. Entre de novo para salvar.";
 
 const EMAIL_TAKEN = "E-mail já cadastrado.";
 
 const OFFLINE_MESSAGE = "Sem conexão com o servidor. Tente de novo.";
 
 /* O último item de loc é o campo do corpo (ex.: ["body", "senha"]). */
-const API_FIELDS: Record<string, FormField> = {
+const API_FIELDS: Readonly<Record<string, FormField>> = {
   nome: "name",
   email: "email",
   senha: "password",
 };
 
+/* Os campos da troca de senha logada, com os nomes da tela. */
+const PASSWORD_CHANGE_FIELDS: Readonly<Record<string, PasswordChangeField>> = {
+  senha_atual: "currentPassword",
+  senha_nova: "newPassword",
+};
+
 /*
  * O 422 de qualquer rota de conta, num lugar só: cada msg vai para o campo
- * do último item de loc, e duas mensagens no mesmo campo aparecem juntas.
- * O que a tela não conhece (um loc novo, ou o detail em texto) vai para
- * `fallback`, para nenhuma recusa da API sumir sem aviso.
+ * do último item de loc (pela tabela `fields` daquela rota), e duas
+ * mensagens no mesmo campo aparecem juntas. O que a tela não conhece (um
+ * loc novo, ou o detail em texto) vai para `fallback`, para nenhuma recusa
+ * da API sumir sem aviso.
  */
-function fieldErrors(
+function fieldErrors<F extends string>(
   detail: string | readonly ValidationDetail[],
-  fallback: FormField | "form",
-): FieldErrors {
-  if (typeof detail === "string") return { [fallback]: detail };
+  fallback: F | "form",
+  fields: Readonly<Record<string, F>>,
+): Partial<Record<F | "form", string>> {
+  const errors: Partial<Record<F | "form", string>> = {};
 
-  const errors: FieldErrors = {};
+  if (typeof detail === "string") {
+    errors[fallback] = detail;
+    return errors;
+  }
 
   for (const { loc, msg } of detail) {
-    const field = API_FIELDS[String(loc[loc.length - 1])] ?? fallback;
+    const field = fields[String(loc[loc.length - 1])] ?? fallback;
     errors[field] = errors[field] ? `${errors[field]} ${msg}` : msg;
   }
 
@@ -126,7 +166,7 @@ export async function register(
     if (response.status === 409) return { ok: false, errors: { email: EMAIL_TAKEN } };
 
     if (response.status === 422 && error?.detail) {
-      return { ok: false, errors: fieldErrors(error.detail, "form") };
+      return { ok: false, errors: fieldErrors(error.detail, "form", API_FIELDS) };
     }
 
     return { ok: false, errors: { form: REGISTER_FALLBACK } };
@@ -148,7 +188,7 @@ export async function requestPasswordReset(email: string): Promise<PasswordReset
     if (response.status === 204) return { ok: true };
 
     if (response.status === 422 && error?.detail) {
-      const message = Object.values(fieldErrors(error.detail, "email")).join(" ");
+      const message = Object.values(fieldErrors(error.detail, "email", API_FIELDS)).join(" ");
       return { ok: false, message: message || RESET_REQUEST_FALLBACK };
     }
 
@@ -174,12 +214,80 @@ export async function resetPassword(token: string, senha: string): Promise<Passw
     if (response.status === 400) return { ok: false, tokenRejected: true };
 
     if (response.status === 422 && error?.detail) {
-      return { ok: false, tokenRejected: false, errors: fieldErrors(error.detail, "password") };
+      return { ok: false, tokenRejected: false, errors: fieldErrors(error.detail, "password", API_FIELDS) };
     }
 
-    return { ok: false, tokenRejected: false, errors: { form: RESET_FALLBACK } };
+    return { ok: false, tokenRejected: false, errors: { form: PASSWORD_FALLBACK } };
   } catch {
     return { ok: false, tokenRejected: false, errors: { form: OFFLINE_MESSAGE } };
+  }
+}
+
+/*
+ * Trocar o nome de quem está logado. O 200 devolve o usuário com o nome novo
+ * e a API grava cookies novos (a sessão continua). O 401 chega aqui só
+ * depois de o refresh também falhar: a sessão acabou. O nome vai sem os
+ * espaços das pontas, que a API também não conta.
+ */
+export async function changeName(nome: string): Promise<ChangeNameResult> {
+  try {
+    const { data, error, response } = await client.PATCH("/api/auth/me", {
+      body: { nome: nome.trim() },
+    });
+
+    if (response.status === 200 && data) return { ok: true, user: data };
+
+    if (response.status === 401) {
+      return { ok: false, sessionEnded: true, errors: { form: SESSION_ENDED } };
+    }
+
+    if (response.status === 422 && error?.detail) {
+      return { ok: false, sessionEnded: false, errors: fieldErrors(error.detail, "name", API_FIELDS) };
+    }
+
+    return { ok: false, sessionEnded: false, errors: { form: NAME_FALLBACK } };
+  } catch {
+    return { ok: false, sessionEnded: false, errors: { form: OFFLINE_MESSAGE } };
+  }
+}
+
+/*
+ * Trocar a senha de quem está logado, com a senha atual. O 204 vem com
+ * cookies novos: este aparelho continua logado. O 403 é a senha atual
+ * errada, um erro daquele campo, e não o fim da sessão (esse é o 401). As
+ * senhas vão como foram digitadas: espaço numa senha conta.
+ */
+export async function changePassword(
+  senhaAtual: string,
+  senhaNova: string,
+): Promise<ChangePasswordResult> {
+  try {
+    const { error, response } = await client.POST("/api/auth/change-password", {
+      body: { senha_atual: senhaAtual, senha_nova: senhaNova },
+    });
+
+    if (response.status === 204) return { ok: true };
+
+    if (response.status === 403) {
+      const message = typeof error?.detail === "string" ? error.detail : WRONG_PASSWORD;
+      return { ok: false, sessionEnded: false, errors: { currentPassword: message } };
+    }
+
+    if (response.status === 401) {
+      return { ok: false, sessionEnded: true, errors: { form: SESSION_ENDED } };
+    }
+
+    if (response.status === 422 && error?.detail) {
+      return {
+        ok: false,
+        sessionEnded: false,
+        errors: fieldErrors(error.detail, "form", PASSWORD_CHANGE_FIELDS),
+      };
+    }
+
+    return { ok: false, sessionEnded: false, errors: { form: PASSWORD_FALLBACK } };
+  } catch {
+    return { ok: false, sessionEnded: false, errors: { form: OFFLINE_MESSAGE } };
   }
 }
 

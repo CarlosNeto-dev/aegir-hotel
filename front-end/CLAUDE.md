@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (938 tests in 113 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1014 tests in 122 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -79,9 +79,10 @@ before claiming the production image is green.
         começa aqui" and a click goes to `/acomodacoes`; otherwise it closes
         the panel and opens `/minhas-reservas` (#154);
       - Pagamentos ("Recibos do PIX", fixed text: the API does not list
-        payments) and Dados da conta ("Nome, e-mail e senha", fixed text,
-        the door to a future security page; it never shows the e-mail)
-        side by side, plain text, not buttons yet;
+        payments; plain text, not a button yet) and Dados da conta ("Nome e
+        senha", fixed text, what the page changes today; it becomes "Nome,
+        e-mail e senha" when the e-mail card arrives, #215) side by side. Dados da conta is a button (`.door`): it closes the panel and
+        opens `/dados-da-conta` (#214);
       - `MilosClock` ("Milos agora"): the hotel time (`Europe/Athens`), the
         day, "luz até HH:MM" or "o sol nasce às HH:MM", and a 00h–24h line
         with the daylight span, its past part lit and a "now" dot. Sun times
@@ -451,6 +452,88 @@ before claiming the production image is green.
   scrolls. "Conhecer o hotel" goes to `/` behind the section curtain
   (`goToLanding`, see Section navigation). Not indexed
   (`robots: { index: false }`).
+- **`/dados-da-conta`:** the account data (#214), prototype option A
+  ("canhotos"). Not indexed (`robots: { index: false }`).
+  - Left, a sticky intro: the title, one line on what the name and the
+    e-mail are for, `GuestAvatar` and "Hóspede desde <mês> de <ano>"
+    (`guestSince`, from `criado_em` in `Europe/Athens`; the line hides when
+    the date does not parse). Right, a list of cards (`DataCard`): "01 ·
+    Nome" and "02 · Senha" only. The numbers run in sequence: with the
+    e-mail card (#215) E-mail is 02 and Senha 03; "Excluir conta" (#216)
+    comes last. Each shows the label, the value (the name; dots for the
+    password, which the API never returns) and "Alterar"; open, the
+    button's accessible name is just "Fechar". One card open at a time
+    (`AccountDataMain` owns `open`).
+  - The disclosure animates like the site's other drawers: the body grows
+    from `grid-template-rows: 0fr` to `1fr` (with `data-expanded` one frame
+    after opening) and the value collapses the same way; `visibility` turns
+    hidden only at the end (a delayed transition). The form is in the page
+    while open (it mounts in the render that opens, so its focus finds the
+    field) and while closing (`lingering`), then leaves on the body's
+    `transitionend`, or after the CSS transition time + 150 ms. While
+    closing the body is `inert` and `aria-hidden`. Each click that opens
+    gets a fresh form (`round` key), so closing (Fechar, Cancelar, Esc)
+    drops what was not saved, even when reopened mid-close; focus returns
+    to "Alterar". Reduced motion has no transition: open and close are
+    instant. No `setState` during render here: React lost such an update
+    when a no-op one (the repeated `transitionend`) was queued, and the
+    open card came back empty.
+  - Widths follow the card, not the window: `DataCard` is a container
+    (`container-type: inline-size`, in rem, so it follows the text size).
+    The body's indent under the value exists only from a 82rem card, and
+    the two password fields stack at ≤62rem, so Grande and Maior keep a
+    comfortable typing width from 768 to 1440. The clip around the body
+    leaves room for the focus ring (px, never less than the ring).
+  - Large monitors (`wide-not-tv`, ≥2560 and not TV): the whole main grows
+    with `zoom: 1.5`, and the fields, buttons, labels and errors use the
+    desktop sizes there (the mixins' own wide growth is undone), so 2560
+    and 3840 keep the desktop proportions.
+  - Nome (`NameCard`): one field in the title font, 3-125 characters after
+    trim (`signUpFieldError("name")` from `account-rules.ts`), checked on
+    blur once changed. An unchanged name just closes. Saving calls
+    `useAuth().changeName` (`PATCH /api/auth/me`), which puts the returned
+    user in the context, so the header and the panel update without `/me`.
+  - Senha (`PasswordCard`): Senha atual and Nova senha, both with a
+    visible mono label and "Mostrar". `PasswordRules` lists the rules live
+    from `passwordChecks()` (the same parts as `checkPassword`), with the
+    full `PASSWORD_RULE` as the hidden `aria-describedby`. The rules wrap
+    whole (flex-wrap, each at its text width; `text-wrap: balance` only
+    when one rule alone does not fit), so no token is left alone on a line.
+    The save button is `FeedbackButton` with `blocked` (`aria-disabled`,
+    still focusable) until the new password is valid; a click then shows
+    what is missing. Blocked, only its background and text fade
+    (`color-mix`, not `opacity`), so its focus ring stays as strong as any
+    other. An empty new password says "Informe a nova senha."
+    (this page only; sign-up keeps "Crie uma senha.").
+    `POST /api/auth/change-password`: 204 closes with "Senha trocada. A
+    sua sessão continua neste aparelho."; 403 marks Senha atual ("Senha
+    atual incorreta.") and selects it; a 401 that the refresh cannot fix
+    says "Sua sessão terminou. Entre de novo para salvar.". The note "O
+    link de recuperação que estiver aberto deixa de valer." sits under the
+    form.
+  - Feedback: field errors and form errors are `role="alert"`; the
+    "salvo" line is a `role="status"` in the card head and stays after it
+    closes. One submit at a time (`FeedbackButton` busy, Cancelar
+    `aria-disabled`).
+  - Signed out: "Entre para ver e alterar os seus dados." and "Entrar"
+    (opens the Account panel on Entrar); while the session loads, a status
+    line.
+  - TV (`useCardKeys`, keydown in the capture phase on `window`, off while
+    a side panel is open): ▲ ▼ move between the cards' "Alterar", or between
+    the open card's fields and button; OK opens; Back (`isBackKey`) closes
+    without saving, and with every card closed goes to `/` (`tvHomeHref`,
+    keeps `#tv`). ▲ on the first "Alterar" (all closed) goes up to the bar:
+    the header (`data-site-header` on `SiteHeaderLayout`) and the settings
+    capsule, landing on the current tab (`aria-current="page"`); there ◀ ▶
+    walk the controls with a box (tabs, Reservar, the account, Tema,
+    Ajustes), OK uses them, and ▼ or Back come down to the first card.
+    While a card is open the others are `hidden`. No
+    "Mostrar" and no "Cancelar" on TV, and "Alterar" has no subject text.
+    One hint line at the bottom (`TV_HINTS`, hidden on the first key by
+    `useIdleHint`, back after 6 s).
+  - Phone: label, value and "Alterar" stack; touch targets are 44px. Open,
+    the space above the label row and below it (to the dashed line) is
+    the same (about 28px at 360).
 - **`/pagamentos`:** a one-line placeholder page (issues #30-#40).
 - **`/redefinir-senha`:** the password reset (#60). The e-mail link brings the
   token in the fragment (`#token=…`); the page reads it and sends the new
@@ -613,6 +696,11 @@ acomodacoes/                  /acomodacoes           (accommodations-layout/Acco
 minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBookingsMain/
                                                       BookingsEmpty/ (the postcard)
                                                       + my-bookings-utils.ts)
+dados-da-conta/               /dados-da-conta        (account-data-layout/AccountDataMain/
+                                                      DataCard/ DataField/ NameCard/
+                                                      PasswordCard/ PasswordRules/
+                                                      CardActions/ useCardKeys.ts
+                                                      + account-data-utils.ts)
 pagamentos/                   /pagamentos            (payments-layout/PaymentsMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
 _shared/
@@ -648,8 +736,10 @@ _shared/
                                              social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
-  auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
-                              GuestAvatar/ ProfileIcon/ auth-utils.ts (Guest + toGuest)
+  auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready;
+                                             changeName)
+                              GuestAvatar/ ProfileIcon/ auth-utils.ts (Guest + toGuest;
+                                                        createdAt from criado_em)
                               guest-profile.ts profile-store.ts profile-catalog.ts
                               useGuestProfile.ts
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
@@ -669,7 +759,8 @@ _shared/
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
-                                              password reset, me, logout) appearance (profile)
+                                              password reset, me, logout,
+                                              changeName, changePassword) appearance (profile)
                                               preferences.ts (GET/PATCH /api/preferencias)
                                               bookings (the guest's, by cursor; the next stay; createBooking, cancel)
                                               chat payments (empty)
@@ -835,9 +926,9 @@ Import with the alias and the full path to the component file, e.g.
       A `ResizeObserver` on the label re-measures when the text changes size
       without changing name (the web font arriving, the Ajustes text size,
       zoom); measuring only on a name change left the name cut;
-    - `account` (`/minhas-reservas`, `/pagamentos`): `AccountTabs` (Minhas
-      reservas, Pagamentos as links; "Dados da conta" a button that toggles
-      the Account panel) inside the same desktop pill, with the active page
+    - `account` (`/minhas-reservas`, `/pagamentos`, `/dados-da-conta`):
+      `AccountTabs` (Minhas reservas, Pagamentos and Dados da conta, all
+      links) inside the same desktop pill, with the active page
       marked by `aria-current="page"` and the same sliding pill
       (`usePillIndicator`, shared with `HeaderNavList`). Where the landing
       shows its mobile header (below 880px, and up to 1023px with Grande or
@@ -1158,7 +1249,10 @@ Import with the alias and the full path to the component file, e.g.
     (`section-nav.ts` replaces the hash on every scrolled section).
   - In SCSS (`tools/_breakpoints.scss`): `on-tv` (the marker only),
     `from-wide` (width only, `$wide: 2560px`, a big monitor, never "TV"),
-    and `wide-or-tv` (both, for panels and shared controls).
+    `wide-not-tv` (the big monitor but not the TV: for a page that already
+    grows with `zoom` and must undo the mixins' own wide growth, as
+    `/dados-da-conta`), and `wide-or-tv` (both, for panels and shared
+    controls).
   - `:root[data-tv]` adds specificity. When a state (`[data-open]`, `:hover`…)
     changes the same property, the TV block changes only a CSS variable the
     base rule reads (see `--panel-out` in `SidePanel.module.scss`).
@@ -1346,7 +1440,7 @@ existing files, one file at a time.
 ```bash
 pnpm typecheck
 pnpm test                      # vitest run; exits (in Docker: docker compose exec website pnpm test)
-pnpm build                     # must list /, /_not-found, /acomodacoes, /acomodacoes/[codigo], /minhas-reservas, /pagamentos, /redefinir-senha
+pnpm build                     # must list /, /_not-found, /acomodacoes, /acomodacoes/[codigo], /dados-da-conta, /minhas-reservas, /pagamentos, /redefinir-senha
 ```
 
 To test the Docker `production` image (`output: "standalone"`):

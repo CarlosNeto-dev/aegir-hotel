@@ -1,0 +1,358 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+// O tempo de abrir e fechar: o corpo cresce e o valor recolhe juntos.
+$swing: calc(0.45s * var(--pace, 1));
+
+/*
+ * O cartão (protótipo A, "Canhotos"): três colunas no computador (rótulo,
+ * valor, Alterar), o corpo aberto alinhado com o valor embaixo de uma
+ * linha tracejada. No celular o valor desce para a linha de baixo e o
+ * Alterar vira um alvo de 44px. Na TV, uma linha por cartão, o cartão
+ * inteiro acende com o foco e o "Alterar" é só texto. O cartão é um
+ * container: o recuo do corpo e as colunas dos campos seguem a largura
+ * dele (em rem, então seguem também o Tamanho do texto).
+ */
+.root {
+  position: relative;
+  container-type: inline-size;
+  border: 1px solid var(--color-line);
+  border-radius: 2rem;
+  background: var(--color-white);
+  transition:
+    border-color 0.25s linear,
+    box-shadow 0.25s linear;
+
+  &[data-open] {
+    border-color: var(--color-line-strong);
+    box-shadow: 0 2.4rem 4.8rem -3.6rem var(--color-shadow);
+  }
+
+  @include on-tv {
+    border-radius: 2.8rem;
+  }
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.2rem 2.4rem;
+  padding: 2.6rem 2.8rem;
+
+  // No celular o espaço entre a linha do rótulo e o valor mora dentro do
+  // valor (.valueClip::before), para recolher junto com ele.
+  @include below-tablet {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1.6rem;
+    padding: 1.2rem 1.8rem 2rem;
+
+    @include motion-ok {
+      transition: padding-bottom $swing var(--ease);
+    }
+  }
+
+  @include on-tv {
+    grid-template-columns: 22rem minmax(0, 1fr) auto;
+    gap: 1.6rem 3.2rem;
+    padding: 4rem 4.4rem;
+  }
+}
+
+// Aberto no celular, o respiro até a linha tracejada é o mesmo de cima.
+.root[data-open] .head {
+  @include below-tablet {
+    padding-bottom: 1.2rem;
+  }
+}
+
+.label {
+  grid-column: 1;
+  color: var(--color-grey);
+  font: 400 1.2rem/1.2 var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+
+  // Só os rótulos mono ficam em 18px na TV; todo o resto, de 24px para cima.
+  @include on-tv {
+    font-size: 1.8rem;
+    letter-spacing: 0.16em;
+  }
+}
+
+/*
+ * O valor de hoje. Com o cartão aberto ele recolhe (grid 0fr) e esmaece, no
+ * tempo do corpo; no fim, visibility: hidden tira da tela e da leitura.
+ */
+.value {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-column: 2;
+  min-width: 0;
+  color: var(--color-ink);
+  font: 400 2.6rem/1.15 var(--font-title);
+  overflow-wrap: anywhere;
+
+  @include motion-ok {
+    transition:
+      grid-template-rows $swing var(--ease),
+      opacity calc(0.3s * var(--pace, 1)) linear,
+      visibility 0s linear;
+  }
+
+  // A senha guardada: pontos, que não são texto para ler (o leitor ouve a frase escondida).
+  &[data-kind="dots"] {
+    color: var(--color-grey);
+    font: 400 2.2rem/1 var(--font-body);
+    letter-spacing: 0.28em;
+  }
+
+  @include below-tablet {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 2.4rem;
+
+    &[data-kind="dots"] {
+      font-size: 2rem;
+    }
+  }
+
+  @include on-tv {
+    grid-column: 2;
+    grid-row: auto;
+    font-size: 4.8rem;
+    line-height: 1.1;
+
+    &[data-kind="dots"] {
+      font-size: 3rem;
+      white-space: nowrap;
+    }
+  }
+}
+
+.root[data-open] .value {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+
+  @include motion-ok {
+    transition-delay: 0s, 0s, $swing;
+  }
+}
+
+.valueClip {
+  min-height: 0;
+  overflow: hidden;
+
+  @include below-tablet {
+    &::before {
+      content: "";
+      display: block;
+      height: 0.8rem;
+    }
+  }
+}
+
+.toggle {
+  @include text-button;
+  @include row-center;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  gap: 0.8rem;
+  font-size: 1.4rem;
+  white-space: nowrap;
+
+  // A página inteira já cresce com zoom; o text-button não cresce de novo.
+  @include wide-not-tv {
+    font-size: 1.4rem;
+  }
+
+  @include below-tablet {
+    grid-column: 2;
+    min-height: 4.4rem;
+  }
+
+  // Na TV, só a palavra, sem seta nem sublinhado. O ::after cobre o cartão
+  // inteiro: é ele que mostra o foco, então a linha toda acende.
+  @include on-tv {
+    grid-column: 3;
+    color: var(--color-grey);
+    font: 500 2.4rem/1 var(--font-body);
+    letter-spacing: 0.12em;
+    text-decoration: none;
+    text-transform: uppercase;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .chevron {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: none;
+      background: none;
+      box-shadow: none;
+      color: var(--color-ink);
+
+      &::after {
+        outline: calc(var(--focus-width) * 1.5) solid var(--color-focus);
+        outline-offset: var(--focus-offset);
+      }
+    }
+  }
+}
+
+// Na TV o cartão aberto não tem Fechar: quem fecha é o Voltar do controle.
+.root[data-open] .toggle {
+  @include on-tv {
+    display: none;
+  }
+}
+
+.subject {
+  @include visually-hidden;
+}
+
+.chevron {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: -45deg;
+
+  @include motion-ok {
+    transition:
+      rotate 0.25s var(--ease),
+      translate 0.25s var(--ease);
+  }
+
+  [aria-expanded="true"] > & {
+    rotate: 45deg;
+    translate: 0 -0.3rem;
+  }
+}
+
+// "Salvo": fica no cartão depois que ele fecha. Vazia, continua no HTML (a
+// região de status precisa existir antes do texto chegar), mas não ocupa
+// lugar.
+.status {
+  @include row-center;
+  grid-column: 1 / -1;
+  gap: 1rem;
+  color: var(--color-ink);
+  font: 400 1.4rem/1.4 var(--font-body);
+
+  &::before {
+    content: "";
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--color-moss);
+  }
+
+  &:empty {
+    @include visually-hidden;
+  }
+
+  @include below-tablet {
+    margin-top: 0.8rem;
+  }
+
+  @include on-tv {
+    gap: 1.4rem;
+    font-size: 2.4rem;
+
+    &::before {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+  }
+}
+
+/*
+ * O corpo abre da altura 0 (grid 0fr → 1fr, como o NextStay e o calendário
+ * do painel da TV). data-expanded vem um quadro depois de montar, para a
+ * transição ter de onde partir. Fechado, visibility: hidden, mas só no fim
+ * da transição (o atraso), para o fechamento aparecer. Com menos movimento
+ * não há transição: abre e fecha na hora.
+ */
+.body {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin: 0 2.8rem;
+  opacity: 0;
+  visibility: hidden;
+
+  @include motion-ok {
+    transition:
+      grid-template-rows $swing var(--ease),
+      opacity calc(0.3s * var(--pace, 1)) linear,
+      visibility 0s linear $swing;
+  }
+
+  &[data-expanded] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  @include below-tablet {
+    margin: 0 1.8rem;
+  }
+
+  @include on-tv {
+    margin: 0 4.4rem;
+  }
+}
+
+.root[data-open] .body {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+// O recorte do crescimento. clip, e não hidden: o foco no campo ao abrir
+// rolaria uma caixa hidden de altura 0 por dentro. A sobra dos lados deixa o
+// anel de foco dos campos inteiro; o anel é em px, então a sobra nunca fica
+// menor que ele (na TV de 960 o rem encolhe e o anel ficava cortado).
+.clip {
+  --ring-room: max(1.2rem, calc(var(--focus-offset) + var(--focus-width) + 0.2rem));
+  min-height: 0;
+  margin-inline: calc(var(--ring-room) * -1);
+  overflow: hidden;
+  overflow: clip;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4rem;
+  margin-inline: var(--ring-room);
+  padding: 2.4rem 0 2.8rem;
+  border-top: 1px dashed var(--color-line-strong);
+
+  // O recuo que alinha o formulário com o valor, só onde sobra largura: num
+  // cartão estreito (tablet, computador pequeno, texto Grande ou Maior) ele
+  // comia o lugar de digitar.
+  @container (min-width: 82rem) {
+    padding-left: 19.4rem;
+  }
+
+  @include below-tablet {
+    gap: 2rem;
+    padding: 2rem 0 2.2rem;
+  }
+
+  // Na TV o cartão aberto é uma coluna só: o rótulo em cima e os campos.
+  @include on-tv {
+    gap: 2.8rem;
+    padding: 0 0 4rem;
+    border-top: 0;
+  }
+}

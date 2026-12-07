@@ -6,7 +6,7 @@ import { useId, useRef } from "react";
 import { CTA } from "@/app/_shared/lib/pages";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
 import { useMenuFocus } from "../header-hooks/useMenuFocus";
-import { ACCOUNT_TABS, ACTIONS } from "../header-utils/header-items";
+import { ACCOUNT_TABS } from "../header-utils/header-items";
 import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
 import { IconClose, IconMenu } from "../header-utils/HeaderIcons/HeaderIcons";
 import styles from "./SiteHeaderMobileAccount.module.scss";
@@ -19,8 +19,8 @@ const DESKTOP_HEADER_QUERY = `(min-width: ${styles.headerDesktop})`;
 
 /*
  * O header do celular nas páginas da conta. O leque de cartões é das seções
- * da landing; aqui o menu é uma lista simples: as páginas da conta, os
- * "Dados da conta" (que abrem o painel) e o Reservar.
+ * da landing; aqui o menu é uma lista simples: as páginas da conta (Dados
+ * da conta inclusive) e o Reservar.
  */
 export default function SiteHeaderMobileAccount() {
   const menuId = useId();
@@ -74,17 +74,6 @@ export default function SiteHeaderMobileAccount() {
                   </Link>
                 </li>
               ))}
-              <li>
-                <button
-                  type="button"
-                  className={styles.item}
-                  aria-haspopup="dialog"
-                  aria-controls={ACTIONS.accountData.controls}
-                  onClick={() => open("account")}
-                >
-                  {ACTIONS.accountData.label}
-                </button>
-              </li>
             </ul>
           </nav>
 

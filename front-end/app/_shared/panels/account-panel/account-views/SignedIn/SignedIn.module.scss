@@ -273,6 +273,31 @@
     }
   }
 
+  // O bloco que leva a uma página (Dados da conta): o mesmo cartão, como
+  // botão, com o gesto do bloco das reservas (sobe no hover, afunda ao apertar).
+  .door {
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition:
+      transform 0.25s var(--ease),
+      scale 0.15s var(--ease);
+
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+      }
+    }
+
+    &:active {
+      scale: 0.97;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
   .blockLabel {
     display: flex;
     align-items: center;

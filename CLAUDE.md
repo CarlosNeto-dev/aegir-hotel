@@ -33,12 +33,15 @@ Current state (checked 2026-12-07):
   "Detalhes" panel and a stay bar). On a TV both pages hand over to the
   landing's booking mode.
 - `/minhas-reservas` lists the signed-in guest's bookings from the API (#154).
+- `/dados-da-conta` lets the signed-in guest change the name and the
+  password through the API (#214). It shows the cards "01 Nome" and
+  "02 Senha", one open at a time (with the e-mail, #215, Senha becomes 03).
 - `/redefinir-senha` resets the password through the API (#60).
 - `/pagamentos` is a placeholder.
 - The header follows the route (#37): the landing's sections, the booking
   steps on `/acomodacoes` and `/acomodacoes/<codigo>`, the account tabs on
-  `/minhas-reservas` and `/pagamentos`, and only the brand on
-  `/redefinir-senha`.
+  `/minhas-reservas`, `/pagamentos` and `/dados-da-conta`, and only the
+  brand on `/redefinir-senha`.
 - `/ambientes-3d` has no `page.tsx`. It stays switched off until the 3D exists.
 
 `front-end/CLAUDE.md` is the source of truth for `front-end/`.

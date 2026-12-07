@@ -131,8 +131,8 @@ describe("SignedIn", () => {
     expect(recent.active).toBe(true);
   });
 
-  it("Dados da conta resume o que a página vai ter, sem expor o e-mail", () => {
-    expect(screen.getByText("Nome, e-mail e senha")).toBeTruthy();
+  it("Dados da conta resume o que a página tem hoje, sem expor o e-mail", () => {
+    expect(screen.getByText("Nome e senha")).toBeTruthy();
     expect(screen.getAllByText("Ana Souza")).toHaveLength(1);
     expect(screen.queryByText(/ana@email\.com/)).toBeNull();
   });
@@ -155,6 +155,13 @@ describe("SignedIn", () => {
     expect(close).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/minhas-reservas");
     expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it("Dados da conta fecha o painel e abre a página dos dados", () => {
+    fireEvent.click(screen.getByRole("button", { name: /^Dados da conta/ }));
+
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/dados-da-conta");
   });
 
   it("com reservas mostra o número, a última e a pilha de fotos", async () => {

@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, type CSSProperties } from "react";
-import { usePanels } from "../../../panels/PanelProvider/PanelProvider";
 import { usePillIndicator } from "../../header-hooks/usePillIndicator";
-import { ACCOUNT_TABS, ACTIONS } from "../header-items";
+import { ACCOUNT_TABS } from "../header-items";
 import styles from "../HeaderNavList/HeaderNavList.module.scss";
 
 /*
@@ -15,7 +14,6 @@ import styles from "../HeaderNavList/HeaderNavList.module.scss";
  */
 export default function AccountTabs() {
   const pathname = usePathname();
-  const { layer, toggle } = usePanels();
   const rootRef = useRef<HTMLDivElement>(null);
   usePillIndicator(rootRef, '[aria-current="page"]', pathname);
 
@@ -35,18 +33,6 @@ export default function AccountTabs() {
               </Link>
             </li>
           ))}
-          <li>
-            <button
-              type="button"
-              className={styles.link}
-              aria-haspopup="dialog"
-              aria-controls={ACTIONS.accountData.controls}
-              aria-expanded={layer === "account"}
-              onClick={() => toggle("account")}
-            >
-              {ACTIONS.accountData.label}
-            </button>
-          </li>
         </ul>
       </div>
     </nav>

@@ -25,12 +25,14 @@ describe("getRouteSettings", () => {
     expect(getRouteSettings("/redefinir-senha").label).toBe("Redefinir senha");
     expect(getRouteSettings("/acomodacoes").label).toBe("Acomodações");
     expect(getRouteSettings("/minhas-reservas").label).toBe("Minhas reservas");
+    expect(getRouteSettings("/dados-da-conta").label).toBe("Dados da conta");
   });
 
-  it("mostra a chave do Modo TV só nas páginas que têm versão de TV: a inicial, a lista e a suíte", () => {
+  it("mostra a chave do Modo TV só nas páginas que têm versão de TV: a inicial, a lista, a suíte e Dados da conta", () => {
     expect(getRouteSettings("/").sections).toContain("screen");
     expect(getRouteSettings("/acomodacoes").sections).toContain("screen");
     expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toContain("screen");
+    expect(getRouteSettings("/dados-da-conta").sections).toContain("screen");
     expect(getRouteSettings("/pagamentos").sections).not.toContain("screen");
     expect(getRouteSettings("/minhas-reservas").sections).not.toContain("screen");
   });

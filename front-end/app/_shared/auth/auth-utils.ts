@@ -3,11 +3,14 @@ import type { SessionUser } from "@/app/_shared/lib/api/endpoints/auth";
 /*
  * A pessoa logada no formato da tela (nomes em inglês, como o resto do
  * código). Vem sempre da API, por toGuest(): não existe mais hóspede de
- * demonstração.
+ * demonstração. createdAt é o instante do cadastro (ISO), que a página
+ * Dados da conta mostra como "Hóspede desde"; já vem no /me, sem outra
+ * chamada.
  */
 export type Guest = {
   name: string;
   email: string;
+  createdAt: string;
 };
 
 /*
@@ -15,7 +18,7 @@ export type Guest = {
  * função muda, e os componentes continuam lendo guest.name.
  */
 export function toGuest(user: SessionUser): Guest {
-  return { name: user.nome, email: user.email };
+  return { name: user.nome, email: user.email, createdAt: user.criado_em };
 }
 
 /*

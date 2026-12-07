@@ -11,6 +11,7 @@ describe("getHeaderVersion", () => {
     ["/minhas-reservas/", "account"],
     ["/pagamentos", "account"],
     ["/pagamentos/recibo", "account"],
+    ["/dados-da-conta", "account"],
     ["/redefinir-senha", "brand"],
   ])("%s usa o header %s", (pathname, version) => {
     expect(getHeaderVersion(pathname)).toBe(version);
@@ -22,6 +23,7 @@ describe("showsAccount", () => {
     ["/", true],
     ["/minhas-reservas", true],
     ["/pagamentos", true],
+    ["/dados-da-conta", true],
     ["/acomodacoes", true],
     ["/acomodacoes/villa-enseada", true],
     ["/redefinir-senha", false],

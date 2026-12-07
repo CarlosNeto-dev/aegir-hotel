@@ -10,6 +10,7 @@ type FeedbackButtonProps = {
   busyLabel: string;
   status: string;
   showStatus: boolean;
+  blocked?: boolean;
 };
 
 /*
@@ -20,9 +21,18 @@ type FeedbackButtonProps = {
  * (role="status") já nasce no DOM, para o leitor de tela pegar o texto.
  * aria-disabled (e não disabled): o botão não perde o foco. Quando a luz
  * acende, o raio do canto vira metade da altura medida, para o traço seguir
- * a pílula.
+ * a pílula. blocked marca o envio como indisponível antes de começar (a
+ * nova senha que ainda não cumpre a regra): esmaece e fica aria-disabled,
+ * mas continua focável, e quem usa o botão decide o que dizer ao enviar.
  */
-export default function FeedbackButton({ phase, label, busyLabel, status, showStatus }: FeedbackButtonProps) {
+export default function FeedbackButton({
+  phase,
+  label,
+  busyLabel,
+  status,
+  showStatus,
+  blocked = false,
+}: FeedbackButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const lightRef = useRef<SVGRectElement>(null);
   const waiting = phase === "busy" || phase === "success";
@@ -52,7 +62,8 @@ export default function FeedbackButton({ phase, label, busyLabel, status, showSt
         type="submit"
         className={styles.button}
         data-phase={phase}
-        aria-disabled={waiting || undefined}
+        data-blocked={(blocked && !waiting) || undefined}
+        aria-disabled={waiting || blocked || undefined}
       >
         <span className={styles.labels}>
           <span className={styles.label} data-for="idle" aria-hidden={waiting || undefined}>

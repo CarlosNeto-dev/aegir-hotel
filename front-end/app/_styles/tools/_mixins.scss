@@ -502,6 +502,20 @@ $fluid-vw: 100vw;
   }
 }
 
+// Os tamanhos do form-error no computador. Para a página que cresce inteira
+// com zoom no monitor grande (Dados da conta, wide-not-tv): lá o crescimento
+// do wide-or-tv acima seria em dobro.
+@mixin form-error-desktop {
+  gap: 0.8rem;
+  font-size: 1.25rem;
+
+  &::before {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 1.1rem;
+  }
+}
+
 // A caixa de um campo de formulário.
 @mixin input-box {
   width: 100%;

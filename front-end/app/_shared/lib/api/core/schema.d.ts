@@ -121,6 +121,30 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Alterar nome
+         * @description Altera o nome do usuário da sessão e emite uma nova sessão nos cookies, com o nome novo. A sessão continua neste navegador.
+         */
+        patch: operations["change_name"];
+        trace?: never;
+    };
+    "/api/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trocar senha
+         * @description Troca a senha do usuário da sessão, a partir da senha atual, e emite uma nova sessão nos cookies: este navegador continua autenticado. O refresh dos outros dispositivos passa a ser recusado, e os links de recuperação abertos deixam de valer. A resposta não tem corpo.
+         */
+        post: operations["change_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -432,6 +456,16 @@ export interface components {
              * @description Frase do usuário, de até 80 caracteres, sem os espaços das pontas; vazia ou `null` apaga a frase.
              */
             frase?: string | null;
+        };
+        /**
+         * AlteracaoNome
+         * @example {
+         *       "nome": "Ana Souza"
+         *     }
+         */
+        AlteracaoNome: {
+            /** Nome */
+            nome: string;
         };
         /**
          * AlteracaoPreferencias
@@ -971,6 +1005,27 @@ export interface components {
              */
             foto_url: string;
         };
+        /**
+         * TrocaSenha
+         * @example {
+         *       "senha_atual": "senha-de-exemplo",
+         *       "senha_nova": "Senha-de-exemplo1"
+         *     }
+         */
+        TrocaSenha: {
+            /**
+             * Senha Atual
+             * Format: password
+             * @description Senha atual do usuário, de 1 a 128 caracteres.
+             */
+            senha_atual: string;
+            /**
+             * Senha Nova
+             * Format: password
+             * @description Senha de 8 a 128 caracteres, com ao menos uma letra maiúscula, uma letra minúscula, um número e um símbolo (caractere que não seja letra, número ou espaço).
+             */
+            senha_nova: string;
+        };
         /** Usuario */
         Usuario: {
             /**
@@ -1296,6 +1351,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_name: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlteracaoNome"];
+            };
+        };
+        responses: {
+            /** @description Usuário com o nome novo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *       "nome": "Ana Souza",
+                     *       "email": "ana@example.com",
+                     *       "criado_em": "2026-01-15T12:00:00Z",
+                     *       "atualizado_em": "2026-01-15T12:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Usuario"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    change_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocaSenha"];
+            };
+        };
+        responses: {
+            /** @description Senha trocada e nova sessão emitida nos cookies. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Senha atual incorreta. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
                 };
             };
         };

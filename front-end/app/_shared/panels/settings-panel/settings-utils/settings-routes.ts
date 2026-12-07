@@ -72,8 +72,8 @@ const POINTER_SECTION: Record<PointerKind, SectionText> = {
 
 /*
  * Na TV, só o que muda alguma coisa na landing da TV. A "Tela" fica em toda
- * página com versão de TV (as duas landings, a lista e a suíte), mas só fora
- * da produção (TV_SWITCH_SHOWN).
+ * página com versão de TV (as duas landings, a lista, a suíte e Dados da
+ * conta), mas só fora da produção (TV_SWITCH_SHOWN).
  */
 const TV_SECTIONS: Partial<Record<SettingsSectionId, SectionText>> = {
   letters: { label: "Fonte", summary: "A fonte dos títulos e dos textos." },
@@ -135,6 +135,15 @@ const ROUTES = [
     match: (pathname: string) => pathname.startsWith(PAGES.myBookings),
     label: "Minhas reservas",
     sections: ["pointer", "accessibility"],
+    graphics: [],
+  },
+  {
+    // Cartões que abrem no lugar, sem cena: ficam o ponteiro e a
+    // acessibilidade, como em Minhas reservas, e a Tela, porque a página
+    // tem versão de TV (o controle remoto anda entre os cartões).
+    match: (pathname: string) => pathname.startsWith(PAGES.accountData),
+    label: "Dados da conta",
+    sections: ["pointer", "accessibility", "screen"],
     graphics: [],
   },
 ] as const satisfies readonly (RouteSettings & { match: (pathname: string) => boolean })[];
