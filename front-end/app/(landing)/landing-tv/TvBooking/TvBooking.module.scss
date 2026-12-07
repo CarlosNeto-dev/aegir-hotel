@@ -46,3 +46,43 @@
   align-items: flex-start;
   width: var(--tv-panel);
 }
+
+// A pílula de reserva, no centro da tela e embaixo, acima da dica das teclas
+// (fora do painel). Por cima da vinheta.
+.hold {
+  position: fixed;
+  z-index: $z-aside + 2;
+  bottom: 9.6rem;
+  left: 50%;
+  translate: -50% 0;
+}
+
+// Com o calendário aberto a pessoa está mudando as datas: a pílula desce
+// (o painel cresce até a altura dela e encostaria na quina). Escondida, a
+// seta não a alcança (useSpatialKeys). O atraso da visibility deixa ela
+// sair animada; o [data-up] da aba zerava esse atraso.
+.root:has([data-dates][data-open]) .hold > * {
+  opacity: 0;
+  translate: 0 4rem;
+  visibility: hidden;
+  transition-delay: 0s, 0s, calc(0.5s * var(--pace, 1));
+}
+
+// Enquanto a pessoa segura (e o pedido vai), o resto da tela escurece a
+// partir da pílula; soltando, tudo volta. Com menos movimento, sem transição.
+.vignette {
+  position: fixed;
+  z-index: $z-aside + 1;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 86%, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.62));
+  opacity: 0;
+  pointer-events: none;
+
+  @include motion-ok {
+    transition: opacity calc(0.4s * var(--pace, 1)) var(--ease);
+  }
+
+  .root:has([data-state="holding"], [data-state="sending"]) & {
+    opacity: 1;
+  }
+}

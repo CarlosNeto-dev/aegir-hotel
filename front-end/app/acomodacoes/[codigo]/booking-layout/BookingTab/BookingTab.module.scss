@@ -49,16 +49,21 @@
     }
   }
 
-  // Na TV a aba mora dentro do painel "Sua reserva" (TvBookingPanel), que só
-  // a mostra com a estadia valendo: sem vidro próprio e sem subir de trás.
+  // Na TV a aba é só a pílula, no centro da tela (TvBooking), e o resumo vai
+  // para o pé do painel: sem vidro próprio. Escondida, ela espera 4rem abaixo
+  // e sobe ao lugar (o [data-up] daqui de dentro, pelo mesmo motivo do celular).
   :global([data-booking-tv]) & {
     padding: 0;
     border: 0;
     border-radius: 0;
     background: none;
     box-shadow: none;
-    translate: none;
+    translate: 0 4rem;
     @include backdrop(none);
+
+    &[data-up] {
+      translate: 0 0;
+    }
   }
 }
 
@@ -79,11 +84,9 @@
     gap: 1rem;
   }
 
-  // Na TV: o resumo em cima, a pílula embaixo, na largura do painel.
+  // Na TV só a pílula fica aqui (o resumo foi para o pé do painel).
   :global([data-booking-tv]) & {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1.6rem;
+    justify-content: center;
   }
 }
 

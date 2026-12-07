@@ -35,7 +35,6 @@ function LivePanel({ start = noDates }: { start?: Stay }) {
       stay={stay}
       onSuite={() => {}}
       onStay={setStay}
-      tab={<div data-tab="">aba</div>}
       footRef={(node) => {
         foot = node;
       }}
@@ -81,11 +80,11 @@ describe("TvBookingPanel", () => {
     expect(document.body.textContent).not.toMatch(/R\$/);
   });
 
-  it("com a estadia valendo, o lugar do aviso vira a aba de reserva", () => {
+  it("com a estadia valendo, o aviso sai e o pé fica para o resumo", () => {
     render(<LivePanel start={threeNights} />);
 
     expect(screen.queryByText("Escolha as datas para ver o total.")).toBeNull();
-    expect(document.querySelector("[data-tab]")).not.toBeNull();
+    expect(foot).not.toBeNull();
   });
 
   it("um calendário só: escolhida a chegada, ele segue aberto para a saída", () => {
@@ -128,13 +127,13 @@ describe("TvBookingPanel", () => {
 
   it("com o calendário aberto, o pé se esconde", () => {
     render(<LivePanel start={threeNights} />);
-    expect(foot?.hidden).toBe(false);
+    expect(foot?.closest("[hidden]")).toBeNull();
 
     fireEvent.click(row(/Datas/));
-    expect(foot?.hidden).toBe(true);
+    expect(foot?.closest("[hidden]")).not.toBeNull();
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    expect(foot?.hidden).toBe(false);
+    expect(foot?.closest("[hidden]")).toBeNull();
   });
 
   it("o que ganha o foco (linha ou dia) rola para ficar à vista", () => {

@@ -44,6 +44,18 @@ describe("useSpatialKeys", () => {
     expect(document.activeElement).toBe(suite);
   });
 
+  it("um controle escondido (visibility: hidden) não recebe a seta", () => {
+    const guests = button("Hóspedes", 0, 0);
+    const pill = button("Segure OK para reservar", 0, 60, { style: "visibility: hidden" });
+    renderHook(() => useSpatialKeys(true));
+
+    guests.focus();
+    press("ArrowDown");
+
+    expect(document.activeElement).toBe(guests);
+    expect(document.activeElement).not.toBe(pill);
+  });
+
   it("sem foco nenhum, a primeira seta acende a linha da suíte", () => {
     const suite = button("Suíte", 0, 0, { "data-tv-start": "" });
     button("Chegada", 0, 60);

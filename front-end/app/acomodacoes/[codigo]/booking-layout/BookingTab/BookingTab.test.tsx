@@ -182,6 +182,28 @@ describe("BookingTab", () => {
     expect(mocks.createBooking).not.toHaveBeenCalled();
   });
 
+  it("com infoSlot, o resumo mora no slot e a pílula fica no lugar", () => {
+    const slot = document.body.appendChild(document.createElement("div"));
+    const view = render(<BookingTab suite={cliff} stay={valid} today={today} infoSlot={slot} />);
+
+    expect(slot.textContent).toContain("Sua estadia");
+    expect(slot.textContent).toContain("3 noites · 2 hóspedes");
+    expect(slot.querySelector("button")).toBeNull();
+    expect(view.container.textContent).not.toContain("Sua estadia");
+    expect(view.container.querySelector("button")?.textContent).toMatch(/Segure para reservar/);
+    slot.remove();
+  });
+
+  it("com infoSlot, a estadia que deixa de valer tira o resumo do slot", () => {
+    const slot = document.body.appendChild(document.createElement("div"));
+    const view = render(<BookingTab suite={cliff} stay={valid} today={today} infoSlot={slot} />);
+
+    view.rerender(<BookingTab suite={cliff} stay={empty} today={today} infoSlot={slot} />);
+
+    expect(slot.textContent).toBe("");
+    slot.remove();
+  });
+
   it("na TV, a pílula diz para segurar o OK do controle", () => {
     mocks.tv = true;
     const { pill } = renderTab();

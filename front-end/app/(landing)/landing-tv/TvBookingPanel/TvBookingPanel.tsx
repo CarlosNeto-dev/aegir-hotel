@@ -17,10 +17,8 @@ type TvBookingPanelProps = {
   stay: Stay;
   onSuite: (code: string) => void;
   onStay: (stay: Stay) => void;
-  /* A aba de reserva (a pílula "Segure OK"), que no painel mora embaixo das linhas. */
-  tab: ReactNode;
-  /* O pé do painel: o TvBooking guarda o nó para pôr ali o resumo da estadia. */
-  footRef?: (node: HTMLDivElement | null) => void;
+  /* O pé do painel: o TvBooking guarda o nó para o BookingTab pôr ali o resumo da estadia. */
+  footRef: (node: HTMLDivElement | null) => void;
 };
 
 type Open = "suite" | "dates" | null;
@@ -37,15 +35,16 @@ const CLOSE_FALLBACK_MS = 700;
 /*
  * O painel "Sua reserva" da TV: as mesmas escolhas da cápsula do
  * computador, uma por linha, para o controle andar com ▲ ▼. A suíte, as
- * datas e os hóspedes; embaixo, a pílula de reserva quando a estadia vale e,
- * antes disso, só o aviso (nenhum preço).
+ * datas e os hóspedes; embaixo, o resumo da estadia quando ela vale (a
+ * pílula de reserva fica no centro da tela, no TvBooking) e, antes disso,
+ * só o aviso (nenhum preço).
  * As datas são um campo só: o calendário abre em sanfona embaixo dele, dentro
  * do painel, escolhe a chegada (step) e depois a saída, sem pular de lugar.
  * Só a grade é o diálogo, então o controle ainda alcança a linha. A lista de
  * suítes continua abrindo ao lado do painel. mounted segura o calendário
  * montado enquanto a sanfona fecha, para fechar animada.
  */
-export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, tab, footRef }: TvBookingPanelProps) {
+export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, footRef }: TvBookingPanelProps) {
   const [open, setOpen] = useState<Open>(null);
   const [step, setStep] = useState<DateField>("checkIn");
   const [mounted, setMounted] = useState(false);
@@ -192,8 +191,10 @@ export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, t
       )}
 
       {/* Com a sanfona aberta o pé some, para as noites não aparecerem duas vezes. */}
-      <div ref={footRef} className={styles.book} hidden={dateOpen}>
-        {ready ? tab : <p className={styles.hint}>{HINT}</p>}
+      <div className={styles.book} hidden={dateOpen}>
+        {!ready && <p className={styles.hint}>{HINT}</p>}
+        {/* Só o BookingTab escreve aqui (portal): o React não mistura os filhos dele com os do pé. */}
+        <div ref={footRef} />
       </div>
     </section>
   );

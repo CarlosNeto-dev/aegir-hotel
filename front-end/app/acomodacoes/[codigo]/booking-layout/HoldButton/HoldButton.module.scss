@@ -37,10 +37,47 @@
     --w: min(36rem, 100vw - 2 * var(--gutter) - 2.6rem);
   }
 
-  // Na TV a pílula ocupa a largura do painel "Sua reserva" (TvBooking diz
-  // --tv-panel; 4.8rem são os dois paddings do painel).
+  // Na TV a pílula fica no centro da tela, para ser vista de 3 m, com a
+  // proporção do computador: o círculo é 5/6,4 da altura e a folga 0,7/6,4
+  // (decidido pelo Neto, 2026-12-06). O anel e o texto crescem junto.
+  // Segurando, ela ganha um brilho (a vinheta do TvBooking escurece o resto).
   :global([data-booking-tv]) & {
-    --w: calc(var(--tv-panel) - 4.8rem);
+    --w: 78rem;
+    --h: 13rem;
+    --c: 10.4rem;
+    --pad: 1.4rem;
+
+    @include motion-ok {
+      transition:
+        background 0.4s linear,
+        box-shadow 0.4s var(--ease);
+    }
+
+    .text {
+      gap: 1.2rem;
+      padding-left: 5.2rem;
+
+      small {
+        font-size: 1.6rem;
+      }
+
+      strong {
+        font-size: 5rem;
+      }
+    }
+
+    .dot {
+      font-size: 4.4rem;
+    }
+
+    .ring {
+      inset: 0.8rem;
+      mask: radial-gradient(circle, transparent 3.85rem, #000 3.95rem);
+    }
+
+    &[data-state="holding"] {
+      box-shadow: 0 0 8rem 0.4rem color-mix(in srgb, var(--color-ink) 35%, transparent);
+    }
   }
 
   &:focus-visible {

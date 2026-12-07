@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useReducer, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import { createBooking } from "@/app/_shared/lib/api/endpoints/bookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
@@ -19,6 +20,12 @@ type BookingTabProps = {
   suite: SuiteView;
   stay: Stay;
   today: string;
+  /*
+   * Onde mora o resumo ("Sua estadia…"), quando não é ao lado da pílula: na
+   * TV, o pé do painel "Sua reserva", e a pílula no centro da tela. null:
+   * o lugar ainda não existe (o primeiro quadro), e o resumo espera.
+   */
+  infoSlot?: HTMLElement | null;
 };
 
 /* Por que a reserva não saiu: não havia suíte livre, ou algo no caminho falhou. */
@@ -65,7 +72,17 @@ function rangeText(checkIn: string, checkOut: string): string {
  * data depois de um sucesso permite reservar outra vez, e uma resposta que
  * chega depois da troca é descartada (alive).
  */
-function StayPill({ suite, chosen }: { suite: SuiteView; chosen: Chosen }) {
+function StayPill({
+  suite,
+  chosen,
+  up,
+  infoSlot,
+}: {
+  suite: SuiteView;
+  chosen: Chosen;
+  up: boolean;
+  infoSlot?: HTMLElement | null;
+}) {
   const { guest, status } = useAuth();
   const { openAccountView } = usePanels();
   const tv = useTvMode();
@@ -124,30 +141,37 @@ function StayPill({ suite, chosen }: { suite: SuiteView; chosen: Chosen }) {
   };
   const shown = state === "sending" || state === "done" || state === "failed" ? full[state] : null;
 
+  const info = (
+    <p className={styles.info} aria-live="polite">
+      {state === "done" ? (
+        <>
+          <span className={styles.label}>Próximo passo</span>
+          <span className={styles.text}>
+            Pague para confirmar · <Link href={PAGES.myBookings}>Minhas reservas ›</Link>
+          </span>
+        </>
+      ) : state === "failed" ? (
+        <>
+          <span className={styles.label}>{failed.label}</span>
+          <span className={styles.text}>{failed.text}</span>
+        </>
+      ) : (
+        <>
+          <span className={styles.label}>Sua estadia</span>
+          <span className={styles.text}>
+            {plural(nights?.nights ?? 0, "noite", "noites")} · {plural(chosen.guests, "hóspede", "hóspedes")}
+          </span>
+        </>
+      )}
+    </p>
+  );
+
+  /* Num lugar de fora, o resumo só fica enquanto a aba está em cima; descendo, o pé volta ao aviso. */
+  const placedInfo = infoSlot === undefined ? info : up && infoSlot ? createPortal(info, infoSlot) : null;
+
   return (
     <div className={styles.content} data-state={state}>
-      <p className={styles.info} aria-live="polite">
-        {state === "done" ? (
-          <>
-            <span className={styles.label}>Próximo passo</span>
-            <span className={styles.text}>
-              Pague para confirmar · <Link href={PAGES.myBookings}>Minhas reservas ›</Link>
-            </span>
-          </>
-        ) : state === "failed" ? (
-          <>
-            <span className={styles.label}>{failed.label}</span>
-            <span className={styles.text}>{failed.text}</span>
-          </>
-        ) : (
-          <>
-            <span className={styles.label}>Sua estadia</span>
-            <span className={styles.text}>
-              {plural(nights?.nights ?? 0, "noite", "noites")} · {plural(chosen.guests, "hóspede", "hóspedes")}
-            </span>
-          </>
-        )}
-      </p>
+      {placedInfo}
 
       <HoldButton
         state={state}
@@ -167,7 +191,7 @@ function StayPill({ suite, chosen }: { suite: SuiteView; chosen: Chosen }) {
  * (canBook, a única regra). Antes disso ela fica escondida e inert, sem um
  * botão morto na tela. Apagar uma data a faz descer de novo.
  */
-export default function BookingTab({ suite, stay, today }: BookingTabProps) {
+export default function BookingTab({ suite, stay, today, infoSlot }: BookingTabProps) {
   const up = canBook(stay, suite.capacity, today);
   const chosen = up && stay.checkIn && stay.checkOut ? { ...stay, checkIn: stay.checkIn, checkOut: stay.checkOut } : null;
   const key = chosen ? `${suite.code}|${chosen.checkIn}|${chosen.checkOut}|${chosen.guests}` : "none";
@@ -179,7 +203,7 @@ export default function BookingTab({ suite, stay, today }: BookingTabProps) {
 
   return (
     <div className={styles.root} data-up={up || undefined} data-theme-piece="" inert={!up}>
-      {visible && <StayPill key={visible.key} suite={suite} chosen={visible.chosen} />}
+      {visible && <StayPill key={visible.key} suite={suite} chosen={visible.chosen} up={up} infoSlot={infoSlot} />}
     </div>
   );
 }

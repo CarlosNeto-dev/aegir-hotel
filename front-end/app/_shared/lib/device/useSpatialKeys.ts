@@ -15,9 +15,14 @@ const FOCUSABLE = "button, a[href], [tabindex]:not([tabindex='-1'])";
 /* Onde as setas já têm dono: o calendário, a lista de suítes e os campos de texto. */
 const OWNS_ARROWS = "[role='dialog'], [role='listbox'], input, textarea, select";
 
-/* Um controle que a pessoa vê e pode focar: fora de inert, aria-hidden e popovers. */
+/*
+ * Um controle que a pessoa vê e pode focar: fora de inert, aria-hidden e
+ * popovers, e não escondido (visibility: hidden não recebe foco, e a seta
+ * ficaria morta, como a pílula da TV com o calendário aberto).
+ */
 function reachable(element: HTMLElement): boolean {
   if (element.closest("[inert], [aria-hidden='true']") || element.closest(OWNS_ARROWS)) return false;
+  if (getComputedStyle(element).visibility === "hidden") return false;
   const box = element.getBoundingClientRect();
   return box.width > 0 && box.height > 0;
 }
