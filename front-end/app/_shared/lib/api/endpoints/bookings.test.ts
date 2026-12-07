@@ -11,6 +11,7 @@ import {
   cancelBooking,
   createBooking,
   fetchBookings,
+  fetchNextBooking,
   toBooking,
 } from "./bookings";
 
@@ -149,6 +150,27 @@ describe("fetchBookings", () => {
     get.mockResolvedValue({ error: { detail: "Não autenticado." }, response: { status: 401 } });
 
     await expect(fetchBookings()).rejects.toThrow("401");
+  });
+});
+
+describe("fetchNextBooking", () => {
+  it("200: devolve a próxima estadia no formato da tela", async () => {
+    get.mockResolvedValue({ data: API_BOOKING, response: { status: 200 } });
+
+    expect(await fetchNextBooking()).toEqual(toBooking(API_BOOKING));
+    expect(get).toHaveBeenCalledWith("/api/reservas/proxima");
+  });
+
+  it("204: sem estadia marcada devolve null", async () => {
+    get.mockResolvedValue({ data: undefined, response: { status: 204 } });
+
+    expect(await fetchNextBooking()).toBeNull();
+  });
+
+  it("outro status vira erro", async () => {
+    get.mockResolvedValue({ data: undefined, error: {}, response: { status: 500 } });
+
+    await expect(fetchNextBooking()).rejects.toThrow("500");
   });
 });
 

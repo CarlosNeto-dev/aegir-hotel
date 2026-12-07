@@ -72,6 +72,18 @@ export async function fetchBookings(cursor: string | null = null): Promise<Booki
   return { bookings: data.itens.map(toBooking), nextCursor: data.proximo_cursor };
 }
 
+/*
+ * A próxima estadia de quem está logado, para o lembrete do painel. O 204
+ * não é erro: é a resposta "não há viagem marcada", e o painel fica como
+ * sempre. Só outro status vira erro.
+ */
+export async function fetchNextBooking(): Promise<Booking | null> {
+  const { data, response } = await client.GET("/api/reservas/proxima");
+  if (response.status === 204) return null;
+  if (!data) throw new Error(`A próxima estadia respondeu ${response.status}.`);
+  return toBooking(data);
+}
+
 /* O pedido de uma reserva, com os nomes da tela. */
 export type BookingRequest = { code: string; checkIn: string; checkOut: string; guests: number };
 

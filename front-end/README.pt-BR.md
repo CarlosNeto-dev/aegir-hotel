@@ -101,7 +101,7 @@ front-end/
     │                                    #   spatial-nav + useSpatialKeys: as setas do controle · useIdleHint: a dica das teclas da TV)
     │                                    #   dialog/ (useModalFocus: resto inerte, Tab preso, Esc, foco de volta)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings, useNextBooking)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
 

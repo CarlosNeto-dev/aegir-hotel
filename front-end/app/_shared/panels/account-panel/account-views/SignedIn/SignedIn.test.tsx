@@ -21,7 +21,7 @@ vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
 }));
 
 vi.mock("../../../PanelProvider/PanelProvider", () => ({
-  usePanels: () => ({ close }),
+  usePanels: () => ({ close, layer: "account" }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -34,6 +34,27 @@ vi.mock("next/image", () => ({
     createElement("img", { src, alt, className }),
 }));
 
+/* A próxima estadia que o hook devolve; null (o padrão) é "sem viagem marcada". */
+const nextStay = vi.hoisted(() => ({ booking: null as unknown, active: null as unknown }));
+
+vi.mock("@/app/_shared/lib/api/hooks/useNextBooking", () => ({
+  useNextBooking: (active: boolean) => {
+    nextStay.active = active;
+    return nextStay.booking;
+  },
+}));
+
+const NEXT_BOOKING = {
+  id: "r1",
+  status: "CONFIRMADA",
+  checkIn: "2027-01-20",
+  checkOut: "2027-01-24",
+  guests: 2,
+  nightlyRate: 8700,
+  total: 34800,
+  accommodation: { code: "suite-falesia", name: "Suíte Falésia", photoUrl: "/photos/suite-cliff.webp" },
+};
+
 const onNavigate = vi.fn();
 
 function openAvatarPicker() {
@@ -43,6 +64,7 @@ function openAvatarPicker() {
 // A loja do perfil guarda estado no módulo: cada teste importa um SignedIn novo.
 beforeEach(async () => {
   vi.resetModules();
+  nextStay.booking = null;
   onNavigate.mockReset();
   close.mockReset();
   push.mockReset();
@@ -183,5 +205,67 @@ describe("a frase do perfil", () => {
 
     expect(screen.getByRole("button", { name: "Escrever uma frase no perfil" })).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toBe("Não deu para salvar a frase. Tente de novo.");
+  });
+});
+
+describe("SignedIn: o lembrete da próxima estadia", () => {
+  const reminder = /^Sua próxima estadia: Suíte Falésia/;
+
+  // O SignedIn do beforeEach nasceu sem estadia; aqui ele renasce com uma.
+  async function renderWithNextStay() {
+    cleanup();
+    nextStay.booking = NEXT_BOOKING;
+    const { default: SignedIn } = await import("./SignedIn");
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(createElement(SignedIn, { onNavigate }));
+    });
+    return () => view.rerender(createElement(SignedIn, { onNavigate }));
+  }
+
+  it("pede a próxima estadia só com o painel da conta aberto", () => {
+    expect(nextStay.active).toBe(true);
+  });
+
+  it("a estadia cancelada fecha a faixa antes de sair, sem pulo", async () => {
+    const rerender = await renderWithNextStay();
+    const root = screen.getByRole("button", { name: reminder }).closest("[data-open]")!;
+    expect(root).toBeTruthy();
+
+    nextStay.booking = null;
+    act(() => rerender());
+
+    expect(root.isConnected).toBe(true);
+    expect(root.hasAttribute("data-open")).toBe(false);
+
+    act(() => {
+      fireEvent.transitionEnd(root);
+    });
+    expect(screen.queryByRole("button", { name: reminder })).toBeNull();
+  });
+
+  it("sem próxima estadia o painel fica igual: só os quatro cards", () => {
+    expect(screen.queryByRole("button", { name: reminder })).toBeNull();
+  });
+
+  it("com próxima estadia mostra a faixa, e o clique fecha o painel e abre minhas reservas", async () => {
+    await renderWithNextStay();
+
+    const strip = screen.getByRole("button", { name: reminder });
+    expect(strip.textContent).toContain("Suíte Falésia");
+    expect(strip.textContent).toContain("20 → 24 jan · 2 hóspedes");
+
+    fireEvent.click(strip);
+
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/minhas-reservas");
+  });
+
+  it("a escolha de perfil tira a faixa junto com os cards", async () => {
+    await renderWithNextStay();
+
+    openAvatarPicker();
+
+    expect(screen.queryByRole("button", { name: reminder })).toBeNull();
   });
 });
