@@ -1,18 +1,29 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import type {
-  Booking,
-  CancelBookingResult,
-} from "@/app/_shared/lib/api/endpoints/bookings";
+import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
-import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
-import { formatPrice } from "@/app/_shared/lib/data/places";
+import { useNextBooking } from "@/app/_shared/lib/api/hooks/useNextBooking";
+import { todayInAthens } from "@/app/_shared/lib/dates";
+import { tvHomeHref } from "@/app/_shared/lib/device/tv-booking-request";
+import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
+import { goToLanding } from "@/app/_shared/lib/section-nav";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
+import BookingGroup from "../BookingGroup/BookingGroup";
 import BookingsEmpty from "../BookingsEmpty/BookingsEmpty";
-import { STATUS_LABELS, formatDay } from "../my-bookings-utils";
+import CancelledList from "../CancelledList/CancelledList";
+import MyBookingsTv from "../MyBookingsTv/MyBookingsTv";
+import NextStayCover from "../NextStayCover/NextStayCover";
+import { groupBookings } from "../my-bookings-utils";
 import styles from "./MyBookingsMain.module.scss";
+
+/*
+ * O que a página guarda de uma conta: a versão da pergunta da capa e o
+ * último cancelamento. Vale só para quem estava logado quando aconteceu.
+ */
+type PageNotes = { owner: string | null; version: number; cancelled: { name: string } | null };
 
 const TEXT = {
   title: "Minhas reservas",
@@ -24,217 +35,128 @@ const TEXT = {
   loadMore: "Carregar mais",
   loadingMore: "Carregando…",
   moreError: "Não foi possível carregar mais reservas. Tente de novo.",
-  cancel: "Cancelar reserva",
-  confirmCancelPending: (name: string) => `Cancelar a reserva: ${name}?`,
-  confirmCancelConfirmed: (name: string) =>
-    `Cancelar a reserva: ${name}? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`,
-  confirm: "Confirmar cancelamento",
-  back: "Voltar",
-  canceling: "Cancelando…",
+  cancelled: (name: string) => `Reserva cancelada: ${name}.`,
+  toPay: "A pagar",
+  upcoming: "Próximas",
+  past: "Já passaram",
+  hotelCurtain: "O hotel",
 } as const;
 
-type BookingCardProps = {
-  booking: Booking;
-  onCancel: (id: string) => Promise<CancelBookingResult>;
-};
+/*
+ * A próxima estadia que a capa mostra. A API de "/proxima" pode demorar a
+ * saber de um cancelamento feito agora; a lista já sabe (o 200 troca a
+ * reserva por ela cancelada). Se a lista diz que a estadia da capa foi
+ * cancelada, a capa fecha na hora, sem esperar a nova pergunta.
+ */
+function liveNext(next: Booking | null, list: readonly Booking[] | null): Booking | null {
+  if (!next) return null;
+  const fresh = list?.find((booking) => booking.id === next.id);
+  return fresh?.status === "CANCELADA" ? null : next;
+}
 
-/* Um cartão por reserva. A foto e o nome do tipo vêm prontos da API. */
-function BookingCard({ booking, onCancel }: BookingCardProps) {
-  const [confirming, setConfirming] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
-  const [cancelError, setCancelError] = useState<string | null>(null);
-  const confirmationPromptId = useId();
-  const cancelInFlight = useRef(false);
-  const confirmationPromptRef = useRef<HTMLParagraphElement>(null);
-  const cancelButtonRef = useRef<HTMLButtonElement>(null);
-  const statusRef = useRef<HTMLParagraphElement>(null);
-  const confirmationWasOpen = useRef(false);
-  const focusStatusAfterSuccess = useRef(false);
-  const canCancel =
-    booking.status === "PENDENTE" || booking.status === "CONFIRMADA";
-  const bookingContext = [
-    booking.accommodation.name,
-    `check-in ${formatDay(booking.checkIn)}`,
-    `check-out ${formatDay(booking.checkOut)}`,
-  ].join(", ");
-  const cancelButtonName = `${TEXT.cancel}: ${bookingContext}`;
-  const confirmButtonName = `${
-    cancelling ? TEXT.canceling : TEXT.confirm
-  }: ${bookingContext}`;
-  const confirmationPrompt =
-    booking.status === "CONFIRMADA"
-      ? TEXT.confirmCancelConfirmed(booking.accommodation.name)
-      : TEXT.confirmCancelPending(booking.accommodation.name);
-
-  useEffect(() => {
-    if (confirming) {
-      confirmationWasOpen.current = true;
-      confirmationPromptRef.current?.focus();
-      return;
-    }
-
-    if (!confirmationWasOpen.current) return;
-
-    const focusStatus =
-      focusStatusAfterSuccess.current && booking.status === "CANCELADA";
-    focusStatusAfterSuccess.current = false;
-    confirmationWasOpen.current = false;
-
-    if (focusStatus) {
-      statusRef.current?.focus();
-    } else {
-      cancelButtonRef.current?.focus();
-    }
-  }, [booking.status, confirming]);
-
-  async function handleConfirmCancel() {
-    if (cancelInFlight.current) return;
-
-    cancelInFlight.current = true;
-    setCancelling(true);
-    setCancelError(null);
-
-    try {
-      const result = await onCancel(booking.id);
-      if (result.ok) {
-        focusStatusAfterSuccess.current = true;
-      } else {
-        setCancelError(result.message);
-      }
-      setConfirming(false);
-    } finally {
-      cancelInFlight.current = false;
-      setCancelling(false);
-    }
-  }
-
-  return (
-    <article
-      className={styles.card}
-      data-status={booking.status}
-      aria-busy={cancelling || undefined}
-    >
-      <img
-        className={styles.photo}
-        src={booking.accommodation.photoUrl}
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
-
-      <div className={styles.body}>
-        <p ref={statusRef} className={styles.status} tabIndex={-1}>
-          {STATUS_LABELS[booking.status]}
-        </p>
-        <h2 className={styles.name}>{booking.accommodation.name}</h2>
-
-        <dl className={styles.facts}>
-          <div>
-            <dt>Check-in</dt>
-            <dd>{formatDay(booking.checkIn)}</dd>
-          </div>
-          <div>
-            <dt>Check-out</dt>
-            <dd>{formatDay(booking.checkOut)}</dd>
-          </div>
-          <div>
-            <dt>Hóspedes</dt>
-            <dd>{booking.guests}</dd>
-          </div>
-          <div>
-            <dt>Total</dt>
-            <dd>{formatPrice(booking.total)}</dd>
-          </div>
-        </dl>
-
-        {canCancel && (
-          <div className={styles.cancel}>
-            {confirming ? (
-              <>
-                <p
-                  ref={confirmationPromptRef}
-                  id={confirmationPromptId}
-                  className={styles.cancelPrompt}
-                  tabIndex={-1}
-                >
-                  {confirmationPrompt}
-                </p>
-                <div className={styles.cancelActions}>
-                  <button
-                    type="button"
-                    className={styles.cancelConfirm}
-                    onClick={handleConfirmCancel}
-                    aria-label={confirmButtonName}
-                    aria-describedby={confirmationPromptId}
-                    aria-disabled={cancelling || undefined}
-                  >
-                    {cancelling ? TEXT.canceling : TEXT.confirm}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.action}
-                    onClick={() => {
-                      if (cancelInFlight.current) return;
-                      setConfirming(false);
-                    }}
-                    aria-describedby={confirmationPromptId}
-                    aria-disabled={cancelling || undefined}
-                  >
-                    {TEXT.back}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <button
-                ref={cancelButtonRef}
-                type="button"
-                className={styles.action}
-                aria-label={cancelButtonName}
-                onClick={() => {
-                  if (cancelInFlight.current) return;
-                  setCancelError(null);
-                  setConfirming(true);
-                }}
-                aria-disabled={cancelling || undefined}
-              >
-                {TEXT.cancel}
-              </button>
-            )}
-            {cancelError && (
-              <p className={styles.cancelError} role="alert">
-                {cancelError}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-    </article>
-  );
+/* As notas de uma conta que ainda não fez nada nesta página. */
+function freshNotes(owner: string | null): PageNotes {
+  return { owner, version: 0, cancelled: null };
 }
 
 /*
- * As reservas de quem está logado, da mais recente para a mais antiga,
- * inclusive as canceladas. Sem ninguém logado, a página convida a entrar
- * pelo painel da conta; ao entrar, a lista aparece sem recarregar (o hook
- * busca de novo quando a conta muda).
+ * As reservas de quem está logado, por ordem de importância: a próxima
+ * estadia como capa (a mesma do lembrete do painel, `useNextBooking`), as
+ * que esperam pagamento, as que vêm, as que já passaram e, no fim, as
+ * canceladas, discretas. Computador e celular são a mesma árvore (o CSS
+ * muda a forma); a TV troca tudo pelos cartões-postais. Sem ninguém logado,
+ * a página convida a entrar pelo painel; ao entrar, a lista aparece sem
+ * recarregar.
  */
 export default function MyBookingsMain() {
   const { guest, status } = useAuth();
-  const { openAccountView } = usePanels();
+  const { openAccountView, layer } = usePanels();
+  const router = useRouter();
+  const tv = useTvMode();
   const bookings = useBookings();
-  const { data, error, loading, hasMore, loadingMore, moreError } = bookings;
+  const email = guest?.email ?? null;
+  const [notes, setNotes] = useState<PageNotes>(() => freshNotes(email));
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const mine = notes.owner === email ? notes : freshNotes(email);
+  const { version, cancelled } = mine;
+  const next = useNextBooking(true, version);
+  const { data, error, loading, hasMore, loadingMore, moreError, loadMore } = bookings;
+  const cancelBooking = bookings.cancelBooking;
 
   const signedOut = status === "ready" && !guest;
   // A região "status" fica sempre no HTML: um leitor de tela só anuncia mudanças numa região que já existia.
   const waiting = status === "loading" || loading;
   const empty = data?.length === 0;
+  const filled = !!data && data.length > 0;
+  const tvBoard = tv && filled;
+  const cover = liveNext(next, data);
+  const groups = useMemo(
+    () => groupBookings(data ?? [], cover?.id ?? null, todayInAthens()),
+    [data, cover?.id],
+  );
+  const statusText = waiting ? TEXT.loading : cancelled ? TEXT.cancelled(cancelled.name) : "";
+
+  /*
+   * O bilhete cancelado sai da tela (vai para as canceladas), então o foco
+   * não tem para onde voltar nele: vai para a frase que diz o que aconteceu.
+   * Na TV não: lá o postal seguinte já pega o foco sozinho.
+   */
+  useEffect(() => {
+    if (cancelled && !tv) statusRef.current?.focus();
+  }, [cancelled, tv]);
+
+  // Na TV não há "Carregar mais" (as setas só andam pelos postais): as páginas vêm sozinhas.
+  useEffect(() => {
+    if (tvBoard && hasMore && !loadingMore && !moreError) loadMore();
+  }, [tvBoard, hasMore, loadingMore, moreError, loadMore]);
+
+  /*
+   * Depois de cancelar, a próxima estadia pode ser outra: a capa pergunta de
+   * novo. `email` é o desta renderização: o aviso de um cancelamento que
+   * termina depois de uma troca de conta fica com a conta antiga e some.
+   */
+  function bump(cancelledName: string | null): void {
+    setNotes((previous) => {
+      const base = previous.owner === email ? previous : freshNotes(email);
+      const cancelled = cancelledName ? { name: cancelledName } : base.cancelled;
+      return { ...base, version: base.version + 1, cancelled };
+    });
+  }
+
+  function handleCancelled(booking: Booking): void {
+    bump(booking.accommodation.name);
+  }
+
+  /* Uma recusa (404/409) quer dizer que a reserva mudou: a capa também pergunta de novo. */
+  async function cancelAndCheck(id: string): Promise<CancelBookingResult> {
+    const result = await cancelBooking(id);
+    if (!result.ok && result.status !== undefined) bump(null);
+    return result;
+  }
+
+  /* Voltar na TV, sem nada aberto: a landing, mantendo a prévia (#tv) se ela estava ligada. */
+  function exitTv(): void {
+    const href = tvHomeHref(window.location.hash);
+    if (!goToLanding(TEXT.hotelCurtain, () => router.push(href))) router.push(href);
+  }
 
   return (
-    <main id="conteudo" className={styles.root} data-empty={empty || undefined}>
-      <h1 className={styles.title}>{TEXT.title}</h1>
+    <main
+      id="conteudo"
+      className={styles.root}
+      data-empty={empty || undefined}
+      data-tv-board={tvBoard || undefined}
+    >
+      {!tvBoard && <h1 className={styles.title}>{TEXT.title}</h1>}
 
-      <p className={styles.statusLine} role="status" data-empty={!waiting || undefined}>
-        {waiting ? TEXT.loading : ""}
+      <p
+        ref={statusRef}
+        className={styles.statusLine}
+        role="status"
+        tabIndex={-1}
+        data-empty={!statusText || undefined}
+      >
+        {statusText}
       </p>
 
       {signedOut && (
@@ -257,22 +179,50 @@ export default function MyBookingsMain() {
 
       {empty && <BookingsEmpty />}
 
-      {data && data.length > 0 && (
-        <ul className={styles.list}>
-          {data.map((booking) => (
-            <li key={booking.id}>
-              <BookingCard booking={booking} onCancel={bookings.cancelBooking} />
-            </li>
-          ))}
-        </ul>
+      {tvBoard && (
+        <MyBookingsTv
+          next={cover}
+          groups={groups}
+          onCancel={cancelAndCheck}
+          onCancelled={() => bump(null)}
+          onExit={exitTv}
+          paused={!!layer}
+        />
       )}
 
-      {data && hasMore && (
+      {filled && !tv && (
+        <div className={styles.board}>
+          <div className={styles.top}>
+            <NextStayCover booking={cover} onCancel={cancelAndCheck} onCancelled={handleCancelled} />
+            <BookingGroup
+              title={TEXT.toPay}
+              bookings={groups.toPay}
+              onCancel={cancelAndCheck}
+              onCancelled={handleCancelled}
+            />
+          </div>
+          <BookingGroup
+            title={TEXT.upcoming}
+            bookings={groups.upcoming}
+            onCancel={cancelAndCheck}
+            onCancelled={handleCancelled}
+          />
+          <BookingGroup
+            title={TEXT.past}
+            bookings={groups.past}
+            onCancel={cancelAndCheck}
+            onCancelled={handleCancelled}
+          />
+          <CancelledList bookings={groups.cancelled} />
+        </div>
+      )}
+
+      {data && hasMore && !tv && (
         <div className={styles.more}>
           <button
             type="button"
             className={styles.action}
-            onClick={bookings.loadMore}
+            onClick={loadMore}
             disabled={loadingMore}
             aria-busy={loadingMore || undefined}
           >

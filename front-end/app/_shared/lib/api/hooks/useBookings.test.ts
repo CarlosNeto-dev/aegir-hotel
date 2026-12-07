@@ -7,17 +7,25 @@ import type {
   CancelBookingResult,
 } from "../endpoints/bookings";
 
-const { auth, fetchBookings, cancelBooking } = vi.hoisted(() => ({
+const { auth, fetchBookings, cancelBooking, onReturn } = vi.hoisted(() => ({
   auth: { guest: null as { email: string } | null },
   fetchBookings: vi.fn(),
   cancelBooking: vi.fn(),
+  onReturn: { refresh: null as (() => void) | null },
 }));
 
 vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
   useAuth: () => auth,
 }));
 
-vi.mock("../endpoints/bookings", () => ({ fetchBookings, cancelBooking }));
+vi.mock("../endpoints/bookings", () => ({ fetchBookings, cancelBooking, BOOKINGS_MAX_PAGE_SIZE: 50 }));
+
+// A volta à aba, sem relógio: o teste chama a função que o hook entregou.
+vi.mock("./useRefreshOnReturn", () => ({
+  useRefreshOnReturn: (refresh: () => void, enabled: boolean) => {
+    onReturn.refresh = enabled ? refresh : null;
+  },
+}));
 
 import { useBookings } from "./useBookings";
 
@@ -78,6 +86,115 @@ describe("useBookings", () => {
     expect(result.current.data?.map((item) => item.id)).toEqual(["a", "b"]);
     expect(result.current.hasMore).toBe(false);
     expect(fetchBookings).toHaveBeenCalledWith();
+  });
+
+  it("sem ninguém logado, a volta à aba não está ligada", () => {
+    renderHook(() => useBookings());
+
+    expect(onReturn.refresh).toBeNull();
+  });
+
+  it("a volta à aba recarrega em silêncio a primeira página", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings.mockResolvedValueOnce(page(["a", "b"], null));
+    const fresh = deferred<BookingsPage>();
+    fetchBookings.mockReturnValueOnce(fresh.promise);
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+
+    act(() => onReturn.refresh?.());
+    expect(result.current.loading).toBe(false);
+    expect(result.current.data?.map((item) => item.id)).toEqual(["a", "b"]);
+
+    await act(async () => fresh.resolve({ bookings: [booking("a", "CANCELADA"), booking("b")], nextCursor: null }));
+
+    expect(fetchBookings).toHaveBeenLastCalledWith();
+    expect(result.current.data?.[0].status).toBe("CANCELADA");
+  });
+
+  it("com páginas a mais carregadas, a volta pede de uma vez tantas quantas estavam na tela", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings.mockResolvedValueOnce(page(["a", "b"], "b"));
+    fetchBookings.mockResolvedValueOnce(page(["c"], null));
+    fetchBookings.mockResolvedValueOnce(page(["a", "b", "c"], null));
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.data).toHaveLength(3));
+
+    await act(async () => onReturn.refresh?.());
+
+    expect(fetchBookings).toHaveBeenLastCalledWith(null, 3);
+    expect(result.current.data?.map((item) => item.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("a volta à aba com Carregar mais a caminho espera ele terminar, e depois confere tudo", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    const second = deferred<BookingsPage>();
+    fetchBookings.mockResolvedValueOnce(page(["a"], "a"));
+    fetchBookings.mockReturnValueOnce(second.promise);
+    fetchBookings.mockResolvedValueOnce(page(["a", "b"], null));
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+    act(() => result.current.loadMore());
+    act(() => onReturn.refresh?.());
+    expect(fetchBookings).toHaveBeenCalledTimes(2);
+
+    await act(async () => second.resolve(page(["b"], null)));
+
+    expect(result.current.loadingMore).toBe(false);
+    await waitFor(() => expect(fetchBookings).toHaveBeenCalledTimes(3));
+    expect(fetchBookings).toHaveBeenLastCalledWith(null, 2);
+    expect(result.current.data?.map((item) => item.id)).toEqual(["a", "b"]);
+  });
+
+  it("um cancelamento que cruza a volta à aba confere de novo depois dele", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    const answer = deferred<CancelBookingResult>();
+    const stale = deferred<BookingsPage>();
+    fetchBookings.mockResolvedValueOnce(page(["a"], null));
+    fetchBookings.mockReturnValueOnce(stale.promise);
+    fetchBookings.mockResolvedValueOnce({ bookings: [booking("a", "CANCELADA")], nextCursor: null });
+    cancelBooking.mockReturnValue(answer.promise);
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+
+    let cancelling: Promise<CancelBookingResult> = Promise.resolve({ ok: false, message: "" });
+    act(() => {
+      cancelling = result.current.cancelBooking("a");
+    });
+    act(() => onReturn.refresh?.());
+    await act(async () => {
+      answer.resolve({ ok: true, booking: booking("a", "CANCELADA") });
+      await cancelling;
+    });
+    expect(result.current.data?.[0].status).toBe("CANCELADA");
+
+    await act(async () => stale.resolve(page(["a"], null)));
+
+    await waitFor(() => expect(fetchBookings).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(result.current.data?.[0].status).toBe("CANCELADA"));
+  });
+
+  it("cancelar uma reserva de uma página ainda não carregada a põe na lista", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchBookings.mockResolvedValueOnce(page(["a"], "a"));
+    cancelBooking.mockResolvedValue({ ok: true, booking: booking("z", "CANCELADA") });
+
+    const { result } = renderHook(() => useBookings());
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+    await act(async () => {
+      await result.current.cancelBooking("z");
+    });
+
+    expect(result.current.data?.map((item) => [item.id, item.status])).toEqual([
+      ["a", "PENDENTE"],
+      ["z", "CANCELADA"],
+    ]);
   });
 
   it("Carregar mais acrescenta a página seguinte, sem repetir reserva", async () => {

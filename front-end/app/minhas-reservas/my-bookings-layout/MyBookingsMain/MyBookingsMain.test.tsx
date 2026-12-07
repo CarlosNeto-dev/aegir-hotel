@@ -1,26 +1,15 @@
 // @vitest-environment jsdom
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type {
-  Booking,
-  BookingStatus,
-  CancelBookingResult,
-} from "@/app/_shared/lib/api/endpoints/bookings";
+import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
 
-const { auth, panels, bookings } = vi.hoisted(() => ({
+const { auth, panels, bookings, nextStay, screenMode } = vi.hoisted(() => ({
   auth: {
     guest: { email: "ana@exemplo.com" } as { email: string } | null,
     status: "ready" as "ready" | "loading",
   },
-  panels: { openAccountView: vi.fn() },
+  panels: { openAccountView: vi.fn(), layer: null as string | null },
   bookings: {
     data: [] as Booking[] | null,
     error: false,
@@ -32,8 +21,11 @@ const { auth, panels, bookings } = vi.hoisted(() => ({
     loadMore: vi.fn(),
     cancelBooking: vi.fn(),
   },
+  nextStay: { value: null as Booking | null, calls: [] as [boolean, number | undefined][] },
+  screenMode: { tv: false },
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
   useAuth: () => auth,
 }));
@@ -46,53 +38,65 @@ vi.mock("@/app/_shared/lib/section-nav", () => ({
 vi.mock("@/app/_shared/lib/api/hooks/useBookings", () => ({
   useBookings: () => bookings,
 }));
+vi.mock("@/app/_shared/lib/api/hooks/useNextBooking", () => ({
+  useNextBooking: (active: boolean, version?: number) => {
+    nextStay.calls.push([active, version]);
+    return nextStay.value;
+  },
+}));
+vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => screenMode.tv }));
+vi.mock("@/app/_shared/lib/device/useIdleHint", () => ({ useIdleHint: () => false }));
 
 import MyBookingsMain from "./MyBookingsMain";
 
-const BOOKING_CONTEXT =
-  "Suíte Falésia, check-in 20/12/2026, check-out 24/12/2026";
-const CANCEL_BUTTON_NAME = `Cancelar reserva: ${BOOKING_CONTEXT}`;
-const CONFIRM_BUTTON_NAME = `Confirmar cancelamento: ${BOOKING_CONTEXT}`;
-const CANCELING_BUTTON_NAME = `Cancelando…: ${BOOKING_CONTEXT}`;
-const CONFIRMATION_PENDING = "Cancelar a reserva: Suíte Falésia?";
-const CONFIRMATION_CONFIRMED =
-  `Cancelar a reserva: Suíte Falésia? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`;
-
-function makeBooking(
-  id: string,
-  status: BookingStatus,
-  accommodationName = "Suíte Falésia",
-): Booking {
+/* Uma reserva; cada teste troca só o que importa para ele. "Hoje" é 7 dez 2026. */
+function booking(id: string, name: string, overrides: Partial<Booking> = {}): Booking {
   return {
     id,
-    status,
+    status: "CONFIRMADA",
     checkIn: "2026-12-20",
     checkOut: "2026-12-24",
     guests: 2,
     nightlyRate: 8700,
     total: 34800,
-    accommodation: {
-      code: "suite-falesia",
-      name: accommodationName,
-      photoUrl: "/photos/suite-cliff.webp",
-    },
+    accommodation: { code: id, name, photoUrl: `/photos/${id}.webp` },
+    ...overrides,
   };
 }
 
-function renderBookings(
-  statuses: BookingStatus[],
-  accommodationName = "Suíte Falésia",
-) {
-  bookings.data = statuses.map((status, index) =>
-    makeBooking(`booking-${index}`, status, accommodationName),
-  );
+const NEXT = booking("falesia", "Suíte Falésia");
+const TO_PAY = booking("enseada", "Villa Enseada", {
+  status: "PENDENTE",
+  checkIn: "2027-01-10",
+  checkOut: "2027-01-14",
+});
+const UPCOMING = booking("praia", "Pavilhão da Praia", { checkIn: "2027-02-01", checkOut: "2027-02-05" });
+const PAST = booking("rocha", "Casa da Rocha", { checkIn: "2026-11-02", checkOut: "2026-11-05" });
+const CANCELLED = [
+  booking("c1", "Suíte Falésia", { status: "CANCELADA" }),
+  booking("c2", "Villa Enseada", { status: "CANCELADA" }),
+];
+
+const CONFIRMED_PROMPT = (name: string) =>
+  `Cancelar a reserva: ${name}? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`;
+
+function show(list: Booking[], next: Booking | null = null) {
+  bookings.data = list;
+  nextStay.value = next;
   return render(<MyBookingsMain />);
 }
 
+function sectionTitles(): string[] {
+  return screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent ?? "");
+}
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
   auth.guest = { email: "ana@exemplo.com" };
   auth.status = "ready";
   panels.openAccountView.mockReset();
+  panels.layer = null;
   Object.assign(bookings, {
     data: null,
     error: false,
@@ -104,213 +108,201 @@ beforeEach(() => {
   bookings.retry.mockReset();
   bookings.loadMore.mockReset();
   bookings.cancelBooking.mockReset();
+  nextStay.value = null;
+  nextStay.calls = [];
+  screenMode.tv = false;
 });
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
-describe("MyBookingsMain booking statuses", () => {
-  it("shows the labels for every status supported by the API", () => {
-    renderBookings(["PENDENTE", "CONFIRMADA", "CANCELADA"]);
+describe("MyBookingsMain estados", () => {
+  it("sem conta, oferece Entrar pelo painel", () => {
+    auth.guest = null;
+    render(<MyBookingsMain />);
 
-    expect(screen.getByText("Pendente")).toBeTruthy();
-    expect(screen.getByText("Confirmada")).toBeTruthy();
-    expect(screen.getByText("Cancelada")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(panels.openAccountView).toHaveBeenCalledWith("signIn");
+  });
+
+  it("com erro, oferece tentar de novo", () => {
+    bookings.error = true;
+    render(<MyBookingsMain />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+    expect(bookings.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem reservas, mostra o postal vazio", () => {
+    show([]);
+
+    expect(screen.getByText("Você ainda não tem reservas.")).toBeTruthy();
+  });
+
+  it("a região status fica sempre no HTML", () => {
+    show([NEXT], NEXT);
+
+    expect(screen.getByRole("status")).toBeTruthy();
+  });
+
+  it("Carregar mais pede a próxima página e mostra o erro dela", () => {
+    bookings.hasMore = true;
+    bookings.moreError = true;
+    show([NEXT, UPCOMING], NEXT);
+
+    fireEvent.click(screen.getByRole("button", { name: "Carregar mais" }));
+
+    expect(bookings.loadMore).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Não foi possível carregar mais reservas. Tente de novo.",
+    );
   });
 });
 
-describe("MyBookingsMain cancellation", () => {
-  it("shows cancellation only for pending and confirmed bookings", () => {
-    renderBookings([
-      "PENDENTE",
-      "CONFIRMADA",
-      "CANCELADA",
-    ]);
+describe("MyBookingsMain grupos", () => {
+  it("a capa primeiro, depois A pagar, Próximas, Já passaram e a dobra", () => {
+    show([NEXT, TO_PAY, UPCOMING, PAST, ...CANCELLED], NEXT);
 
-    expect(screen.getAllByRole("button", { name: CANCEL_BUTTON_NAME })).toHaveLength(
-      2,
-    );
+    const titles = sectionTitles();
+    expect(titles.slice(0, 4)).toEqual(["Suíte Falésia", "A pagar", "Próximas", "Já passaram"]);
+    expect(titles[4]).toContain("2 canceladas");
   });
 
-  it("does not mention a refund when confirming a pending booking", () => {
-    renderBookings(["PENDENTE"]);
+  it("a reserva da capa não se repete nos grupos", () => {
+    show([NEXT, UPCOMING], NEXT);
 
-    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
-
-    expect(screen.getByText(CONFIRMATION_PENDING)).toBeTruthy();
-    expect(screen.queryByText(/reembols/i)).toBeNull();
+    expect(screen.getAllByRole("heading", { name: "Suíte Falésia" })).toHaveLength(1);
   });
 
-  it("uses the accommodation name in both confirmation prompts", () => {
-    renderBookings(["PENDENTE", "CONFIRMADA"], "Pavilhão da Praia");
-    const cancelButtons = screen.getAllByRole("button", {
-      name: /^Cancelar reserva: Pavilhão da Praia/,
-    });
+  it("um grupo vazio não tem título", () => {
+    show([NEXT, UPCOMING], NEXT);
 
-    fireEvent.click(cancelButtons[0]);
-    expect(
-      screen.getByText("Cancelar a reserva: Pavilhão da Praia?"),
-    ).toBeTruthy();
-
-    fireEvent.click(cancelButtons[1]);
-    expect(
-      screen.getByText(
-        `Cancelar a reserva: Pavilhão da Praia? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`,
-      ),
-    ).toBeTruthy();
+    expect(sectionTitles()).toEqual(["Suíte Falésia", "Próximas"]);
   });
 
-  it("closes confirmation with Voltar without calling the API", async () => {
-    renderBookings(["PENDENTE"]);
-    const cancelButton = screen.getByRole("button", {
-      name: CANCEL_BUTTON_NAME,
-    });
-    fireEvent.click(cancelButton);
+  it("só canceladas: sem capa e sem seções, só a dobra", () => {
+    show(CANCELLED);
 
-    const prompt = screen.getByText(CONFIRMATION_PENDING);
-    const confirmButton = screen.getByRole("button", {
-      name: CONFIRM_BUTTON_NAME,
-    });
-    expect(confirmButton.getAttribute("aria-describedby")).toBe(prompt.id);
-    expect(
-      screen.getByRole("button", { name: "Voltar" }).getAttribute("aria-describedby"),
-    ).toBe(prompt.id);
-    expect(prompt).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(prompt));
-
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-
-    expect(
-      screen.queryByText(CONFIRMATION_PENDING),
-    ).toBeNull();
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: CANCEL_BUTTON_NAME }),
-      ),
-    );
-    expect(bookings.cancelBooking).not.toHaveBeenCalled();
+    expect(sectionTitles()).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "2 canceladas" }).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("explains the refund deadline when confirming a confirmed booking", () => {
-    renderBookings(["CONFIRMADA"]);
+  it("a capa aparece mesmo quando ainda não está nas páginas carregadas", () => {
+    show([UPCOMING], NEXT);
 
-    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
+    expect(sectionTitles()).toEqual(["Suíte Falésia", "Próximas"]);
+  });
+});
 
-    expect(screen.getByText(CONFIRMATION_CONFIRMED)).toBeTruthy();
-    expect(screen.queryByText(CONFIRMATION_PENDING)).toBeNull();
+describe("MyBookingsMain cancelamento", () => {
+  it("o nome da suíte nas duas perguntas, e o reembolso só na confirmada", () => {
+    show([NEXT, TO_PAY], NEXT);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Villa Enseada/ }));
+    expect(screen.getByText("Cancelar a reserva: Villa Enseada?")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Suíte Falésia/ }));
+    expect(screen.getByText(CONFIRMED_PROMPT("Suíte Falésia"))).toBeTruthy();
+    expect(screen.getAllByText(/reembols/i)).toHaveLength(1);
   });
 
-  it("keeps focus and blocks repeated actions while cancelling", async () => {
-    let resolveCancellation!: (result: CancelBookingResult) => void;
-    bookings.cancelBooking.mockReturnValue(
-      new Promise<CancelBookingResult>((resolve) => {
-        resolveCancellation = resolve;
-      }),
-    );
-    renderBookings(["CONFIRMADA"]);
-
-    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
-    const confirmButton = screen.getByRole("button", {
-      name: CONFIRM_BUTTON_NAME,
-    });
-    confirmButton.focus();
-    fireEvent.click(confirmButton);
-
-    const cancelingButton = screen.getByRole("button", {
-      name: CANCELING_BUTTON_NAME,
-    });
-    expect(cancelingButton.getAttribute("aria-disabled")).toBe("true");
-    expect(document.activeElement).toBe(cancelingButton);
-    expect(
-      screen.getByRole("button", { name: "Voltar" }).getAttribute("aria-disabled"),
-    ).toBe("true");
-    fireEvent.click(cancelingButton);
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(bookings.cancelBooking).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(CONFIRMATION_CONFIRMED)).toBeTruthy();
-
-    await act(async () => {
-      resolveCancellation({
-        ok: false,
-        message: "Prazo de cancelamento encerrado. Fale com a recepção.",
-      });
-    });
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe(
-      "Prazo de cancelamento encerrado. Fale com a recepção.",
-    );
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: CANCEL_BUTTON_NAME }),
-      ),
-    );
-    expect(bookings.cancelBooking).toHaveBeenCalledWith("booking-0");
-  });
-
-  it("moves focus to the cancelled status after a successful cancellation", async () => {
-    const cancelled = makeBooking("booking-0", "CANCELADA");
-    let updateBookingsView = () => {};
-    bookings.cancelBooking.mockImplementation(() => {
-      bookings.data = [cancelled];
-      updateBookingsView();
+  it("cancelar a capa pede a próxima estadia de novo", async () => {
+    const view = show([NEXT, UPCOMING], NEXT);
+    bookings.cancelBooking.mockImplementation((): Promise<CancelBookingResult> => {
+      const cancelled = { ...NEXT, status: "CANCELADA" as const };
+      bookings.data = [cancelled, UPCOMING];
       return Promise.resolve({ ok: true, booking: cancelled });
     });
-    const view = renderBookings(["PENDENTE"]);
-    updateBookingsView = () => view.rerender(<MyBookingsMain />);
 
-    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
-    fireEvent.click(screen.getByRole("button", { name: CONFIRM_BUTTON_NAME }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Suíte Falésia/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Confirmar cancelamento: Suíte Falésia/ }));
+    });
+    view.rerender(<MyBookingsMain />);
 
-    await waitFor(() =>
-      expect(bookings.cancelBooking).toHaveBeenCalledWith("booking-0"),
-    );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: CONFIRM_BUTTON_NAME }),
-      ).toBeNull(),
-    );
-
-    const status = await screen.findByText("Cancelada");
-    await waitFor(() => expect(document.activeElement).toBe(status));
-    expect(
-      screen.queryByRole("button", { name: CANCEL_BUTTON_NAME }),
-    ).toBeNull();
-    expect(
-      screen.queryByText(CONFIRMATION_PENDING),
-    ).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(bookings.cancelBooking).toHaveBeenCalledWith("booking-0");
+    expect(nextStay.calls.at(-1)).toEqual([true, 1]);
   });
 
-  it("clears pending focus refs when a success response does not update the card", async () => {
-    bookings.cancelBooking.mockResolvedValue({
-      ok: true,
-      booking: makeBooking("booking-0", "CANCELADA"),
+  it("depois de cancelar, a página diz qual foi e leva o foco para a frase", async () => {
+    const view = show([NEXT, UPCOMING], NEXT);
+    bookings.cancelBooking.mockImplementation((): Promise<CancelBookingResult> => {
+      const cancelled = { ...UPCOMING, status: "CANCELADA" as const };
+      bookings.data = [NEXT, cancelled];
+      return Promise.resolve({ ok: true, booking: cancelled });
     });
-    renderBookings(["PENDENTE"]);
 
-    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
-    fireEvent.click(screen.getByRole("button", { name: CONFIRM_BUTTON_NAME }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Pavilhão da Praia/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Confirmar cancelamento: Pavilhão da Praia/ }));
+    });
+    view.rerender(<MyBookingsMain />);
 
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: CANCEL_BUTTON_NAME }),
-      ),
-    );
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("Reserva cancelada: Pavilhão da Praia.");
+    await waitFor(() => expect(document.activeElement).toBe(status));
+    expect(screen.queryByRole("heading", { name: "Próximas" })).toBeNull();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByText(CONFIRMATION_PENDING),
-      ),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: CANCEL_BUTTON_NAME }),
-      ),
-    );
+  it("a capa recusada (409) também pede a próxima estadia de novo", async () => {
+    show([NEXT, UPCOMING], NEXT);
+    bookings.cancelBooking.mockResolvedValue({ ok: false, status: 409, message: "A reserva já foi cancelada." });
+
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Suíte Falésia/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Confirmar cancelamento: Suíte Falésia/ }));
+    });
+
+    expect(nextStay.calls.at(-1)).toEqual([true, 1]);
+  });
+
+  it("o aviso do cancelamento não passa para outra conta", async () => {
+    const view = show([NEXT, UPCOMING], NEXT);
+    bookings.cancelBooking.mockImplementation((): Promise<CancelBookingResult> => {
+      const cancelled = { ...UPCOMING, status: "CANCELADA" as const };
+      bookings.data = [NEXT, cancelled];
+      return Promise.resolve({ ok: true, booking: cancelled });
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Pavilhão da Praia/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Confirmar cancelamento: Pavilhão da Praia/ }));
+    });
+    view.rerender(<MyBookingsMain />);
+
+    auth.guest = { email: "bia@exemplo.com" };
+    bookings.data = [PAST];
+    nextStay.value = null;
+    view.rerender(<MyBookingsMain />);
+
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(nextStay.calls.at(-1)).toEqual([true, 0]);
+  });
+});
+
+describe("MyBookingsMain na TV", () => {
+  it("troca a página pelos cartões-postais, sem Carregar mais", () => {
+    screenMode.tv = true;
+    show([NEXT, UPCOMING], NEXT);
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Os seus cartões de Milos");
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
+  });
+
+  it("busca as páginas seguintes sozinha: na TV não há o botão", () => {
+    screenMode.tv = true;
+    bookings.hasMore = true;
+    show([NEXT, UPCOMING], NEXT);
+
+    expect(bookings.loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem reservas, a TV mostra o mesmo postal vazio", () => {
+    screenMode.tv = true;
+    show([]);
+
+    expect(screen.getByText("Você ainda não tem reservas.")).toBeTruthy();
   });
 });

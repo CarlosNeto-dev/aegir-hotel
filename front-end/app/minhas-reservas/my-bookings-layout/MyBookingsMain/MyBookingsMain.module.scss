@@ -21,6 +21,20 @@
   }
 
   /*
+   * Na TV a mesa de postais ocupa a tela toda e mede a si mesma (--u); a
+   * página só tira as margens. A frase de status fica só para o leitor de
+   * tela.
+   */
+  &[data-tv-board] {
+    gap: 0;
+    padding: 0;
+
+    .statusLine {
+      @include visually-hidden;
+    }
+  }
+
+  /*
    * Sem reservas, a página vira uma coluna central (título, convite e o
    * postal) que cabe numa tela só: o postal ocupa o que sobra. As folgas
    * seguem a altura da tela (svh), com piso e teto: num monitor largo e
@@ -41,8 +55,18 @@
     }
   }
 
+  // Diz o que acabou de acontecer (carregando, reserva cancelada) e recebe o foco depois de cancelar.
   .statusLine {
     @include copy;
+    color: var(--color-ink);
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
 
     &[data-empty] {
       display: none;
@@ -68,144 +92,42 @@
     width: auto;
   }
 
-  .cancelConfirm {
-    @include pill-button;
-    width: auto;
-  }
-
-  .cancel {
+  /*
+   * A página com reservas. No celular, uma coluna: a capa, os grupos e a
+   * dobra das canceladas. No computador (desenho A) a capa divide a
+   * primeira linha com a coluna "A pagar", quando há as duas; os outros
+   * grupos vêm embaixo, na largura toda.
+   */
+  .board {
     display: flex;
-    width: 100%;
     flex-direction: column;
-    gap: 1.2rem;
-  }
+    gap: 4rem;
 
-  .cancelPrompt {
-    @include copy;
-    color: var(--color-ink);
-  }
-
-  .cancelActions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.2rem;
-
-    // Os botões usam aria-disabled (não disabled) para o foco não cair no body.
-    button[aria-disabled="true"] {
-      cursor: progress;
-      opacity: 0.6;
+    @include wide-or-tv {
+      gap: 6.4rem;
     }
   }
 
-  .cancelError {
-    @include copy;
-    color: var(--color-error);
-  }
-
-  .list {
+  .top {
     display: grid;
-    gap: 3.2rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4rem;
 
-    @include from-tablet {
-      grid-template-columns: repeat(auto-fill, minmax(32rem, 1fr));
+    // Sem capa e sem "A pagar" (só canceladas, ou só o passado): a linha some.
+    &:empty {
+      display: none;
+    }
+
+    @include from-desktop {
+      &:has(> [data-next-cover]):has(> section) {
+        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 3.2rem;
+      }
     }
 
     @include wide-or-tv {
-      grid-template-columns: repeat(auto-fill, minmax(56rem, 1fr));
       gap: 5.6rem;
-    }
-  }
-
-  .card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-    border: 1px solid var(--color-line);
-    border-radius: 2.4rem;
-    background: var(--color-white);
-
-    // Cancelada continua na lista (é histórico), mas recua: foto sem cor e texto cinza.
-    &[data-status="CANCELADA"] {
-      .photo {
-        filter: grayscale(1);
-        opacity: 0.7;
-      }
-
-      .name,
-      .facts dd {
-        color: var(--color-grey);
-      }
-    }
-  }
-
-  .photo {
-    width: 100%;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-  }
-
-  .body {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.2rem;
-    padding: 2.4rem;
-
-    @include wide-or-tv {
-      gap: 2rem;
-      padding: 4rem;
-    }
-  }
-
-  .status {
-    padding: 0.6rem 1.2rem;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 99rem;
-    color: var(--color-ink);
-    font: 500 1.3rem/1.2 var(--font-body);
-
-    @include wide-or-tv {
-      padding: 1rem 2rem;
-      font-size: 2.2rem;
-    }
-  }
-
-  .name {
-    @include display(2.6rem, 3rem, 5rem);
-    color: var(--color-ink);
-  }
-
-  // Duas colunas: check-in ao lado de check-out, hóspedes ao lado do total.
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.6rem 2.4rem;
-    width: 100%;
-    margin-top: 0.4rem;
-
-    // No celular a linha do kicker tomava meia coluna, e com letra Maior o
-    // "Check-in" quebrava e o "Hóspedes" vazava.
-    dt {
-      @include kicker;
-
-      &::before {
-        display: none;
-
-        @include from-tablet {
-          display: block;
-        }
-      }
-    }
-
-    dd {
-      margin: 0.4rem 0 0;
-      color: var(--color-ink);
-      font: 500 1.6rem/1.4 var(--font-body);
-
-      @include wide-or-tv {
-        font-size: 2.6rem;
-      }
     }
   }
 

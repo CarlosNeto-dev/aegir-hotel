@@ -1,0 +1,28 @@
+@use "tools/mixins" as *;
+
+/*
+ * A capa abre de 0 até a altura dela (grid 0fr → 1fr) e fecha do mesmo
+ * jeito, como o lembrete do painel. Com menos movimento, só aparece.
+ */
+.root {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+
+  @include motion-ok {
+    transition:
+      grid-template-rows calc(0.6s * var(--pace, 1)) var(--ease),
+      opacity calc(0.45s * var(--pace, 1)) linear;
+  }
+
+  &[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+.clip {
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+}

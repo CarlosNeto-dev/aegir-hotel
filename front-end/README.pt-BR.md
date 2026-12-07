@@ -37,8 +37,11 @@ você faz aqui é o que roda.
 > "Datas" e uma aba que sobe para segurar e reservar) e celular (a foto como
 > capa, miniaturas, um painel "Detalhes" com abas e uma barra da estadia). Na
 > TV, as duas páginas levam ao modo reserva da landing. A ida e a volta
-> passam pela cortina da landing. `/minhas-reservas` lista as reservas do hóspede logado,
-> e `/dados-da-conta` deixa o hóspede trocar o nome e a senha.
+> passam pela cortina da landing. `/minhas-reservas` lista as reservas do hóspede logado:
+> a próxima estadia como uma capa grande, depois "A pagar", "Próximas", "Já
+> passaram" e as canceladas, cada reserva como um bilhete que pode ser
+> cancelado ali mesmo (cartões-postais na TV). `/dados-da-conta` deixa o
+> hóspede trocar o nome e a senha.
 > `/pagamentos` é um placeholder, `/redefinir-senha` está conectada à API de
 > recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
 > O header segue a rota: as etapas da reserva (Acomodações › a suíte) em
@@ -88,6 +91,8 @@ front-end/
     │       └── booking-utils/           #     useBookingState (a estadia, também na TV) · booking-view · suite-sections · booking-state …
     ├── dados-da-conta/                  # /dados-da-conta (troca do nome e da senha, via API)
     ├── minhas-reservas/                 # /minhas-reservas (as reservas do hóspede, vindas da API)
+    │   └── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
+    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · useCancelFlow · my-bookings-utils
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
     ├── _shared/                         # compartilhado por todas as rotas
@@ -104,7 +109,7 @@ front-end/
     │                                    #   spatial-nav + useSpatialKeys: as setas do controle · useIdleHint: a dica das teclas da TV)
     │                                    #   dialog/ (useModalFocus: resto inerte, Tab preso, Esc, foco de volta)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings, useRefreshOnReturn)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
 
@@ -264,7 +269,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-07 | ✅ 1014 testes em 122 arquivos |
+| `pnpm test` | 2026-12-07 | ✅ 1097 testes em 128 arquivos |
 | `pnpm build` | 2026-12-07 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/dados-da-conta`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

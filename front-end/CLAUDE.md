@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1014 tests in 122 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1097 tests in 128 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -97,7 +97,8 @@ before claiming the production image is green.
     - above the blocks, the next-stay reminder (#156, `NextStay`, Neto's
       option B): when `GET /api/reservas/proxima` answers 200
       (`fetchNextBooking`; `useNextBooking(layer === "account")` asks each
-      time the panel opens, never while it is closed, since the panel stays
+      time the panel opens, and again when the tab or window comes back
+      while it is open, never while it is closed, since the panel stays
       mounted, and keeps the last answer meanwhile), a photo strip of the
       suite with "Em N dias" / "Amanhã" /
       "Hoje", the name and "20 → 24 dez · 2 hóspedes"
@@ -434,31 +435,86 @@ before claiming the production image is green.
     scrollbar gutter (`_reset.scss`).
   - Not done yet: large screens beyond the 1.5x zoom.
 - **`/minhas-reservas`:** the signed-in guest's bookings (#154), from
-  `GET /api/reservas` (`endpoints/bookings.ts`, `hooks/useBookings.ts`).
-  Each card shows the accommodation photo and name, the status, check-in,
-  check-out, guests and total. The dates come as `AAAA-MM-DD` and are
-  written as `dd/mm/aaaa` without `Date`, so no timezone moves the day.
-  Pages of 10 by cursor: "Carregar mais" appends the next one. Signed out,
-  it offers "Entrar" (the panel); after sign-in the list loads without a
-  reload, and a late answer from another account is dropped. Loading,
-  empty and error states. `PENDENTE` and `CONFIRMADA` cards can be cancelled
-  with an inline confirmation. `PENDENTE` asks "Cancelar esta reserva?";
-  `CONFIRMADA` says the full value is refunded up to 72 hours before check-in.
-  The API decides eligibility. A 200 replaces the card with the returned
-  reservation, while 404/409 show the API detail. The empty state
-  (`BookingsEmpty`) is one centred column with the title,
-  "Você ainda não tem reservas.", links to `/acomodacoes` and `/`,
-  and a postcard not yet sent (photo front, blank back with an empty stamp
-  box, no postmark, because there is no stay
-  yet). The postcard is `aria-hidden`; its sizes are fractions of its own
-  width (`cqw`, the front and the back each with its own scale). From
-  tablet up, the empty page fits one screen: the postcard sits, absolute,
-  in a stage that takes the height left (`flex: 1`; `cqh` gave 0 there,
-  because that height comes from a flex inside a flex), and the gaps follow
-  `svh`. Below a 22rem stage, and on phones (both faces stacked), the page
-  scrolls. "Conhecer o hotel" goes to `/` behind the section curtain
-  (`goToLanding`, see Section navigation). Not indexed
-  (`robots: { index: false }`).
+  `GET /api/reservas` (`endpoints/bookings.ts`, `hooks/useBookings.ts`),
+  plus the next stay from `GET /api/reservas/proxima`
+  (`useNextBooking(true, version)`).
+  - Layout (`MyBookingsMain`):
+    - desktop: the next stay as a large cover (`NextStayCover` around a
+      `BookingTicket` with `cover`), with "A pagar" in a column beside it;
+      then the groups "Próximas" and "Já passaram" (`BookingGroup`, an h2
+      and a grid of tickets; an empty group renders nothing), and the
+      "Canceladas" list at the end, always open (`CancelledList`, one grey
+      line per booking);
+    - phone and tablet: every booking is a ticket (the cover too), and the
+      cancelled ones fold into a "N canceladas" button (APG disclosure,
+      animated);
+    - TV (`useTvMode`): a table of postcards (`MyBookingsTv`, `TvPostcard`),
+      the follow-up of the empty postcard. ◀ ▶ walk the page order; the
+      cancelled ones are a grey pile outside the arrows. There is no
+      "Carregar mais": the page asks for the next pages by itself. "Voltar"
+      with nothing open goes to the landing (`goToLanding`, keeping `#tv`
+      through `tvHomeHref`).
+  - `groupBookings(list, nextId, today)` (`my-bookings-utils.ts`, pure and
+    tested) splits the loaded pages into `toPay`, `upcoming`, `past` and
+    `cancelled`. The cover's booking leaves every group, so it never shows
+    twice. A stay has passed only when its check-out is before today
+    (`todayInAthens()`). The dates come as `AAAA-MM-DD`; they are compared
+    as text and written without `Date`, so no timezone moves the day.
+  - Each ticket shows the photo and name, the status, check-in and
+    check-out in large type with the nights, and a stub with guests, total
+    and cancel. The count ("Em 11 dias") only shows on a `CONFIRMADA` that
+    has not started. The ticket's shape follows container queries in `em`
+    (a `rem` inside a container query is the browser's 16px, not the
+    page's 10px).
+  - Pages of 10 by cursor: "Carregar mais" appends the next one. Signed out,
+    it offers "Entrar" (the panel); after sign-in the list loads without a
+    reload, and a late answer from another account is dropped. Loading,
+    empty and error states.
+  - Another device may cancel or pay meanwhile, and the server is the
+    source of truth (it refuses paying a booking that is no longer
+    `PENDENTE`). So when the tab comes back (`visibilitychange`) or the
+    window gets the focus (two windows side by side are both visible),
+    `hooks/useRefreshOnReturn.ts` asks again, at most once per 2 s
+    (`MIN_GAP_MS`): `useBookings` reloads quietly, the tickets stay until
+    the answer, with as many bookings as were on screen when more pages
+    were loaded (`fetchBookings(null, n)`, up to `BOOKINGS_MAX_PAGE_SIZE`);
+    `useNextBooking` asks `/proxima` again. A 404/409 on cancel uses the
+    same quiet reload. While "Carregar mais" is on its way the reload waits
+    for it (cutting it left the button stuck on "Carregando…"), and a
+    cancel that crossed a reload reloads once more after it (the reload's
+    answer may predate the cancel). `generation` drops stale answers;
+    `account` changes only with the account, so a late cancel never
+    touches another account's list.
+  - Cancel (`useCancelFlow`, one per ticket or postcard): `PENDENTE` and
+    `CONFIRMADA` bookings can be cancelled with an inline confirmation. Both
+    ask "Cancelar a reserva: <nome>?" (the name after a colon, so names like
+    "Pavilhão da Praia" read well). Only `CONFIRMADA` adds "Até
+    ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado."
+    (`CANCEL_HOURS` = 72). This refund wording depends on the back-end
+    change that refunds up to 72 hours being deployed before a release.
+    The API decides eligibility. A 200 replaces the booking in the list
+    (it moves to the cancelled ones; a cover from a page not loaded yet is
+    added), while 404/409 show the API detail and ask `/proxima` again.
+    After a cancel, the status line says "Reserva cancelada: <nome>." and
+    takes the focus (not on the TV, where the next postcard takes it). That
+    line and the version belong to the account that cancelled
+    (`PageNotes`): another account never sees them. When
+    the cover is cancelled it closes at once (`liveNext`), and the version
+    bump asks `/proxima` again, so the new next stay opens (grid rows
+    0fr → 1fr, `transitionend` or 700 ms; less motion: it just appears).
+  - The empty state (`BookingsEmpty`) is one centred column with the
+    title, "Você ainda não tem reservas.", links to `/acomodacoes` and `/`,
+    and a postcard not yet sent (photo front, blank back with an empty
+    stamp box, no postmark, because there is no stay yet). The postcard is
+    `aria-hidden`; its sizes are fractions of its own width (`cqw`, the
+    front and the back each with its own scale). From tablet up, the empty
+    page fits one screen: the postcard sits, absolute, in a stage that
+    takes the height left (`flex: 1`; `cqh` gave 0 there, because that
+    height comes from a flex inside a flex), and the gaps follow `svh`.
+    Below a 22rem stage, and on phones (both faces stacked), the page
+    scrolls. "Conhecer o hotel" goes to `/` behind the section curtain
+    (`goToLanding`, see Section navigation).
+  - Not indexed (`robots: { index: false }`).
 - **`/dados-da-conta`:** the account data (#214), prototype option A
   ("canhotos"). Not indexed (`robots: { index: false }`).
   - Left, a sticky intro: the title, one line on what the name and the
@@ -701,8 +757,11 @@ acomodacoes/                  /acomodacoes           (accommodations-layout/Acco
                               booking-dates.ts calendar-keys.ts hold-machine.ts
                               useBookingState.ts (the stay; also the TV booking mode)
 minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBookingsMain/
+                                                      NextStayCover/ BookingTicket/
+                                                      BookingGroup/ CancelledList/
+                                                      MyBookingsTv/ TvPostcard/
                                                       BookingsEmpty/ (the postcard)
-                                                      + my-bookings-utils.ts)
+                                                      + my-bookings-utils.ts useCancelFlow.ts)
 dados-da-conta/               /dados-da-conta        (account-data-layout/AccountDataMain/
                                                       DataCard/ DataField/ NameCard/
                                                       PasswordCard/ PasswordRules/
@@ -772,7 +831,7 @@ _shared/
                                               bookings (the guest's, by cursor; the next stay; createBooking, cancel)
                                               chat payments (empty)
                                    hooks/ useAccommodationTypes.ts useBookings.ts useNextBooking.ts
-                                          useRecentBookings.ts
+                                          useRecentBookings.ts useRefreshOnReturn.ts
 _styles/                      GLOBAL SCSS only (see below)
 ```
 

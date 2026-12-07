@@ -1,0 +1,447 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+// O texto sobre a foto fica claro nos dois temas, como no lembrete do painel.
+$light: #fbf9f5;
+
+/*
+ * A base é o bilhete do celular (P3): foto com o nome por cima, o corpo com
+ * os dias grandes e o canhoto picotado. Do desktop para cima vale o desenho
+ * A: a capa ocupa a foto inteira, e os outros viram cartões com a foto à
+ * esquerda.
+ */
+.root {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "photo"
+    "body"
+    "stub";
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 2rem;
+  background: var(--color-white);
+
+  // A pendente tem a borda tracejada: ainda falta o pagamento.
+  &[data-status="PENDENTE"] {
+    border-style: dashed;
+    border-color: var(--color-line-strong);
+  }
+
+  @include wide-or-tv {
+    border-radius: 3.2rem;
+  }
+}
+
+.photo {
+  position: relative;
+  grid-area: photo;
+  height: 12rem;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  // Escurece embaixo, onde o nome fica.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10, 9, 8, 0.7), rgba(10, 9, 8, 0) 70%);
+  }
+
+  @include wide-or-tv {
+    height: 20rem;
+  }
+}
+
+.head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  grid-area: photo;
+  flex-direction: column;
+  align-self: end;
+  gap: 0.6rem;
+  padding: 0 2rem 1.4rem;
+  color: $light;
+
+  @include wide-or-tv {
+    padding: 0 3.2rem 2.4rem;
+  }
+}
+
+.kicker {
+  @include kicker;
+  color: inherit;
+}
+
+.name {
+  font-family: var(--font-title);
+  font-weight: 400;
+  line-height: 1.05;
+  @include fluid(font-size, 3rem, 3.4rem, 5.6rem);
+}
+
+// Um container: os dias se arrumam pela largura do bilhete, não da tela.
+.body {
+  container-type: inline-size;
+  display: flex;
+  grid-area: body;
+  flex-direction: column;
+  gap: 1.6rem;
+  padding: 1.8rem 2rem 2rem;
+
+  @include wide-or-tv {
+    gap: 2.4rem;
+    padding: 2.8rem 3.2rem;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.6rem;
+}
+
+// Um ponto cheio na confirmada, um anel na pendente.
+.status {
+  @include row-center;
+  gap: 0.8rem;
+  color: var(--color-ink);
+  font: 500 1.4rem/1.2 var(--font-body);
+
+  &::before {
+    content: "";
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--color-moss);
+  }
+
+  &[data-pending]::before {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  @include wide-or-tv {
+    font-size: 2.2rem;
+
+    &::before {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+  }
+}
+
+.countdown {
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  @include fluid(font-size, 1.1rem, 1.2rem, 2rem);
+}
+
+.metaTotal {
+  color: var(--color-ink);
+  font: 500 1.6rem/1 var(--font-body);
+
+  @include wide-or-tv {
+    font-size: 2.4rem;
+  }
+}
+
+// O meio encolhe (minmax 0): com letra Maior num celular de 360px, as noites
+// sem quebra empurravam o bilhete para fora da tela.
+.days {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  &[data-end] {
+    align-items: flex-end;
+    text-align: end;
+  }
+}
+
+.dayLabel {
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  @include fluid(font-size, 1rem, 1.1rem, 1.8rem);
+}
+
+.dayDate {
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  line-height: 1;
+  @include fluid(font-size, 3.2rem, 3.6rem, 6rem);
+}
+
+.dayWeek {
+  @include copy;
+  line-height: 1.2;
+}
+
+// "— 6 noites —" no meio, com um traço de cada lado.
+.nights {
+  @include row-center;
+  justify-content: center;
+  gap: 0.8rem;
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+  @include fluid(font-size, 1rem, 1.1rem, 1.8rem);
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    min-width: 0.8rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.5;
+  }
+}
+
+/*
+ * Bilhete estreito (celular de 360-390px, ou letra Grande e Maior): a linha
+ * "chegada — noites — saída" precisa de umas 18,4em. Em em, a conta segue o
+ * Tamanho do texto. Primeiro saem os traços; se nem assim cabe, as noites
+ * descem para baixo das datas, com os traços de volta.
+ */
+@container (max-width: 19em) {
+  .nights::before,
+  .nights::after {
+    display: none;
+  }
+}
+
+@container (max-width: 17em) {
+  .days {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "in out"
+      "nights nights";
+    row-gap: 1rem;
+  }
+
+  .day {
+    grid-area: in;
+
+    &[data-end] {
+      grid-area: out;
+    }
+  }
+
+  .nights {
+    grid-area: nights;
+
+    &::before,
+    &::after {
+      display: block;
+    }
+  }
+}
+
+// O canhoto: o picote é a borda tracejada de cima.
+.stub {
+  display: flex;
+  grid-area: stub;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem 1.6rem;
+  padding: 1.6rem 2rem 1.8rem;
+  border-top: 1px dashed var(--color-line-strong);
+
+  @include wide-or-tv {
+    padding: 2.4rem 3.2rem 2.8rem;
+  }
+}
+
+.summary {
+  @include copy;
+  color: var(--color-ink);
+}
+
+.cancel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.prompt {
+  @include copy;
+  color: var(--color-ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+}
+
+// O pill-button ocupa a largura toda (serve aos painéis); aqui fica do tamanho do texto.
+.action {
+  @include pill-button(outline);
+  width: auto;
+}
+
+.confirm {
+  @include pill-button;
+  width: auto;
+}
+
+.error {
+  flex-basis: 100%;
+  color: var(--color-error);
+  font: 500 1.4rem/1.4 var(--font-body);
+
+  @include wide-or-tv {
+    font-size: 2.2rem;
+  }
+}
+
+/*
+ * Os cartões dos grupos viram horizontais (a foto à esquerda) quando o
+ * próprio cartão é largo, não a tela: ao lado da capa, a coluna "A pagar" é
+ * estreita, e o cartão horizontal quebrava "10 / jan" e "Cancelar / reserva".
+ * O container é o item da lista (BookingGroup). Em em, não rem: numa
+ * container query o rem é o do navegador (16px), e o em segue o Tamanho do
+ * texto, então com letra Maior o corte sobe junto (35em = 560px no Normal).
+ */
+@container (min-width: 35em) {
+  // Os cartões dos grupos: a foto à esquerda, o resto à direita.
+  .root:not([data-cover]) {
+    grid-template-columns: minmax(16rem, 32%) 1fr;
+    grid-template-areas:
+      "photo head"
+      "photo body"
+      "photo stub";
+
+    .photo {
+      height: auto;
+
+      &::after {
+        display: none;
+      }
+    }
+
+    // O nome sai de cima da foto e vai para a coluna do texto.
+    .head {
+      grid-area: head;
+      align-self: start;
+      padding: 2rem 2.4rem 0;
+      color: var(--color-ink);
+    }
+
+    .body {
+      padding: 1.2rem 2.4rem 1.6rem;
+    }
+
+    .stub {
+      padding: 1.4rem 2.4rem 1.8rem;
+    }
+  }
+}
+
+@include from-desktop {
+  /*
+   * A capa: a foto inteira, o status e a contagem em cima, o nome, os dias
+   * e o cancelamento embaixo. O texto é claro nos dois temas, e as cores
+   * dos botões trocam aqui para ficarem legíveis sobre a foto.
+   */
+  .root[data-cover] {
+    --color-ink: #{$light};
+    --color-grey: rgba(246, 242, 236, 0.82);
+    --color-line: rgba(246, 242, 236, 0.45);
+    --color-line-strong: rgba(246, 242, 236, 0.45);
+    --color-cta: #{$light};
+    --color-cta-text: #171614;
+    --color-cta-hover: #e8e2d8;
+    grid-template-rows: auto 1fr auto auto auto;
+    grid-template-areas:
+      "meta"
+      "."
+      "head"
+      "days"
+      "stub";
+    min-height: clamp(40rem, 62svh, 72rem);
+    padding: 2.8rem 3.2rem 3.2rem;
+    border: 0;
+    color: $light;
+
+    .photo {
+      position: absolute;
+      inset: 0;
+      height: auto;
+
+      &::after {
+        background:
+          linear-gradient(to top, rgba(10, 9, 8, 0.78), rgba(10, 9, 8, 0) 60%),
+          linear-gradient(to bottom, rgba(10, 9, 8, 0.45), rgba(10, 9, 8, 0) 30%);
+      }
+    }
+
+    .head,
+    .meta,
+    .days,
+    .stub {
+      position: relative;
+      z-index: 1;
+    }
+
+    // Sem caixa, o .body não serve de container: as consultas dele achavam
+    // largura zero e tiravam os traços das noites na capa.
+    .body {
+      container-type: normal;
+      display: contents;
+    }
+
+    .meta {
+      grid-area: meta;
+    }
+
+    .head {
+      grid-area: head;
+      padding: 0 0 1.6rem;
+    }
+
+    .name {
+      @include fluid(font-size, 3.4rem, 6.4rem, 10rem);
+    }
+
+    .days {
+      grid-area: days;
+      max-width: 56rem;
+      padding-bottom: 2rem;
+    }
+
+    .stub {
+      grid-area: stub;
+      padding: 1.8rem 0 0;
+      border-top-style: solid;
+    }
+
+    @include wide-or-tv {
+      padding: 4.4rem 5.2rem 5.2rem;
+    }
+  }
+}
