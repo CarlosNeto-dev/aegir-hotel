@@ -5,6 +5,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import { createBooking } from "@/app/_shared/lib/api/endpoints/bookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
+import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { PAGES } from "@/app/_shared/lib/pages";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
@@ -27,6 +28,13 @@ type Refusal = "unavailable" | "error";
 type Chosen = { checkIn: string; checkOut: string; guests: number };
 
 const REST_TOP = "Segure para reservar";
+
+/*
+ * Na TV a pílula fala do controle: "OK" é a tecla que se segura. Sem conta, o
+ * OK só abre o Entrar (não há o que segurar), e a pílula diz isso.
+ */
+const TV_REST_TOP = "Segure OK para reservar";
+const SIGN_IN_TOP = "Entrar para reservar";
 
 const REFUSALS: Record<Refusal, { pill: HoldText; label: string; text: string }> = {
   unavailable: {
@@ -60,6 +68,7 @@ function rangeText(checkIn: string, checkOut: string): string {
 function StayPill({ suite, chosen }: { suite: SuiteView; chosen: Chosen }) {
   const { guest, status } = useAuth();
   const { openAccountView } = usePanels();
+  const tv = useTvMode();
   const [state, dispatch] = useReducer(holdReducer, "idle");
   const [refusal, setRefusal] = useState<Refusal>("unavailable");
   const alive = useRef(true);
@@ -67,6 +76,7 @@ function StayPill({ suite, chosen }: { suite: SuiteView; chosen: Chosen }) {
   const nights = estimateTotal(chosen, suite.nightlyRate);
   const price = nights ? formatPrice(nights.total) : "";
   const failed = REFUSALS[refusal];
+  const restTop = !tv ? REST_TOP : status === "ready" && !guest ? SIGN_IN_TOP : TV_REST_TOP;
 
   useEffect(
     () => () => {
@@ -142,8 +152,8 @@ function StayPill({ suite, chosen }: { suite: SuiteView; chosen: Chosen }) {
       <HoldButton
         state={state}
         dispatch={dispatch}
-        rest={{ top: REST_TOP, big: price }}
-        full={shown ?? { top: REST_TOP, big: price }}
+        rest={{ top: restTop, big: price }}
+        full={shown ?? { top: restTop, big: price }}
         icon={shown?.icon ?? "›"}
         canStart={canStart}
         onFilled={send}

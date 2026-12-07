@@ -1,3 +1,4 @@
+@use "tools/breakpoints" as *;
 @use "tools/mixins" as *;
 @use "tools/variables" as *;
 
@@ -26,6 +27,21 @@
   touch-action: none;
   -webkit-touch-callout: none;
   transition: background 0.4s linear;
+
+  // No celular a aba tem a largura da tela menos as margens: a pílula fixa de
+  // 32rem vazava a 360px ou com o texto Grande. Fica na largura útil da aba
+  // (a tela, as duas margens, o recuo da aba, 2 × 1.2rem, e a borda), até
+  // 36rem. Em comprimento, e não em %, porque o texto da camada que cresce
+  // (.fill) usa o mesmo --w, e lá dentro um % seria da camada, não da pílula.
+  @include below-header-desktop {
+    --w: min(36rem, 100vw - 2 * var(--gutter) - 2.6rem);
+  }
+
+  // Na TV a pílula ocupa a largura do painel "Sua reserva" (BookingTv diz
+  // --tv-panel; 4.8rem são os dois paddings do painel).
+  :global([data-booking-tv]) & {
+    --w: calc(var(--tv-panel) - 4.8rem);
+  }
 
   &:focus-visible {
     @include focus-ring;

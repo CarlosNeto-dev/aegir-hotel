@@ -6,10 +6,8 @@ import { todayInAthens } from "@/app/_shared/lib/dates";
 import { withDetails, type SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { suitePage } from "@/app/_shared/lib/pages";
 import { clampGuests, resolveSuite, type Stay } from "../../booking-utils/booking-state";
-import BookingCapsule from "../BookingCapsule/BookingCapsule";
-import BookingStage from "../BookingStage/BookingStage";
+import BookingScreen from "../BookingScreen/BookingScreen";
 import BookingTab from "../BookingTab/BookingTab";
-import SuiteDrawers from "../SuiteDrawers/SuiteDrawers";
 import styles from "./BookingMain.module.scss";
 
 const TEXT = {
@@ -33,9 +31,9 @@ function statusText(loading: boolean, suites: readonly SuiteView[] | null): stri
 }
 
 /*
- * A página de reserva: uma tela só, sem rolagem. O palco (a foto, o nome e as
- * setas), as gavetas no alto à direita, e embaixo a cápsula da estadia com a
- * aba de reserva atrás dela. A suíte fica no endereço
+ * A página de reserva: guarda o estado e entrega ao BookingScreen, que escolhe
+ * a tela (computador: uma tela só; celular: uma página que rola; TV). A suíte
+ * fica no endereço
  * (/acomodacoes/<codigo>, com replaceState, para o Voltar sair da página e
  * não andar pelas suítes); as datas e os hóspedes ficam só aqui, então
  * sobrevivem à troca de suíte. A foto volta à primeira a cada suíte.
@@ -92,18 +90,16 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
       )}
 
       {suite && (
-        <>
-          <BookingStage suite={suite} index={photo} onIndex={setPhoto} />
-          <SuiteDrawers key={`drawers-${suite.code}`} suite={suite} />
-          <BookingCapsule
-            suite={suite}
-            suites={suites ?? []}
-            stay={{ ...stay, guests }}
-            onSuite={handleSuite}
-            onStay={setStay}
-            tab={<BookingTab suite={suite} stay={{ ...stay, guests }} today={todayInAthens()} />}
-          />
-        </>
+        <BookingScreen
+          suite={suite}
+          suites={suites ?? []}
+          stay={{ ...stay, guests }}
+          photo={photo}
+          onPhoto={setPhoto}
+          onSuite={handleSuite}
+          onStay={setStay}
+          tab={<BookingTab suite={suite} stay={{ ...stay, guests }} today={todayInAthens()} />}
+        />
       )}
     </main>
   );

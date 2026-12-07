@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { photoSrc, photoSrcSet } from "./photo-paths";
+import { photoSrc, photoSrcSet, photoThumb } from "./photo-paths";
+
+describe("photoThumb", () => {
+  it("troca o endereço de uma foto de public/photos pelo da miniatura", () => {
+    expect(photoThumb(photoSrc("suite-cliff-pool"))).toBe("/photos/thumbs/suite-cliff-pool.webp");
+  });
+
+  it("um endereço que não é de public/photos fica como veio", () => {
+    expect(photoThumb("https://exemplo.com/suite.webp")).toBe("https://exemplo.com/suite.webp");
+  });
+});
 
 describe("photoSrcSet", () => {
   it("oferece a foto de 1536 px e a HD de 3840 px", () => {

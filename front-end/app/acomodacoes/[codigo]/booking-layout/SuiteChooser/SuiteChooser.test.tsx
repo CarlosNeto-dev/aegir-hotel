@@ -47,6 +47,18 @@ describe("SuiteChooser", () => {
     expect(preview()?.getAttribute("src")).toBe("/photos/cove.webp");
   });
 
+  it("cada opção traz a miniatura da sua foto, para os cards do celular", () => {
+    renderChooser();
+    const thumbs = screen.getAllByRole("option").map((option) => option.querySelector("img"));
+
+    expect(thumbs.map((img) => img?.getAttribute("src"))).toEqual([
+      "/photos/thumbs/cliff.webp",
+      "/photos/thumbs/cove.webp",
+    ]);
+    expect(thumbs.every((img) => img?.getAttribute("alt") === "")).toBe(true);
+    expect(thumbs.every((img) => img?.getAttribute("loading") === "lazy")).toBe(true);
+  });
+
   it("a prévia fica fora da árvore de acessibilidade, a lista já diz tudo", () => {
     const { container } = renderChooser();
 
@@ -62,5 +74,17 @@ describe("SuiteChooser", () => {
 
     fireEvent.keyDown(list, { key: "Escape" });
     expect(onClose).toHaveBeenCalledWith(true);
+  });
+
+  it("o Voltar do controle (LG 461) fecha só a lista, sem chegar à página", () => {
+    const { list, onClose } = renderChooser();
+    const page = vi.fn();
+    document.addEventListener("keydown", page);
+
+    fireEvent.keyDown(list, { key: "Unidentified", keyCode: 461 });
+    document.removeEventListener("keydown", page);
+
+    expect(onClose).toHaveBeenCalledWith(true);
+    expect(page).not.toHaveBeenCalled();
   });
 });

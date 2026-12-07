@@ -32,6 +32,14 @@
       visibility 0s linear 0.25s;
   }
 
+  // Na página da suíte no celular (BookingMobile), o Tema e os Ajustes moram
+  // no painel "Detalhes" da capa: a cápsula do canto sai, e embaixo fica só a
+  // barra da estadia. A marca já diz que é o celular (o BookingScreen só a
+  // monta lá), então não precisa do corte de largura.
+  :global(body:has([data-booking-mobile])) & {
+    display: none;
+  }
+
   @include wide-or-tv {
     right: 4.8rem;
     bottom: 4.8rem;

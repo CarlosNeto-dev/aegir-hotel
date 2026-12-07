@@ -8,6 +8,16 @@ export function thumbSrc(photo: string) {
 }
 
 /*
+ * A miniatura de uma foto que já chega como endereço (a foto da API, as da
+ * página da suíte). Toda foto de public/photos tem a sua em thumbs/; um
+ * endereço de fora fica como veio.
+ */
+export function photoThumb(src: string): string {
+  const name = /^\/photos\/([\w-]+)\.webp$/.exec(src)?.[1];
+  return name ? thumbSrc(name) : src;
+}
+
+/*
  * As fotos que têm uma versão de 3840 px em public/photos-hd, com a largura
  * real da versão comum (quase todas 1536 px). O srcset precisa da largura
  * certa de cada uma para o navegador escolher bem.

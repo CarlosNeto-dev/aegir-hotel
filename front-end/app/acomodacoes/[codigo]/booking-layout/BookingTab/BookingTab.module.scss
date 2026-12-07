@@ -33,11 +33,32 @@
     transition-delay: 0s;
   }
 
-  // No celular a aba fica inteira, acima da barra, com as quatro pontas redondas.
+  // No celular a aba fica inteira, acima da barra, com as quatro pontas
+  // redondas. Escondida, ela espera 1.6rem abaixo; o [data-up] daqui de
+  // dentro devolve ela ao lugar (o de fora perdia para o mixin, mais
+  // específico, e a aba subia só até 1.6rem da barra, por cima dela).
+  // A mesma borda nos quatro lados: com o botão na linha de baixo, a borda
+  // maior à esquerda o deixava torto dentro da aba.
   @include below-header-desktop {
-    padding: 1rem 1rem 1rem 2rem;
+    padding: 1.2rem;
     border-radius: 2.4rem;
     translate: 0 1.6rem;
+
+    &[data-up] {
+      translate: 0 0;
+    }
+  }
+
+  // Na TV a aba mora dentro do painel "Sua reserva" (TvBookingPanel), que só
+  // a mostra com a estadia valendo: sem vidro próprio e sem subir de trás.
+  :global([data-booking-tv]) & {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    translate: none;
+    @include backdrop(none);
   }
 }
 
@@ -57,6 +78,13 @@
     justify-content: space-between;
     gap: 1rem;
   }
+
+  // Na TV: o resumo em cima, a pílula embaixo, na largura do painel.
+  :global([data-booking-tv]) & {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.6rem;
+  }
 }
 
 // O rótulo tem o mesmo tamanho dos rótulos da cápsula.
@@ -66,6 +94,20 @@
   gap: 0.6rem;
   min-width: 0;
   margin: 0;
+
+  // No celular o texto começa na mesma coluna do "Segure para reservar"
+  // (o recuo é o padding-left do .text do HoldButton).
+  @include below-header-desktop {
+    padding: 0.4rem 0 0 2.8rem;
+  }
+
+  :global([data-booking-tv]) & {
+    padding: 0 1.6rem;
+
+    > :last-child {
+      font-size: 2rem;
+    }
+  }
 }
 
 .label {

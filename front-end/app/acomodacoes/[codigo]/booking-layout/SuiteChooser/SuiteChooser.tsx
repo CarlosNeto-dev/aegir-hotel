@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { photoThumb } from "@/app/_shared/lib/data/photo-paths";
 import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details";
+import { isBackKey } from "@/app/_shared/lib/keyboard";
 import styles from "./SuiteChooser.module.scss";
 
 type SuiteChooserProps = {
@@ -42,6 +44,8 @@ function factsLine(suite: SuiteView): string {
  * tiram o foco do lugar. Enter ou Espaço escolhem; Esc e Tab fecham. A
  * prévia é aria-hidden: o nome já está na opção. Nenhum preço aqui; o valor
  * só aparece calculado, depois que a estadia está escolhida.
+ * Na folha do celular não cabe a foto ao lado: cada opção vira um card com a
+ * sua foto e o nome, em duas colunas (só no CSS).
  */
 export default function SuiteChooser({ suites, current, onPick, onClose }: SuiteChooserProps) {
   const [active, setActive] = useState(() => Math.max(suites.findIndex(({ code }) => code === current), 0));
@@ -64,7 +68,8 @@ export default function SuiteChooser({ suites, current, onPick, onClose }: Suite
   }
 
   function handleKey(event: KeyboardEvent): void {
-    if (event.key === "Escape") {
+    // Esc, ou o Voltar do controle da TV: fecha só a lista.
+    if (isBackKey(event.nativeEvent)) {
       event.preventDefault();
       event.stopPropagation();
       onClose(true);
@@ -112,6 +117,8 @@ export default function SuiteChooser({ suites, current, onPick, onClose }: Suite
             onPointerEnter={() => point(index)}
             onClick={() => onPick(suite.code)}
           >
+            {/* A foto do card do celular; no computador ela fica escondida e, lazy, nem baixa. */}
+            <img className={styles.thumb} src={photoThumb(coverOf(suite))} alt="" loading="lazy" />
             <span className={styles.name}>{suite.name}</span>
             {suite.code === current && <span className={styles.current}>Atual</span>}
           </li>

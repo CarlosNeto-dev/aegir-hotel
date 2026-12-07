@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useModalFocus } from "@/app/_shared/lib/dialog/useModalFocus";
 import { todayInAthens } from "@/app/_shared/lib/dates";
+import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { holdScroll } from "@/app/_shared/lib/section-nav";
@@ -55,8 +56,9 @@ function moveBetweenFields(event: KeyboardEvent<HTMLDivElement>): void {
  * Só um popover abre por vez (open). O foco volta ao campo que abriu quando
  * a pessoa fecha com Esc; com Tab ou clique fora ele já está em outro lugar.
  *
- * No celular a cápsula não cabe: embaixo fica uma barra com o nome, as
- * noites e o total (só com a estadia escolhida) e "Ajustar", que abre os
+ * No celular a cápsula não cabe: embaixo fica uma barra com "Sua estadia"
+ * (o nome já é o título da página), as noites e o total (só com a estadia
+ * escolhida) e "Ajustar", que abre os
  * mesmos campos numa folha (um dialog modal). O corte é o do header
  * (below-header-desktop), decidido só no CSS; aqui só mora o estado da folha.
  */
@@ -65,7 +67,7 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
   const [sheet, setSheet] = useState(false);
   const fields = useRef<Partial<Record<Exclude<Open, null>, HTMLButtonElement | null>>>({});
   const layer = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const popover = useRef<HTMLDivElement>(null);
   const closeSheetButton = useRef<HTMLButtonElement>(null);
   const adjustButton = useRef<HTMLButtonElement>(null);
   const guestsId = useId();
@@ -77,10 +79,13 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     setOpen(null);
   }, []);
 
+  // No celular a aba sobe acima dos campos, dentro da folha: o Tab fica preso
+  // na folha inteira (a aba e os campos), para o "Segure para reservar" estar
+  // ao alcance do teclado.
   useModalFocus({
     open: sheet,
     root: layer,
-    panel,
+    panel: layer,
     initial: closeSheetButton,
     onClose: closeSheet,
     returnFocus: () => adjustButton.current,
@@ -99,6 +104,13 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
       query.removeEventListener("change", closeOnDesktop);
     };
   }, [sheet, closeSheet]);
+
+  // Na folha, o calendário (ou a lista) abre embaixo do campo e, num celular
+  // baixo, passava da borda: a folha rola até ele.
+  useEffect(() => {
+    if (!sheet || !open) return;
+    popover.current?.scrollIntoView({ block: "nearest", behavior: prefersLessMotion() ? "auto" : "smooth" });
+  }, [sheet, open]);
 
   function close(returnFocus: boolean): void {
     const field = open;
@@ -122,6 +134,7 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     if (code !== suite.code) onSuite(code);
   }
 
+  /* Escolhida só a chegada, o calendário passa para a saída sem fechar. */
   function handleDate(field: DateField, day: string): void {
     const next = pickDate(stay, field, day);
     onStay(next);
@@ -138,7 +151,7 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     <>
       <div className={styles.bar}>
         <p className={styles.barText}>
-          <span className={styles.name}>{suite.name}</span>
+          <span className={styles.label}>Sua estadia</span>
           <span className={styles.rate}>
             {estimate
               ? `${estimate.nights} ${estimate.nights === 1 ? "noite" : "noites"} · ${formatPrice(estimate.total)}`
@@ -159,18 +172,22 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
 
       <div className={styles.dock}>
         <div className={styles.anchor}>
-          {tab && <div className={styles.tab}>{tab}</div>}
-
-          <div ref={layer} className={styles.layer} data-sheet={sheet || undefined}>
+          <div
+            ref={layer}
+            className={styles.layer}
+            data-sheet={sheet || undefined}
+            role={sheet ? "dialog" : undefined}
+            aria-modal={sheet || undefined}
+            aria-labelledby={sheet ? sheetTitleId : undefined}
+          >
             <div className={styles.backdrop} aria-hidden="true" onClick={closeSheet} />
 
+            {tab && <div className={styles.tab}>{tab}</div>}
+
             <div
-              ref={panel}
               className={styles.root}
               data-theme-piece=""
-              role={sheet ? "dialog" : "group"}
-              aria-modal={sheet || undefined}
-              aria-labelledby={sheet ? sheetTitleId : undefined}
+              role={sheet ? undefined : "group"}
               aria-label={sheet ? undefined : "Sua reserva"}
               onKeyDown={moveBetweenFields}
             >
@@ -201,7 +218,7 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
                 </button>
 
                 {open === "suite" && (
-                  <div className={styles.popover} data-align="start">
+                  <div ref={popover} className={styles.popover} data-align="start">
                     <SuiteChooser suites={suites} current={suite.code} onPick={handleSuite} onClose={close} />
                   </div>
                 )}
@@ -229,10 +246,10 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
                   </button>
                 ))}
 
+                {/* Sem key: da chegada para a saída é o mesmo calendário, que segue aberto no mesmo mês. */}
                 {(open === "checkIn" || open === "checkOut") && (
-                  <div className={styles.popover}>
+                  <div ref={popover} className={styles.popover}>
                     <DatePopover
-                      key={open}
                       field={open}
                       stay={stay}
                       today={todayInAthens()}

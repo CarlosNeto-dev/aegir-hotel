@@ -40,25 +40,56 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
     box-shadow: 0 2rem 5rem -2.4rem var(--color-shadow);
   }
 
+  // Na página do celular o Tema e os Ajustes moram no painel "Detalhes": a
+  // barra fica sozinha embaixo e desce para o canto. O :has fica por fora do
+  // mixin, que põe o :root na frente de tudo.
+  :global(body:has([data-booking-mobile])) & {
+    @include below-header-desktop {
+      bottom: calc(1.2rem + env(safe-area-inset-bottom));
+      transition: opacity calc(0.3s * var(--pace)) linear;
+
+      @include motion-ok {
+        transition:
+          opacity calc(0.3s * var(--pace)) linear,
+          translate calc(0.45s * var(--pace)) var(--ease);
+      }
+    }
+  }
+
+  // A folha aberta mostra a aba ("Sua estadia", noites e o total) e os
+  // campos: a barra repetiria tudo isso. Ela desce e some, e a folha desce
+  // para o lugar dela (o padding de baixo da .layer). O [data-sheet] só
+  // existe na folha.
+  :global(body:has([data-sheet])) & {
+    @include below-header-desktop {
+      opacity: 0;
+      translate: 0 1.6rem;
+      pointer-events: none;
+    }
+  }
+
   .barText {
     flex: 1;
     min-width: 0;
     margin: 0;
   }
 
-  .name {
+  // O nome já é o título da página: a barra só diz o que ela guarda.
+  .label {
     display: block;
-    overflow: hidden;
-    font: 400 1.7rem/1.2 var(--font-title);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: $muted;
+    font: 500 1.05rem/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
   }
 
   .rate {
     display: block;
-    margin-top: 0.2rem;
-    color: $muted;
-    font: 400 1.3rem/1.3 var(--font-body);
+    overflow: hidden;
+    margin-top: 0.6rem;
+    font: 400 1.5rem/1.2 var(--font-body);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .adjust {
@@ -93,7 +124,8 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
     z-index: $z-panel;
   }
 
-  // No celular a doca fica acima da barra e só mostra a aba.
+  // No celular a doca não mostra nada por conta própria: a aba e os campos
+  // moram na folha (.layer, fixa na tela), que só aparece com o "Ajustar".
   @include below-header-desktop {
     left: var(--gutter);
     right: var(--gutter);
@@ -127,8 +159,45 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   right: 4.4rem;
   bottom: calc(100% - 2.6rem);
 
+  // No celular a aba mora na folha da reserva, em cima dos campos (a camada
+  // é uma coluna presa embaixo). Fora dela, a capa fica só com a foto.
   @include below-header-desktop {
-    position: static;
+    position: relative;
+    z-index: 1;
+    flex: none;
+    left: auto;
+    right: auto;
+    bottom: auto;
+  }
+
+  // Sem a estadia valer, a aba está escondida: sai do fluxo, para não deixar
+  // um vão invisível em cima dos campos. Os :has e :not ficam por fora do
+  // mixin, que põe o :root na frente de tudo.
+  &:not(:has([data-up])) {
+    @include below-header-desktop {
+      position: absolute;
+    }
+  }
+
+  // A folha fechada leva a aba junto. A raiz da BookingTab no ar diz
+  // visibility: visible, que venceria o hidden herdado da camada; por isso
+  // a regra vai nela. Ela desce e esmaece com os campos.
+  .layer:not([data-sheet]) & > * {
+    @include below-header-desktop {
+      opacity: 0;
+      visibility: hidden;
+      translate: 0 1.6rem;
+      transition:
+        opacity calc(0.3s * var(--pace)) linear,
+        visibility 0s linear calc(0.45s * var(--pace));
+
+      @include motion-ok {
+        transition:
+          opacity calc(0.3s * var(--pace)) linear,
+          translate calc(0.45s * var(--pace)) var(--ease),
+          visibility 0s linear calc(0.45s * var(--pace));
+      }
+    }
   }
 }
 
@@ -282,40 +351,65 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   }
 }
 
-// A folha do celular: os mesmos campos, empilhados, num dialog que sobe de baixo.
+// A folha do celular, na mesma tela, sem véu escuro: uma coluna presa no pé
+// da tela, no lugar da barra (que some enquanto ela está aberta), com a aba "Segure para reservar" (quando a estadia vale)
+// em cima dos campos, como no computador. Sobe e esmaece ao abrir, desce ao
+// fechar, e vai no máximo até o header; passando disso, os campos rolam por
+// dentro. O fundo transparente (backdrop) só recebe o toque fora, que fecha.
 .layer {
   @include below-header-desktop {
     position: fixed;
     inset: 0;
     z-index: $z-panel;
-    display: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.8rem;
+    padding: 7.4rem var(--gutter) calc(1.2rem + env(safe-area-inset-bottom));
+    visibility: hidden;
+    transition: visibility 0s linear calc(0.45s * var(--pace));
 
     &[data-sheet] {
-      display: block;
+      visibility: visible;
+      transition-delay: 0s;
+
+      .root {
+        opacity: 1;
+        translate: none;
+      }
     }
 
     .backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(10, 9, 8, 0.5);
     }
 
+    // Sem clip-path na entrada: no vidro (backdrop-filter) o Chrome prendia
+    // o borrão no formato do primeiro quadro (veja o DetailsPanel).
     .root {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      flex: 0 1 auto;
       flex-direction: column;
+      min-height: 0;
       max-width: none;
-      max-height: 88svh;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: 2rem var(--gutter) calc(2.4rem + env(safe-area-inset-bottom));
-      border-width: 1px 0 0;
-      border-radius: 2.4rem 2.4rem 0 0;
-      background: var(--color-white);
+      // A barra de rolagem clara do sistema virava uma faixa branca na borda
+      // do vidro escuro; fina e da cor da tinta, ela só aparece de leve.
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--color-ink) 30%, transparent) transparent;
+      padding: 1.4rem 1.6rem 0.8rem;
+      border-radius: 2rem;
       translate: none;
       zoom: 1;
+      opacity: 0;
+      transition: opacity calc(0.25s * var(--pace)) linear;
+
+      @include motion-ok {
+        translate: 0 1.6rem;
+        transition:
+          opacity calc(0.3s * var(--pace)) linear,
+          translate calc(0.45s * var(--pace)) var(--ease);
+      }
 
       gap: 0;
 
@@ -332,7 +426,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
       .sheetHead {
         @include row-center;
         justify-content: space-between;
-        padding-bottom: 1.6rem;
+        padding-bottom: 1.2rem;
       }
 
       .sheetTitle {
@@ -344,23 +438,72 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
         width: auto;
       }
 
+      // Com o calendário ou a lista aberta embaixo, o bloco cresce e a folha
+      // rola: sem o flex: none ele era espremido na altura que sobrava, e o
+      // aberto vazava por cima do bloco de baixo. align-content: flex-start
+      // não deixa a linha do campo esticar até a altura do aberto.
       .field,
       .dates,
       .guests {
+        flex: none;
         flex-wrap: wrap;
         align-items: stretch;
+        align-content: flex-start;
         padding: 1.4rem 0;
       }
 
       .suite,
       .date {
         flex: 1;
+        height: auto;
         padding: 0.8rem 1.2rem;
         border-radius: 1.6rem;
       }
 
+      // Hóspedes numa linha só: o rótulo à esquerda e o contador à direita,
+      // os dois no meio da altura. Empilhados, sobrava meia folha vazia.
       .guests {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         padding-inline: 1.2rem;
+      }
+
+      // Tela baixa (o celular deitado): empilhado, o "Hóspedes" ficava
+      // escondido embaixo. A largura sobra, então a suíte, as datas e os
+      // hóspedes ficam numa linha só, como na cápsula do computador.
+      @media (max-height: 540px) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+        column-gap: 1.6rem;
+
+        // Uma linha inteira embaixo do título, e não um pedaço por coluna.
+        > * + * {
+          border-top: 0;
+        }
+
+        // Com a aba em cima, a altura não cabia por 26px: folgas menores.
+        padding-block: 0.8rem 0.4rem;
+
+        .sheetHead {
+          grid-column: 1 / -1;
+          padding-bottom: 0.6rem;
+          border-bottom: 1px solid var(--color-line);
+        }
+
+        .sheetTitle {
+          font-size: 1.8rem;
+        }
+
+        .field,
+        .dates,
+        .guests {
+          padding-block: 0.8rem;
+        }
+
+        .guests {
+          gap: 1.6rem;
+        }
       }
 
       .name,

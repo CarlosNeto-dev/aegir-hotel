@@ -7,7 +7,10 @@ const mocks = vi.hoisted(() => ({
   auth: { guest: { name: "Ana" } as object | null, status: "ready" },
   openAccountView: vi.fn(),
   createBooking: vi.fn(),
+  tv: false,
 }));
+
+vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => mocks.tv }));
 
 vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
@@ -58,6 +61,7 @@ async function hold(pill: HTMLElement, ms: number) {
 beforeEach(() => {
   vi.useFakeTimers();
   mocks.auth = { guest: { name: "Ana" }, status: "ready" };
+  mocks.tv = false;
   mocks.openAccountView.mockReset();
   mocks.createBooking.mockReset();
 });
@@ -176,5 +180,21 @@ describe("BookingTab", () => {
 
     expect(mocks.openAccountView).toHaveBeenCalledWith("signIn");
     expect(mocks.createBooking).not.toHaveBeenCalled();
+  });
+
+  it("na TV, a pílula diz para segurar o OK do controle", () => {
+    mocks.tv = true;
+    const { pill } = renderTab();
+
+    expect(pill().textContent).toContain("Segure OK para reservar");
+  });
+
+  it("na TV sem login, a pílula diz Entrar para reservar", () => {
+    mocks.tv = true;
+    mocks.auth = { guest: null, status: "ready" };
+    const { pill } = renderTab();
+
+    expect(pill().textContent).toContain("Entrar para reservar");
+    expect(pill().textContent).not.toContain("Segure");
   });
 });

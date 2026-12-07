@@ -61,6 +61,15 @@ describe("SuiteDrawers", () => {
     expect(document.activeElement).toBe(button(/Percurso e regras/));
   });
 
+  it("o Voltar do controle (Samsung 10009) também fecha e devolve o foco", () => {
+    render(<SuiteDrawers suite={cliff} />);
+    fireEvent.click(button(/Percurso e regras/));
+
+    fireEvent.keyDown(document, { key: "Unidentified", keyCode: 10009 });
+    expect(button(/Percurso e regras/).getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(button(/Percurso e regras/));
+  });
+
   it("um toque fora (na foto) fecha", () => {
     render(<SuiteDrawers suite={cliff} />);
     fireEvent.click(button(/A suíte/));
