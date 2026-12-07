@@ -1,3 +1,6 @@
+// As fontes, as cores e as medidas do site no tema claro, o padrão. O tema
+// escuro, abaixo, troca as cores; as escolhas dos Ajustes ficam no
+// _settings.scss.
 :root {
   color-scheme: light;
   --font-title: var(--font-title-web, "Playfair Display"), Georgia, serif;
@@ -52,6 +55,8 @@
   --color-glass-moving: rgba(251, 249, 245, 0.9);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: clamp(2rem, 5.2vw, 16rem);
+  // A velocidade dos Ajustes (data-speed) e o movimento (0 com menos
+  // movimento), que as animações em CSS multiplicam.
   --pace: 1;
   --move: 1;
 }

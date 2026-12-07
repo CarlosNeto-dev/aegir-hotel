@@ -3,6 +3,11 @@ import { LOADER_DONE } from "../overlays/SiteLoader/site-loader-script";
 import { ScrollTrigger } from "./gsap";
 import { prefersLessMotion } from "./motion";
 
+/*
+ * O topo de uma seção calculado pela própria cena, em px na página. Uma cena
+ * presa (a Abertura) sabe onde cada trecho dela começa melhor que a medida do
+ * elemento.
+ */
 type Anchor = () => number;
 
 /*
@@ -12,8 +17,20 @@ type Anchor = () => number;
  */
 type Curtain = (label: string, jump: () => void, done: () => void, hold?: Promise<void>) => void;
 
+/* O que um clique de link precisa dizer para a cortina decidir se entra. */
+type LinkClick = {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  preventDefault: () => void;
+};
+
+/* O aviso de "a página saltou": o header escuta para reaparecer depois de um salto. */
 export const JUMP_EVENT = "aegir:jump";
 
+/* A partir de quantas telas de distância a ida a uma seção usa a cortina, e não a rolagem suave. */
 const FAR_SCREENS = 1.5;
 
 /* Redes de segurança da cortina: o salto sai até 800 ms e a navegação se solta até 2,4 s, mesmo que a cortina falhe. */
@@ -23,62 +40,28 @@ const DONE_GUARD_MS = 2400;
 /* Numa troca de página, a cortina espera a página nova no máximo 8 s (o mesmo teto da tela de carregamento). */
 const READY_GUARD_MS = 8000;
 
-/* Uma página com catálogo está pronta quando ele chegou (com dados ou erro); na landing, é a mesma marca que a tela de carregamento espera. */
+/*
+ * Uma página com catálogo está pronta quando ele chegou (com dados ou erro); na
+ * landing, é a mesma marca que a tela de carregamento espera. A marca é
+ * procurada de 100 em 100 ms.
+ */
 const CATALOG_READY = '[data-catalog="ready"]';
 const READY_POLL_MS = 100;
 
+/*
+ * O estado da navegação, um só para a página inteira:
+ * - anchors: os topos que as cenas calculam (setAnchor);
+ * - lenis e curtain: a rolagem suave e a cortina, quando montadas;
+ * - moving: uma cortina está no ar, e um novo pedido é ignorado;
+ * - hashLocked: o #hash não muda (lockHash);
+ * - scrollHeld: um diálogo segura a página (holdScroll).
+ */
 const anchors = new Map<string, Anchor>();
 let lenis: Lenis | null = null;
 let curtain: Curtain | null = null;
 let moving = false;
 let hashLocked = false;
 let scrollHeld = false;
-
-export function lockHash(locked: boolean) {
-  hashLocked = locked;
-}
-
-export function setLenis(instance: Lenis | null) {
-  lenis = instance;
-}
-
-/*
- * Um diálogo fora dos painéis (o visualizador da suíte) segura a página:
- * Lenis para e o <html> não rola. Os painéis laterais fazem o mesmo pelo
- * PanelProvider; o SmoothScrollProvider pergunta isHeld() para não soltar
- * o Lenis enquanto o diálogo está aberto.
- */
-export function holdScroll(on: boolean) {
-  scrollHeld = on;
-  document.documentElement.style.overflow = on ? "hidden" : "";
-  if (on) lenis?.stop();
-  else lenis?.start();
-}
-
-export function isHeld() {
-  return scrollHeld;
-}
-
-export function setCurtain(next: Curtain) {
-  curtain = next;
-  return () => {
-    if (curtain === next) curtain = null;
-  };
-}
-
-export function setAnchor(id: string, anchor: Anchor) {
-  anchors.set(id, anchor);
-  return () => {
-    if (anchors.get(id) === anchor) anchors.delete(id);
-  };
-}
-
-export function setHash(id: string) {
-  if (hashLocked || window.location.hash === `#${id}`) {
-    return;
-  }
-  window.history.replaceState(window.history.state, "", `#${id}`);
-}
 
 /*
  * O topo de cada seção, na página, só muda quando a página muda de tamanho.
@@ -89,19 +72,90 @@ export function setHash(id: string) {
 const measuredTops = new Map<string, number>();
 let watchingLayout = false;
 
-function forgetTops() {
+/* Trava o #hash: enquanto a trava vale, o setHash não mexe no endereço. */
+export function lockHash(locked: boolean): void {
+  hashLocked = locked;
+}
+
+/* O Lenis montado (ou null ao desmontar), para as idas usarem a rolagem suave dele. */
+export function setLenis(instance: Lenis | null): void {
+  lenis = instance;
+}
+
+/*
+ * Um diálogo fora dos painéis (o visualizador da suíte) segura a página:
+ * Lenis para e o <html> não rola. Os painéis laterais fazem o mesmo pelo
+ * PanelProvider; o SmoothScrollProvider pergunta isHeld() para não soltar
+ * o Lenis enquanto o diálogo está aberto.
+ */
+export function holdScroll(on: boolean): void {
+  scrollHeld = on;
+  document.documentElement.style.overflow = on ? "hidden" : "";
+  if (on) lenis?.stop();
+  else lenis?.start();
+}
+
+/* Um diálogo está segurando a página agora? */
+export function isHeld(): boolean {
+  return scrollHeld;
+}
+
+/*
+ * Registra a cortina montada. Devolve a função que a tira, que só apaga se
+ * nenhuma outra cortina tomou o lugar nesse meio-tempo.
+ */
+export function setCurtain(next: Curtain): () => void {
+  curtain = next;
+  return () => {
+    if (curtain === next) curtain = null;
+  };
+}
+
+/*
+ * Registra o topo calculado de uma seção. Devolve a função que o tira, que só
+ * apaga se ninguém registrou outro para a mesma seção nesse meio-tempo.
+ */
+export function setAnchor(id: string, anchor: Anchor): () => void {
+  anchors.set(id, anchor);
+  return () => {
+    if (anchors.get(id) === anchor) anchors.delete(id);
+  };
+}
+
+/*
+ * Escreve o #hash sem criar uma entrada no histórico, para o Voltar não
+ * passar por cada seção. Não escreve com a trava ligada nem quando já está
+ * igual.
+ */
+export function setHash(id: string): void {
+  if (hashLocked || window.location.hash === `#${id}`) {
+    return;
+  }
+  window.history.replaceState(window.history.state, "", `#${id}`);
+}
+
+/* Esquece os topos guardados: o próximo anchorTop mede de novo. */
+function forgetTops(): void {
   measuredTops.clear();
 }
 
-function watchLayout() {
+/*
+ * Começa a vigiar o tamanho da página, uma vez só: uma seção que cresce ou
+ * encolhe muda a altura do <body>, e a janela pode mudar de tamanho.
+ */
+function watchLayout(): void {
   if (watchingLayout || typeof ResizeObserver === "undefined") return;
   watchingLayout = true;
-  // Uma seção que cresce ou encolhe muda a altura do <body>.
   new ResizeObserver(forgetTops).observe(document.body);
   window.addEventListener("resize", forgetTops);
 }
 
-export function anchorTop(id: string) {
+/*
+ * O topo da seção na página, em px: o que a cena registrou, senão o guardado,
+ * senão a medida (do .pin-spacer, quando a seção está presa pelo
+ * ScrollTrigger). null quando a seção não existe.
+ */
+export function anchorTop(id: string): number | null {
   const anchor = anchors.get(id);
   if (anchor) return anchor();
 
@@ -118,7 +172,8 @@ export function anchorTop(id: string) {
   return top;
 }
 
-export function scrollToY(y: number) {
+/* Rola até y suavemente: pelo Lenis quando ele existe, senão pela janela. */
+export function scrollToY(y: number): void {
   if (lenis) {
     lenis.resize();
     lenis.scrollTo(y, { duration: 1.1, force: true });
@@ -127,7 +182,11 @@ export function scrollToY(y: number) {
   window.scrollTo({ top: y, behavior: prefersLessMotion() ? "auto" : "smooth" });
 }
 
-export function jumpTo(y: number) {
+/*
+ * Salta seco até y e leva as animações do ScrollTrigger ao fim, para a cena
+ * de destino aparecer já pronta. Depois avisa o JUMP_EVENT.
+ */
+export function jumpTo(y: number): void {
   if (lenis) {
     lenis.resize();
     lenis.scrollTo(y, { immediate: true, force: true });
@@ -142,7 +201,7 @@ export function jumpTo(y: number) {
  * Põe a página em y neste quadro, sem a rolagem suave e sem acertar as
  * cenas. Para quem move a página quadro a quadro (o voo do mapa da ilha).
  */
-export function scrollNow(y: number) {
+export function scrollNow(y: number): void {
   if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
   else window.scrollTo({ top: y, behavior: "instant" });
 }
@@ -171,8 +230,11 @@ export function focusSection(id: string): void {
  * Enquanto uma cortina está no ar, um novo pedido é ignorado antes de mexer
  * no hash ou no foco: senão o endereço e o foco apontariam para uma seção
  * aonde a página não vai.
+ *
+ * O salto mede o topo de novo: a página pode ter mudado de altura enquanto a
+ * cortina subia.
  */
-export function goToSection(id: string, label: string) {
+export function goToSection(id: string, label: string): boolean {
   const y = anchorTop(id);
   if (y === null) return false;
   if (moving) return true;
@@ -197,7 +259,6 @@ export function goToSection(id: string, label: string) {
   let jumped = false;
   let finished = false;
 
-  // A página pode ter mudado de altura enquanto a cortina subia: mede de novo na hora do salto.
   const jump = () => {
     if (jumped) return;
     jumped = true;
@@ -315,16 +376,6 @@ export function goToLanding(label: string, push: (href: string) => void): boolea
   };
   return goToPage("/", label, navigate, landingReady);
 }
-
-/* O que um clique de link precisa dizer para a cortina decidir se entra. */
-type LinkClick = {
-  button: number;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-  preventDefault: () => void;
-};
 
 /*
  * Um link para outra página do site, atrás da cortina (entre a lista de

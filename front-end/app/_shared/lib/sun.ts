@@ -86,6 +86,10 @@ export function sunTimes(day: string, place: { lat: number; lon: number } = MILO
 /* Agora em Milos: o dia, os minutos desde a meia-noite e o dia por extenso. */
 export type MilosNow = { day: string; minutes: number; weekday: string; dayLabel: string };
 
+/*
+ * O instante lido no relógio de Atenas, e não no do navegador, para o dia e a
+ * hora serem os do hotel em qualquer fuso.
+ */
 export function milosNow(now: Date = new Date()): MilosNow {
   const { year, month, date, minutes } = athensParts(now);
   const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, date)).getUTCDay()];

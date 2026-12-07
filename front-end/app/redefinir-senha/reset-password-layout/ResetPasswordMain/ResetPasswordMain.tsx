@@ -17,8 +17,15 @@ import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { readRecoveryToken } from "../reset-password-utils";
 import styles from "./ResetPasswordMain.module.scss";
 
+/* O que o cartão mostra: o formulário, o aviso de link inválido ou a senha trocada. */
 type ViewState = "form" | "invalidToken" | "success";
 
+/*
+ * A página do link de recuperação de senha: lê o token do #token=… e o tira
+ * do endereço, e então pede a senha nova. Sem token, ou com um token que a
+ * API recusa, oferece pedir um novo e-mail; depois de trocar, leva ao Entrar.
+ * Ao mudar de tela, o foco vai para a mensagem, para o leitor de tela lê-la.
+ */
 export default function ResetPasswordMain() {
   const { openAccountView } = usePanels();
   const [token, setToken] = useState<string | null>(null);
@@ -58,6 +65,7 @@ export default function ResetPasswordMain() {
     if (view !== "form") feedbackRef.current?.focus();
   }, [view]);
 
+  /* Mexer num campo apaga o erro dele e o erro geral do formulário. */
   function handleChange(event: ChangeEvent<HTMLFormElement>) {
     if (!(event.target instanceof HTMLInputElement)) return;
 
@@ -66,6 +74,11 @@ export default function ResetPasswordMain() {
     setFormError(null);
   }
 
+  /*
+   * Confere a regra da senha e a confirmação antes de chamar a API. Os erros
+   * que a API devolve voltam para os campos; um token recusado leva ao aviso
+   * de link inválido.
+   */
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting || !token) return;

@@ -13,4 +13,8 @@ export const LOADER_DONE = "done";
  */
 export const LOADER_RUNNING = "running";
 
+/*
+ * O CSS que o <noscript> do layout põe na página: sem JavaScript ninguém tira
+ * a tela de carregamento, e ela cobriria o site para sempre.
+ */
 export const loaderNoScript = "[data-loader-screen]{display:none!important}";

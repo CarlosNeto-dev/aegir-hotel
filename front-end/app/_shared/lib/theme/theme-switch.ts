@@ -18,18 +18,33 @@ import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
  * controles ([data-theme-control]) ganham aria-disabled até o fim.
  */
 
+/* Os dois temas do site, escritos no data-theme do <html>. */
 export type Theme = "light" | "dark";
 
+/* A revelação em curso: a transição, a troca de tema dela e a animação do círculo. */
+type Wipe = { transition: ViewTransition; finish: () => void; animation: Animation | null };
+
+/* `saved` diz se foi escolha da pessoa (vai para o localStorage) ou só o sistema mudando. */
+type ThemeListener = (theme: Theme, saved: boolean) => void;
+
+/* A chave do tema no localStorage. */
 export const THEME_KEY = "theme";
+
+/* Os controles de tema, que ficam aria-disabled enquanto uma troca roda. */
 export const THEME_CONTROL = "[data-theme-control]";
 
+/* A duração e a curva do círculo, antes da velocidade dos Ajustes. */
 const REVEAL_MS = 900;
 const REVEAL_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 
+/* A página que troca peça por peça, e cada peça dela. */
 const CASCADE_PAGE = "[data-theme-cascade]";
 const THEME_PIECE = "[data-theme-piece]";
-// A peça mais longe do controle começa CASCADE_SPREAD_MS depois da mais perto;
-// cada uma leva até CASCADE_MS (a cor e a faixa de luz, no _theme-switch.scss).
+
+/*
+ * A peça mais longe do controle começa CASCADE_SPREAD_MS depois da mais perto;
+ * cada uma leva até CASCADE_MS (a cor e a faixa de luz, no _theme-switch.scss).
+ */
 const CASCADE_SPREAD_MS = 480;
 const CASCADE_MS = 900;
 
@@ -43,22 +58,24 @@ const CASCADE_MS = 900;
  */
 const OFFSET_TRANSITIONS = /SamsungBrowser\//;
 
-// O que recebe clique durante a revelação (o Chrome manda todo clique para o <html>).
+/* O que recebe clique durante a revelação (o Chrome manda todo clique para o <html>). */
 const WIPE_CONTROL =
   "a[href], button, input, select, textarea, label, summary, [role='button'], [role='tab'], [tabindex]:not([tabindex='-1'])";
 
-type Wipe = { transition: ViewTransition; finish: () => void; animation: Animation | null };
-
+/*
+ * O estado da troca, um só para a página inteira:
+ * - wipe: o círculo no ar, ou null;
+ * - cascadeTimer: o fim da cascata no ar, ou 0;
+ * - busy: a trava, e quem precisa saber quando ela muda;
+ * - themeListeners: quem precisa saber que o tema mudou.
+ */
 let wipe: Wipe | null = null;
 let cascadeTimer = 0;
 let busy = false;
 const busyListeners = new Set<(busy: boolean) => void>();
-
-/* `saved` diz se foi escolha da pessoa (vai para o localStorage) ou só o sistema mudando. */
-type ThemeListener = (theme: Theme, saved: boolean) => void;
-
 const themeListeners = new Set<ThemeListener>();
 
+/* O tema que está valendo agora, lido do <html>. */
 export function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
@@ -73,15 +90,18 @@ export function savedTheme(): Theme | null {
   }
 }
 
+/* O tema que o sistema pede (prefers-color-scheme). */
 export function systemTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-export function isThemeBusy() {
+/* Uma troca está no ar agora? */
+export function isThemeBusy(): boolean {
   return busy;
 }
 
-export function onThemeBusy(listener: (busy: boolean) => void) {
+/* Avisa quando a trava liga ou desliga. Devolve a função que desliga o aviso. */
+export function onThemeBusy(listener: (busy: boolean) => void): () => void {
   busyListeners.add(listener);
   return () => {
     busyListeners.delete(listener);
@@ -99,7 +119,8 @@ export function onThemeChange(listener: ThemeListener): () => void {
   };
 }
 
-function setBusy(on: boolean) {
+/* Liga ou desliga a trava, no estado, nos controles e em quem escuta. */
+function setBusy(on: boolean): void {
   busy = on;
   document.querySelectorAll(THEME_CONTROL).forEach((control) => {
     if (on) control.setAttribute("aria-disabled", "true");
@@ -109,7 +130,7 @@ function setBusy(on: boolean) {
 }
 
 /* Muda o tema já, sem animação. `save: false` quando é o sistema que mudou. */
-export function applyTheme(value: Theme, save = true) {
+export function applyTheme(value: Theme, save = true): void {
   document.documentElement.dataset.theme = value;
   if (save) {
     try {
@@ -121,8 +142,12 @@ export function applyTheme(value: Theme, save = true) {
   themeListeners.forEach((listener) => listener(value, save));
 }
 
-/* De onde o círculo nasce: o centro do controle; sem ele, o centro da tela. */
-function revealOrigin(origin?: Element | null) {
+/*
+ * De onde o círculo nasce: o centro do controle; sem ele, o centro da tela.
+ * O raio vai até o canto mais distante, para no fim o círculo cobrir a tela
+ * inteira.
+ */
+function revealOrigin(origin?: Element | null): { x: number; y: number; radius: number } {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const box = origin?.getBoundingClientRect();
@@ -130,12 +155,12 @@ function revealOrigin(origin?: Element | null) {
   const y = box?.height ? box.top + box.height / 2 : height / 2;
   const cx = Math.min(Math.max(x, 0), width);
   const cy = Math.min(Math.max(y, 0), height);
-  // Até o canto mais distante: no fim o círculo cobre a tela inteira.
   const radius = Math.ceil(Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))) + 2;
   return { x: Math.round(cx), y: Math.round(cy), radius };
 }
 
-function endCascade() {
+/* Fecha a cascata: tira as marcas, as faixas de luz e os atrasos, e solta a trava. */
+function endCascade(): void {
   window.clearTimeout(cascadeTimer);
   cascadeTimer = 0;
   document.documentElement.removeAttribute("data-theme-cascade-run");
@@ -149,7 +174,7 @@ function endCascade() {
  * uma faixa de luz. O tema muda de uma vez; quem anima é o CSS, com as
  * transições ligadas por data-theme-cascade-run antes de as cores mudarem.
  */
-function cascade(value: Theme, origin?: Element | null) {
+function cascade(value: Theme, origin?: Element | null): void {
   const root = document.documentElement;
   const pace = savedPace(1);
   const spot = revealOrigin(origin);
@@ -178,8 +203,12 @@ function cascade(value: Theme, origin?: Element | null) {
   cascadeTimer = window.setTimeout(endCascade, (CASCADE_SPREAD_MS + CASCADE_MS) * pace + 60);
 }
 
-/* O controle que está sob o ponto, pela geometria (testar o ponto logo depois de pular a transição trava o Chrome). */
-function controlAt(x: number, y: number) {
+/*
+ * O controle que está sob o ponto, pela geometria (testar o ponto logo depois
+ * de pular a transição trava o Chrome). Na ordem do documento, o último que
+ * contém o ponto é o mais interno ou o que flutua por cima.
+ */
+function controlAt(x: number, y: number): HTMLElement | null {
   let found: HTMLElement | null = null;
   document.querySelectorAll<HTMLElement>(WIPE_CONTROL).forEach((node) => {
     if ((node as HTMLButtonElement).disabled || node.closest("[inert], [aria-hidden='true']")) return;
@@ -187,7 +216,6 @@ function controlAt(x: number, y: number) {
     if (!box.width || !box.height) return;
     if (x < box.left || x > box.right || y < box.top || y > box.bottom) return;
     if (getComputedStyle(node).visibility === "hidden") return;
-    // Na ordem do documento, o último que contém o ponto é o mais interno ou o que flutua por cima.
     found = node;
   });
   return found as HTMLElement | null;
@@ -198,7 +226,7 @@ function controlAt(x: number, y: number) {
  * troca na hora e repassa o clique a ele. Um clique num controle de tema é
  * ignorado: a revelação segue até o fim.
  */
-function onWipeClick(event: MouseEvent) {
+function onWipeClick(event: MouseEvent): void {
   if (!wipe || event.target !== document.documentElement) return;
   event.preventDefault();
   event.stopPropagation();
@@ -208,11 +236,13 @@ function onWipeClick(event: MouseEvent) {
   control?.click();
 }
 
-function onWipeInterrupt() {
+/* Uma roda ou um toque durante a revelação termina a troca na hora. */
+function onWipeInterrupt(): void {
   if (wipe) settleTheme();
 }
 
-function listenWipe(on: boolean) {
+/* Liga ou desliga as escutas de clique, roda e toque da revelação. */
+function listenWipe(on: boolean): void {
   if (on) {
     window.addEventListener("click", onWipeClick, true);
     window.addEventListener("wheel", onWipeInterrupt, { capture: true, passive: true });
@@ -224,7 +254,13 @@ function listenWipe(on: boolean) {
   }
 }
 
-function circleReveal(value: Theme, origin?: Element | null) {
+/*
+ * O círculo pela View Transition: a tela nova aparece por um clip-path que
+ * cresce a partir de `origin`. Se a transição não começa, o tema troca na
+ * hora. A trava só cai quando esta revelação acabou de verdade, e não
+ * quando outra já tomou o lugar dela.
+ */
+function circleReveal(value: Theme, origin?: Element | null): void {
   const root = document.documentElement;
   let done = false;
   const update = () => {
@@ -278,7 +314,6 @@ function circleReveal(value: Theme, origin?: Element | null) {
         listenWipe(false);
         root.removeAttribute("data-theme-wipe");
       }
-      // A trava só cai quando esta revelação acabou de verdade.
       if (!wipe && !cascadeTimer) setBusy(false);
     });
 }
@@ -289,7 +324,7 @@ function drawsTransitionsOffset(): boolean {
 }
 
 /* Termina na hora a troca que estiver no ar (o círculo ou a cascata). */
-export function settleTheme() {
+export function settleTheme(): void {
   if (wipe) {
     const running = wipe;
     wipe = null;

@@ -4,8 +4,13 @@ import { useEffect, useRef } from "react";
 import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
 import styles from "./TouchEffect.module.scss";
 
+/* Quanto tempo a marca de um toque fica na página antes de ser removida. */
 const LIFETIME_MS = 900;
 
+/*
+ * O efeito de toque dos Ajustes: cada toque na tela deixa uma marca no ponto
+ * tocado. Só reage a dedo (pointerType "touch"), e some com a forma "none".
+ */
 export default function TouchEffect() {
   const { settings } = useSettings();
   const shape = settings.touch;

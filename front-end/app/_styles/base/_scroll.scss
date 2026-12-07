@@ -11,6 +11,8 @@ html {
   outline: none;
 }
 
+// As regras que o Lenis pede para a rolagem suave dele (as classes lenis-*
+// são escritas por ele no <html>).
 html.lenis,
 html.lenis body {
   height: auto;

@@ -14,6 +14,7 @@ export type TvBookingRequest = { code: string | null };
  */
 let pending: TvBookingRequest | null = null;
 
+/* Guarda o pedido antes da troca para a landing; um pedido novo substitui o antigo. */
 export function requestTvBooking(request: TvBookingRequest): void {
   pending = request;
 }
