@@ -32,6 +32,10 @@ export type AppearanceChange = {
   phrase?: string | null;
 };
 
+/*
+ * Os resultados já lidos: a tela só sabe se deu certo, nunca o status HTTP.
+ * A troca não devolve a aparência; quem chamou já sabe o que mudou.
+ */
 export type AppearanceResult = { ok: true; appearance: Appearance } | { ok: false };
 
 export type ChangeResult = { ok: true } | { ok: false };

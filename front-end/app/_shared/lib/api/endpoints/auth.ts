@@ -22,8 +22,9 @@ export type FieldErrors = Partial<Record<FormField | "form", string>>;
 /*
  * Cada chamada devolve o resultado já interpretado: a tela só precisa saber
  * se deu certo e, se não, o que mostrar. O status HTTP fica aqui dentro.
+ * No login, credentials diz que a API recusou a combinação de e-mail e senha
+ * (401), e não a rede ou o servidor.
  */
-/* credentials diz que a API recusou a combinação de e-mail e senha (401), e não a rede ou o servidor. */
 export type LoginResult = { ok: true } | { ok: false; message: string; credentials: boolean };
 
 export type RegisterResult = { ok: true } | { ok: false; errors: FieldErrors };
@@ -199,12 +200,11 @@ export async function fetchSessionUser(): Promise<SessionUser | null> {
 
 /*
  * Sair. A API apaga os cookies da sessão. Mesmo que a rede falhe, a tela
- * volta para visitante: deixar alguém "preso" logado seria pior.
+ * volta para visitante: deixar alguém "preso" logado seria pior. Sem rede,
+ * a sessão expira sozinha no servidor.
  */
 export async function logout(): Promise<void> {
   try {
     await client.POST("/api/auth/logout");
-  } catch {
-    // Sem rede: a sessão expira sozinha no servidor.
-  }
+  } catch {}
 }

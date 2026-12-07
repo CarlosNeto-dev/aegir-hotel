@@ -25,7 +25,10 @@ import { hasSessionHint, setSessionHint, toGuest, type Guest } from "../auth-uti
  */
 type AuthStatus = "loading" | "ready";
 
-/* Por que o login falhou: a frase e se foi a combinação de e-mail e senha (a tela marca os dois campos). */
+/*
+ * Por que o login falhou: a frase e se foi a combinação de e-mail e senha
+ * (a tela marca os dois campos).
+ */
 export type SignInFailure = { message: string; credentials: boolean };
 
 /*
@@ -49,7 +52,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 /*
  * A sessão do site inteiro. Os cookies HttpOnly guardam o login, e o
  * JavaScript não consegue lê-los: por isso, ao abrir o site, a única forma de
- * saber quem está logado é perguntar à API (GET /api/auth/me).
+ * saber quem está logado é perguntar à API (GET /api/auth/me). Quem nunca
+ * entrou neste navegador (sem a marca da sessão) é visitante sem perguntar.
+ *
+ * Um visitante também recebe 401 no /me ao abrir o site; por isso a sessão
+ * só conta como encerrada quando havia alguém logado (guestRef, lido pelo
+ * aviso de sessão vencida, que é assinado uma vez só). Quem pediu para sair
+ * não deve ver "Sua sessão terminou" se o logout precisar renovar a sessão e
+ * ela já tiver acabado: o signOut limpa o guestRef antes de chamar a API.
  */
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [guest, setGuest] = useState<Guest | null>(null);
@@ -61,8 +71,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     guestRef.current = guest;
   }, [guest]);
 
-  // Um visitante também recebe 401 no /me ao abrir o site; só conta como
-  // sessão encerrada quando havia alguém logado.
   useEffect(
     () =>
       onSessionExpired(() => {
@@ -75,7 +83,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  // Quem nunca entrou neste navegador é visitante sem perguntar à API.
   useEffect(() => {
     let active = true;
 
@@ -108,8 +115,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   }, []);
 
-  // Quem pediu para sair não deve ver "Sua sessão terminou" se o logout
-  // precisar renovar a sessão e ela já tiver acabado.
   const signOut = useCallback(async () => {
     guestRef.current = null;
     setSessionHint(false);
@@ -125,6 +130,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/*
+ * A sessão para qualquer componente. Fora do AuthProvider é erro de
+ * montagem, então falha alto em vez de devolver um visitante falso.
+ */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

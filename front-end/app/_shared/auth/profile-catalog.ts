@@ -31,26 +31,35 @@ export const SKY_ICONS = [
   { id: "sky-compass", label: "Rosa celeste" },
 ] as const;
 
+/* O id de um ícone, tirado das duas listas: um ícone novo entra no tipo sozinho. */
 export type ProfileIconId =
   | (typeof LINE_ICONS)[number]["id"]
   | (typeof SKY_ICONS)[number]["id"];
 
+/* A família do ícone, que o avatar marca em data-kind. */
 export type IconFamily = "line" | "sky";
 
+/* Um Map com chave string, para também responder a um valor ainda não checado. */
 const ICON_LABELS = new Map<string, string>(
   [...LINE_ICONS, ...SKY_ICONS].map((icon) => [icon.id, icon.label]),
 );
 
 const SKY_IDS = new Set<string>(SKY_ICONS.map((icon) => icon.id));
 
+/*
+ * O valor é um ícone que este site desenha? Um código que chega da API passa
+ * por aqui antes de virar foto de perfil.
+ */
 export function isProfileIconId(value: unknown): value is ProfileIconId {
   return typeof value === "string" && ICON_LABELS.has(value);
 }
 
+/* O nome do ícone em português; na falta dele, o próprio id. */
 export function iconLabel(id: ProfileIconId): string {
   return ICON_LABELS.get(id) ?? id;
 }
 
+/* A família do ícone: tudo que não é do céu é de traço único. */
 export function iconFamily(id: ProfileIconId): IconFamily {
   return SKY_IDS.has(id) ? "sky" : "line";
 }
@@ -75,6 +84,10 @@ export type CoverPhotoId = (typeof COVER_PHOTOS)[number]["id"];
 
 const COVER_IDS = new Set<string>(COVER_PHOTOS.map((photo) => photo.id));
 
+/*
+ * O valor é uma das fotos fixas da capa? As duas da capa automática não
+ * contam: elas não são uma escolha da lista.
+ */
 export function isCoverPhotoId(value: unknown): value is CoverPhotoId {
   return typeof value === "string" && COVER_IDS.has(value);
 }

@@ -13,8 +13,11 @@ import styles from "./ForgotPassword.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
-/* O formulário usa noValidate: quem explica o erro é o site, em português,
-   e não o balão do navegador (que muda de idioma e some sozinho). */
+/*
+ * Esqueci a senha: pede o link de troca por e-mail. O formulário usa
+ * noValidate: quem explica o erro é o site, em português, e não o balão do
+ * navegador (que muda de idioma e some sozinho).
+ */
 export default function ForgotPassword({ onNavigate }: ViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);

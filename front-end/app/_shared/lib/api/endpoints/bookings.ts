@@ -23,6 +23,10 @@ export type Booking = {
   accommodation: { code: string; name: string; photoUrl: string };
 };
 
+/*
+ * O cancelamento já lido. O status só vem no 404 e no 409, as recusas que
+ * dizem algo sobre a própria reserva; sem ele, foi rede ou servidor.
+ */
 export type CancelBookingResult =
   | { ok: true; booking: Booking }
   | { ok: false; message: string; status: 404 | 409 }
@@ -30,6 +34,18 @@ export type CancelBookingResult =
 
 /* Uma página da lista. nextCursor é null na última. */
 export type BookingsPage = { bookings: Booking[]; nextCursor: string | null };
+
+/* O pedido de uma reserva, com os nomes da tela. */
+export type BookingRequest = { code: string; checkIn: string; checkOut: string; guests: number };
+
+/*
+ * A resposta já lida: a tela nunca olha o status HTTP. "unavailable" é o
+ * 409 (não há suíte livre nessas datas), "signedOut" o 401 que sobrou depois
+ * da renovação da sessão, e "error" todo o resto, rede caída incluída.
+ */
+export type BookingResult =
+  | { ok: true; booking: Booking }
+  | { ok: false; reason: "unavailable" | "signedOut" | "error" };
 
 /* Quantas reservas cada página traz (a API aceita de 1 a 50). */
 export const BOOKINGS_PAGE_SIZE = 10;
@@ -90,18 +106,6 @@ export async function fetchNextBooking(): Promise<Booking | null> {
   if (!data) throw new Error(`A próxima estadia respondeu ${response.status}.`);
   return toBooking(data);
 }
-
-/* O pedido de uma reserva, com os nomes da tela. */
-export type BookingRequest = { code: string; checkIn: string; checkOut: string; guests: number };
-
-/*
- * A resposta já lida: a tela nunca olha o status HTTP. "unavailable" é o
- * 409 (não há suíte livre nessas datas), "signedOut" o 401 que sobrou depois
- * da renovação da sessão, e "error" todo o resto, rede caída incluída.
- */
-export type BookingResult =
-  | { ok: true; booking: Booking }
-  | { ok: false; reason: "unavailable" | "signedOut" | "error" };
 
 /*
  * Pede a reserva. Ela nasce PENDENTE na API; o valor que vale é o

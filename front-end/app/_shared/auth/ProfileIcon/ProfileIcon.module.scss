@@ -1,4 +1,3 @@
-// O traço não engrossa quando o círculo cresce (header, painel, TV).
 .root {
   display: block;
   width: 100%;
@@ -10,6 +9,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 
+  // O traço não engrossa quando o círculo cresce (header, painel, TV).
   * {
     vector-effect: non-scaling-stroke;
   }

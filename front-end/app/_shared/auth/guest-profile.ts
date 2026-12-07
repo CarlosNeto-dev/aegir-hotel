@@ -26,6 +26,7 @@ export type AvatarChoice =
   | { kind: "icon"; id: ProfileIconId }
   | { kind: "upload"; src: string };
 
+/* O perfil que o header e o painel desenham: a frase, a capa e a foto. */
 export type GuestProfile = {
   phrase: string;
   cover: CoverChoice;

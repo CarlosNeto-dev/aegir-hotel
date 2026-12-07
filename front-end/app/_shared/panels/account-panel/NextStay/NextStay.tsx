@@ -45,7 +45,7 @@ export default function NextStay({ booking, sizes, onOpen }: NextStayProps) {
     return () => clearTimeout(timer);
   }, [booking]);
 
-  // Fechada de vez: sai da página. Só a transição da própria faixa conta.
+  /* Fechada de vez: sai da página. Só a transição da própria faixa conta. */
   function settle(event: TransitionEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget && !open) setShown(null);
   }

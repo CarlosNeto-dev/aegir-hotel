@@ -3,6 +3,7 @@ import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
 /* Um ponto na tela, em px a partir do canto da janela. */
 export type Point = { x: number; y: number };
 
+/* Só o canto de uma caixa: basta para medir de onde ela cresce. */
 type Box = { left: number; top: number };
 
 /*

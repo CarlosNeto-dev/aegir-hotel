@@ -18,8 +18,13 @@ import {
  */
 export type SwapMode = "enter" | "leave";
 
+/* A troca pedida no prepare(), à espera de o React trocar o conteúdo. */
 type Plan = { origin: Element | null; mode: SwapMode };
 
+/*
+ * O que o componente liga: a parte que troca (target), as duas camadas das
+ * cópias (under e over) e o prepare(), chamado logo antes da mudança.
+ */
 export type SwapMotion<T extends HTMLElement> = {
   target: RefObject<T | null>;
   under: RefObject<T | null>;
@@ -36,6 +41,12 @@ export type SwapMotion<T extends HTMLElement> = {
  * troca congela o que se vê naquele quadro: nada pula nem pisca. Com
  * waitForImages, o novo só entra quando as fotos dele já podem ser
  * desenhadas; até lá, a cópia do velho fica.
+ *
+ * Os cards e a escolha não se cobrem inteiros: o velho esmaece junto, senão
+ * sobraria embaixo. A capa e a foto nova cobrem a parte inteira: o velho fica
+ * parado por baixo e só sai quando o novo acabou de entrar. Uma troca
+ * interrompida deixa as cópias na fila, e a próxima as leva. Se o painel
+ * fecha no meio de uma troca, nada mais anda depois disso.
  */
 export function useSwapMotion<T extends HTMLElement>(
   trigger: unknown,
@@ -104,18 +115,12 @@ export function useSwapMotion<T extends HTMLElement>(
       const old = waiting.current;
       const enter = playEnter(element, kind, origin, quiet);
 
-      // Os cards e a escolha não se cobrem inteiros: o velho esmaece, senão sobraria embaixo.
       if (kind === "view") {
         waiting.current = [];
         old.forEach((copy) => playLeave(copy, null, quiet));
         return;
       }
 
-      /*
-       * A capa e a foto nova cobrem a parte inteira: o velho fica parado
-       * por baixo e só sai quando o novo acabou de entrar. Uma troca
-       * interrompida deixa as cópias na fila, e a próxima as leva.
-       */
       enter.finished
         .then(() => {
           if (turn.current !== id) return;
@@ -126,7 +131,6 @@ export function useSwapMotion<T extends HTMLElement>(
     });
   }, [trigger, kind, waitForImages]);
 
-  // O painel fechou no meio de uma troca: nada mais anda depois disso.
   useLayoutEffect(() => still, [still]);
 
   return { target, under, over, prepare };

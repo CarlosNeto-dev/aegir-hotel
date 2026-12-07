@@ -2,6 +2,7 @@ import type { HTMLAttributes, HTMLInputTypeAttribute } from "react";
 import type { FormField } from "@/app/_shared/lib/api/endpoints/auth";
 import { PASSWORD_RULE } from "./account-rules";
 
+/* Um campo dos formulários da conta, como o AccountField o desenha. */
 export type AccountFieldConfig = {
   name: string;
   label: string;
@@ -16,6 +17,10 @@ export type AccountFieldConfig = {
   maxLength?: number;
 };
 
+/*
+ * Os campos do Entrar. A senha é current-password, para o navegador oferecer
+ * a que já guardou (no cadastro é new-password).
+ */
 export const SIGN_IN_FIELDS = [
   {
     name: "email",
@@ -59,6 +64,7 @@ export const SIGN_UP_FIELDS = [
   },
 ] as const satisfies readonly (AccountFieldConfig & { name: FormField })[];
 
+/* O campo do Esqueci a senha: só o e-mail da conta, para onde vai o link. */
 export const FORGOT_PASSWORD_FIELDS = [
   {
     name: "email",

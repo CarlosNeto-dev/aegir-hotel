@@ -27,14 +27,6 @@ type ViewProps = { onNavigate: (view: AccountView) => void };
 const COVER_SIZES = "(min-width: 2560px) 72rem, (min-width: 768px) 40rem, 100vw";
 
 /* Os ícones dos blocos e dos botões da capa, no mesmo traço do site. */
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
 const ICONS = {
   payments: "M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3zM9 8h6M9 11.5h6M9 15h3",
   account: "M12 4.9a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2zM4.5 20c1.4-3.6 4.2-5.2 7.5-5.2s6.1 1.6 7.5 5.2",
@@ -43,14 +35,23 @@ const ICONS = {
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
 } as const;
 
+/* Um desses ícones, decorativo: o texto ao lado (ou o aria-label) já diz o que é. */
+function Icon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
 /*
  * A capa: a foto enviada, uma foto do Aegir ou a automática, que tem as
  * duas fotos e deixa o CSS mostrar a do tema (dia ou noite) sem esperar o
- * React.
+ * React. A enviada usa <img>: é um endereço blob: deste navegador, e o
+ * next/image não teria o que otimizar.
  */
 function Cover({ choice }: { choice: CoverChoice }) {
   if (choice.kind === "upload") {
-    // Um endereço blob: deste navegador: o next/image não teria o que otimizar.
     return <img className={styles.coverImage} src={choice.src} alt="" />;
   }
 
@@ -91,7 +92,7 @@ export default function SignedIn({ onNavigate }: ViewProps) {
 
   if (!guest) return null;
 
-  // As páginas ficam atrás do painel, então ele fecha antes de ir.
+  /* As páginas ficam atrás do painel, então ele fecha antes de ir. */
   function goTo(page: string) {
     close();
     router.push(page);
@@ -99,7 +100,7 @@ export default function SignedIn({ onNavigate }: ViewProps) {
 
   const openBookings = () => goTo(PAGES.myBookings);
 
-  // A escolha nasce do botão clicado; trocar de uma escolha para a outra também.
+  /* A escolha nasce do botão clicado; trocar de uma escolha para a outra também. */
   function openPicker(mode: PickerMode, opener: HTMLElement) {
     if (picking === mode) return;
     view.prepare(opener, "enter");
@@ -113,8 +114,10 @@ export default function SignedIn({ onNavigate }: ViewProps) {
     requestAnimationFrame(() => opener?.focus());
   }
 
-  // A capa ou a foto nova entra por cima da antiga, que esmaece por baixo.
-  // Se a API recusar, a volta para a antiga é suave do mesmo jeito.
+  /*
+   * A capa ou a foto nova entra por cima da antiga, que esmaece por baixo.
+   * Se a API recusar, a volta para a antiga é suave do mesmo jeito.
+   */
   function changeProfile(change: ProfileChange, origin?: Element | null) {
     const prepare = () => {
       if (change.cover) coverSwap.prepare(origin, "enter");

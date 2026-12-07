@@ -29,10 +29,12 @@ export function lessMotion(): boolean {
   return typeof window.matchMedia === "function" && prefersLessMotion();
 }
 
+/* Um tempo do protótipo no ritmo que a pessoa escolheu nos Ajustes. */
 export function paced(ms: number): number {
   return Math.round(ms * savedPace(1));
 }
 
+/* Quanto esperar a API antes de acender a luz da borda. */
 export function lightDelay(): number {
   return paced(LIGHT_DELAY);
 }

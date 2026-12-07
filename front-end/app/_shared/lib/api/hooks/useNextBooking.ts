@@ -12,7 +12,9 @@ import { fetchNextBooking, type Booking } from "../endpoints/bookings";
  * não chega fica a da abertura anterior, para a faixa não piscar; fechado,
  * nada é pedido. Sem ninguém logado, sem estadia (204) ou com erro, devolve
  * null e o painel fica como sempre: um lembrete não merece aviso de erro.
- * `generation` descarta a resposta atrasada de uma conta anterior.
+ * `generation` descarta a resposta atrasada de uma conta anterior, e trocar
+ * de conta (ou sair) apaga na hora a estadia guardada, que era de outra
+ * pessoa.
  */
 export function useNextBooking(active: boolean): Booking | null {
   const { guest } = useAuth();
@@ -24,7 +26,6 @@ export function useNextBooking(active: boolean): Booking | null {
   useEffect(() => {
     const current = ++generation.current;
 
-    // Outra conta (ou ninguém): a estadia guardada era de outra pessoa.
     if (owner.current !== email) {
       owner.current = email;
       setBooking(null);

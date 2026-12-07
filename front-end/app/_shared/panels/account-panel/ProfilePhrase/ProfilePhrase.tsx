@@ -13,6 +13,7 @@ const PLACEHOLDER = "Escreva uma frase sobre você";
 
 const NOT_SAVED = "Não deu para salvar a frase. Tente de novo.";
 
+/* O lápis ao lado da frase, decorativo: o aria-label do botão já diz a ação. */
 function IconPen() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -55,8 +56,10 @@ export default function ProfilePhrase({ value, onSave }: ProfilePhraseProps) {
     setFailed(!(await onSave(phrase)));
   }
 
-  // O campo some ao terminar, e o navegador pode mandar um blur nessa hora:
-  // o segundo término (um Esc seguido do blur) é ignorado.
+  /*
+   * O campo some ao terminar, e o navegador pode mandar um blur nessa hora:
+   * o segundo término (um Esc seguido do blur) é ignorado.
+   */
   function finish(shouldSave: boolean) {
     if (finished.current) return;
     finished.current = true;
@@ -70,7 +73,7 @@ export default function ProfilePhrase({ value, onSave }: ProfilePhraseProps) {
     finish(true);
   }
 
-  // O Esc do campo é só do campo: sem isto, o painel inteiro fecharia.
+  /* O Esc do campo é só do campo: sem isto, o painel inteiro fecharia. */
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
     event.preventDefault();

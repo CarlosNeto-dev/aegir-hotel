@@ -51,6 +51,7 @@ let loading: Promise<void> | null = null;
 let forgotLocal = false;
 const listeners = new Set<() => void>();
 
+/* Avisa cada assinante (o useSyncExternalStore do header e do painel). */
 function emit(): void {
   listeners.forEach((listener) => listener());
 }
@@ -74,7 +75,8 @@ function reset(email: string): void {
 /*
  * O perfil antigo ficava no localStorage até a API ter os campos. Agora ele
  * vive na conta; as cópias velhas (fotos inteiras em texto) só ocupariam
- * espaço, então saem uma vez por visita.
+ * espaço, então saem uma vez por visita. Sem acesso ao armazenamento não há
+ * o que limpar.
  */
 function forgetLocalProfiles(): void {
   if (forgotLocal) return;
@@ -83,9 +85,7 @@ function forgetLocalProfiles(): void {
   try {
     const keys = Object.keys(localStorage).filter((key) => key.startsWith(LOCAL_PREFIX));
     keys.forEach((key) => localStorage.removeItem(key));
-  } catch {
-    // Sem acesso ao armazenamento não há o que limpar.
-  }
+  } catch {}
 }
 
 /* Lê os bytes de cada foto enviada e cria o endereço que o <img> usa. */
@@ -105,6 +105,11 @@ async function readUploads(appearance: Appearance): Promise<UploadSources> {
   return uploads;
 }
 
+/*
+ * Lê o perfil da conta na API. Se outra conta entrou, ou a pessoa mudou algo
+ * enquanto esperava (version), a leitura é descartada e os endereços das
+ * fotos criados para ela são soltos.
+ */
 async function fetchProfile(email: string): Promise<void> {
   forgetLocalProfiles();
   const version = state.version;
@@ -164,7 +169,7 @@ async function send(change: ProfileChange): Promise<SaveFailure | null> {
  */
 function revert(previous: GuestProfile, optimistic: GuestProfile, beforeRevert?: () => void): void {
   const current = state.profile;
-  const next: GuestProfile = {
+  const next = {
     phrase: current.phrase === optimistic.phrase ? previous.phrase : current.phrase,
     cover: current.cover === optimistic.cover ? previous.cover : current.cover,
     avatar: current.avatar === optimistic.avatar ? previous.avatar : current.avatar,

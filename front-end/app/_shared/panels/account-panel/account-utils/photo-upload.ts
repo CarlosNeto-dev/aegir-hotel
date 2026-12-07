@@ -1,13 +1,17 @@
+/*
+ * Depois de reduzir: o lado maior e o peso que a API aceita (ADR 0023 do
+ * back-end).
+ */
+export type UploadLimit = { side: number; maxBytes: number };
+
+/* Grava o canvas num formato e qualidade; null quando o navegador não consegue. */
+export type Encode = (type: string, quality: number) => Promise<Blob | null>;
+
 /* Os formatos que a foto enviada pode ter, e o limite antes de reduzir. */
 export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
-/*
- * Depois de reduzir: o lado maior e o peso que a API aceita (ADR 0023 do
- * back-end). A foto de perfil é pequena, a capa é larga.
- */
-export type UploadLimit = { side: number; maxBytes: number };
-
+/* A foto de perfil é pequena, a capa é larga. */
 export const UPLOAD_LIMITS = {
   avatar: { side: 320, maxBytes: 100 * 1024 },
   cover: { side: 960, maxBytes: 300 * 1024 },
@@ -17,9 +21,6 @@ export const UPLOAD_HINT = "JPG, PNG ou WebP, até 5 MB";
 
 /* Do melhor para o mais leve: uma foto cheia de detalhe desce até caber. */
 const QUALITIES = [0.86, 0.76, 0.64, 0.5];
-
-/* Grava o canvas num formato e qualidade; null quando o navegador não consegue. */
-export type Encode = (type: string, quality: number) => Promise<Blob | null>;
 
 /*
  * Checa o arquivo antes de ler: o tipo e o tamanho. Devolve a frase do erro,
