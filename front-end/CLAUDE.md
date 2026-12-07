@@ -410,7 +410,9 @@ before claiming the production image is green.
     `RELEASE_MS`, and a quick tap nudges the circle. The states live in the
     pure `hold-machine.ts` (idle → holding → sending → done | failed). 201:
     green (`--color-success-fill`), "Reserva solicitada ✓" and a link to
-    `/minhas-reservas`. 409 or an error: red (`--color-error-fill`), shake
+    `/minhas-reservas`. The `alive` effect sets the flag on mount too, so
+    React's StrictMode double mount in `next dev` does not drop the 201.
+    409 or an error: red (`--color-error-fill`), shake
     and `navigator.vibrate`, back to rest after `FAILED_MS` (2.6 s). A 401
     returns to rest and opens Entrar. Signed out, the first press opens
     Entrar (no hold). The pill state is reborn per stay (`key`), so a new

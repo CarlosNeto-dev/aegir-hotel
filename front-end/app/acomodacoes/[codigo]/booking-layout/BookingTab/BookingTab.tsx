@@ -132,12 +132,13 @@ function StayPill({
   /* Num lugar de fora, o resumo só fica enquanto a aba está em cima; descendo, o pé volta ao aviso. */
   const placedInfo = infoSlot === undefined ? info : up && infoSlot ? createPortal(info, infoSlot) : null;
 
-  useEffect(
-    () => () => {
+  /* A montagem religa a bandeira: no StrictMode o React desmonta e monta de novo, e só a limpeza a deixaria em false. */
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   useEffect(() => {
     if (state !== "failed") return;

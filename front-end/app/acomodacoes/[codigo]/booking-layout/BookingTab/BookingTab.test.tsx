@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 
@@ -138,6 +139,19 @@ describe("BookingTab", () => {
     expect(state()).toBe("done");
     expect(pill().textContent).toMatch(/Reserva solicitada/);
     expect(screen.getByRole("link", { name: /Minhas reservas/ }).getAttribute("href")).toBe("/minhas-reservas");
+  });
+
+  it("201 no StrictMode (o next dev monta duas vezes): a pílula também chega a reserva solicitada", async () => {
+    mocks.createBooking.mockResolvedValue({ ok: true, booking: {} });
+    const view = render(
+      <StrictMode>
+        <BookingTab suite={cliff} stay={valid} today={today} />
+      </StrictMode>,
+    );
+
+    await hold(screen.getByRole("button"), 1200);
+
+    expect(view.container.querySelector("[data-state]")?.getAttribute("data-state")).toBe("done");
   });
 
   it("409: vermelho, outras datas, e volta ao repouso em 2,6 s", async () => {
