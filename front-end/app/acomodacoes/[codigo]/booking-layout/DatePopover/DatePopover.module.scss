@@ -16,6 +16,15 @@
     padding: 1.6rem 1.4rem;
   }
 
+  // Qual ponta o próximo toque escolhe (chegada ou saída).
+  .step {
+    margin-bottom: 1.2rem;
+    color: var(--color-grey);
+    font: 500 1.1rem/1 var(--font-mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
   .head {
     @include row-center;
     justify-content: space-between;
@@ -138,6 +147,10 @@
 
     .head {
       margin-bottom: 1.2rem;
+    }
+
+    .step {
+      font-size: 1.4rem;
     }
 
     .month {

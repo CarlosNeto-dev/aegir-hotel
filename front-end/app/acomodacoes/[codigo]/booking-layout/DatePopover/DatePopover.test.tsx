@@ -16,6 +16,14 @@ afterEach(() => {
 });
 
 describe("DatePopover", () => {
+  it("diz no alto qual ponta está sendo escolhida", () => {
+    const view = render(<DatePopover field="checkIn" stay={STAY} today="2026-12-06" onPick={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("Escolha a chegada")).toBeTruthy();
+
+    view.rerender(<DatePopover field="checkOut" stay={STAY} today="2026-12-06" onPick={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("Escolha a saída")).toBeTruthy();
+  });
+
   it("Esc fecha devolvendo o foco ao campo", () => {
     const { dialog, onClose } = renderCalendar();
 

@@ -7,8 +7,8 @@ import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import DatePopover, { type DateField } from "@/app/acomodacoes/[codigo]/booking-layout/DatePopover/DatePopover";
 import GuestStepper from "@/app/acomodacoes/[codigo]/booking-layout/GuestStepper/GuestStepper";
 import SuiteChooser from "@/app/acomodacoes/[codigo]/booking-layout/SuiteChooser/SuiteChooser";
-import { formatShortDate } from "@/app/acomodacoes/[codigo]/booking-utils/booking-dates";
-import { canBook, pickDate, type Stay } from "@/app/acomodacoes/[codigo]/booking-utils/booking-state";
+import { formatStayRange } from "@/app/acomodacoes/[codigo]/booking-utils/booking-dates";
+import { canBook, nextDateStep, pickDate, type Stay } from "@/app/acomodacoes/[codigo]/booking-utils/booking-state";
 import styles from "./TvBookingPanel.module.scss";
 
 type TvBookingPanelProps = {
@@ -23,9 +23,7 @@ type TvBookingPanelProps = {
   footRef?: (node: HTMLDivElement | null) => void;
 };
 
-type Open = "suite" | DateField | null;
-
-const DATE_LABELS: Record<DateField, string> = { checkIn: "Chegada", checkOut: "Saída" };
+type Open = "suite" | "dates" | null;
 
 const HINT = "Escolha as datas para ver o total.";
 
@@ -38,40 +36,45 @@ const CLOSE_FALLBACK_MS = 700;
 
 /*
  * O painel "Sua reserva" da TV: as mesmas escolhas da cápsula do
- * computador, uma por linha, para o controle andar com ▲ ▼. A suíte, a
- * chegada, a saída e os hóspedes; embaixo, a pílula de reserva quando a
- * estadia vale e, antes disso, só o aviso (nenhum preço).
- * Chegada e Saída moram numa caixa, e o calendário abre em sanfona embaixo
- * delas, dentro do painel: de uma data para a outra a grade não pula de
- * lugar. Só a grade é o diálogo, então o controle ainda alcança as duas
- * linhas. A lista de suítes continua abrindo ao lado do painel.
- * calendar é o campo que a sanfona mostra: ele fica montado enquanto ela
- * fecha, para fechar animada.
+ * computador, uma por linha, para o controle andar com ▲ ▼. A suíte, as
+ * datas e os hóspedes; embaixo, a pílula de reserva quando a estadia vale e,
+ * antes disso, só o aviso (nenhum preço).
+ * As datas são um campo só: o calendário abre em sanfona embaixo dele, dentro
+ * do painel, escolhe a chegada (step) e depois a saída, sem pular de lugar.
+ * Só a grade é o diálogo, então o controle ainda alcança a linha. A lista de
+ * suítes continua abrindo ao lado do painel. mounted segura o calendário
+ * montado enquanto a sanfona fecha, para fechar animada.
  */
 export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, tab, footRef }: TvBookingPanelProps) {
   const [open, setOpen] = useState<Open>(null);
-  const [calendar, setCalendar] = useState<DateField | null>(null);
+  const [step, setStep] = useState<DateField>("checkIn");
+  const [mounted, setMounted] = useState(false);
   const rows = useRef<Partial<Record<Exclude<Open, null>, HTMLButtonElement | null>>>({});
   const titleId = useId();
   const guestsId = useId();
 
   const ready = canBook(stay, suite.capacity, todayInAthens());
-  const dateOpen = open === "checkIn" || open === "checkOut";
+  const dateOpen = open === "dates";
+  const range = formatStayRange(stay);
 
   useEffect(() => {
-    if (dateOpen || !calendar) return;
+    if (dateOpen || !mounted) return;
     if (prefersLessMotion()) {
-      setCalendar(null);
+      setMounted(false);
       return;
     }
-    const timer = window.setTimeout(() => setCalendar(null), CLOSE_FALLBACK_MS);
+    const timer = window.setTimeout(() => setMounted(false), CLOSE_FALLBACK_MS);
     return () => window.clearTimeout(timer);
-  }, [dateOpen, calendar]);
+  }, [dateOpen, mounted]);
 
+  /* As datas abrem sempre pela chegada. */
   function toggle(field: Exclude<Open, null>): void {
     const next = open === field ? null : field;
     setOpen(next);
-    if (next === "checkIn" || next === "checkOut") setCalendar(next);
+    if (next === "dates") {
+      setStep("checkIn");
+      setMounted(true);
+    }
   }
 
   /*
@@ -85,7 +88,7 @@ export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, t
 
   /* A sanfona acabou de fechar: o calendário sai. */
   function handleClosed(event: TransitionEvent<HTMLDivElement>): void {
-    if (event.target === event.currentTarget && !dateOpen) setCalendar(null);
+    if (event.target === event.currentTarget && !dateOpen) setMounted(false);
   }
 
   function close(returnFocus: boolean): void {
@@ -100,17 +103,17 @@ export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, t
     if (code !== suite.code) onSuite(code);
   }
 
-  /* Escolhida só a chegada, o calendário passa para a saída sem fechar. */
-  function handleDate(field: DateField, day: string): void {
-    const next = pickDate(stay, field, day);
+  /* Depois da chegada o mesmo calendário passa para a saída; escolhida a saída, fecha. */
+  function handleDate(day: string): void {
+    const next = pickDate(stay, step, day);
+    const after = nextDateStep(step, day, next);
     onStay(next);
 
-    if (next.checkIn && next.checkOut) {
-      setOpen(null);
-      rows.current.checkOut?.focus();
+    if (after) {
+      setStep(after);
     } else {
-      setOpen("checkOut");
-      setCalendar("checkOut");
+      setOpen(null);
+      rows.current.dates?.focus();
     }
   }
 
@@ -119,7 +122,7 @@ export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, t
    * se levasse, o calendário perderia o foco e fecharia (onBlur), e o click
    * logo depois o abriria de novo; a sanfona retraía e voltava.
    */
-  function row(field: Exclude<Open, null>, label: string, value: ReactNode, empty = false): ReactNode {
+  function row(field: Exclude<Open, null>, label: string, value: ReactNode, empty = false, name?: string): ReactNode {
     return (
       <button
         ref={(node) => {
@@ -131,6 +134,7 @@ export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, t
         data-tv-start={field === "suite" ? "" : undefined}
         aria-haspopup={field === "suite" ? "listbox" : "dialog"}
         aria-expanded={open === field}
+        aria-label={name}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => toggle(field)}
       >
@@ -156,23 +160,13 @@ export default function TvBookingPanel({ suite, suites, stay, onSuite, onStay, t
       <div className={styles.rows} onFocus={revealFocus}>
         {row("suite", "Suíte", suite.name)}
         <div className={styles.dates} data-dates="" data-open={dateOpen || undefined}>
-          {(["checkIn", "checkOut"] as const).map((field) => (
-            <div key={field} className={styles.slot}>
-              {row(field, DATE_LABELS[field], stay[field] ? formatShortDate(stay[field]) : "Escolher", !stay[field])}
-            </div>
-          ))}
+          {row("dates", "Datas", range.text, !stay.checkIn, range.label)}
 
           <div className={styles.accordion} data-accordion="" inert={!dateOpen} onTransitionEnd={handleClosed}>
             <div className={styles.fold}>
               {/* Sem key: da chegada para a saída é o mesmo calendário, que segue aberto no mesmo mês. */}
-              {calendar && (
-                <DatePopover
-                  field={calendar}
-                  stay={stay}
-                  today={todayInAthens()}
-                  onPick={(day) => handleDate(calendar, day)}
-                  onClose={close}
-                />
+              {mounted && (
+                <DatePopover field={step} stay={stay} today={todayInAthens()} onPick={handleDate} onClose={close} />
               )}
             </div>
           </div>

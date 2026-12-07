@@ -63,14 +63,14 @@ afterEach(() => {
 });
 
 describe("TvBookingPanel", () => {
-  it("tem as linhas na ordem: suíte, chegada, saída e hóspedes", () => {
+  it("tem as linhas na ordem: suíte, datas e hóspedes", () => {
     render(<LivePanel />);
 
     expect(screen.getByRole("heading", { name: "Sua reserva" })).toBeTruthy();
     const rows = Array.from(document.querySelectorAll("[data-tv-row]")).map(
       (row) => row.querySelector("[data-row-label]")?.textContent,
     );
-    expect(rows).toEqual(["Suíte", "Chegada", "Saída", "Hóspedes"]);
+    expect(rows).toEqual(["Suíte", "Datas", "Hóspedes"]);
     expect(screen.getByRole("button", { name: /Suíte Falésia/ })).toBeTruthy();
   });
 
@@ -91,48 +91,46 @@ describe("TvBookingPanel", () => {
   it("um calendário só: escolhida a chegada, ele segue aberto para a saída", () => {
     render(<LivePanel />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+    fireEvent.click(row(/Datas/));
     const calendar = screen.getByRole("dialog");
     fireEvent.click(document.querySelector('[data-day="2027-07-09"]') as HTMLElement);
 
     expect(screen.getByRole("dialog")).toBe(calendar);
     fireEvent.click(document.querySelector('[data-day="2027-07-12"]') as HTMLElement);
 
-    expect(row(/Saída/).getAttribute("aria-expanded")).toBe("false");
-    expect(row(/Saída/).textContent).toMatch(/12/);
+    expect(row(/Datas/).getAttribute("aria-expanded")).toBe("false");
+    expect(row(/Datas/).textContent).toMatch(/9 jul → 12 jul 2027/);
     finishClosing();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("Chegada e Saída moram numa caixa, e o calendário abre embaixo delas", () => {
+  it("o calendário abre embaixo de Datas, na mesma caixa", () => {
     render(<LivePanel />);
 
-    fireEvent.click(row(/Chegada/));
+    fireEvent.click(row(/Datas/));
     const box = screen.getByRole("dialog").closest("[data-dates]");
 
-    expect(box).not.toBeNull();
-    expect(box?.contains(row(/Chegada/))).toBe(true);
-    expect(box?.contains(row(/Saída/))).toBe(true);
-    expect(row(/Saída/).compareDocumentPosition(screen.getByRole("dialog")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(box?.contains(row(/Datas/))).toBe(true);
+    expect(row(/Datas/).compareDocumentPosition(screen.getByRole("dialog")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("de Chegada para Saída o calendário continua o mesmo", () => {
+  it("da chegada para a saída o calendário continua o mesmo, e Datas segue acesa", () => {
     render(<LivePanel />);
 
-    fireEvent.click(row(/Chegada/));
-    const calendar = screen.getByRole("dialog");
+    fireEvent.click(row(/Datas/));
+    const calendar = screen.getByRole("dialog", { name: "Escolher a chegada" });
     fireEvent.click(document.querySelector('[data-day="2027-07-09"]') as HTMLElement);
 
-    expect(row(/Saída/).getAttribute("aria-expanded")).toBe("true");
-    expect(row(/Chegada/).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("dialog")).toBe(calendar);
+    expect(screen.getByRole("dialog", { name: "Escolher a saída" })).toBe(calendar);
+    expect(row(/Datas/).getAttribute("aria-expanded")).toBe("true");
+    expect(row(/Datas/).textContent).toMatch(/9 jul → saída/);
   });
 
   it("com o calendário aberto, o pé se esconde", () => {
     render(<LivePanel start={threeNights} />);
     expect(foot?.hidden).toBe(false);
 
-    fireEvent.click(row(/Chegada/));
+    fireEvent.click(row(/Datas/));
     expect(foot?.hidden).toBe(true);
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -144,7 +142,7 @@ describe("TvBookingPanel", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     render(<LivePanel />);
 
-    fireEvent.click(row(/Chegada/));
+    fireEvent.click(row(/Datas/));
 
     expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "nearest" }));
     delete (Element.prototype as Partial<Element>).scrollIntoView;
@@ -152,19 +150,19 @@ describe("TvBookingPanel", () => {
 
   it("clicar na linha da data aberta fecha a sanfona, e ela não volta", async () => {
     render(<LivePanel />);
-    fireEvent.click(row(/Chegada/));
+    fireEvent.click(row(/Datas/));
     (document.querySelector('[role="dialog"] td[tabindex="0"]') as HTMLElement).focus();
 
     // A ordem do navegador: o mousedown leva o foco para o botão (se ninguém
     // o impedir); o React desenha; só depois, em outra tarefa, chega o click.
     await act(async () => {
-      if (fireEvent.mouseDown(row(/Chegada/))) row(/Chegada/).focus();
+      if (fireEvent.mouseDown(row(/Datas/))) row(/Datas/).focus();
     });
     await act(async () => {
-      fireEvent.click(row(/Chegada/));
+      fireEvent.click(row(/Datas/));
     });
 
-    expect(row(/Chegada/).getAttribute("aria-expanded")).toBe("false");
+    expect(row(/Datas/).getAttribute("aria-expanded")).toBe("false");
   });
 
   it("as linhas fora de uso ficam compactas", () => {
@@ -172,7 +170,7 @@ describe("TvBookingPanel", () => {
     const panel = screen.getByRole("region", { name: "Sua reserva" });
     expect(panel.hasAttribute("data-compact")).toBe(false);
 
-    fireEvent.click(row(/Chegada/));
+    fireEvent.click(row(/Datas/));
 
     expect(panel.hasAttribute("data-compact")).toBe(true);
   });

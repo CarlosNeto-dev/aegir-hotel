@@ -42,11 +42,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   scrollbar-width: none;
 }
 
-.slot {
-  display: contents;
-}
-
-// Chegada e Saída numa caixa, com a sanfona do calendário embaixo. Fechada,
+// O campo Datas numa caixa, com a sanfona do calendário embaixo. Fechada,
 // a caixa não aparece (as linhas ficam como as outras); aberta, ganha o fundo.
 // O padding e a margem negativa se anulam, então nada anda ao abrir.
 .dates {
