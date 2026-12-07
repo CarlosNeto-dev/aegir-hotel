@@ -15,6 +15,7 @@ import { dayDisabled, MAX_ADVANCE_DAYS, type Stay } from "../../booking-utils/bo
 import { keyTarget } from "../../booking-utils/calendar-keys";
 import styles from "./DatePopover.module.scss";
 
+/* A ponta da estadia que o próximo toque no calendário escolhe. */
 export type DateField = "checkIn" | "checkOut";
 
 type DatePopoverProps = {
@@ -26,6 +27,7 @@ type DatePopoverProps = {
   onClose: (returnFocus: boolean) => void;
 };
 
+/* O cabeçalho da grade: a letra que aparece e o nome inteiro (abbr) para o leitor de tela. */
 const WEEKDAYS = [
   ["D", "Domingo"],
   ["S", "Segunda"],
@@ -76,6 +78,7 @@ function weeks(month: string): (string | null)[][] {
  * Home/End e PageUp/PageDown (calendar-keys.ts), Enter ou Espaço para
  * escolher e Esc para fechar. As datas são AAAA-MM-DD, então comparar as
  * strings já compara os dias.
+ *
  * É um calendário só para as duas datas (o campo "Datas"): quem o abre troca
  * o field de "checkIn" para "checkOut" sem remontá-lo, e o mês e o foco ficam
  * onde estão. A linha do alto diz qual ponta o próximo toque escolhe.
@@ -95,11 +98,13 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
   const shownEnd = preview ?? stay.checkOut;
   const nights = stay.checkIn && shownEnd ? nightsBetween(stay.checkIn, shownEnd) : 0;
 
+  /* O foco do navegador segue o dia ativo, menos quando o mês mudou pelas setas do alto. */
   useEffect(() => {
     if (!focusGrid.current) return;
     grid.current?.querySelector<HTMLElement>(`[data-day="${focused}"]`)?.focus({ preventScroll: true });
   }, [focused]);
 
+  /* As setas do alto andam um mês, como PageUp e PageDown, e o foco fica no botão. */
   function goToMonth(delta: number): void {
     focusGrid.current = false;
     setFocused((day) => keyTarget(day, delta < 0 ? "PageUp" : "PageDown") ?? day);
@@ -113,6 +118,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
     onPick(day);
   }
 
+  /* Enter e Espaço escolhem o dia; as outras teclas da grade movem o foco (calendar-keys.ts). */
   function handleDayKey(event: KeyboardEvent, day: string): void {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -135,6 +141,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
     onClose(true);
   }
 
+  /* O foco saiu do calendário (Tab, clique fora): fecha, sem devolver o foco. */
   function handleBlur(event: FocusEvent): void {
     if (!root.current?.contains(event.relatedTarget as Node | null)) onClose(false);
   }

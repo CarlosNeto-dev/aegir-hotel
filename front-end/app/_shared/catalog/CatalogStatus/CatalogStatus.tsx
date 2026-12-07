@@ -1,17 +1,17 @@
 import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import styles from "./CatalogStatus.module.scss";
 
+type CatalogStatusProps = {
+  catalog: AccommodationTypesResult;
+  className?: string;
+};
+
 const TEXT = {
   loading: "Carregando as acomodações…",
   empty: "Nenhum tipo de acomodação cadastrado.",
   error: "Não foi possível carregar as acomodações.",
   retry: "Tentar novamente",
 } as const;
-
-type CatalogStatusProps = {
-  catalog: AccommodationTypesResult;
-  className?: string;
-};
 
 /*
  * O que uma seção mostra quando o catálogo não tem tipos para desenhar:

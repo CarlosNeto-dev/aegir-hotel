@@ -14,6 +14,7 @@ function toUtc(day: string): number {
   return Date.UTC(year, month - 1, date);
 }
 
+/* Dois algarismos, como o formato AAAA-MM-DD pede para o mês e o dia. */
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -24,10 +25,12 @@ function fromUtc(ms: number): string {
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
 }
 
+/* O mês (AAAA-MM) de um dia. */
 export function monthOf(day: string): string {
   return day.slice(0, 7);
 }
 
+/* O dia delta dias depois (ou antes, com delta negativo), sem fuso. */
 export function addDays(day: string, delta: number): string {
   return fromUtc(toUtc(day) + delta * DAY_MS);
 }

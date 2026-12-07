@@ -32,12 +32,11 @@ function statusText(loading: boolean, suites: readonly SuiteView[] | null): stri
 /*
  * A página de reserva: guarda o estado e entrega ao BookingScreen, que escolhe
  * a tela (computador: uma tela só; celular: uma página que rola). A suíte
- * fica no endereço
- * (/acomodacoes/<codigo>, com replaceState, para o Voltar sair da página e
- * não andar pelas suítes). A regra da estadia (datas e hóspedes que
- * sobrevivem à troca de suíte, foto que volta à primeira) mora no
- * useBookingState, o mesmo da TV. Na TV esta página não existe: ela deixa o
- * pedido da suíte e vai para o modo reserva da landing (TvRedirect).
+ * fica no endereço (/acomodacoes/<codigo>, com replaceState, para o Voltar
+ * sair da página e não andar pelas suítes). A regra da estadia (datas e
+ * hóspedes que sobrevivem à troca de suíte, foto que volta à primeira) mora
+ * no useBookingState, o mesmo da TV. Na TV esta página não existe: ela deixa
+ * o pedido da suíte e vai para o modo reserva da landing (TvRedirect).
  */
 export default function BookingMain({ initialCode }: { initialCode: string | null }) {
   const tv = useTvMode();

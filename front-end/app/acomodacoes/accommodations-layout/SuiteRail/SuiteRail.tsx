@@ -53,6 +53,7 @@ export default function SuiteRail({ suites, active, onSelect, busy = false }: Su
     list.scrollTo?.({ left, behavior: prefersLessMotion() ? "auto" : "smooth" });
   }, [active]);
 
+  /* As setas redondas: nada durante uma troca, e nada nas pontas da lista. */
   function step(delta: -1 | 1) {
     if (busy) return;
     const next = stepIndex(active, delta, total);

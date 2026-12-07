@@ -45,7 +45,9 @@ export default function DetailsPanel({ suite }: { suite: SuiteView }) {
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
-  // Mede o título ao abrir e a cada mudança de tamanho da tela.
+  const style = top === null ? undefined : ({ "--panel-top": `${top}px` } as CSSProperties);
+
+  /* Mede o título ao abrir e a cada mudança de tamanho da tela. */
   useLayoutEffect(() => {
     if (!open) return;
     const node = root.current;
@@ -81,8 +83,6 @@ export default function DetailsPanel({ suite }: { suite: SuiteView }) {
       document.removeEventListener("pointerdown", handlePointer);
     };
   }, [open]);
-
-  const style = top === null ? undefined : ({ "--panel-top": `${top}px` } as CSSProperties);
 
   return (
     <div ref={root} className={styles.root} data-open={open || undefined} style={style}>

@@ -32,6 +32,7 @@ function settled(state: PhotoLayersState, id: number): PhotoLayersState {
   return { layers: pending && pending.src !== top.src ? [...layers, pending] : layers, pending: null };
 }
 
+/* O reducer do useReducer do SuiteFeature: cada ação vai para a sua regra. */
 export function photoLayers(state: PhotoLayersState, action: PhotoLayersAction): PhotoLayersState {
   return action.type === "decoded" ? decoded(state, action.layer) : settled(state, action.id);
 }

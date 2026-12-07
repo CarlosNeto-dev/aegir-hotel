@@ -11,12 +11,16 @@ import { SUITE_DETAILS, type SuiteCode, type SuiteDetails } from "./suite-detail
 
 export { photoSrc, thumbSrc } from "./photo-paths";
 
+/* Uma linha de fato: rótulo e valor ("Área", "60 m²"). */
 export type Fact = readonly [label: string, value: string];
 
+/* O recorte de uma foto: os pontos do polígono, em % da largura e da altura. */
 export type Shard = readonly (readonly [x: number, y: number])[];
 
+/* De que lista o lugar vem: o percurso, uma acomodação ou os outros lugares. */
 export type PlaceGroup = "journey" | "suite" | "extra";
 
+/* Um lugar do hotel: a foto, o recorte e os textos dele. */
 export type Place = {
   id: string;
   slug: string;
@@ -44,6 +48,7 @@ const SHARDS = {
   model: [[0, 6], [44, 0], [100, 10], [100, 70], [70, 100], [10, 92], [3, 50]],
 } as const satisfies Record<string, Shard>;
 
+/* O hotel inteiro: o primeiro lugar de PLACES e do anel (RING_PLACES). */
 const HOTEL_PLACE = {
   id: "hotel",
   slug: "hotel",
@@ -416,12 +421,14 @@ function suitePlace(suite: SuiteDetails & { code: SuiteCode }): Place & { id: Su
   };
 }
 
+/* Os ids de todos os lugares, tirados das próprias listas. */
 export type PlaceId =
   | typeof HOTEL_PLACE.id
   | (typeof JOURNEY)[number]["id"]
   | SuiteCode
   | (typeof EXTRAS)[number]["id"];
 
+/* Todos os lugares: o hotel, o percurso, as acomodações e os outros, nessa ordem. */
 export const PLACES: readonly (Place & { id: PlaceId })[] = [
   HOTEL_PLACE,
   ...JOURNEY,
@@ -433,16 +440,20 @@ export const HOTEL = HOTEL_PLACE;
 
 export const JOURNEY_PLACES: readonly Place[] = JOURNEY;
 
+/* O hotel e os seis lugares do percurso: o anel da abertura (OpeningSection). */
 export const RING_PLACES: readonly Place[] = [HOTEL_PLACE, ...JOURNEY];
 
+/* O lugar de um id; sem lugar com esse id, o hotel. */
 export function getPlace(id: PlaceId): Place {
   return PLACES.find((place) => place.id === id) ?? HOTEL;
 }
 
-export function shardPath(shard: Shard) {
+/* O recorte no formato que o polygon() do clip-path lê (a variável --shard). */
+export function shardPath(shard: Shard): string {
   return shard.map(([x, y]) => `${x}% ${y}%`).join(", ");
 }
 
-export function formatPrice(value: number) {
+/* Um valor em reais, com a separação de milhar do pt-BR: "R$ 4.800". */
+export function formatPrice(value: number): string {
   return `R$ ${value.toLocaleString("pt-BR")}`;
 }

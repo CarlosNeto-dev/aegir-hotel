@@ -1,9 +1,10 @@
-/* O endereço de uma foto de public/photos, o da sua miniatura de 640 px e o srcset com a versão HD. */
-export function photoSrc(photo: string) {
+/* O endereço de uma foto de public/photos, pelo nome do arquivo. */
+export function photoSrc(photo: string): string {
   return `/photos/${photo}.webp`;
 }
 
-export function thumbSrc(photo: string) {
+/* O endereço da miniatura de 640 px da mesma foto, em public/photos/thumbs. */
+export function thumbSrc(photo: string): string {
   return `/photos/thumbs/${photo}.webp`;
 }
 

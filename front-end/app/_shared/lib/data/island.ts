@@ -16,12 +16,16 @@ import { numberWords } from "./number-words";
  * Minutos arredondados de 5 em 5, km ao inteiro.
  */
 
+/* Um ponto do mapa, na ordem do OpenStreetMap: latitude e longitude. */
 export type LatLon = readonly [lat: number, lon: number];
 
+/* Os tipos de lugar, que são também as abas da lista (ALL_SPOT_TYPES). */
 export type SpotType = "praias" | "vilas" | "historia" | "barco";
 
+/* Como se chega ao lugar a partir do hotel. */
 export type TravelMode = "carro" | "barco";
 
+/* Um lugar da ilha que os anfitriões indicam. */
 export type Spot = {
   id: string;
   name: string;
@@ -41,13 +45,24 @@ export type Spot = {
   from: string;
 };
 
-export function tripTime(minutes: number) {
+/* Um trajeto: a distância, o tempo e, se houver, até onde o carro vai. */
+type Trip = { km: number; minutes: number; to?: string };
+
+/* O tipo de um nome do mapa: ilha, pico ou vila. */
+export type IslandPlaceKind = "island" | "peak" | "village";
+
+/* Um nome do mapa (OpenStreetMap). rank 1 aparece sempre; 2 com a câmera mais perto; 3 só bem perto. */
+export type IslandPlace = { name: string; kind: IslandPlaceKind; lat: number; lon: number; rank: 1 | 2 | 3; ele?: number };
+
+/* Um ponto marcado no mapa, com o nome e, se houver, uma nota. */
+export type Landmark = { name: string; lat: number; lon: number; note?: string };
+
+/* A duração escrita para o texto: "20 min" até uma hora; depois, "1 h 05". */
+export function tripTime(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const rest = minutes % 60;
   return `${Math.floor(minutes / 60)} h${rest ? ` ${String(rest).padStart(2, "0")}` : ""}`;
 }
-
-type Trip = { km: number; minutes: number; to?: string };
 
 /* "De carro, 14 km, cerca de 20 min, até …; depois, …." e uma frase a mais, se houver. */
 function byCar(trip: Trip, tail = "", more = ""): Pick<Spot, "mode" | "minutes" | "from"> {
@@ -283,6 +298,7 @@ export const SPOTS: readonly Spot[] = [
   },
 ];
 
+/* Todas as abas possíveis, cada uma com a sua dica. */
 const ALL_SPOT_TYPES = [
   { id: "todos", label: "Todos", hint: "O que os anfitriões mais indicam, do mais perto ao mais longe do hotel." },
   { id: "praias", label: "Praias", hint: "Areia, rocha branca e água morna: as praias que valem a travessia da ilha." },
@@ -300,13 +316,7 @@ export const SPOT_TYPES = ALL_SPOT_TYPES.filter(
   (type) => type.id === "todos" || SPOTS.some((spot) => spot.type === type.id),
 );
 
-export type IslandPlaceKind = "island" | "peak" | "village";
-
-/* Um nome do mapa (OpenStreetMap). rank 1 aparece sempre; 2 com a câmera mais perto; 3 só bem perto. */
-export type IslandPlace = { name: string; kind: IslandPlaceKind; lat: number; lon: number; rank: 1 | 2 | 3; ele?: number };
-
-export type Landmark = { name: string; lat: number; lon: number; note?: string };
-
+/* Os textos e as medidas da seção, o mapa de relevo e os pontos fixos (hotel, porto, aeroporto). */
 export const ISLAND = {
   kicker: "A ilha",
   title: ["Milos, ", "além da enseada."],
@@ -359,8 +369,10 @@ export const ISLAND = {
     "O hotel leva e busca, de carro com motorista ou de barco.",
   ].join(" "),
   cta: "Peça ao seu anfitrião um carro, o barco do hotel ou um roteiro de um dia.",
-  // Curto e num canto, como pede o guia de atribuição do OpenStreetMap
-  // (legível, perto do mapa, com caminho para a licença: o link do crédito).
+  /*
+   * Curto e num canto, como pede o guia de atribuição do OpenStreetMap
+   * (legível, perto do mapa, com caminho para a licença: o link do crédito).
+   */
   attribution: "© OpenStreetMap · Relevo: AWS Terrain Tiles",
   attributionHref: "https://www.openstreetmap.org/copyright",
 } as const;

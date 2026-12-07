@@ -67,8 +67,11 @@ export default function SuiteChooser({ suites, current, onPick, onClose }: Suite
     setActive(index);
   }
 
+  /*
+   * Esc, ou o Voltar do controle da TV, fecha só a lista; Tab fecha e deixa o
+   * foco seguir. Enter e Espaço escolhem; as setas, Home e End apontam.
+   */
   function handleKey(event: KeyboardEvent): void {
-    // Esc, ou o Voltar do controle da TV: fecha só a lista.
     if (isBackKey(event.nativeEvent)) {
       event.preventDefault();
       event.stopPropagation();

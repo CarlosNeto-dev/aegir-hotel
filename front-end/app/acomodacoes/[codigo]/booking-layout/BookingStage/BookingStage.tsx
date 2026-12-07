@@ -30,12 +30,13 @@ export default function BookingStage({ suite, index, onIndex }: BookingStageProp
   const [last, setLast] = useState(photo.src);
   const [under, setUnder] = useState<string | null>(null);
 
-  // A foto que saiu vira a de baixo (estado derivado: acerta no mesmo render).
+  /* A foto que saiu vira a de baixo (estado derivado: acerta no mesmo render). */
   if (last !== photo.src) {
     setUnder(last);
     setLast(photo.src);
   }
 
+  /* Pede ao navegador todas as fotos da suíte de uma vez, antes de a pessoa usar as setas. */
   useEffect(() => {
     for (const { src } of suite.photos) new Image().src = src;
   }, [suite]);

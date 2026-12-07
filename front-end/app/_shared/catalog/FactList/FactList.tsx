@@ -8,6 +8,7 @@ type FactListProps = {
   vanish?: boolean;
 };
 
+/* Os fatos (rótulo e valor) numa lista de definições, uma linha por fato. */
 export default function FactList({ facts, vanish = false }: FactListProps) {
   return (
     <dl className={styles.root}>
