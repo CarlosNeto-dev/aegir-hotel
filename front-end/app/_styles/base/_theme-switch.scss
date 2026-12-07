@@ -1,10 +1,10 @@
 // A troca de tema (lib/theme/theme-switch.ts).
 //
 // Revelação em círculo: o script chama document.startViewTransition e anima o
-// clip-path da tela nova de circle(0) a circle(R), com o centro no controle
-// clicado. Aqui só desligamos o esmaecer padrão do navegador e deixamos o
-// primeiro quadro já fechado no ponto de origem (sem um quadro da tela nova
-// inteira antes da animação).
+// clip-path da tela nova de circle(0) a circle(142%), com o centro no canto
+// inferior direito. Aqui só desligamos o esmaecer padrão do navegador e
+// deixamos o primeiro quadro já fechado nesse canto (sem um quadro da tela
+// nova inteira antes da animação).
 :root[data-theme-wipe]::view-transition {
   pointer-events: none;
 }
@@ -21,7 +21,7 @@
 
 :root[data-theme-wipe]::view-transition-new(root) {
   z-index: 2;
-  clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 50%));
+  clip-path: circle(0% at 100% 100%);
 }
 
 // O controle de tema travado enquanto a troca roda.

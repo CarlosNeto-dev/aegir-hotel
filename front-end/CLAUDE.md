@@ -1229,8 +1229,13 @@ Import with the alias and the full path to the component file, e.g.
     (`prefers-color-scheme`), and `ThemeToggle` keeps following system changes
     until the visitor picks one.
   - The change goes through `switchTheme()` (`lib/theme/theme-switch.ts`):
-    - a circle that grows from the clicked control (View Transitions,
-      `clip-path` on `::view-transition-new(root)`);
+    - a circle that grows from the bottom-right corner of the screen to the
+      opposite one (View Transitions, `clip-path` on
+      `::view-transition-new(root)`, `circle(0% → 142% at 100% 100%)`).
+      The corner is a percentage of the transition layer itself, never a
+      point measured on the page: on Android Chrome that layer starts at
+      the top of the address bar, and a measured point drew the circle
+      ~56px above the control (Neto's call, 2026-12-07);
     - on a page marked `[data-theme-cascade]` (the suite page, where the
       photo is the same in both themes), a cascade instead: each
       `[data-theme-piece]` (header, account, drawers, arrows, capsule, tab,
@@ -1243,8 +1248,8 @@ Import with the alias and the full path to the component file, e.g.
     - instant (only the toggle icon animates, in its own CSS) with reduced
       motion, a hidden tab, on Samsung Internet (`SamsungBrowser/` in the
       user agent: it draws the transition from the top of the address bar,
-      so the page lifted and the circle was born above the control; no CSS
-      fix holds, because Chrome draws it right) and, on non-cascade pages,
+      so the whole page lifted during the circle; the corner origin does not
+      fix that) and, on non-cascade pages,
       without View Transitions. A whole-page crossfade and a veil were tried
       and dropped: on phones they froze the screen for seconds;
     - the TV animates like any other screen when its browser has the API
@@ -1265,7 +1270,7 @@ Import with the alias and the full path to the component file, e.g.
     - On sign-in, the account wins: what it has chosen replaces the device's
       value (and lands in `localStorage` as usual); what it has not chosen
       (`null`) gets the device's value in one `PATCH`. An account theme
-      plays the circle from the screen centre, like a click; until it lands,
+      plays the circle, like a click; until it lands,
       the sync reads the target theme, so the old one is never sent back.
     - Then each change sends only what differs from the account. One `PATCH`
       at a time: changes made meanwhile leave together after it. A failure

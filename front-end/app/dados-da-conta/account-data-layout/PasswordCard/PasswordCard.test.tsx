@@ -152,7 +152,9 @@ describe("PasswordCard", () => {
       () => expect(screen.getByRole("status").textContent).toBe("Senha trocada. A sua sessão continua neste aparelho."),
       { timeout: 3000 },
     );
-    expect(screen.queryByLabelText("Senha atual")).toBeNull();
+    /* O formulário sai só depois que o cartão fecha (um timer do DataCard):
+       sob carga, ele ainda está na tela quando o aviso aparece. */
+    await waitFor(() => expect(screen.queryByLabelText("Senha atual")).toBeNull(), { timeout: 3000 });
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Alterar a senha" }));
   });
 
