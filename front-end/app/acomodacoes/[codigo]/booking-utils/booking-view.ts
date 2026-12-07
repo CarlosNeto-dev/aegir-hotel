@@ -1,20 +1,15 @@
 import type { ReactNode } from "react";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import type { Stay } from "./booking-state";
+import type { BookingState } from "./useBookingState";
 
 /*
  * O que as três telas da página da suíte (computador, celular e TV) recebem.
- * O estado mora no BookingMain: trocar de tela (girar o celular, mudar a
- * janela) não perde a estadia nem a foto.
+ * O estado mora no BookingMain (useBookingState): trocar de tela (girar o
+ * celular, mudar a janela) não perde a estadia nem a foto. Aqui a suíte já
+ * existe, porque a tela só aparece depois do catálogo.
  */
-export type BookingView = {
+export type BookingView = Omit<BookingState, "suite"> & {
   suite: SuiteView;
-  suites: readonly SuiteView[];
-  stay: Stay;
-  photo: number;
-  onPhoto: (index: number) => void;
-  onSuite: (code: string) => void;
-  onStay: (stay: Stay) => void;
   /* A aba de reserva, que mora atrás da cápsula e sobe dela. */
   tab: ReactNode;
 };

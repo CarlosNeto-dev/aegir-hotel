@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import { withDetails, type SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { suitePage } from "@/app/_shared/lib/pages";
-import { clampGuests, resolveSuite, type Stay } from "../../booking-utils/booking-state";
+import { useBookingState } from "../../booking-utils/useBookingState";
 import BookingScreen from "../BookingScreen/BookingScreen";
 import BookingTab from "../BookingTab/BookingTab";
 import styles from "./BookingMain.module.scss";
@@ -16,9 +16,6 @@ const TEXT = {
   error: "Não foi possível carregar as suítes.",
   retry: "Tentar novamente",
 } as const;
-
-/* A estadia começa sem datas: a página nunca escolhe dias pela pessoa. */
-const START: Stay = { checkIn: null, checkOut: null, guests: 2 };
 
 /*
  * O que a região "status" anuncia. Ela fica sempre no HTML, mesmo vazia,
@@ -35,18 +32,15 @@ function statusText(loading: boolean, suites: readonly SuiteView[] | null): stri
  * a tela (computador: uma tela só; celular: uma página que rola; TV). A suíte
  * fica no endereço
  * (/acomodacoes/<codigo>, com replaceState, para o Voltar sair da página e
- * não andar pelas suítes); as datas e os hóspedes ficam só aqui, então
- * sobrevivem à troca de suíte. A foto volta à primeira a cada suíte.
+ * não andar pelas suítes). A regra da estadia (datas e hóspedes que
+ * sobrevivem à troca de suíte, foto que volta à primeira) mora no
+ * useBookingState, o mesmo da TV.
  */
 export default function BookingMain({ initialCode }: { initialCode: string | null }) {
   const { data, error, loading, retry } = useAccommodationTypes();
-  const [code, setCode] = useState(initialCode);
-  const [stay, setStay] = useState<Stay>(START);
-  const [photo, setPhoto] = useState(0);
-
   const suites = useMemo(() => (data ? data.map(withDetails) : null), [data]);
-  const suite = resolveSuite(suites ?? [], code);
-  const guests = suite ? clampGuests(stay.guests, suite.capacity) : stay.guests;
+  const booking = useBookingState(suites, initialCode);
+  const { suite, stay } = booking;
   const status = statusText(loading, suites);
 
   useEffect(() => {
@@ -54,18 +48,6 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
     const path = suitePage(suite.code);
     if (window.location.pathname !== path) window.history.replaceState(null, "", path);
   }, [suite]);
-
-  const handleSuite = useCallback(
-    (next: string) => {
-      const target = suites?.find((item) => item.code === next);
-      if (!target) return;
-
-      setCode(next);
-      setStay((current) => ({ ...current, guests: clampGuests(current.guests, target.capacity) }));
-      setPhoto(0);
-    },
-    [suites],
-  );
 
   return (
     <main
@@ -91,14 +73,9 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
 
       {suite && (
         <BookingScreen
+          {...booking}
           suite={suite}
-          suites={suites ?? []}
-          stay={{ ...stay, guests }}
-          photo={photo}
-          onPhoto={setPhoto}
-          onSuite={handleSuite}
-          onStay={setStay}
-          tab={<BookingTab suite={suite} stay={{ ...stay, guests }} today={todayInAthens()} />}
+          tab={<BookingTab suite={suite} stay={stay} today={todayInAthens()} />}
         />
       )}
     </main>
