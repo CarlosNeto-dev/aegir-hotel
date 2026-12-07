@@ -1,0 +1,152 @@
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// A altura da pílula das setas do palco (a seta de 4.4rem, 0.6rem de cada
+// lado e a borda): o botão tem o mesmo tamanho e fica na mesma linha.
+$row: 5.8rem;
+
+// O mesmo vidro das setas do palco (BookingStage): claro e firme sobre a foto.
+@mixin stage-glass {
+  border: 1px solid var(--color-glass-edge);
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
+  color: var(--color-ink);
+  box-shadow: 0 2rem 5rem -3rem var(--color-shadow);
+  @include backdrop(blur($blur) saturate(1.2));
+}
+
+// Sem caixa própria: o botão e o painel se posicionam na capa (BookingMobile).
+// Some (o botão e o painel juntos) enquanto o painel da reserva está aberto.
+.root {
+  --panel-bottom: calc(var(--stage-arrows-bottom) + #{$row} + 1rem);
+  opacity: var(--cover-controls, 1);
+  transition: opacity calc(0.3s * var(--pace)) linear;
+}
+
+.toggle {
+  position: absolute;
+  z-index: 4;
+  left: var(--gutter);
+  bottom: var(--stage-arrows-bottom);
+  @include row-center;
+  gap: 0.9rem;
+  height: $row;
+  padding: 0 2rem;
+  border-radius: $pill;
+  cursor: pointer;
+  font: 500 1.4rem/1 var(--font-body);
+  letter-spacing: 0.02em;
+  @include stage-glass;
+
+  // Sobe junto com a linha das setas quando a aba da reserva aparece.
+  @include motion-ok {
+    transition: bottom calc(0.5s * var(--pace)) var(--ease);
+  }
+
+  // Capa estreita (a capa é o contêiner; o rem segue o tamanho do texto):
+  // menos folga dos lados, para caber ao lado das setas.
+  @container (max-width: 34rem) {
+    padding: 0 1.5rem;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+// O "⌃": aponta para cima (o painel sobe) e vira para baixo quando abre.
+.chevron {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-top: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 0.2rem;
+
+  @include motion-ok {
+    transition:
+      rotate calc(0.4s * var(--pace)) var(--ease),
+      translate calc(0.4s * var(--pace)) var(--ease);
+  }
+
+  [aria-expanded="true"] > & {
+    rotate: 225deg;
+    translate: 0 -0.2rem;
+  }
+}
+
+// Sobe do botão: do tamanho do conteúdo, e nunca acima do título
+// (--panel-top vem do componente). Passando disso, as abas rolam por dentro.
+// Numa tela baixa com o título em três linhas, o espaço abaixo dele não
+// cabe nem as abas e o pé: aí o painel guarda 28rem e sobe sobre o título,
+// mas nunca sobre o header (7.4rem do topo).
+.panel {
+  --below-title: calc(100svh - var(--panel-bottom) - var(--panel-top, 21.4rem));
+  --below-header: calc(100svh - var(--panel-bottom) - 7.4rem);
+  position: absolute;
+  z-index: 4;
+  left: var(--gutter);
+  bottom: var(--panel-bottom);
+  display: flex;
+  flex-direction: column;
+  width: min(100% - 2 * var(--gutter), 52rem);
+  max-height: max(var(--below-title), min(28rem, var(--below-header)));
+
+  // Tela baixa (o celular deitado): acima do botão sobrava pouco. O painel
+  // sobe ao lado dele, entre o "Detalhes" e as setas, com a base na mesma
+  // linha, e ganha a altura toda até o header.
+  @media (max-height: 540px) {
+    --panel-bottom: var(--stage-arrows-bottom);
+    left: calc(var(--gutter) + 13.2rem);
+    width: min(100% - 2 * var(--gutter) - 13.2rem - 20rem, 52rem);
+  }
+  overflow: hidden;
+  border-radius: 2rem;
+  @include stage-glass;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity calc(0.25s * var(--pace)) linear,
+    visibility 0s linear calc(0.45s * var(--pace));
+
+  // Sobe do botão, crescendo do canto dele; fecha descendo de volta. Era uma
+  // cortina de clip-path, mas o Chrome prendia o borrão do vidro
+  // (backdrop-filter) no formato do primeiro quadro: uma faixa de 2rem no pé
+  // ficava com outra transparência até um toque na tela. translate e scale
+  // não têm esse defeito.
+  @include motion-ok {
+    translate: 0 1.6rem;
+    scale: 0.97;
+    transform-origin: left bottom;
+    transition:
+      opacity calc(0.3s * var(--pace)) linear,
+      translate calc(0.45s * var(--pace)) var(--ease),
+      scale calc(0.45s * var(--pace)) var(--ease),
+      visibility 0s linear calc(0.45s * var(--pace)),
+      bottom calc(0.5s * var(--pace)) var(--ease);
+  }
+
+  [data-open] > & {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    scale: 1;
+    transition-delay: 0s;
+  }
+}
+
+// O Tema e os Ajustes de sempre, numa linha embaixo das abas.
+.foot {
+  @include row-center;
+  flex: none;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.6rem;
+  border-top: 0.8px solid var(--color-line);
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 2rem;
+  background: var(--color-line);
+}

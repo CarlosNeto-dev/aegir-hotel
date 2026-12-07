@@ -32,6 +32,7 @@ export default function HeaderAccount({ variant = "header", className = "" }: He
     <button
       type="button"
       className={`${styles.root} ${styles[variant]} ${className}`}
+      data-theme-piece=""
       data-pending={status === "loading" || undefined}
       aria-haspopup="dialog"
       aria-controls={ACTIONS.account.controls}

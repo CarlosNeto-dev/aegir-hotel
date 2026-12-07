@@ -25,11 +25,15 @@ here is what runs.
 >   (#59) and then opens Sign-in with the e-mail filled in.
 >
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
-> coverflow driven by the remote (the Settings "Modo TV" switch turns it on and
-> off). There, "A ilha" is the map full screen. `/acomodacoes` is the API catalogue: one
+> coverflow driven by the remote (outside production, the Settings "Modo TV"
+> switch turns it on and off). There, "A ilha" is the map full screen, and
+> "Reservar" and the account sit at the top. `/acomodacoes` is the API catalogue: one
 > suite in focus and a rail of photos to pick from. "Ver a suíte" opens
-> `/acomodacoes/<codigo>`, the suite page with full-screen photos and the stay
-> capsule (dates, guests, estimated total); going there and back passes under
+> `/acomodacoes/<codigo>`, the suite page on one screen, in three versions:
+> desktop (photo arrows, three drawers, the stay capsule and a tab that rises
+> to hold and book), phone (the photo as a cover, thumbnails, a "Detalhes"
+> panel with tabs and a stay bar) and TV (a "Sua reserva" panel on the left).
+> Both pages also work with the TV remote. Going there and back passes under
 > the landing's curtain. `/minhas-reservas` lists the signed-in guest's
 > bookings. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
@@ -52,6 +56,7 @@ front-end/
 ├── package.json · pnpm-workspace.yaml · next.config.ts · tsconfig.json
 ├── public/
 │   ├── photos/ (+ thumbs/)              # hotel and island photos in .webp (and thumbnails)
+│   ├── photos-hd/                       # 3840 px versions of the hotel photos (suite page)
 │   ├── videos/settings/                 # Settings demo videos (.webm + .mp4)
 │   └── scenes/                          # reserved for the 3D .glb files (empty for now)
 └── app/
@@ -66,10 +71,16 @@ front-end/
     │   │   ├── LandingFooter/           #   FooterFragments/ (helix · shell) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
+    │                                    #   tv-chapters · tv-scroll (▼ ▲ scroll the text that does not fit)
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
     ├── acomodacoes/                     # /acomodacoes (the API catalogue: suite in focus + photo rail)
     │   ├── accommodations-layout/       #   AccommodationsMain/ · SuiteFeature/ · SuiteText/ · SuiteRail/ · accommodations-utils
-    │   └── [codigo]/                    #   /acomodacoes/<codigo>: the suite page (booking-layout/ · booking-utils/)
+    │   └── [codigo]/                    #   /acomodacoes/<codigo>: the suite page
+    │       ├── booking-layout/          #     BookingMain/ (state) · BookingScreen/ (picks TV, phone or desktop) · BookingDesktop/
+    │       │                            #     BookingStage/ · SuiteDrawers/ · SuiteFacts/ · BookingCapsule/ · BookingTab/ …
+    │       ├── booking-mobile/          #     BookingMobile/ · SuiteThumbs/ · DetailsPanel/ · SuiteDetailsTabs/
+    │       ├── booking-tv/              #     BookingTv/ · TvBookingPanel/ ("Sua reserva")
+    │       └── booking-utils/           #     booking-view (what the three versions receive) · suite-sections · booking-state …
     ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
@@ -83,7 +94,8 @@ front-end/
     │   ├── auth/                        #   AuthProvider/ (session from the API) · GuestAvatar/ · ProfileIcon/ · guest profile (phrase, cover, photo)
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
-    │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
+    │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…,
+    │                                    #   spatial-nav + useSpatialKeys: the remote's arrows · useIdleHint: the TV key hint)
     │                                    #   dialog/ (useModalFocus: inert outside, Tab trap, Esc, focus back)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
     │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings)
@@ -110,7 +122,8 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    - the providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
      `SmoothScrollProvider`, `ActiveSectionProvider`,
      `CatalogProvider`);
-   - `LandingScreen`, `HeaderIcons`, `SectionLink` and `SceneCanvas`;
+   - `LandingScreen`, `BookingScreen`, `BookingDesktop`, `HeaderIcons`,
+     `SectionLink` and `SceneCanvas`;
    - plain `.ts` modules.
 4. **One place per fact.**
    - Places and photos: `lib/data/places.ts`.
@@ -167,7 +180,18 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
   a TV that reports 960 px shows the same header as a 1920 px one, at half the
   size.
 - **The remote.** The arrows move between sections, and "Back" works with the
-  Samsung and LG remotes.
+  Samsung and LG remotes. ▲ on the arc reaches "Reservar", the account and the
+  Theme/Settings capsule. Inside a section, ▼ ▲ scroll the text that does not
+  fit (`tv-scroll.ts`): on the TV no text is cut or ends in an ellipsis. The
+  key hint hides on the first key and returns after 6 s idle (`useIdleHint`).
+- **The "Modo TV" switch** (Settings, section "Tela") is for testing only. It
+  shows on `/`, `/acomodacoes` and the suite page, and never in the production
+  build. `#tv` works everywhere.
+- **The booking pages on the TV.** `/acomodacoes` keeps the desktop layout
+  with the large-monitor text sizes, and OK on the lit suite opens it. The
+  suite page has its own TV version (`booking-tv/`). On both, each arrow goes
+  to the nearest control in that direction (`lib/device/useSpatialKeys.ts` +
+  `spatial-nav.ts`).
 
 ---
 
@@ -234,8 +258,8 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-06 | ✅ (test files included) |
-| `pnpm test` | 2026-12-06 | ✅ 671 tests in 79 files |
-| `pnpm build` | 2026-12-05 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm test` | 2026-12-06 | ✅ 841 tests in 100 files |
+| `pnpm build` | 2026-12-06 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
 | `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |

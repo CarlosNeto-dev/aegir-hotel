@@ -1,0 +1,70 @@
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// A TV usa a mesma tela do computador (o palco e as gavetas são absolutos no
+// <main>): a raiz não cria caixa, só leva a marca data-booking-tv e as
+// medidas do painel, que o nome (BookingStage) lê para deixar o lado livre.
+.root {
+  --tv-side: 6rem;
+  --tv-panel: 56rem;
+  display: contents;
+}
+
+// O painel "Sua reserva", à esquerda, entre o header e a barra das teclas.
+// A largura sai daqui para o nome (BookingStage) deixar o mesmo tanto livre.
+.panel {
+  position: fixed;
+  z-index: $z-aside;
+  top: 12rem;
+  bottom: 9.6rem;
+  left: var(--tv-side);
+  display: flex;
+  align-items: flex-start;
+  width: var(--tv-panel);
+}
+
+// As teclas do controle, numa pílula de vidro no pé, embaixo do painel.
+.keys {
+  position: fixed;
+  z-index: $z-aside;
+  bottom: 2.4rem;
+  left: var(--tv-side);
+  display: flex;
+  gap: 3.2rem;
+  margin: 0;
+  padding: 1.2rem 2.4rem;
+  border: 1px solid var(--color-glass-edge);
+  border-radius: $pill;
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
+  color: var(--color-ink);
+  font: 400 1.6rem/1 var(--font-body);
+  pointer-events: none;
+  transition: opacity calc(0.4s * var(--pace, 1)) linear;
+  @include backdrop(blur($blur) saturate(1.2));
+
+  @include motion-ok {
+    transition:
+      opacity calc(0.4s * var(--pace, 1)) linear,
+      translate calc(0.5s * var(--pace, 1)) var(--ease);
+  }
+
+  // Some com o primeiro uso (quem já apertou já sabe), descendo um pouco,
+  // e volta do mesmo jeito depois de um tempo parado (useIdleHint).
+  &[data-hidden] {
+    opacity: 0;
+    translate: 0 1.6rem;
+  }
+
+  span {
+    @include row-center;
+    gap: 1rem;
+  }
+
+  kbd {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.8rem;
+    font: 600 1.2rem/1 var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+}

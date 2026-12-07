@@ -29,7 +29,7 @@ export default function SiteHeaderLayout() {
       data-version={version}
       data-hidden={hidden || undefined}
     >
-      <header className={styles.header}>
+      <header className={styles.header} data-theme-piece="">
         {version === "landing" && (
           <>
             <SiteHeaderDesktop />

@@ -72,6 +72,41 @@ export async function fetchBookings(cursor: string | null = null): Promise<Booki
   return { bookings: data.itens.map(toBooking), nextCursor: data.proximo_cursor };
 }
 
+/* O pedido de uma reserva, com os nomes da tela. */
+export type BookingRequest = { code: string; checkIn: string; checkOut: string; guests: number };
+
+/*
+ * A resposta já lida: a tela nunca olha o status HTTP. "unavailable" é o
+ * 409 (não há suíte livre nessas datas), "signedOut" o 401 que sobrou depois
+ * da renovação da sessão, e "error" todo o resto, rede caída incluída.
+ */
+export type BookingResult =
+  | { ok: true; booking: Booking }
+  | { ok: false; reason: "unavailable" | "signedOut" | "error" };
+
+/*
+ * Pede a reserva. Ela nasce PENDENTE na API; o valor que vale é o
+ * valor_total que volta aqui, não a estimativa da tela.
+ */
+export async function createBooking(request: BookingRequest): Promise<BookingResult> {
+  try {
+    const { data, response } = await client.POST("/api/reservas", {
+      body: {
+        codigo: request.code,
+        data_check_in: request.checkIn,
+        data_check_out: request.checkOut,
+        quantidade_hospedes: request.guests,
+      },
+    });
+    if (data) return { ok: true, booking: toBooking(data) };
+    if (response.status === 409) return { ok: false, reason: "unavailable" };
+    if (response.status === 401) return { ok: false, reason: "signedOut" };
+    return { ok: false, reason: "error" };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+}
+
 /* A API decide se a reserva ainda pode ser cancelada. */
 export async function cancelBooking(id: string): Promise<CancelBookingResult> {
   try {

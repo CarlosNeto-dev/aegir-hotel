@@ -16,6 +16,8 @@ type SuiteRailProps = {
   onSelect: (index: number) => void;
   /* Uma troca em andamento: as setas redondas ficam paradas (aria-disabled), e a pessoa vê por quê. */
   busy?: boolean;
+  /* Na TV: o OK na foto que já está acesa abre a suíte (ela já foi escolhida com ◀ ▶). */
+  onOpen?: (index: number) => void;
 };
 
 /* "01", "06": o número da suíte com dois dígitos, como no contador. */
@@ -26,8 +28,10 @@ function twoDigits(value: number): string {
 /*
  * A escolha da suíte: o contador com a barra, as setas redondas e as seis
  * fotos. O estado mora no AccommodationsMain; aqui só se pede a troca.
+ * No controle da TV (useSpatialKeys), a fileira fica com ◀ ▶ (data-arrows-x)
+ * e a foto acesa é por onde ▲ ▼ entram e a primeira seta começa.
  */
-export default function SuiteRail({ suites, active, onSelect, busy = false }: SuiteRailProps) {
+export default function SuiteRail({ suites, active, onSelect, busy = false, onOpen }: SuiteRailProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const total = suites.length;
@@ -100,7 +104,7 @@ export default function SuiteRail({ suites, active, onSelect, busy = false }: Su
         </div>
       </div>
 
-      <ul ref={listRef} className={styles.list} aria-label="Suítes">
+      <ul ref={listRef} className={styles.list} aria-label="Suítes" data-arrows-x="">
         {suites.map((suite, index) => (
           <li key={suite.code} className={styles.item}>
             <button
@@ -110,7 +114,8 @@ export default function SuiteRail({ suites, active, onSelect, busy = false }: Su
               type="button"
               className={styles.pick}
               aria-current={index === active ? "true" : undefined}
-              onClick={() => onSelect(index)}
+              data-tv-start={index === active ? "" : undefined}
+              onClick={() => (index === active && onOpen ? onOpen(index) : onSelect(index))}
               onKeyDown={(event) => handleKeyDown(event, index)}
             >
               <span

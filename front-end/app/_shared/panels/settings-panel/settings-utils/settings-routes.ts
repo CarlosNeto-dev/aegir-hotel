@@ -54,8 +54,9 @@ const POINTER_SECTION: Record<PointerKind, SectionText> = {
   },
 };
 
-// Na TV, só o que muda alguma coisa na landing da TV. A "Tela" fica nas
-// duas landings: a chave "Modo TV" dela é o único jeito de sair da TV.
+// Na TV, só o que muda alguma coisa na landing da TV. A "Tela" fica em toda
+// página com versão de TV (as duas landings, a lista e a suíte), mas só fora
+// da produção (TV_SWITCH_SHOWN).
 const TV_SECTIONS: Partial<Record<SettingsSectionId, SectionText>> = {
   letters: { label: "Fonte", summary: "A fonte dos títulos e dos textos." },
   graphics: { label: "Fotos", summary: "O formato das fotos e dos cartões." },
@@ -100,20 +101,20 @@ const ROUTES = [
     graphics: [],
   },
   {
-    // A página de cada suíte: fotos grandes, títulos e trocas animadas, então
-    // a fonte, o formato das fotos e o tempo mudam algo aqui. Ela rola (a
-    // rolagem suave serve), mas não tem rodapé.
+    // A página de cada suíte: uma tela só, sem rolagem e sem letras que
+    // entram e somem. Letras, Velocidade e Gráficos não mudam nada aqui;
+    // ficam o cursor, a acessibilidade e a Tela (ela tem versão de TV).
     match: (pathname: string) => pathname.startsWith(`${PAGES.accommodations}/`),
     label: "Acomodações",
-    sections: ["pointer", "letters", "graphics", "speed", "accessibility"],
-    graphics: ["smoothScroll", "photoShape"],
+    sections: ["pointer", "accessibility", "screen"],
+    graphics: [],
   },
   {
     // A lista: o mesmo, mas é uma tela só. Sem rolagem e sem rodapé, dos
     // Gráficos sobra o formato das fotos.
     match: (pathname: string) => pathname.startsWith(PAGES.accommodations),
     label: "Acomodações",
-    sections: ["pointer", "letters", "graphics", "speed", "accessibility"],
+    sections: ["pointer", "letters", "graphics", "speed", "accessibility", "screen"],
     graphics: ["photoShape"],
   },
   {
@@ -124,9 +125,18 @@ const ROUTES = [
   },
 ] as const satisfies readonly (RouteSettings & { match: (pathname: string) => boolean })[];
 
-export function getRouteSettings(pathname: string, tv = false): RouteSettings {
-  const route = ROUTES.find((item) => item.match(pathname)) ?? ROUTES[0];
-  return tv && route === ROUTES[0] ? TV_ROUTE : route;
+/*
+ * A chave "Modo TV" é só para testar (decisão do Neto, 2026-12-06): no
+ * build de produção a seção "Tela" some, e uma TV de verdade fica sempre
+ * em TV. No next dev e nos testes ela aparece; o #tv funciona sempre.
+ */
+const TV_SWITCH_SHOWN = process.env.NODE_ENV !== "production";
+
+export function getRouteSettings(pathname: string, tv = false, tvSwitch = TV_SWITCH_SHOWN): RouteSettings {
+  const found = ROUTES.find((item) => item.match(pathname)) ?? ROUTES[0];
+  const route = tv && found === ROUTES[0] ? TV_ROUTE : found;
+  if (tvSwitch) return route;
+  return { ...route, sections: route.sections.filter((id) => id !== "screen") };
 }
 export function getSectionText(
   id: SettingsSectionId,

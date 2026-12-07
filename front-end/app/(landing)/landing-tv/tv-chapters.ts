@@ -39,7 +39,8 @@ export type TvItem = {
   id: string;
   label: string;
   kicker: string;
-  text: string;
+  /* Sem texto quando os fatos já são o conteúdo (Informações). */
+  text?: string;
   /* O endereço pronto da foto: de public/photos (photoSrc) ou o foto_url da API. */
   src: string;
   highlights?: readonly string[];
@@ -64,6 +65,38 @@ const CATALOG_TEXT = {
   empty: "Nenhum tipo de acomodação cadastrado.",
 } as const;
 
+const HOUR = /\b\d{1,2}h\d{0,2}\b/g;
+
+/* As horas escritas num texto ("7h", "12h30"), para comparar uma nota com um fato. */
+function hoursIn(text: string): readonly string[] {
+  return text.toLowerCase().match(HOUR) ?? [];
+}
+
+/*
+ * Um pedaço da nota repete um fato quando traz o valor dele inteiro, ou só
+ * horas que o fato já mostra ("Almoço das 12h às 17h" e "Almoço: 12h às 17h").
+ */
+function repeatsFact(part: string, facts: readonly InfoRow[]): boolean {
+  const lower = part.toLowerCase();
+  const hours = hoursIn(part);
+
+  return facts.some(([, value]) => {
+    const factHours = hoursIn(value);
+    const sameHours = hours.length > 0 && hours.every((hour) => factHours.includes(hour));
+    return lower.includes(value.toLowerCase()) || sameHours;
+  });
+}
+
+/*
+ * Na TV a página já mostra os fatos do lugar: a linha de rodapé só fica se
+ * nenhum pedaço dela repete um deles. Repetir gasta uma linha da tela e faz
+ * a pessoa ler o mesmo número duas vezes.
+ */
+function freshNote(note: string | undefined, facts: readonly InfoRow[] = []): string | undefined {
+  if (!note) return undefined;
+  return note.split(" · ").some((part) => repeatsFact(part, facts)) ? undefined : note;
+}
+
 function fromPlace(place: Place, kicker = place.kicker): TvItem {
   return {
     id: place.id,
@@ -73,7 +106,7 @@ function fromPlace(place: Place, kicker = place.kicker): TvItem {
     src: photoSrc(place.photo),
     highlights: place.highlights,
     facts: place.facts,
-    note: PLACE_NOTES[place.id as PlaceId],
+    note: freshNote(PLACE_NOTES[place.id as PlaceId], place.facts),
   };
 }
 
@@ -110,7 +143,6 @@ const stayItems: readonly TvItem[] = [
 ].map(({ photo, ...item }) => ({
   ...item,
   src: photoSrc(photo),
-  text: "Para reservar, abra o Aegir no celular ou no computador, no mesmo endereço, ou fale com a recepção.",
   note: `${CONTACT.email} · ${CONTACT.phone}`,
 }));
 
@@ -194,7 +226,7 @@ export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
           src: photoSrc(moment.photo),
           highlights: place.highlights.slice(0, 3),
           facts: place.facts,
-          note: PLACE_NOTES[moment.placeId],
+          note: freshNote(PLACE_NOTES[moment.placeId], place.facts),
         };
       }),
     },
@@ -217,24 +249,27 @@ export function tvChapters(catalog: TvCatalog): readonly TvChapter[] {
       accent: "inteiro.",
       text: "Da falésia à areia, foto por foto: o que cada lugar é, onde fica e quando abre.",
       src: photoSrc("main-pool"),
-      items: PHOTOS.map((photo) => ({
-        id: `foto-${photo.file}`,
-        label: photo.title,
-        kicker: photo.kicker,
-        text: photo.caption,
-        src: photoSrc(photo.file),
-        facts: getPlace(photo.placeId).facts,
-        note: PLACE_NOTES[photo.placeId],
-      })),
+      items: PHOTOS.map((photo) => {
+        const { facts } = getPlace(photo.placeId);
+        return {
+          id: `foto-${photo.file}`,
+          label: photo.title,
+          kicker: photo.kicker,
+          text: photo.caption,
+          src: photoSrc(photo.file),
+          facts,
+          note: freshNote(PLACE_NOTES[photo.placeId], facts),
+        };
+      }),
     },
-    /* Só informação prática: o rodapé fica escondido na TV, e reservar não se faz pelo controle remoto. */
+    /* Só informação prática: o rodapé fica escondido na TV. Reservar é o botão do canto de cima. */
     {
       id: "info",
       label: "Informações",
       kicker: "Fim do percurso",
       title: "Antes",
       accent: "de vir.",
-      text: "Check-in e check-out, como chegar a Milos, os horários do hotel e os combinados. A reserva se faz pelo celular ou pelo computador.",
+      text: "Check-in e check-out, como chegar a Milos, os horários do hotel e os combinados.",
       src: photoSrc("arrival-pavilion"),
       items: stayItems,
     },

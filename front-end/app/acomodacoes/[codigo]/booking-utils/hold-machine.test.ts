@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { holdReducer } from "./hold-machine";
+
+describe("holdReducer", () => {
+  it("apertar começa a segurar; soltar antes volta ao repouso", () => {
+    expect(holdReducer("idle", "press")).toBe("holding");
+    expect(holdReducer("holding", "release")).toBe("idle");
+  });
+
+  it("só envia quando encheu segurando", () => {
+    expect(holdReducer("holding", "filled")).toBe("sending");
+    expect(holdReducer("idle", "filled")).toBe("idle");
+  });
+
+  it("enviando, apertar de novo não envia outra vez", () => {
+    expect(holdReducer("sending", "press")).toBe("sending");
+    expect(holdReducer("sending", "filled")).toBe("sending");
+  });
+
+  it("a resposta da API decide verde ou vermelho", () => {
+    expect(holdReducer("sending", "accepted")).toBe("done");
+    expect(holdReducer("sending", "refused")).toBe("failed");
+  });
+
+  it("a recusa volta ao repouso; o sucesso fica", () => {
+    expect(holdReducer("failed", "reset")).toBe("idle");
+    expect(holdReducer("done", "press")).toBe("done");
+    expect(holdReducer("done", "reset")).toBe("done");
+  });
+});
+
+describe("sessão que terminou no meio", () => {
+  it("enviando, reset volta ao repouso sem verde nem vermelho", () => {
+    expect(holdReducer("sending", "reset")).toBe("idle");
+  });
+});

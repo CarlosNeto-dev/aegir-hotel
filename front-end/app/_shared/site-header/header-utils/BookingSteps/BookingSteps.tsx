@@ -21,6 +21,9 @@ const PENDING = "Sua suíte";
  * escolhida. Na página da suíte, "Acomodações" volta à lista com o #codigo,
  * para a lista abrir na suíte de onde a pessoa veio, atrás da cortina da
  * landing (como o "Ver a suíte" na ida).
+ * No celular, na página da suíte, o nome sai do header (ele já é o título da
+ * página) e "Acomodações" vira só um "‹" redondo, antes da marca: o voltar.
+ * O texto continua lá para o leitor de tela (visually-hidden).
  * O nome vem do catálogo da API (o nome só existe lá). Enquanto ele não
  * chega, ou se o código não existe, a etapa diz "Sua suíte": nunca o nome
  * de outra suíte.
@@ -64,7 +67,7 @@ export default function BookingSteps() {
   return (
     <nav aria-label="Etapas da reserva">
       <div ref={rootRef} className={navStyles.root} style={{ "--ind-o": 0 } as CSSProperties}>
-        <span className={navStyles.indicator} aria-hidden="true" />
+        <span className={`${navStyles.indicator} ${styles.indicator}`} aria-hidden="true" />
         <ol className={`${navStyles.list} ${styles.list}`} data-step={current.step}>
           <li data-current={!code || undefined}>
             <Link
@@ -73,7 +76,8 @@ export default function BookingSteps() {
               className={navStyles.link}
               aria-current={code ? undefined : "page"}
             >
-              Acomodações
+              {code && <i className={styles.back} data-back="" aria-hidden="true" />}
+              <span className={styles.backText}>Acomodações</span>
             </Link>
           </li>
           <li className={styles.separator} aria-hidden="true">

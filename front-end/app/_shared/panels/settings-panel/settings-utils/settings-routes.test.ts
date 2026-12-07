@@ -27,10 +27,19 @@ describe("getRouteSettings", () => {
     expect(getRouteSettings("/minhas-reservas").label).toBe("Minhas reservas");
   });
 
-  it("só mostra a chave do Modo TV na página inicial (a única com versão de TV)", () => {
+  it("mostra a chave do Modo TV só nas páginas que têm versão de TV: a inicial, a lista e a suíte", () => {
+    expect(getRouteSettings("/").sections).toContain("screen");
+    expect(getRouteSettings("/acomodacoes").sections).toContain("screen");
+    expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toContain("screen");
     expect(getRouteSettings("/pagamentos").sections).not.toContain("screen");
-    expect(getRouteSettings("/acomodacoes").sections).not.toContain("screen");
     expect(getRouteSettings("/minhas-reservas").sections).not.toContain("screen");
+  });
+
+  it("no site publicado a chave do Modo TV some, também na TV: ela é só para testar", () => {
+    expect(getRouteSettings("/", false, false).sections).not.toContain("screen");
+    expect(getRouteSettings("/", true, false).sections).toEqual(["letters", "graphics", "accessibility"]);
+    expect(getRouteSettings("/acomodacoes", false, false).sections).not.toContain("screen");
+    expect(getRouteSettings("/acomodacoes/villa-enseada", false, false).sections).not.toContain("screen");
   });
 
   it("volta à página inicial numa rota desconhecida", () => {
@@ -52,10 +61,9 @@ describe("getSectionText", () => {
 });
 
 describe("páginas da reserva", () => {
-  it("dá às páginas da reserva o que muda alguma coisa nelas", () => {
-    const expected = ["pointer", "letters", "graphics", "speed", "accessibility"];
-    expect(getRouteSettings("/acomodacoes").sections).toEqual(expected);
-    expect(getRouteSettings("/acomodacoes/villa-enseada").sections).toEqual(expected);
+  it("dá às páginas da reserva o que muda alguma coisa nelas (no site publicado, sem a chave de teste)", () => {
+    expect(getRouteSettings("/acomodacoes", false, false).sections).toEqual(["pointer", "letters", "graphics", "speed", "accessibility"]);
+    expect(getRouteSettings("/acomodacoes/villa-enseada", false, false).sections).toEqual(["pointer", "accessibility"]);
     expect(getRouteSettings("/acomodacoes/villa-enseada").label).toBe("Acomodações");
   });
 });
@@ -70,7 +78,7 @@ describe("o que a seção Gráficos mostra em cada página", () => {
     expect(getRouteSettings("/acomodacoes").graphics).toEqual(["photoShape"]);
   });
 
-  it("na página de uma suíte, que rola mas não tem rodapé, a rolagem e as fotos", () => {
-    expect(getRouteSettings("/acomodacoes/villa-enseada").graphics).toEqual(["smoothScroll", "photoShape"]);
+  it("na página de uma suíte (uma tela só, foto sem recorte), nada: a seção some", () => {
+    expect(getRouteSettings("/acomodacoes/villa-enseada").graphics).toEqual([]);
   });
 });

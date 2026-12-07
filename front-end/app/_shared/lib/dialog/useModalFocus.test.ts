@@ -64,6 +64,23 @@ describe("useModalFocus", () => {
     expect(document.activeElement).toBe(get("last"));
   });
 
+  it("o Tab também pula o que está inerte (a aba da reserva escondida)", () => {
+    document.body.innerHTML = `
+      <div id="root">
+        <div id="panel">
+          <div inert><button id="dead">Segure para reservar</button></div>
+          <button id="close">Fechar</button>
+          <button id="last">Próxima</button>
+        </div>
+      </div>`;
+    const get = (id: string) => document.getElementById(id) as HTMLElement;
+    const refs = { root: { current: get("root") }, panel: { current: get("panel") }, initial: { current: get("close") } };
+    renderHook(() => useModalFocus({ open: true, ...refs, onClose: vi.fn() }));
+
+    expect(press("Tab", true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(get("last"));
+  });
+
   it("fecha com Esc", () => {
     const { refs } = makePage();
     const onClose = vi.fn();

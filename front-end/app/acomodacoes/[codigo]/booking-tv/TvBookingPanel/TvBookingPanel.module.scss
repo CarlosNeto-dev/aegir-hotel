@@ -1,0 +1,141 @@
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// O texto secundário: a tinta com 78%, legível sobre o vidro (como na cápsula).
+$muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
+
+// O painel é o vidro da cápsula, em coluna. O padding é o que a pílula de
+// reserva desconta da largura (HoldButton, --tv-panel menos 2 × 2.4rem).
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  width: 100%;
+  max-height: 100%;
+  padding: 2.8rem 2.4rem 2.4rem;
+  border: 1px solid var(--color-glass-edge);
+  border-radius: 3.2rem;
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
+  color: var(--color-ink);
+  box-shadow: 0 2.4rem 6rem -2.4rem var(--color-shadow);
+  @include backdrop(blur($blur) saturate(1.2));
+}
+
+.title {
+  margin: 0 0 0.4rem 1.6rem;
+  font: 400 3.4rem/1 var(--font-title);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.slot {
+  display: contents;
+}
+
+.label {
+  display: block;
+  color: $muted;
+  font: 500 1.3rem/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+// Uma linha: o rótulo em cima, o valor embaixo e o › à direita. Com o foco
+// do controle ela acende (fundo e anel), para ser vista a 3 m.
+.row,
+.guests {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 1.6rem;
+  row-gap: 0.8rem;
+  min-height: 9.6rem;
+  padding: 1.6rem;
+  border-radius: 2rem;
+}
+
+.row {
+  grid-template-rows: auto auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s linear;
+
+  .label {
+    grid-column: 1;
+  }
+
+  &[aria-expanded="true"],
+  &:focus-visible {
+    background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    }
+  }
+}
+
+.name,
+.value {
+  grid-column: 1;
+}
+
+.name {
+  font: 400 2.8rem/1.15 var(--font-title);
+}
+
+.value {
+  font: 500 2.6rem/1.2 var(--font-body);
+
+  &[data-empty] {
+    color: $muted;
+    font-weight: 400;
+  }
+}
+
+.chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: $muted;
+  font: 300 3.2rem/1 var(--font-body);
+}
+
+// Os hóspedes: o rótulo à esquerda e o − n + à direita, maiores (zoom, para
+// os botões e o número crescerem juntos).
+.guests > :last-child {
+  zoom: 1.5;
+}
+
+// O calendário e a lista abrem ao lado do painel, no alto, maiores.
+.popover {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: calc(100% + 2.4rem);
+  zoom: 1.4;
+}
+
+.book {
+  margin-top: auto;
+  padding-top: 0.8rem;
+}
+
+.hint {
+  margin: 0;
+  padding: 1.6rem;
+  color: $muted;
+  font: 400 2rem/1.4 var(--font-body);
+}
