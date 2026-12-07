@@ -79,10 +79,11 @@ $breeze: cubic-bezier(0.16, 1, 0.3, 1);
 
   // Na TV o painel "Sua reserva" mora à esquerda (TvBooking diz a largura):
   // o nome deixa o mesmo recuo dos dois lados, então fica no centro da tela.
-  // Nomes longos quebram em duas linhas (text-wrap: balance).
+  // Nomes longos quebram em duas linhas (text-wrap: balance). O painel cresce
+  // com --tv-zoom (1,5 numa tela de 2560), e o recuo cresce junto.
   :global([data-booking-tv]) & {
-    left: calc(var(--tv-side) + var(--tv-panel) + 4rem);
-    right: calc(var(--tv-side) + var(--tv-panel) + 4rem);
+    left: calc((var(--tv-side) + var(--tv-panel)) * var(--tv-zoom, 1) + 4rem);
+    right: calc((var(--tv-side) + var(--tv-panel)) * var(--tv-zoom, 1) + 4rem);
     font-size: 10rem;
   }
 

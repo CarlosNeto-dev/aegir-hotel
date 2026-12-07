@@ -1,3 +1,4 @@
+@use "tools/breakpoints" as *;
 @use "tools/mixins" as *;
 @use "tools/variables" as *;
 
@@ -13,7 +14,14 @@
 .root {
   --tv-side: 6rem;
   --tv-panel: 56rem;
+  // O zoom do painel (1,5 numa tela de 2560, ver .panel): o recuo do nome
+  // multiplica por ele, senão o painel maior cobria a ponta do nome longo.
+  --tv-zoom: 1;
   --glass-fill: 82%;
+
+  @include from-wide {
+    --tv-zoom: 1.5;
+  }
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -45,6 +53,12 @@
   display: flex;
   align-items: flex-start;
   width: var(--tv-panel);
+
+  // Numa tela de 2560 o rem da TV para em 10px, e as gavetas e a cápsula de
+  // Ajustes crescem 1,5x (zoom): o painel e a pílula crescem junto, senão
+  // ficavam pequenos e o AEGIR (que segue a tela) encostava no painel.
+  // O zoom também escala o top, o left e o bottom deles.
+  zoom: var(--tv-zoom);
 }
 
 // A pílula de reserva, no centro da tela e embaixo, acima da dica das teclas
@@ -55,6 +69,7 @@
   bottom: 9.6rem;
   left: 50%;
   translate: -50% 0;
+  zoom: var(--tv-zoom);
 }
 
 // Com o calendário aberto a pessoa está mudando as datas: a pílula desce
