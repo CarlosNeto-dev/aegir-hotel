@@ -117,6 +117,15 @@ describe("MyBookingsMain cancellation", () => {
     );
   });
 
+  it("does not mention a refund when confirming a pending booking", () => {
+    renderBookings(["PENDENTE"]);
+
+    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
+
+    expect(screen.getByText(CONFIRMATION_PENDING)).toBeTruthy();
+    expect(screen.queryByText(/reembolso/i)).toBeNull();
+  });
+
   it("closes confirmation with Voltar without calling the API", async () => {
     renderBookings(["PENDENTE"]);
     const cancelButton = screen.getByRole("button", {
@@ -184,6 +193,7 @@ describe("MyBookingsMain cancellation", () => {
     fireEvent.click(cancelingButton);
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(bookings.cancelBooking).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(CONFIRMATION_CONFIRMED)).toBeTruthy();
 
     await act(async () => {
       resolveCancellation({

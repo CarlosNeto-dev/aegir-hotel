@@ -219,10 +219,10 @@ before claiming the production image is green.
   `CONFIRMADA` says the full value is refunded up to 72 hours before check-in.
   The API decides eligibility. A 200 replaces the card with the returned
   reservation, while 404/409 show the API detail. The empty state
-  (`BookingsEmpty`) is one
-  centred column: the title, "Você ainda não tem reservas.", links to
-  `/acomodacoes` and `/`, and a postcard not yet sent (photo front, blank
-  back with an empty stamp box, no postmark, because there is no stay
+  (`BookingsEmpty`) is one centred column with the title,
+  "Você ainda não tem reservas.", links to `/acomodacoes` and `/`,
+  and a postcard not yet sent (photo front, blank back with an empty stamp
+  box, no postmark, because there is no stay
   yet). The postcard is `aria-hidden`; its sizes are fractions of its own
   width (`cqw`, the front and the back each with its own scale). From
   tablet up, the empty page fits one screen: the postcard sits, absolute,
