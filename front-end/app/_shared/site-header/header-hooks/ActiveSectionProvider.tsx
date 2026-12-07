@@ -8,6 +8,11 @@ import { useActiveSection } from "./useActiveSection";
 
 const ActiveSectionContext = createContext<SectionId | null>(null);
 
+/*
+ * Uma fonte só para a seção ativa: quem precisa dela lê daqui, em vez de cada
+ * um medir a rolagem. Na landing, também escreve a seção no endereço (#id),
+ * se ela existir na página.
+ */
 export default function ActiveSectionProvider({
   children,
 }: {
@@ -28,6 +33,7 @@ export default function ActiveSectionProvider({
   );
 }
 
+/* A seção ativa da landing (null quando não há uma, como fora dela). */
 export function useActiveId() {
   return useContext(ActiveSectionContext);
 }

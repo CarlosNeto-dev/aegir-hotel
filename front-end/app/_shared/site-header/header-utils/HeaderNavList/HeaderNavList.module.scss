@@ -2,8 +2,10 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
-// --link-pad: o respiro lateral de cada link, dentro da caixa. As etapas da
-// reserva (BookingSteps) descontam ele para o "›" ficar no meio do que se vê.
+/*
+ * --link-pad: o respiro lateral de cada link, dentro da caixa. As etapas da
+ * reserva (BookingSteps) descontam ele para o "›" ficar no meio do que se vê.
+ */
 .root {
   --link-pad: clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem);
   position: relative;
@@ -26,7 +28,7 @@
     z-index: 1;
     display: block;
     padding: 0.7rem var(--link-pad);
-    // Também vira <button> ("Dados da conta", nas abas da conta): sem a borda e o fundo do navegador.
+    /* Também vira <button> ("Dados da conta", nas abas da conta): sem a borda e o fundo do navegador. */
     border: 0;
     border-radius: $pill;
     background: none;
@@ -51,7 +53,7 @@
       }
     }
 
-    // "location": a seção visível na landing. "page": a aba da página atual na conta (AccountTabs).
+    /* "location": a seção visível na landing. "page": a aba da página atual na conta (AccountTabs). */
     &:focus-visible,
     &[aria-current="location"],
     &[aria-current="page"] {

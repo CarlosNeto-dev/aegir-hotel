@@ -11,6 +11,7 @@ import { bookingStep } from "../header-routes";
 import navStyles from "../HeaderNavList/HeaderNavList.module.scss";
 import styles from "./BookingSteps.module.scss";
 
+/* O nome da etapa enquanto a suíte não foi escolhida ou o nome não chegou. */
 const PENDING = "Sua suíte";
 
 /*

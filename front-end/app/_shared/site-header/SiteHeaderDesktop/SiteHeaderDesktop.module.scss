@@ -12,7 +12,10 @@
     @include row-center;
   }
 
-  /* Com texto Grande ou Maior, a pílula não cabe até 1023px: fica o header do celular. */
+  /*
+   * Com texto Grande ou Maior, a pílula não cabe até 1023px: fica o header do
+   * celular.
+   */
   @media (min-width: $header-desktop) and (max-width: 1023px) {
     :global(:root[data-text-size="large"]) &,
     :global(:root[data-text-size="larger"]) & {
@@ -20,7 +23,10 @@
     }
   }
 
-  /* Na TV, a landing tem o header da TV. As páginas da conta não têm versão de TV: usam esta pílula, com o tamanho do monitor largo. */
+  /*
+   * Na TV, a landing tem o header da TV. As páginas da conta não têm versão
+   * de TV: usam esta pílula, com o tamanho do monitor largo.
+   */
   @include on-tv {
     display: none;
 
@@ -30,7 +36,12 @@
     }
   }
 
-  /* No monitor largo, o mesmo header fica 1,5x maior, como a cápsula, para combinar com o resto da página. É zoom, e não transform: o zoom muda o espaço ocupado, então a pílula do SiteHeaderLayout cresce junto e o header-bottom.ts mede a altura certa. */
+  /*
+   * No monitor largo, o mesmo header fica 1,5x maior, como a cápsula, para
+   * combinar com o resto da página. É zoom, e não transform: o zoom muda o
+   * espaço ocupado, então a pílula do SiteHeaderLayout cresce junto e o
+   * header-bottom.ts mede a altura certa.
+   */
   @include from-wide {
     zoom: 1.5;
   }

@@ -2,14 +2,21 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+/* Celular estreito: daqui para baixo, o botão Menu fica mais compacto. */
 $narrow: 419px;
 
-/* O componente lê o corte daqui (styles.headerDesktop) para fechar o menu quando a pílula de computador aparece. */
+/*
+ * O componente lê o corte daqui (styles.headerDesktop) para fechar o menu
+ * quando a pílula de computador aparece.
+ */
 :export {
   headerDesktop: $header-desktop;
 }
 
-/* As mesmas regras de mostrar e esconder do SiteHeaderMobile: só abaixo da pílula de computador. */
+/*
+ * As mesmas regras de mostrar e esconder do SiteHeaderMobile: só abaixo da
+ * pílula de computador.
+ */
 .root {
   display: flex;
   align-items: center;
@@ -21,7 +28,10 @@ $narrow: 419px;
     display: none;
   }
 
-  /* Com texto Grande ou Maior, a pílula da conta não cabe até 1023px: fica este header. */
+  /*
+   * Com texto Grande ou Maior, a pílula da conta não cabe até 1023px: fica
+   * este header.
+   */
   @media (min-width: $header-desktop) and (max-width: 1023px) {
     :global(:root[data-text-size="large"]) &,
     :global(:root[data-text-size="larger"]) & {

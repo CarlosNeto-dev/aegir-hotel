@@ -9,6 +9,10 @@ type SiteHeaderDesktopProps = {
   version?: "landing" | "account";
 };
 
+/*
+ * A pílula de computador: a marca, o meio (as seções da landing ou as abas da
+ * conta) e o Reservar.
+ */
 export default function SiteHeaderDesktop({ version = "landing" }: SiteHeaderDesktopProps) {
   return (
     <div className={styles.root} data-version={version}>

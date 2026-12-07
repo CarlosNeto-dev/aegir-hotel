@@ -13,7 +13,11 @@
   justify-content: center;
   pointer-events: none;
 
-  /* Computador estreito: a pílula quase encosta no círculo da conta. Ela anda um pouco para a esquerda, para o "Entrar" abrir sem cobrir o "Reservar"; de 1280px para cima, volta ao centro exato. */
+  /*
+   * Computador estreito: a pílula quase encosta no círculo da conta. Ela anda
+   * um pouco para a esquerda, para o "Entrar" abrir sem cobrir o "Reservar";
+   * de 1280px para cima, volta ao centro exato.
+   */
   @media (min-width: $header-desktop) and (max-width: 1279px) {
     padding-right: 12rem;
 
@@ -70,7 +74,10 @@
     }
   }
 
-  /* O header da TV (só na landing) não usa a pílula de vidro. As páginas da conta e a marca sozinha mantêm a pílula também na TV. */
+  /*
+   * O header da TV (só na landing) não usa a pílula de vidro. As páginas da
+   * conta e a marca sozinha mantêm a pílula também na TV.
+   */
   &[data-version="landing"] .header {
     @include on-tv {
       box-shadow: none;
@@ -113,7 +120,10 @@
     }
   }
 
-  /* Nas páginas da conta não existe header da TV: o círculo fica de fora, como no monitor largo. (A reserva, na TV, é o modo reserva da landing.) */
+  /*
+   * Nas páginas da conta não existe header da TV: o círculo fica de fora, como
+   * no monitor largo. (A reserva, na TV, é o modo reserva da landing.)
+   */
   &[data-version="account"] .account {
     @include on-tv {
       display: flex;
@@ -122,7 +132,7 @@
     }
   }
 
-  // Rolando: sem desfoque (caro a cada quadro) e com o papel quase opaco no lugar.
+  /* Rolando: sem desfoque (caro a cada quadro) e com o papel quase opaco no lugar. */
   &[data-moving] .header::before {
     backdrop-filter: none;
     background-color: var(--color-glass-moving);
@@ -138,7 +148,7 @@
   }
 }
 
-// Na landing da TV o coverflow tem a marca e os passos dele: o header sai.
+/* Na landing da TV o coverflow tem a marca e os passos dele: o header sai. */
 :global(:root[data-tv-landing]) .root {
   display: none;
 }
