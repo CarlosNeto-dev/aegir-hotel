@@ -88,6 +88,14 @@ describe("fetchBookings", () => {
     });
   });
 
+  it("aceita outro tamanho de página para quem precisa de mais de uma vez", async () => {
+    get.mockResolvedValue({ data: { itens: [], proximo_cursor: null }, response: { status: 200 } });
+
+    await fetchBookings(null, 50);
+
+    expect(get).toHaveBeenCalledWith("/api/reservas", { params: { query: { tamanho: 50 } } });
+  });
+
   describe("cancelBooking", () => {
     it("manda o id no caminho e converte a reserva atualizada", async () => {
       post.mockResolvedValue({

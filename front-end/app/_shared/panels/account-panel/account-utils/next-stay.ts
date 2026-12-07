@@ -16,7 +16,7 @@ function parts(day: string): { date: number; month: number; utc: number } {
  * "20 → 24 dez" no mesmo mês; "30 dez → 2 jan" quando a saída cai noutro
  * mês. Sem ano: a API só aceita estadias até um ano à frente.
  */
-function shortRange(checkIn: string, checkOut: string): string {
+export function shortRange(checkIn: string, checkOut: string): string {
   const start = parts(checkIn);
   const end = parts(checkOut);
   const short = (month: number) => MONTH_NAMES[month - 1].slice(0, 3).toLowerCase();

@@ -44,6 +44,21 @@ vi.mock("@/app/_shared/lib/api/hooks/useNextBooking", () => ({
   },
 }));
 
+/* As reservas recentes que o hook devolve; null (o padrão) é "ainda não chegou". */
+const recent = vi.hoisted(() => ({ value: null as unknown, active: null as unknown }));
+
+vi.mock("@/app/_shared/lib/api/hooks/useRecentBookings", () => ({
+  useRecentBookings: (active: boolean) => {
+    recent.active = active;
+    return recent.value;
+  },
+}));
+
+/* O relógio tem os próprios testes; aqui basta saber onde ele está. */
+vi.mock("../../MilosClock/MilosClock", () => ({
+  default: () => createElement("div", { "data-testid": "milos-clock" }),
+}));
+
 const NEXT_BOOKING = {
   id: "r1",
   status: "CONFIRMADA",
@@ -65,6 +80,7 @@ function openAvatarPicker() {
 beforeEach(async () => {
   vi.resetModules();
   nextStay.booking = null;
+  recent.value = null;
   onNavigate.mockReset();
   close.mockReset();
   push.mockReset();
@@ -85,13 +101,40 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/* Uma reserva da lista, só com o que o bloco mostra. */
+function stay(code: string, name: string) {
+  return { ...NEXT_BOOKING, id: `${code}-${name}`, checkIn: "2026-12-18", checkOut: "2026-12-24", accommodation: { code, name, photoUrl: `/photos/${code}.webp` } };
+}
+
+// O SignedIn do beforeEach nasceu sem reservas; aqui ele renasce com outras.
+async function renderWithRecent(value: unknown) {
+  cleanup();
+  recent.value = value;
+  const { default: SignedIn } = await import("./SignedIn");
+  await act(async () => {
+    render(createElement(SignedIn, { onNavigate }));
+  });
+}
+
 describe("SignedIn", () => {
-  it("mostra o nome e os quatro cards, sem resumo inventado", () => {
-    expect(screen.getByText("Ana Souza")).toBeTruthy();
-    for (const label of ["Minhas reservas", "Pagamentos feitos", "Dados da conta", "Sair"]) {
+  it("mostra o nome e os blocos, sem resumo inventado", () => {
+    expect(screen.getAllByText("Ana Souza").length).toBeGreaterThan(0);
+    for (const label of ["Minhas reservas", "Pagamentos", "Dados da conta", "Sair"]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
+    expect(screen.getByText("Recibos do PIX")).toBeTruthy();
     expect(screen.queryByText(/próxima|passada|pagos?/)).toBeNull();
+    expect(screen.getByTestId("milos-clock")).toBeTruthy();
+  });
+
+  it("pede as reservas recentes só com o painel da conta aberto", () => {
+    expect(recent.active).toBe(true);
+  });
+
+  it("Dados da conta resume o que a página vai ter, sem expor o e-mail", () => {
+    expect(screen.getByText("Nome, e-mail e senha")).toBeTruthy();
+    expect(screen.getAllByText("Ana Souza")).toHaveLength(1);
+    expect(screen.queryByText(/ana@email\.com/)).toBeNull();
   });
 
   it("Sair volta para Entrar", () => {
@@ -99,21 +142,61 @@ describe("SignedIn", () => {
     expect(onNavigate).toHaveBeenCalledWith("signIn");
   });
 
-  it("Minhas reservas fecha o painel e abre a página das reservas", () => {
-    expect(screen.getByText("Datas, tipo de acomodação e status de cada reserva.")).toBeTruthy();
+  it("enquanto as reservas não chegam, o bloco fica só com o rótulo", () => {
+    const block = screen.getByRole("button", { name: "Minhas reservas" });
 
-    fireEvent.click(screen.getByText("Minhas reservas"));
+    expect(block.textContent).not.toMatch(/\d/);
+    expect(screen.queryByText(/primeira estadia/)).toBeNull();
+  });
+
+  it("Minhas reservas fecha o painel e abre a página das reservas", () => {
+    fireEvent.click(screen.getByRole("button", { name: "Minhas reservas" }));
 
     expect(close).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/minhas-reservas");
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
-  it("a foto de perfil abre a escolha no lugar dos cards", () => {
+  it("com reservas mostra o número, a última e a pilha de fotos", async () => {
+    const list = [stay("suite-falesia", "Suíte Falésia"), stay("suite-mar", "Suíte Mar"), stay("suite-mar", "Suíte Mar"), stay("villa", "Villa"), stay("torre", "Torre")];
+    await renderWithRecent({ bookings: list, more: false });
+
+    const block = screen.getByRole("button", { name: /^Minhas reservas: 5 reservas/ });
+    expect(screen.getByText("A última: Suíte Falésia")).toBeTruthy();
+    expect(block.querySelectorAll("img")).toHaveLength(3);
+
+    fireEvent.click(block);
+    expect(push).toHaveBeenCalledWith("/minhas-reservas");
+  });
+
+  it("se a última já está na faixa da próxima estadia, o bloco não repete: dá os nomes das suítes", async () => {
+    nextStay.booking = NEXT_BOOKING;
+    const list = [{ ...stay("suite-falesia", "Suíte Falésia"), id: NEXT_BOOKING.id }, stay("villa", "Villa Enseada")];
+    await renderWithRecent({ bookings: list, more: false });
+
+    expect(screen.queryByText(/A última/)).toBeNull();
+    expect(screen.getByText("Suíte Falésia e Villa Enseada")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Minhas reservas: 2 reservas, em Suíte Falésia e Villa Enseada$/ })).toBeTruthy();
+  });
+
+  it("sem reservas convida para a primeira e leva às acomodações", async () => {
+    await renderWithRecent({ bookings: [], more: false });
+
+    const block = screen.getByRole("button", { name: /Sua primeira estadia começa aqui/ });
+    fireEvent.click(block);
+
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/acomodacoes");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a foto de perfil abre a escolha no lugar dos blocos, do relógio e do Sair", () => {
     openAvatarPicker();
 
     expect(screen.getByRole("heading", { name: "Trocar foto de perfil" })).toBeTruthy();
     expect(screen.queryByText("Minhas reservas")).toBeNull();
+    expect(screen.queryByTestId("milos-clock")).toBeNull();
+    expect(screen.queryByText("Sair")).toBeNull();
     expect(screen.getAllByRole("radio")).toHaveLength(1 + 12 + 8);
   });
 
@@ -244,7 +327,7 @@ describe("SignedIn: o lembrete da próxima estadia", () => {
     expect(screen.queryByRole("button", { name: reminder })).toBeNull();
   });
 
-  it("sem próxima estadia o painel fica igual: só os quatro cards", () => {
+  it("sem próxima estadia o painel fica igual: só os blocos", () => {
     expect(screen.queryByRole("button", { name: reminder })).toBeNull();
   });
 
@@ -261,7 +344,7 @@ describe("SignedIn: o lembrete da próxima estadia", () => {
     expect(push).toHaveBeenCalledWith("/minhas-reservas");
   });
 
-  it("a escolha de perfil tira a faixa junto com os cards", async () => {
+  it("a escolha de perfil tira a faixa junto com os blocos", async () => {
     await renderWithNextStay();
 
     openAvatarPicker();
