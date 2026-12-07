@@ -115,12 +115,6 @@
   list-style: none;
   @include fluid(gap, 1.2rem, 1.6rem, 2.6rem);
 
-  // Na TV a cápsula de Ajustes (1.5x) mora no canto, na altura das fotos:
-  // a fileira termina antes dela, e as fotos encolhem um pouco.
-  @include on-tv {
-    margin-right: 30rem;
-  }
-
   @media (max-width: #{$tablet - 1px}) {
     display: flex;
     margin-inline: -0.4rem;
@@ -263,14 +257,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   transition: color 0.3s linear;
-  @include fluid(font-size, 1.3rem, 1.3rem, 2rem);
-
-  // Na TV nada some em reticências: o nome longo quebra em duas linhas.
-  @include on-tv {
-    white-space: normal;
-    text-wrap: balance;
-  }
-}
+  @include fluid(font-size, 1.3rem, 1.3rem, 2rem);}
 
 @include less-motion {
   .thumb img,

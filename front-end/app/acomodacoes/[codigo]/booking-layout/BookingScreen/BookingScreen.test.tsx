@@ -4,9 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import type { BookingView } from "../../booking-utils/booking-view";
 
-const device = vi.hoisted(() => ({ tv: false, narrow: false }));
-
-vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => device.tv }));
+const device = vi.hoisted(() => ({ narrow: false }));
 
 function stub(name: string) {
   return {
@@ -18,7 +16,6 @@ function stub(name: string) {
 
 vi.mock("../BookingDesktop/BookingDesktop", () => stub("desktop"));
 vi.mock("../../booking-mobile/BookingMobile/BookingMobile", () => stub("mobile"));
-vi.mock("../../booking-tv/BookingTv/BookingTv", () => stub("tv"));
 
 import BookingScreen, { MOBILE_QUERY } from "./BookingScreen";
 
@@ -43,18 +40,10 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  Object.assign(device, { tv: false, narrow: false });
+  device.narrow = false;
 });
 
 describe("BookingScreen", () => {
-  it("na TV mostra a versão da TV, mesmo numa tela estreita", () => {
-    Object.assign(device, { tv: true, narrow: true });
-    render(<BookingScreen {...view} />);
-
-    expect(screen.getByTestId("tv")).toBeTruthy();
-    expect(screen.queryByTestId("mobile")).toBeNull();
-  });
-
   it("abaixo de 880 px mostra a do celular", () => {
     device.narrow = true;
     render(<BookingScreen {...view} />);

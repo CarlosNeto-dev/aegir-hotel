@@ -3,6 +3,7 @@ import {
   addDays,
   formatMonth,
   formatShortDate,
+  formatStayRange,
   monthGrid,
   monthOf,
   nightsBetween,
@@ -57,6 +58,30 @@ describe("formatShortDate", () => {
   it("escreve o dia, o mês curto e o ano", () => {
     expect(formatShortDate("2026-12-20")).toBe("20 dez 2026");
     expect(formatShortDate("2027-01-05")).toBe("5 jan 2027");
+  });
+});
+
+describe("formatStayRange", () => {
+  it("sem datas, pede para escolher", () => {
+    expect(formatStayRange({ checkIn: null, checkOut: null })).toEqual({ text: "Escolher", label: "Datas: escolher" });
+  });
+
+  it("só com a chegada, mostra que falta a saída", () => {
+    expect(formatStayRange({ checkIn: "2026-12-15", checkOut: null })).toEqual({
+      text: "15 dez → saída",
+      label: "Datas: chegada 15 dez 2026, falta a saída",
+    });
+  });
+
+  it("no mesmo ano, o ano aparece uma vez só", () => {
+    expect(formatStayRange({ checkIn: "2026-12-15", checkOut: "2026-12-17" })).toEqual({
+      text: "15 dez → 17 dez 2026",
+      label: "Datas: 15 dez 2026 a 17 dez 2026",
+    });
+  });
+
+  it("em anos diferentes, cada ponta leva o seu", () => {
+    expect(formatStayRange({ checkIn: "2026-12-28", checkOut: "2027-01-02" }).text).toBe("28 dez 2026 → 2 jan 2027");
   });
 });
 

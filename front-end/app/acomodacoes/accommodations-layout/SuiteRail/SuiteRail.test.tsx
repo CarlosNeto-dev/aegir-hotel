@@ -98,28 +98,6 @@ describe("SuiteRail", () => {
     expect(screen.getByRole("button", { name: "Próxima suíte" }).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("no controle da TV a fileira fica com ◀ ▶, e a foto acesa é o ponto de partida", () => {
-    render(<SuiteRail suites={SUITES} active={1} onSelect={() => {}} />);
-
-    expect(screen.getByRole("list", { name: "Suítes" }).hasAttribute("data-arrows-x")).toBe(true);
-    const starts = document.querySelectorAll("[data-tv-start]");
-    expect(starts).toHaveLength(1);
-    expect(starts[0].getAttribute("aria-current")).toBe("true");
-  });
-
-  it("com onOpen (a TV), o OK na foto acesa abre a suíte; nas outras, escolhe", () => {
-    const onSelect = vi.fn();
-    const onOpen = vi.fn();
-    render(<SuiteRail suites={SUITES} active={1} onSelect={onSelect} onOpen={onOpen} />);
-
-    fireEvent.click(screen.getByRole("button", { name: SUITES[1].name }));
-    fireEvent.click(screen.getByRole("button", { name: SUITES[2].name }));
-
-    expect(onOpen).toHaveBeenCalledWith(1);
-    expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(2);
-  });
-
   it("o contador diz qual suíte de quantas", () => {
     render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);
 

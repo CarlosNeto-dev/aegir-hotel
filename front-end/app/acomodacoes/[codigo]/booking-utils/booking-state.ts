@@ -42,6 +42,18 @@ export function pickDate(stay: Stay, field: "checkIn" | "checkOut", day: string)
   return { ...stay, checkIn: day, checkOut: keepsCheckOut ? stay.checkOut : null };
 }
 
+/*
+ * O passo do calendário único (o campo "Datas") depois de um toque. Da
+ * chegada vai sempre para a saída, mesmo com a saída antiga guardada, para
+ * quem só mudou a chegada confirmar a saída. Na saída, fecha (null) só quando
+ * o dia virou de fato a saída: um dia antes da chegada vira a nova chegada
+ * (pickDate), e o calendário segue esperando a saída.
+ */
+export function nextDateStep(step: "checkIn" | "checkOut", day: string, next: Stay): "checkIn" | "checkOut" | null {
+  if (step === "checkOut" && next.checkOut === day) return null;
+  return "checkOut";
+}
+
 /* Até um ano de antecedência e até 30 noites: fora disso, o dia fica apagado. */
 export const MAX_ADVANCE_DAYS = 365;
 export const MAX_NIGHTS = 30;

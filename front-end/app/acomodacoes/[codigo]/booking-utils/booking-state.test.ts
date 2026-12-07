@@ -6,6 +6,7 @@ import {
   dayDisabled,
   estimateTotal,
   initialGuests,
+  nextDateStep,
   pickDate,
   resolveSuite,
   type Stay,
@@ -67,6 +68,23 @@ describe("pickDate", () => {
 
   it("uma saída sem chegada vira a chegada", () => {
     expect(pickDate(empty, "checkOut", "2026-12-24")).toEqual({ ...empty, checkIn: "2026-12-24" });
+  });
+});
+
+describe("nextDateStep", () => {
+  const stay = (checkIn: string | null, checkOut: string | null): Stay => ({ checkIn, checkOut, guests: 2 });
+
+  it("depois da chegada vem sempre a saída, mesmo com a saída antiga guardada", () => {
+    expect(nextDateStep("checkIn", "2027-07-09", stay("2027-07-09", null))).toBe("checkOut");
+    expect(nextDateStep("checkIn", "2027-07-09", stay("2027-07-09", "2027-07-12"))).toBe("checkOut");
+  });
+
+  it("escolhida a saída, o calendário fecha", () => {
+    expect(nextDateStep("checkOut", "2027-07-12", stay("2027-07-09", "2027-07-12"))).toBeNull();
+  });
+
+  it("na saída, um dia antes da chegada vira a nova chegada e o calendário continua na saída", () => {
+    expect(nextDateStep("checkOut", "2027-07-05", stay("2027-07-05", "2027-07-12"))).toBe("checkOut");
   });
 });
 

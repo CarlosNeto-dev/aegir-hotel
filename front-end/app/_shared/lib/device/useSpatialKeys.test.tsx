@@ -44,6 +44,18 @@ describe("useSpatialKeys", () => {
     expect(document.activeElement).toBe(suite);
   });
 
+  it("um controle escondido (visibility: hidden) não recebe a seta", () => {
+    const guests = button("Hóspedes", 0, 0);
+    const pill = button("Segure OK para reservar", 0, 60, { style: "visibility: hidden" });
+    renderHook(() => useSpatialKeys(true));
+
+    guests.focus();
+    press("ArrowDown");
+
+    expect(document.activeElement).toBe(guests);
+    expect(document.activeElement).not.toBe(pill);
+  });
+
   it("sem foco nenhum, a primeira seta acende a linha da suíte", () => {
     const suite = button("Suíte", 0, 0, { "data-tv-start": "" });
     button("Chegada", 0, 60);
@@ -87,27 +99,6 @@ describe("useSpatialKeys", () => {
 
     expect(document.activeElement).toBe(checkIn);
     expect(seen).toEqual([true]);
-  });
-
-  it("uma fileira que já usa ◀ ▶ fica com elas, e ▼ entra pela foto acesa", () => {
-    const see = button("Ver a suíte", 0, 300);
-    const rail = document.createElement("ul");
-    rail.setAttribute("data-arrows-x", "");
-    document.body.append(rail);
-    const first = button("Falésia", 0, 500);
-    const lit = button("Enseada", 250, 500, { "aria-current": "true" });
-    rail.append(first, lit);
-    renderHook(() => useSpatialKeys(true));
-
-    see.focus();
-    press("ArrowDown");
-    expect(document.activeElement).toBe(lit);
-
-    expect(press("ArrowLeft").defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(lit);
-
-    press("ArrowUp");
-    expect(document.activeElement).toBe(see);
   });
 
   it("dentro de um diálogo (o calendário aberto), as setas são dele", () => {

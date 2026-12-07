@@ -27,14 +27,66 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   font: 400 3.4rem/1 var(--font-title);
 }
 
+// Com o texto Normal tudo cabe; com Grande ou Maior e o calendário aberto,
+// as linhas rolam dentro do painel (o foco vem para a vista, revealFocus).
+// O padding e a margem negativa dão espaço ao anel de foco e à caixa das
+// datas, que sairiam cortados pela rolagem.
 .rows {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  min-height: 0;
+  margin: -0.8rem -1.6rem;
+  padding: 0.8rem 1.6rem;
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
-.slot {
-  display: contents;
+// O campo Datas numa caixa, com a sanfona do calendário embaixo. Fechada,
+// a caixa não aparece (as linhas ficam como as outras); aberta, ganha o fundo.
+// O padding e a margem negativa se anulam, então nada anda ao abrir.
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 -0.8rem;
+  padding: 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 2.6rem;
+
+  @include motion-ok {
+    transition:
+      background 0.3s linear,
+      border-color 0.3s linear;
+  }
+
+  &[data-open] {
+    border-color: var(--color-line);
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  }
+}
+
+// A sanfona: a segunda linha da grade vai de 0fr a 1fr (o padrão das gavetas).
+.accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+
+  @include motion-ok {
+    transition:
+      grid-template-rows calc(0.45s * var(--pace, 1)) var(--ease),
+      opacity calc(0.3s * var(--pace, 1)) linear;
+  }
+
+  .dates[data-open] > & {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+.fold {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .label {
@@ -93,6 +145,47 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   grid-column: 1;
 }
 
+// Com o calendário aberto, toda linha vira uma só: o rótulo à esquerda e o
+// valor à direita, para o painel caber entre o header e a dica das teclas.
+.root[data-compact] {
+  .row,
+  .guests {
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto;
+    min-height: 5.6rem;
+    padding-block: 0.8rem;
+  }
+
+  .name,
+  .value {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .name {
+    font-size: 2.4rem;
+  }
+
+  .value {
+    font-size: 2.2rem;
+  }
+
+  .chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .row[aria-expanded="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
+  }
+
+  .guests {
+    grid-template-columns: 1fr auto;
+  }
+}
+
 .name {
   font: 400 2.8rem/1.15 var(--font-title);
 }
@@ -119,7 +212,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   zoom: 1.5;
 }
 
-// O calendário e a lista abrem ao lado do painel, no alto, maiores.
+// A lista de suítes abre ao lado do painel, no alto, maior.
 .popover {
   position: absolute;
   z-index: 2;

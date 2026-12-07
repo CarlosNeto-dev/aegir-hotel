@@ -27,14 +27,17 @@ here is what runs.
 > On a TV, or with `#tv` at the end of the address, the landing becomes a curved
 > coverflow driven by the remote (outside production, the Settings "Modo TV"
 > switch turns it on and off). There, "A ilha" is the map full screen, and
-> "Reservar" and the account sit at the top. `/acomodacoes` is the API catalogue: one
+> "Reservar" and the account sit at the top. On the TV you book without
+> leaving the landing: OK on a suite of "Onde dormir" opens the booking mode
+> (a "Sua reserva" panel with the calendar inside it, and the hold-to-book
+> pill in the centre of the screen). `/acomodacoes` is the API catalogue: one
 > suite in focus and a rail of photos to pick from. "Ver a suíte" opens
-> `/acomodacoes/<codigo>`, the suite page on one screen, in three versions:
-> desktop (photo arrows, three drawers, the stay capsule and a tab that rises
-> to hold and book), phone (the photo as a cover, thumbnails, a "Detalhes"
-> panel with tabs and a stay bar) and TV (a "Sua reserva" panel on the left).
-> Both pages also work with the TV remote. Going there and back passes under
-> the landing's curtain. `/minhas-reservas` lists the signed-in guest's
+> `/acomodacoes/<codigo>`, the suite page on one screen, in two versions:
+> desktop (photo arrows, three drawers, the stay capsule with one "Datas"
+> field and a tab that rises to hold and book) and phone (the photo as a
+> cover, thumbnails, a "Detalhes" panel with tabs and a stay bar). On a TV
+> both pages lead to the landing's booking mode. Going there and back passes
+> under the landing's curtain. `/minhas-reservas` lists the signed-in guest's
 > bookings. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
 > `/ambientes-3d` is switched off until the 3D scenes exist. The header follows
@@ -71,16 +74,16 @@ front-end/
     │   │   ├── LandingFooter/           #   FooterFragments/ (helix · shell) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
     │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
+    │                                    #   TvBooking/ · TvBookingPanel/ (the booking mode, "Sua reserva")
     │                                    #   tv-chapters · tv-scroll (▼ ▲ scroll the text that does not fit)
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
     ├── acomodacoes/                     # /acomodacoes (the API catalogue: suite in focus + photo rail)
-    │   ├── accommodations-layout/       #   AccommodationsMain/ · SuiteFeature/ · SuiteText/ · SuiteRail/ · accommodations-utils
+    │   ├── accommodations-layout/       #   AccommodationsMain/ · SuiteFeature/ · SuiteText/ · SuiteRail/ · TvRedirect/ · accommodations-utils
     │   └── [codigo]/                    #   /acomodacoes/<codigo>: the suite page
-    │       ├── booking-layout/          #     BookingMain/ (state) · BookingScreen/ (picks TV, phone or desktop) · BookingDesktop/
+    │       ├── booking-layout/          #     BookingMain/ (state) · BookingScreen/ (picks phone or desktop) · BookingDesktop/
     │       │                            #     BookingStage/ · SuiteDrawers/ · SuiteFacts/ · BookingCapsule/ · BookingTab/ …
     │       ├── booking-mobile/          #     BookingMobile/ · SuiteThumbs/ · DetailsPanel/ · SuiteDetailsTabs/
-    │       ├── booking-tv/              #     BookingTv/ · TvBookingPanel/ ("Sua reserva")
-    │       └── booking-utils/           #     booking-view (what the three versions receive) · suite-sections · booking-state …
+    │       └── booking-utils/           #     useBookingState (the stay, also the TV) · booking-view · suite-sections · booking-state …
     ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
@@ -187,11 +190,13 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
 - **The "Modo TV" switch** (Settings, section "Tela") is for testing only. It
   shows on `/`, `/acomodacoes` and the suite page, and never in the production
   build. `#tv` works everywhere.
-- **The booking pages on the TV.** `/acomodacoes` keeps the desktop layout
-  with the large-monitor text sizes, and OK on the lit suite opens it. The
-  suite page has its own TV version (`booking-tv/`). On both, each arrow goes
-  to the nearest control in that direction (`lib/device/useSpatialKeys.ts` +
-  `spatial-nav.ts`).
+- **Booking on the TV.** It happens inside the TV landing, with no route
+  change: "Reservar" opens "Onde dormir", and OK on a suite opens the booking
+  mode (`landing-tv/TvBooking/`). There each arrow goes to the nearest control
+  in that direction (`lib/device/useSpatialKeys.ts` + `spatial-nav.ts`), the
+  calendar opens inside the "Sua reserva" panel, and Back closes what is open
+  before leaving. On a TV, `/acomodacoes` and the suite page only hand over to
+  it (`TvRedirect` + `lib/device/tv-booking-request.ts`).
 
 ---
 
@@ -257,9 +262,9 @@ deprecated in Next 15.5.
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-12-06 | ✅ (test files included) |
-| `pnpm test` | 2026-12-06 | ✅ 841 tests in 100 files |
-| `pnpm build` | 2026-12-06 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-07 | ✅ (test files included) |
+| `pnpm test` | 2026-12-07 | ✅ 880 tests in 105 files |
+| `pnpm build` | 2026-12-07 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
 | `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |

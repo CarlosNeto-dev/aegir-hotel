@@ -1,14 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { withDetails } from "@/app/_shared/lib/data/suite-details";
+import { takeTvBookingRequest, type TvBookingRequest } from "@/app/_shared/lib/device/tv-booking-request";
 import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { CTA } from "@/app/_shared/lib/pages";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import HeaderAccount from "@/app/_shared/site-header/header-utils/HeaderAccount/HeaderAccount";
+import { resolveSuite } from "@/app/acomodacoes/[codigo]/booking-utils/booking-state";
+import { useBookingState } from "@/app/acomodacoes/[codigo]/booking-utils/useBookingState";
 import { useCatalog } from "../../landing-layout/CatalogProvider/CatalogProvider";
 import TvArc from "../TvArc/TvArc";
+import TvBooking from "../TvBooking/TvBooking";
 import TvIsland from "../TvIsland/TvIsland";
 import TvSection from "../TvSection/TvSection";
 import { tvChapters } from "../tv-chapters";
@@ -17,7 +21,27 @@ import styles from "./TvLanding.module.scss";
 
 // chapter = null: o coverflow das seções. chapter = n: a página da seção n.
 // bar = true: o foco subiu para a barra (Reservar, conta, Tema e Ajustes).
-type View = { chapter: number | null; index: number; item: number; bar: boolean };
+// booking = true: o modo reserva da suíte (o capítulo "Onde dormir" fica
+// guardado em chapter, para o Voltar).
+type View = { chapter: number | null; index: number; item: number; bar: boolean; booking: boolean };
+
+/* O capítulo das suítes e o item de aviso dele (catálogo carregando, com erro ou vazio). */
+const SUITES = "suites";
+const NOTICE = "catalogo";
+const BOOK_LABEL = "Reservar esta suíte";
+
+/*
+ * Algo do modo reserva está aberto (gaveta, lista de suítes, calendário)? O
+ * Voltar é dele primeiro. Pergunta à tela, e não a quem ouviu a tecla: este
+ * ouvinte roda antes (captura), com o aberto ainda aberto. Um diálogo dentro
+ * de [inert] não conta: é o calendário que fecha em sanfona e fica montado até
+ * o fim da animação.
+ */
+function bookingHasOpen(): boolean {
+  if (document.querySelector('[data-tv-booking] [aria-expanded="true"]')) return true;
+  const dialogs = document.querySelectorAll("[data-tv-booking] [role='dialog']");
+  return Array.from(dialogs).some((dialog) => !dialog.closest("[inert]"));
+}
 
 /*
  * A barra do controle, na ordem do ◀ ▶: Reservar e a conta (canto de cima)
@@ -53,6 +77,10 @@ function pageText(): HTMLElement[] {
  *   cabe (texto Grande ou Maior), ▼ ▲ rolam o texto primeiro.
  * - "A ilha" tem a página própria: o mapa em tela cheia (TvIsland), com as
  *   mesmas teclas.
+ * - "Onde dormir": OK numa suíte abre o modo reserva dela aqui mesmo
+ *   (TvBooking), sem trocar de página. Lá as setas são do useSpatialKeys;
+ *   o Voltar fecha o que estiver aberto e depois volta a "Onde dormir", na
+ *   suíte da reserva. O "Reservar" de cima abre "Onde dormir".
  * - A dica das teclas some na primeira tecla e volta depois de um tempo
  *   parado (useIdleHint), como na página da suíte.
  */
@@ -61,12 +89,77 @@ export default function TvLanding() {
   const hintShown = useIdleHint();
   const { data, error, loading, retry } = useCatalog();
   const chapters = useMemo(() => tvChapters({ data, error, loading }), [data, error, loading]);
-  const [view, setView] = useState<View>({ chapter: null, index: 0, item: 0, bar: false });
+  const suites = useMemo(() => (data ? data.map(withDetails) : null), [data]);
+  const booking = useBookingState(suites, null);
+  const [view, setView] = useState<View>({ chapter: null, index: 0, item: 0, bar: false, booking: false });
 
+  const suitesAt = chapters.findIndex((entry) => entry.id === SUITES);
   const chapter = view.chapter === null ? null : chapters[view.chapter];
   const current = chapters[view.index];
   /* O catálogo pode chegar com menos itens do que o índice guardado. */
   const item = chapter ? Math.min(view.item, chapter.items.length - 1) : 0;
+  const itemId = chapter?.items[item]?.id;
+  /* Só uma suíte de verdade abre o modo reserva; o aviso do catálogo não. */
+  const canBook =
+    !view.booking && chapter?.id === SUITES && itemId !== NOTICE && (suites?.some((s) => s.code === itemId) ?? false);
+  const inBooking = view.booking && booking.suite !== null;
+
+  /* O item de uma suíte em "Onde dormir" (0 se ela não estiver lá). */
+  const itemOf = useCallback(
+    (code: string | undefined) => Math.max(0, chapters[suitesAt]?.items.findIndex((entry) => entry.id === code) ?? 0),
+    [chapters, suitesAt],
+  );
+
+  const enterBooking = useCallback(() => {
+    if (!canBook || !itemId) return;
+    booking.onSuite(itemId);
+    setView((now) => ({ ...now, booking: true, bar: false }));
+  }, [canBook, itemId, booking]);
+
+  const leaveBooking = useCallback(() => {
+    const at = itemOf(booking.suite?.code);
+    setView((now) => ({ ...now, booking: false, chapter: suitesAt, index: suitesAt, item: at }));
+  }, [itemOf, booking.suite, suitesAt]);
+
+  /* O "Reservar" de cima: abre "Onde dormir", na última suíte da reserva (ou na primeira). */
+  const openSuites = useCallback(() => {
+    if (suitesAt === -1) return;
+    if (error) retry();
+    (document.activeElement as HTMLElement | null)?.blur();
+    const at = itemOf(booking.suite?.code);
+    setView((now) => ({ ...now, chapter: suitesAt, index: suitesAt, item: at, bar: false }));
+  }, [suitesAt, error, retry, itemOf, booking.suite]);
+
+  // Quem chegou por /acomodacoes ou pela página de uma suíte (TvRedirect)
+  // deixou um pedido. Ele é lido uma vez, ao montar; um segundo efeito de
+  // montagem (StrictMode) lê vazio e não apaga o que já foi guardado.
+  const requestRef = useRef<TvBookingRequest | null>(null);
+  useEffect(() => {
+    const request = takeTvBookingRequest();
+    if (request) requestRef.current = request;
+  }, []);
+
+  // O pedido de uma suíte espera o catálogo (um código que não existe cai na
+  // primeira, como no endereço); sem código, ou com o catálogo em erro, abre
+  // "Onde dormir", que mostra o aviso.
+  const { onSuite } = booking;
+  useEffect(() => {
+    const request = requestRef.current;
+    if (!request || suitesAt === -1) return;
+    if (request.code !== null && !suites && !error) return;
+    requestRef.current = null;
+
+    const target = request.code !== null && suites ? resolveSuite(suites, request.code) : null;
+    if (target) onSuite(target.code);
+    setView((now) => ({
+      ...now,
+      chapter: suitesAt,
+      index: suitesAt,
+      item: itemOf(target?.code),
+      bar: false,
+      booking: target !== null,
+    }));
+  }, [suites, error, suitesAt, itemOf, onSuite]);
 
   const move = useCallback(
     (step: number) =>
@@ -95,7 +188,12 @@ export default function TvLanding() {
       const back = isBackKey(event);
       let handled = true;
 
-      if (view.bar || focusInBar()) {
+      if (inBooking) {
+        // No modo reserva as setas e o OK são do useSpatialKeys (TvBooking);
+        // aqui só o Voltar, quando nada dentro dele está aberto.
+        if (!back || bookingHasOpen()) return;
+        leaveBooking();
+      } else if (view.bar || focusInBar()) {
         // Na barra: ◀ ▶ troca o controle, OK usa (o clique normal dele),
         // ▼ ou Voltar desce de novo para o arco (e o foco sai da barra).
         if (!view.bar) setView((now) => ({ ...now, bar: true }));
@@ -110,7 +208,9 @@ export default function TvLanding() {
       } else if (event.key === "ArrowRight") move(1);
       else if (event.key === "ArrowLeft") move(-1);
       else if (view.chapter !== null && event.key === "ArrowDown") scrollPage(pageText(), 1);
-      else if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") open();
+      else if (view.chapter !== null && (event.key === "Enter" || event.key === " ")) {
+        if (canBook) enterBooking();
+      } else if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") open();
       else if (event.key === "ArrowUp" && view.chapter === null) {
         setView((now) => ({ ...now, bar: true }));
         barControls()[0]?.focus();
@@ -127,7 +227,7 @@ export default function TvLanding() {
 
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [layer, view.chapter, view.bar, move, open, close]);
+  }, [layer, view.chapter, view.bar, inBooking, canBook, move, open, close, enterBooking, leaveBooking]);
 
   const chooseChapter = (index: number) => {
     if (index === view.index) open();
@@ -137,24 +237,28 @@ export default function TvLanding() {
   return (
     <div
       className={styles.root}
-      data-inside={chapter ? "" : undefined}
+      data-inside={chapter && !inBooking ? "" : undefined}
+      data-booking={inBooking ? "" : undefined}
       data-bar={view.bar ? "" : undefined}
       data-catalog={loading ? "loading" : "ready"}
     >
+      {/* Antes do quadro: a marca e a dica das teclas ficam por cima da foto. */}
+      {inBooking && booking.suite && <TvBooking {...booking} suite={booking.suite} />}
+
       <div className={styles.frame}>
         <p className={styles.brand}>Aegir</p>
 
         {/* Só no início: dentro de uma seção o ▲ volta para o arco. */}
         {!chapter && (
           <div className={styles.top} data-tv-top="">
-            <Link href={CTA.href} className={styles.cta}>
+            <button type="button" className={styles.cta} onClick={openSuites}>
               {CTA.label}
-            </Link>
+            </button>
             <HeaderAccount variant="tv" />
           </div>
         )}
 
-        {chapter?.id === "ilha" ? (
+        {inBooking ? null : chapter?.id === "ilha" ? (
           <TvIsland
             chapter={chapter}
             number={(view.chapter ?? 0) + 1}
@@ -167,6 +271,7 @@ export default function TvLanding() {
             number={(view.chapter ?? 0) + 1}
             index={item}
             onChoose={(item) => setView((now) => ({ ...now, item }))}
+            action={canBook ? { label: BOOK_LABEL, onPress: enterBooking } : undefined}
           />
         ) : (
           <section className={styles.home} aria-label="Aegir">
@@ -195,7 +300,20 @@ export default function TvLanding() {
         )}
 
         <p className={styles.hint} aria-hidden="true" data-hidden={hintShown ? undefined : ""}>
-          {chapter ? (
+          {inBooking ? (
+            <>
+              <span>▲▼◀▶ mover</span>
+              <span>OK escolher</span>
+              <span>OK segurado: reservar</span>
+              <span>Voltar · Onde dormir</span>
+            </>
+          ) : canBook ? (
+            <>
+              <span>◀ ▶ suítes</span>
+              <span>OK reservar</span>
+              <span>Voltar · início</span>
+            </>
+          ) : chapter ? (
             <>
               <span>◀ ▶ lugares</span>
               <span>Voltar · início</span>

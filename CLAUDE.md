@@ -15,20 +15,23 @@ future, but it is **not** in the containers. Do not add a backend or Python serv
 unless asked. The real backend is a separate repo (FastAPI). In development only,
 Next forwards `/api/*` to it (`API_URL`); it is not a service here.
 
-Current state (checked 2026-12-06):
+Current state (checked 2026-12-07):
 
 - The **landing page (`/`) is built**. It has the header, main and footer, plus the
   Settings and Account panels.
 - On a TV, or with `#tv` at the end of the URL, the long page is replaced by a
-  curved coverflow (`(landing)/landing-tv/`).
+  curved coverflow (`(landing)/landing-tv/`). Booking on the TV happens
+  inside it (#179): OK on a suite of "Onde dormir" opens the booking mode
+  (a "Sua reserva" panel with the calendar inside, and the hold-to-book pill
+  in the centre).
 - `/acomodacoes` is the catalogue from the API: one suite in focus and a rail
   of photos to pick from. "Ver a suíte" opens `/acomodacoes/<codigo>`, the
   suite page on one screen: the photo with arrows, the details and the stay
   (dates, guests). When the stay is valid, a tab rises to hold and book
-  (`POST /api/reservas`) (#173, #175). It has three versions: desktop
-  (drawers and a capsule), phone (a cover with a "Detalhes" panel and a
-  stay bar) and TV (a "Sua reserva" panel). Both pages work with the TV
-  remote.
+  (`POST /api/reservas`) (#173, #175). It has two versions: desktop
+  (drawers and a capsule with one "Datas" field) and phone (a cover with a
+  "Detalhes" panel and a stay bar). On a TV both pages hand over to the
+  landing's booking mode.
 - `/minhas-reservas` lists the signed-in guest's bookings from the API (#154).
 - `/redefinir-senha` resets the password through the API (#60).
 - `/pagamentos` is a placeholder.

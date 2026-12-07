@@ -16,21 +16,19 @@ const FOCUSABLE = "button, a[href], [tabindex]:not([tabindex='-1'])";
 const OWNS_ARROWS = "[role='dialog'], [role='listbox'], input, textarea, select";
 
 /*
- * Uma fileira que já anda com ◀ ▶ (o trilho das suítes): as setas de lado
- * ficam com ela, e ▲ ▼ entram e saem só pela foto acesa (aria-current).
+ * Um controle que a pessoa vê e pode focar: fora de inert, aria-hidden e
+ * popovers, e não escondido (visibility: hidden não recebe foco, e a seta
+ * ficaria morta, como a pílula da TV com o calendário aberto).
  */
-const ROW = "[data-arrows-x]";
-
-/* Um controle que a pessoa vê e pode focar: fora de inert, aria-hidden e popovers. */
 function reachable(element: HTMLElement): boolean {
   if (element.closest("[inert], [aria-hidden='true']") || element.closest(OWNS_ARROWS)) return false;
-  if (element.closest(ROW) && element.getAttribute("aria-current") !== "true") return false;
+  if (getComputedStyle(element).visibility === "hidden") return false;
   const box = element.getBoundingClientRect();
   return box.width > 0 && box.height > 0;
 }
 
 /*
- * As setas do controle remoto nas páginas de reserva da TV: cada uma leva ao
+ * As setas do controle remoto no modo reserva da TV: cada uma leva ao
  * controle mais perto naquela direção (spatial-nav.ts). Sem foco, a primeira
  * seta acende o ponto de partida ([data-tv-start], a linha da suíte). Quem
  * já usa as setas fica com elas: o calendário e a lista (preventDefault ou o
@@ -50,7 +48,6 @@ export function useSpatialKeys(enabled: boolean): void {
 
       const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       if (active?.closest(OWNS_ARROWS)) return;
-      if ((direction === "left" || direction === "right") && active?.closest(ROW)) return;
 
       const candidates = Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(reachable);
       const from = active && candidates.includes(active) ? active : null;

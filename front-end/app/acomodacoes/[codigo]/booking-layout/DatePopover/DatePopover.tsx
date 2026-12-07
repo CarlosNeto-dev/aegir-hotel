@@ -76,8 +76,9 @@ function weeks(month: string): (string | null)[][] {
  * Home/End e PageUp/PageDown (calendar-keys.ts), Enter ou Espaço para
  * escolher e Esc para fechar. As datas são AAAA-MM-DD, então comparar as
  * strings já compara os dias.
- * É um calendário só para as duas datas: a cápsula troca o field de
- * "checkIn" para "checkOut" sem remontá-lo, e o mês e o foco ficam onde estão.
+ * É um calendário só para as duas datas (o campo "Datas"): quem o abre troca
+ * o field de "checkIn" para "checkOut" sem remontá-lo, e o mês e o foco ficam
+ * onde estão. A linha do alto diz qual ponta o próximo toque escolhe.
  */
 export default function DatePopover({ field, stay, today, onPick, onClose }: DatePopoverProps) {
   const [focused, setFocused] = useState(() => firstFocus(field, stay, today));
@@ -147,6 +148,8 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
       onKeyDown={handleKey}
       onBlur={handleBlur}
     >
+      <p className={styles.step}>{field === "checkIn" ? "Escolha a chegada" : "Escolha a saída"}</p>
+
       <div className={styles.head}>
         <button
           type="button"

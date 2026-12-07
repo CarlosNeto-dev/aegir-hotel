@@ -1,26 +1,79 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AccommodationType } from "@/app/_shared/lib/api/endpoints/accommodations";
 
-const { toggle } = vi.hoisted(() => ({ toggle: vi.fn() }));
+const { toggle, panels, catalog, booking } = vi.hoisted(() => ({
+  toggle: vi.fn(),
+  panels: { layer: null as string | null },
+  catalog: { data: null as AccommodationType[] | null, loading: true },
+  booking: { expanded: false, closing: false },
+}));
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
-  usePanels: () => ({ layer: null, toggle }),
+  usePanels: () => ({ layer: panels.layer, toggle }),
 }));
 vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
   useAuth: () => ({ guest: null, status: "ready" }),
 }));
 vi.mock("../../landing-layout/CatalogProvider/CatalogProvider", () => ({
-  useCatalog: () => ({ data: null, error: null, loading: true, retry: () => {} }),
+  useCatalog: () => ({ data: catalog.data, error: null, loading: catalog.loading, retry: () => {} }),
 }));
-// O arco e as páginas das seções usam GSAP; aqui só importa a barra de cima.
+// O arco, as páginas das seções e o modo reserva usam GSAP e a API; aqui
+// importa só quem o TvLanding desenha e o que ele passa.
 vi.mock("../TvArc/TvArc", () => ({ default: () => <div data-arc="" /> }));
-vi.mock("../TvSection/TvSection", () => ({ default: () => <div data-section="" data-tv-scroll="" /> }));
+vi.mock("../TvSection/TvSection", () => ({
+  default: ({
+    chapter,
+    index,
+    action,
+  }: {
+    chapter: { id: string; items: { id: string }[] };
+    index: number;
+    action?: { label: string; onPress: () => void };
+  }) => (
+    <div data-section={chapter.id} data-item={chapter.items[index].id} data-tv-scroll="">
+      {action && (
+        <button type="button" onClick={action.onPress}>
+          {`OK · ${action.label}`}
+        </button>
+      )}
+    </div>
+  ),
+}));
 vi.mock("../TvIsland/TvIsland", () => ({ default: () => <div data-island="" /> }));
+vi.mock("../TvBooking/TvBooking", () => ({
+  default: ({ suite }: { suite: { code: string } }) => (
+    <div data-tv-booking="" data-code={suite.code}>
+      <button type="button" aria-expanded={booking.expanded}>
+        Gaveta
+      </button>
+      {booking.closing && (
+        <div inert>
+          <div role="dialog" aria-label="Calendário fechando" />
+        </div>
+      )}
+    </div>
+  ),
+}));
 
+import { requestTvBooking, takeTvBookingRequest } from "@/app/_shared/lib/device/tv-booking-request";
 import { HINT_IDLE_MS } from "@/app/_shared/lib/device/useIdleHint";
 import TvLanding from "./TvLanding";
+
+function type(code: string, capacity: number): AccommodationType {
+  return {
+    id: code,
+    code,
+    name: `Suíte ${code}`,
+    description: "",
+    capacity,
+    nightlyRate: 12400,
+    photoUrl: "/photos/suite-cliff.webp",
+    amenities: [],
+  } as unknown as AccommodationType;
+}
 
 /* A cápsula Tema/Ajustes mora fora do TvLanding, como na página. */
 function renderWithCapsule() {
@@ -31,20 +84,34 @@ function renderWithCapsule() {
   return render(<TvLanding />);
 }
 
+const section = () => document.querySelector<HTMLElement>("[data-section]");
+const bookingMode = () => document.querySelector<HTMLElement>("[data-tv-booking]");
+const hint = () => document.querySelector("p[aria-hidden='true']");
+
+function openSuites() {
+  fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
+}
+
 beforeEach(() => {
   toggle.mockReset();
+  panels.layer = null;
+  catalog.data = null;
+  catalog.loading = true;
+  booking.expanded = false;
+  booking.closing = false;
 });
 
 afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
+  takeTvBookingRequest();
 });
 
 describe("TvLanding", () => {
-  it("no início, mostra Reservar (para as acomodações) e a conta", () => {
+  it("no início, mostra Reservar e a conta", () => {
     renderWithCapsule();
 
-    expect(screen.getByRole("link", { name: "Reservar" }).getAttribute("href")).toBe("/acomodacoes");
+    expect(screen.getByRole("button", { name: "Reservar" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Entrar na sua conta" })).toBeTruthy();
   });
 
@@ -65,6 +132,14 @@ describe("TvLanding", () => {
     expect(document.activeElement?.textContent).toBe("Ajustes");
   });
 
+  it("o Reservar de cima abre o capítulo Onde dormir", () => {
+    renderWithCapsule();
+
+    openSuites();
+
+    expect(section()?.dataset.section).toBe("suites");
+  });
+
   it("numa seção com texto que não cabe, ▼ e ▲ rolam o texto, e o ▲ no topo volta para o arco", () => {
     renderWithCapsule();
     fireEvent.keyDown(window, { key: "ArrowRight" });
@@ -80,10 +155,10 @@ describe("TvLanding", () => {
 
     fireEvent.keyDown(window, { key: "ArrowUp" });
     expect(page?.scrollTop).toBe(0);
-    expect(document.querySelector("[data-section]")).not.toBeNull();
+    expect(section()).not.toBeNull();
 
     fireEvent.keyDown(window, { key: "ArrowUp" });
-    expect(document.querySelector("[data-section]")).toBeNull();
+    expect(section()).toBeNull();
   });
 
   it("▼ desce de novo para o arco", () => {
@@ -98,7 +173,6 @@ describe("TvLanding", () => {
   it("a dica das teclas some na primeira tecla e volta depois de um tempo parado", () => {
     vi.useFakeTimers();
     renderWithCapsule();
-    const hint = () => document.querySelector("p[aria-hidden='true']");
 
     expect(hint()?.hasAttribute("data-hidden")).toBe(false);
 
@@ -108,5 +182,133 @@ describe("TvLanding", () => {
     act(() => vi.advanceTimersByTime(HINT_IDLE_MS));
     expect(hint()?.hasAttribute("data-hidden")).toBe(false);
     vi.useRealTimers();
+  });
+
+  describe("modo reserva", () => {
+    beforeEach(() => {
+      catalog.data = [type("a", 2), type("b", 4)];
+      catalog.loading = false;
+    });
+
+    function enterB() {
+      renderWithCapsule();
+      openSuites();
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      fireEvent.keyDown(window, { key: "Enter" });
+    }
+
+    it("OK numa suíte do Onde dormir abre o modo reserva dela", () => {
+      enterB();
+
+      expect(bookingMode()?.dataset.code).toBe("b");
+      expect(section()).toBeNull();
+      expect(document.querySelector("[data-arc]")).toBeNull();
+    });
+
+    it("o botão da página do Onde dormir também abre o modo reserva", () => {
+      renderWithCapsule();
+      openSuites();
+
+      fireEvent.click(screen.getByRole("button", { name: "OK · Reservar esta suíte" }));
+
+      expect(bookingMode()?.dataset.code).toBe("a");
+    });
+
+    it("Voltar sai do modo reserva para Onde dormir, na suíte da reserva", () => {
+      enterB();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+
+      expect(bookingMode()).toBeNull();
+      expect(section()?.dataset.section).toBe("suites");
+      expect(section()?.dataset.item).toBe("b");
+    });
+
+    it("Voltar com algo aberto não sai do modo reserva", () => {
+      booking.expanded = true;
+      enterB();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+
+      expect(bookingMode()).not.toBeNull();
+    });
+
+    it("um calendário que ainda está fechando (inert) não segura o Voltar", () => {
+      booking.closing = true;
+      enterB();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+
+      expect(bookingMode()).toBeNull();
+    });
+
+    it("com um painel aberto, as teclas não mexem no modo reserva", () => {
+      const view = renderWithCapsule();
+      openSuites();
+      fireEvent.keyDown(window, { key: "Enter" });
+
+      panels.layer = "account";
+      view.rerender(<TvLanding />);
+      fireEvent.keyDown(window, { key: "Escape" });
+
+      expect(bookingMode()).not.toBeNull();
+    });
+
+    it("um pedido com código abre o modo reserva daquela suíte", () => {
+      requestTvBooking({ code: "b" });
+      renderWithCapsule();
+
+      expect(bookingMode()?.dataset.code).toBe("b");
+    });
+
+    it("um pedido sem código abre o Onde dormir", () => {
+      requestTvBooking({ code: null });
+      renderWithCapsule();
+
+      expect(bookingMode()).toBeNull();
+      expect(section()?.dataset.section).toBe("suites");
+    });
+
+    it("um código que não existe abre a primeira suíte", () => {
+      requestTvBooking({ code: "x" });
+      renderWithCapsule();
+
+      expect(bookingMode()?.dataset.code).toBe("a");
+    });
+
+    it("o pedido espera o catálogo chegar", () => {
+      catalog.data = null;
+      catalog.loading = true;
+      requestTvBooking({ code: "b" });
+      const view = renderWithCapsule();
+      expect(bookingMode()).toBeNull();
+
+      catalog.data = [type("a", 2), type("b", 4)];
+      catalog.loading = false;
+      view.rerender(<TvLanding />);
+
+      expect(bookingMode()?.dataset.code).toBe("b");
+    });
+
+    it("a dica muda no Onde dormir e no modo reserva", () => {
+      renderWithCapsule();
+      openSuites();
+      expect(hint()?.textContent).toContain("OK reservar");
+
+      fireEvent.keyDown(window, { key: "Enter" });
+      expect(hint()?.textContent).toContain("OK segurado: reservar");
+      expect(hint()?.textContent).toContain("Voltar · Onde dormir");
+    });
+  });
+
+  it("OK no aviso do catálogo não abre nada", () => {
+    renderWithCapsule();
+    openSuites();
+
+    expect(section()?.dataset.item).toBe("catalogo");
+    expect(screen.queryByRole("button", { name: /Reservar esta suíte/ })).toBeNull();
+
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(bookingMode()).toBeNull();
   });
 });

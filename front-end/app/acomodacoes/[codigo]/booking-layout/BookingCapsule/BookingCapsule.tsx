@@ -7,8 +7,8 @@ import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { holdScroll } from "@/app/_shared/lib/section-nav";
-import { formatShortDate } from "../../booking-utils/booking-dates";
-import { estimateTotal, pickDate, type Stay } from "../../booking-utils/booking-state";
+import { formatStayRange } from "../../booking-utils/booking-dates";
+import { estimateTotal, nextDateStep, pickDate, type Stay } from "../../booking-utils/booking-state";
 import DatePopover, { type DateField } from "../DatePopover/DatePopover";
 import GuestStepper from "../GuestStepper/GuestStepper";
 import SuiteChooser from "../SuiteChooser/SuiteChooser";
@@ -24,9 +24,7 @@ type BookingCapsuleProps = {
   tab?: ReactNode;
 };
 
-type Open = "suite" | DateField | null;
-
-const DATE_LABELS: Record<DateField, string> = { checkIn: "Chegada", checkOut: "Saída" };
+type Open = "suite" | "dates" | null;
 
 /* A folha do celular fecha sozinha quando a tela passa a mostrar a cápsula inteira. */
 const DESKTOP_QUERY = "(min-width: 880px)";
@@ -50,7 +48,8 @@ function moveBetweenFields(event: KeyboardEvent<HTMLDivElement>): void {
 }
 
 /*
- * A cápsula da estadia: a suíte, as datas e os hóspedes. O total não mora
+ * A cápsula da estadia: a suíte, as datas (um campo só, "Datas": o
+ * calendário escolhe a chegada e depois a saída) e os hóspedes. O total não mora
  * aqui: ele só existe quando a estadia é válida, e aparece na aba de reserva
  * (BookingTab), junto do botão. Antes disso, nenhum preço na página.
  * Só um popover abre por vez (open). O foco volta ao campo que abriu quando
@@ -64,6 +63,7 @@ function moveBetweenFields(event: KeyboardEvent<HTMLDivElement>): void {
  */
 export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, tab }: BookingCapsuleProps) {
   const [open, setOpen] = useState<Open>(null);
+  const [step, setStep] = useState<DateField>("checkIn");
   const [sheet, setSheet] = useState(false);
   const fields = useRef<Partial<Record<Exclude<Open, null>, HTMLButtonElement | null>>>({});
   const layer = useRef<HTMLDivElement>(null);
@@ -74,6 +74,7 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
   const sheetTitleId = useId();
 
   const estimate = estimateTotal(stay, suite.nightlyRate);
+  const range = formatStayRange(stay);
   const closeSheet = useCallback(() => {
     setSheet(false);
     setOpen(null);
@@ -118,9 +119,10 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     if (returnFocus && field) fields.current[field]?.focus();
   }
 
-  /* O clique no campo que já está aberto fecha o popover, em vez de reabrir. */
+  /* O clique no campo que já está aberto fecha o popover; as datas abrem sempre pela chegada. */
   function toggle(field: Exclude<Open, null>): void {
     setOpen((current) => (current === field ? null : field));
+    if (field === "dates") setStep("checkIn");
   }
 
   /* Sem isso, o mousedown tira o foco do popover, ele fecha e o clique o reabre. */
@@ -134,16 +136,17 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     if (code !== suite.code) onSuite(code);
   }
 
-  /* Escolhida só a chegada, o calendário passa para a saída sem fechar. */
-  function handleDate(field: DateField, day: string): void {
-    const next = pickDate(stay, field, day);
+  /* Depois da chegada o mesmo calendário passa para a saída; escolhida a saída, fecha. */
+  function handleDate(day: string): void {
+    const next = pickDate(stay, step, day);
+    const after = nextDateStep(step, day, next);
     onStay(next);
 
-    if (next.checkIn && next.checkOut) {
-      setOpen(null);
-      fields.current.checkOut?.focus();
+    if (after) {
+      setStep(after);
     } else {
-      setOpen("checkOut");
+      setOpen(null);
+      fields.current.dates?.focus();
     }
   }
 
@@ -225,37 +228,29 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
               </div>
 
               <div className={styles.dates}>
-                {(["checkIn", "checkOut"] as const).map((field) => (
-                  <button
-                    key={field}
-                    ref={(node) => {
-                      fields.current[field] = node;
-                    }}
-                    type="button"
-                    className={styles.date}
-                    data-capsule-field
-                    aria-haspopup="dialog"
-                    aria-expanded={open === field}
-                    onMouseDown={(event) => keepOpen(event, field)}
-                    onClick={() => toggle(field)}
-                  >
-                    <span className={styles.label}>{DATE_LABELS[field]}</span>
-                    <span className={styles.value} data-empty={stay[field] ? undefined : ""}>
-                      {stay[field] ? formatShortDate(stay[field]) : "Escolher"}
-                    </span>
-                  </button>
-                ))}
+                <button
+                  ref={(node) => {
+                    fields.current.dates = node;
+                  }}
+                  type="button"
+                  className={styles.date}
+                  data-capsule-field
+                  aria-haspopup="dialog"
+                  aria-expanded={open === "dates"}
+                  aria-label={range.label}
+                  onMouseDown={(event) => keepOpen(event, "dates")}
+                  onClick={() => toggle("dates")}
+                >
+                  <span className={styles.label}>Datas</span>
+                  <span className={styles.value} data-empty={stay.checkIn ? undefined : ""}>
+                    {range.text}
+                  </span>
+                </button>
 
                 {/* Sem key: da chegada para a saída é o mesmo calendário, que segue aberto no mesmo mês. */}
-                {(open === "checkIn" || open === "checkOut") && (
+                {open === "dates" && (
                   <div ref={popover} className={styles.popover}>
-                    <DatePopover
-                      field={open}
-                      stay={stay}
-                      today={todayInAthens()}
-                      onPick={(day) => handleDate(open, day)}
-                      onClose={close}
-                    />
+                    <DatePopover field={step} stay={stay} today={todayInAthens()} onPick={handleDate} onClose={close} />
                   </div>
                 )}
               </div>

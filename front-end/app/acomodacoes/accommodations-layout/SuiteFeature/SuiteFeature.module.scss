@@ -18,7 +18,7 @@
   grid-template-rows: minmax(18rem, 1fr) auto;
   @include fluid(row-gap, 1.6rem, 3.2rem);
 
-  @include desktop-or-tv {
+  @include from-desktop {
     flex: 1;
     min-height: 0;
     grid-template-rows: minmax(0, 1fr);
@@ -36,7 +36,7 @@
   background: var(--color-line);
   @include fluid(border-radius, 1.6rem, 2rem, 3rem);
 
-  @include desktop-or-tv {
+  @include from-desktop {
     height: 100%;
   }
 

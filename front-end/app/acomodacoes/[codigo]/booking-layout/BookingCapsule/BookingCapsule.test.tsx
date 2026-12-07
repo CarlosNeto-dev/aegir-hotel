@@ -36,8 +36,8 @@ function renderCapsule(stay: typeof noDates | typeof threeNights) {
 }
 
 /* A cápsula com a estadia num estado de verdade, como na página. */
-function LiveCapsule() {
-  const [stay, setStay] = useState<Stay>(noDates);
+function LiveCapsule({ start = noDates }: { start?: Stay }) {
+  const [stay, setStay] = useState<Stay>(start);
   return <BookingCapsule suite={cliff} suites={[cliff]} stay={stay} onSuite={() => {}} onStay={setStay} />;
 }
 
@@ -102,7 +102,7 @@ describe("BookingCapsule", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     renderCapsule(noDates);
     fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
-    fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
 
     expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "nearest" }));
   });
@@ -111,9 +111,17 @@ describe("BookingCapsule", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     renderCapsule(noDates);
-    fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
 
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("chegada e saída são um campo só, Datas, que diz as duas pontas", () => {
+    renderCapsule(threeNights);
+
+    expect(screen.queryByRole("button", { name: /Chegada|Saída/ })).toBeNull();
+    const dates = screen.getByRole("button", { name: "Datas: 9 jul 2027 a 12 jul 2027" });
+    expect(dates.textContent).toMatch(/9 jul → 12 jul 2027/);
   });
 
   describe("um só calendário para a chegada e a saída", () => {
@@ -128,18 +136,18 @@ describe("BookingCapsule", () => {
 
     it("escolhida a chegada, o mesmo calendário continua aberto, agora na saída", () => {
       render(<LiveCapsule />);
-      fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
       const calendar = screen.getByRole("dialog", { name: "Escolher a chegada" });
 
       fireEvent.click(day("2027-07-09"));
 
       expect(screen.getByRole("dialog", { name: "Escolher a saída" })).toBe(calendar);
-      expect(screen.getByRole("button", { name: /Saída/ }).getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("button", { name: /Datas/ }).getAttribute("aria-expanded")).toBe("true");
     });
 
     it("o Tab do calendário passa a morar no dia escolhido, não fica em hoje", () => {
       render(<LiveCapsule />);
-      fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
       fireEvent.click(day("2027-07-09"));
 
       expect(day("2027-07-09").tabIndex).toBe(0);
@@ -148,17 +156,27 @@ describe("BookingCapsule", () => {
 
     it("o segundo clique marca a saída e fecha o calendário", () => {
       render(<LiveCapsule />);
-      fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
       fireEvent.click(day("2027-07-09"));
       fireEvent.click(day("2027-07-12"));
 
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(screen.getByRole("button", { name: /Saída/ }).textContent).toMatch(/12/);
+      expect(screen.getByRole("button", { name: /Datas/ }).textContent).toMatch(/9 jul → 12 jul 2027/);
+    });
+
+    it("reaberto com as datas, começa pela chegada e segue para a saída", () => {
+      render(<LiveCapsule start={threeNights} />);
+      fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
+      expect(screen.getByRole("dialog", { name: "Escolher a chegada" })).toBeTruthy();
+
+      fireEvent.click(day("2027-07-10"));
+
+      expect(screen.getByRole("dialog", { name: "Escolher a saída" })).toBeTruthy();
     });
 
     it("com o mouse num dia depois da chegada, o intervalo aparece antes do clique", () => {
       render(<LiveCapsule />);
-      fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
       fireEvent.click(day("2027-07-09"));
       fireEvent.mouseEnter(day("2027-07-12"));
 
@@ -171,7 +189,7 @@ describe("BookingCapsule", () => {
 
     it("pelo teclado, o dia em foco faz o mesmo papel do mouse", () => {
       render(<LiveCapsule />);
-      fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
       fireEvent.click(day("2027-07-09"));
       fireEvent.keyDown(day("2027-07-09"), { key: "ArrowRight" });
       fireEvent.keyDown(day("2027-07-10"), { key: "ArrowRight" });
@@ -182,7 +200,7 @@ describe("BookingCapsule", () => {
 
     it("um dia que não pode ser a saída não pinta intervalo nenhum", () => {
       render(<LiveCapsule />);
-      fireEvent.click(screen.getByRole("button", { name: /Chegada/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
       fireEvent.click(day("2027-07-09"));
       fireEvent.mouseEnter(day("2027-07-05"));
 

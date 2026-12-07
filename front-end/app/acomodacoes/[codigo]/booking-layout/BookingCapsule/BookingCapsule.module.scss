@@ -239,8 +239,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   // O fio entre os blocos mora no meio do vão, curto, e não na borda do
   // bloco: na borda ele encostava no fundo arredondado do campo ativo.
   .dates::before,
-  .guests::before,
-  .date + .date::before {
+  .guests::before {
     content: "";
     position: absolute;
     top: 28%;
@@ -316,7 +315,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
     padding: 0 2.4rem;
   }
 
-  // Os popovers abrem acima da cápsula: o calendário centrado nas duas datas,
+  // Os popovers abrem acima da cápsula: o calendário centrado no campo Datas,
   // a lista de suítes alinhada ao começo do campo.
   .popover {
     position: absolute;
@@ -418,8 +417,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
       }
 
       .dates::before,
-      .guests::before,
-      .date + .date::before {
+      .guests::before {
         display: none;
       }
 

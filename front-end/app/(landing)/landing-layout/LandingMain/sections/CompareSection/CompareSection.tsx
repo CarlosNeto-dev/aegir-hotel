@@ -11,7 +11,7 @@ import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { headerBottom } from "@/app/_shared/lib/header-bottom";
 import { isTyping } from "@/app/_shared/lib/keyboard";
 import { prefersLessMotion, sceneRun } from "@/app/_shared/lib/motion";
-import { CTA } from "@/app/_shared/lib/pages";
+import { CTA, suitePage } from "@/app/_shared/lib/pages";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { IconChevronLeft, IconChevronRight } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
@@ -488,7 +488,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
                       <span className={styles.priceLabel}>Diária</span>
                       <span className={styles.rate}>{formatPrice(type.nightlyRate)}</span>
                     </p>
-                    <Link href={CTA.href} className={styles.book}>
+                    <Link href={suitePage(type.code)} className={styles.book}>
                       {CTA.label}
                       <span className={styles.hidden}>: {type.name}</span>
                     </Link>

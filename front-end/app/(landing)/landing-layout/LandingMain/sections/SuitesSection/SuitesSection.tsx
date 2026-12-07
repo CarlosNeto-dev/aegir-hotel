@@ -11,7 +11,7 @@ import { guestFacts, withDetails } from "@/app/_shared/lib/data/suite-details";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { headerBottom as measureHeader } from "@/app/_shared/lib/header-bottom";
 import { prefersLessMotion, sceneRun, scrollPace } from "@/app/_shared/lib/motion";
-import { CTA } from "@/app/_shared/lib/pages";
+import { CTA, suitePage } from "@/app/_shared/lib/pages";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
@@ -481,7 +481,7 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
                 )}
               </div>
               <div className={styles.actions} data-reveal>
-                <Link href={CTA.href} className={styles.book}>
+                <Link href={suitePage(suite.code)} className={styles.book}>
                   {CTA.label}
                   <span className={styles.hidden}>: {suite.name}</span>
                 </Link>
