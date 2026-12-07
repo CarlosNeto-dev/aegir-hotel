@@ -7,9 +7,22 @@ import type { Box, Point } from "./island-map";
  * z pixels por unidade.
  */
 
+/* O ponto do mundo no centro da área livre e o zoom, em px por unidade. */
 export type Camera = { x: number; y: number; z: number };
 
+/* A área livre, em px a partir do canto do palco. */
 export type Free = { x: number; y: number; w: number; h: number };
+
+/* Um voo de zoomPath: `at(s)` dá a câmera na fração `s` (0 a 1) do caminho. */
+export type ZoomPath = { S: number; at: (s: number) => Camera };
+
+/* Os limites do zoom de cada lugar em stepCameras. */
+export type StepOptions = {
+  /* A distância mínima, em px, entre um lugar e o vizinho mais perto. */
+  minSep: number;
+  /* O teto do zoom (px por unidade). */
+  zMax: number;
+};
 
 /* A ilha inteira na área livre, com uma folga. */
 export function overviewCamera(box: Box, free: Free): Camera {
@@ -49,8 +62,6 @@ export function flight(a: Camera, b: Camera, t: number, free: Free): Camera {
 export function mixCam(a: Camera, b: Camera, t: number): Camera {
   return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: Math.exp(lerp(Math.log(a.z), Math.log(b.z), t)) };
 }
-
-export type ZoomPath = { S: number; at: (s: number) => Camera };
 
 /*
  * O voo "suave e eficiente" de van Wijk e Nuij (2003), o mesmo do
@@ -93,13 +104,6 @@ export function zoomPath(a: Camera, b: Camera, side: number, rho = 1.25): ZoomPa
     },
   };
 }
-
-export type StepOptions = {
-  /* A distância mínima, em px, entre um lugar e o vizinho mais perto. */
-  minSep: number;
-  /* O teto do zoom (px por unidade). */
-  zMax: number;
-};
 
 /*
  * As câmeras de todos os passos: 0 = a ilha inteira, 1…n = um lugar cada,

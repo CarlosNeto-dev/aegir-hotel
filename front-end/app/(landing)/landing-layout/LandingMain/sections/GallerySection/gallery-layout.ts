@@ -5,19 +5,7 @@ import { clamp, ease, lerp, range } from "@/app/_shared/lib/scroll-frame";
  * tela e escreve os estilos. Assim cada pose pode ser testada sozinha.
  */
 
-/* Altura / largura de uma cópia: borda de papel de 1,6 % e foto 3:2 (ver o SCSS). */
-export const PRINT_ASPECT = 0.032 + (0.968 * 2) / 3;
-
-/* Na abertura da mesa as cópias saem em cascata: a última começa em K / (1 + K). */
-const CASCADE = 0.55;
-
-/*
- * A cópia que volta para a mesa já está opaca neste ponto do caminho. Se a
- * opacidade subisse junto com o caminho todo, várias cópias meio
- * transparentes se cruzariam, uma por cima da outra (o efeito de fantasma).
- */
-const OPAQUE_AT = 0.3;
-
+/* O desvio fixo de uma foto (ver jitterFor): o mesmo na pilha, na mesa e na grade. */
 export type PrintJitter = {
   /* Rotação na pilha (±1,5° a 3°, alternando o lado). */
   rot: number;
@@ -32,8 +20,10 @@ export type PrintJitter = {
   sy: number;
 };
 
+/* Uma caixa em px, a partir do canto do palco. */
 export type Rect = { x: number; y: number; w: number; h: number };
 
+/* O lugar de uma cópia na mesa aberta: canto, escala e rotação. */
 export type Cell = { x: number; y: number; s: number; r: number };
 
 /* As medidas da cena, feitas pelo componente a cada refresh. */
@@ -51,6 +41,7 @@ export type SceneGeometry = {
   cells: readonly Cell[];
 };
 
+/* Uma cópia num quadro: canto (x, y), rotação, escala e opacidade. */
 export type PrintPose = {
   x: number;
   y: number;
@@ -67,16 +58,47 @@ export type PrintPose = {
   live: boolean;
 };
 
+/* As unidades da linha do tempo da cena (ver sceneTimeline). */
+type SceneTimeline = {
+  lead: number;
+  last: number;
+  spreadAt: number;
+  spread: number;
+  hold: number;
+  total: number;
+};
+
+/* A legenda de uma cópia: a opacidade e o deslocamento vertical, em px. */
+type CaptionPose = { alpha: number; dy: number };
+
+/* Altura / largura de uma cópia: borda de papel de 1,6 % e foto 3:2 (ver o SCSS). */
+export const PRINT_ASPECT = 0.032 + (0.968 * 2) / 3;
+
+/* Na abertura da mesa as cópias saem em cascata: a última começa em K / (1 + K). */
+const CASCADE = 0.55;
+
+/*
+ * A cópia que volta para a mesa já está opaca neste ponto do caminho. Se a
+ * opacidade subisse junto com o caminho todo, várias cópias meio
+ * transparentes se cruzariam, uma por cima da outra (o efeito de fantasma).
+ */
+const OPAQUE_AT = 0.3;
+
 /* Pseudoacaso fixo por foto: a mesa sai igual a cada visita. */
 export function seeded(index: number, salt: number): number {
   const x = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
+/* O mesmo pseudoacaso, de -1 a 1. */
 function signed(index: number, salt: number): number {
   return seeded(index, salt) * 2 - 1;
 }
 
+/*
+ * O desvio de cada foto, sempre o mesmo: na pilha as cópias tombam para
+ * lados alternados, e cada campo usa o seu sal para não andarem juntos.
+ */
 export function jitterFor(index: number): PrintJitter {
   const side = index % 2 === 0 ? -1 : 1;
   return {
@@ -90,8 +112,14 @@ export function jitterFor(index: number): PrintJitter {
   };
 }
 
+/* A curva do empurrão: começa devagar, acelera e chega devagar (quadrática). */
 function inOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+/* Uma linha inteira vazia no fim quer dizer colunas demais. */
+function emptyLastRow(cols: number, rows: number, count: number): boolean {
+  return cols * rows - count >= cols;
 }
 
 /*
@@ -100,7 +128,7 @@ function inOut(t: number): number {
  * A abertura leva 8 unidades: com 4, as cópias cruzavam a tela inteira em
  * poucos quadros e a mesa piscava quando a rolagem ia e voltava.
  */
-export function sceneTimeline(count: number) {
+export function sceneTimeline(count: number): SceneTimeline {
   const last = count - 1;
   const lead = 0.4;
   const spreadAt = lead + last + 0.25;
@@ -127,8 +155,7 @@ export function planSheet(
 
   for (let cols = 3; cols <= 10; cols += 1) {
     const rows = Math.ceil(count / cols);
-    // Uma linha inteira vazia no fim quer dizer colunas demais.
-    if (cols * rows - count >= cols) continue;
+    if (emptyLastRow(cols, rows, count)) continue;
     const byWidth = (area.w - gap * (cols - 1)) / cols;
     const byHeight = ((area.h - gap * (rows - 1)) / rows) / PRINT_ASPECT;
     const cw = Math.min(byWidth, byHeight);
@@ -160,7 +187,9 @@ export function planSheet(
 
 /*
  * Onde a cópia `index` está quando a rolagem marca `step` (quantas cópias
- * já foram empurradas) e `spread` (0 = pilha, 1 = mesa aberta).
+ * já foram empurradas) e `spread` (0 = pilha, 1 = mesa aberta). Cada passo
+ * tem um repouso nas pontas: se a rolagem parar ali, a pilha está assentada
+ * (nada fica a meio caminho).
  */
 export function scenePose(
   index: number,
@@ -180,8 +209,6 @@ export function scenePose(
   let o = 1 - range(depth, 3, 4);
   let lift = 0;
 
-  // Cada passo tem um repouso nas pontas: se a rolagem parar ali, a pilha
-  // está assentada (nada fica a meio caminho).
   const push = index < last ? range(step - index, 0.12, 0.88) : 0;
   if (push > 0) {
     const eased = inOut(push);
@@ -212,7 +239,7 @@ export function scenePose(
  * A legenda da cópia `index`: entra subindo quando a de cima sai, e sai
  * subindo quando a própria cópia é empurrada. Some toda quando a mesa abre.
  */
-export function captionPose(index: number, step: number, spread: number, count: number) {
+export function captionPose(index: number, step: number, spread: number, count: number): CaptionPose {
   const last = count - 1;
   const fade = 1 - range(spread, 0, 0.12);
   const pushIn = index > 0 ? range(step - (index - 1), 0.12, 0.88) : 1;

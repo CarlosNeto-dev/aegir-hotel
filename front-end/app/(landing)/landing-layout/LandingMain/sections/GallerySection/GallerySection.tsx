@@ -37,8 +37,10 @@ import {
 } from "./gallery-layout";
 import styles from "./GallerySection.module.scss";
 
+/* A grade parada, a pilha do celular ou a cena da rolagem (ver wantMode). */
 type Mode = "static" | "phone" | "scene";
 
+/* A foto do detalhe e de onde ela foi aberta: da grade ou da mesa. */
 type OpenPhoto = { index: number; fromGrid: boolean };
 
 /* O que a seção pede ao motor do modo atual (a cena ou a pilha do celular). */
@@ -52,17 +54,45 @@ type Engine = {
 };
 
 /* O último estilo escrito em cada cópia: só reescreve o que mudou. */
-type PrintMemo = { t: string; o: string; v: string; l: string; inv: string; live: boolean; r: number; s: number };
+type PrintMemo = {
+  /* O transform, a opacidade e a visibilidade da cópia. */
+  t: string;
+  o: string;
+  v: string;
+  /* A opacidade da sombra da mão (lift). */
+  l: string;
+  /* O --ga-inv: o inverso da escala da cópia. */
+  inv: string;
+  live: boolean;
+  /* Rotação e escala da última pose, para o voo do detalhe partir delas. */
+  r: number;
+  s: number;
+};
 
 const COUNT = PHOTOS.length;
+
 const LAST = COUNT - 1;
+
+/* Até essa largura (px), o modo do celular: a pilha que se arrasta. */
 const PHONE_MAX = 720;
+
+/* A partir daí a mesa conta como aberta (data-spread) e o Tab não faz a cena saltar. */
 const SPREAD_DONE = 0.985;
+
 const TIMELINE = sceneTimeline(COUNT);
-/* Na régua única, 10 unidades da linha do tempo são um passo: a pilha (~30 cópias) vale 3, a mesa se abrindo quase 1. */
+
+/*
+ * Na régua única, 10 unidades da linha do tempo são um passo: a pilha (~30
+ * cópias) vale 3, a mesa se abrindo quase 1.
+ */
 const UNITS_PER_STEP = 10;
+
+/* Um desvio por foto, calculado uma vez: a pilha, a mesa e a grade usam o mesmo. */
 const JITTER = PHOTOS.map((_, index) => jitterFor(index));
+
+/* A espera entre esvaziar o status e escrever o texto novo nele. */
 const SAY_DELAY_MS = 80;
+
 /* A legenda leva 120 ms + 450 ms para entrar; antes disso, a troca seguinte é parada. */
 const QUICK_CAPTION_MS = 570;
 
@@ -75,23 +105,28 @@ const TEXT = {
   less: "Recolher",
 } as const;
 
+/* Dois dígitos no contador ("07 / 30"). */
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
+/* O nome de cada cópia e miniatura para o leitor de tela; a pilha também o anuncia. */
 function photoLabel(index: number): string {
   return `${PHOTOS[index].title}, foto ${index + 1} de ${COUNT}`;
 }
 
+/* O modo que a tela pede agora: com menos movimento, sempre a grade parada. */
 function wantMode(): Mode {
   if (prefersLessMotion()) return "static";
   return window.matchMedia(`(max-width: ${PHONE_MAX}px)`).matches ? "phone" : "scene";
 }
 
+/* A caixa de um elemento medida a partir do canto do palco. */
 function relativeRect(rect: DOMRect, base: DOMRect): Rect {
   return { x: rect.left - base.left, y: rect.top - base.top, w: rect.width, h: rect.height };
 }
 
+/* A memória de uma cópia antes da primeira pose. */
 function blankMemo(): PrintMemo {
   return { t: "", o: "", v: "", l: "", inv: "", live: false, r: 0, s: 1 };
 }
@@ -126,13 +161,20 @@ function writeCaption(element: HTMLElement, alpha: number, dy: number): void {
   element.style.transform = Math.abs(dy) < 0.05 ? "" : `translate3d(0,${dy.toFixed(1)}px,0)`;
 }
 
+/* O contador "07 / 30" da cena e da pilha, reescrito só quando o texto muda. */
 function writeCount(element: HTMLElement | null, index: number): void {
   const text = `${pad(index + 1)} / ${pad(COUNT)}`;
   if (element && element.textContent !== text) element.textContent = text;
 }
 
+/* A linha fina de progresso, de 0 a 1. */
 function writeBar(element: HTMLElement | null, amount: number): void {
   if (element) element.style.transform = `scaleX(${clamp(amount).toFixed(4)})`;
+}
+
+/* O dedo andou mais na vertical: é rolagem da página, e o arrasto da pilha desiste. */
+function looksLikeScroll(dx: number, dy: number): boolean {
+  return Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx);
 }
 
 /*
@@ -203,6 +245,7 @@ export default function GallerySection() {
     ScrollTrigger.refresh();
   }, [mode, gridOpen]);
 
+  /* Anuncia `text` ao leitor de tela, pelo status escondido da seção. */
   const say = useCallback((text: string) => {
     window.clearTimeout(sayTimer.current);
     setStatus("");
@@ -539,8 +582,7 @@ export default function GallerySection() {
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
       if (!drag.moved) {
-        // Na vertical é rolagem da página: o arrasto desiste.
-        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        if (looksLikeScroll(dx, dy)) {
           drag = null;
           return;
         }
@@ -651,6 +693,7 @@ export default function GallerySection() {
     return Boolean(grid && !grid.hidden && grid.getClientRects().length > 0);
   };
 
+  /* A miniatura da grade como origem do detalhe, com a rotação que ela tem na grade. */
   const thumbSource = (index: number): DetailSource | null => {
     const li = thumbs.current[index];
     const button = thumbButtons.current[index];

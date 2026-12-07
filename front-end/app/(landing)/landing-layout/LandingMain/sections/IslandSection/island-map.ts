@@ -16,31 +16,47 @@ import {
  * x = (mx − mx0) · 360 · cos φ · 1000 (mx, my = Mercator normalizado).
  */
 
+/* Um ponto do mundo (ou da tela, em px, quando já passou pela câmera). */
 export type Point = readonly [x: number, y: number];
 
+/* Uma caixa pelos cantos: de (x0, y0) a (x1, y1). */
 export type Box = { x0: number; y0: number; x1: number; y1: number };
 
 const MAP = ISLAND.map;
+
+/* Mil unidades do mundo por grau: 1 unidade ≈ 0,001°. */
 const K = 1000;
 
+/* A longitude em Mercator normalizado (0 a 1). */
 export function mercX(lon: number): number {
   return (lon + 180) / 360;
 }
 
+/* A latitude em Mercator normalizado (0 no alto, 1 embaixo). */
 export function mercY(lat: number): number {
   const r = (lat * Math.PI) / 180;
   return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2;
 }
 
+/*
+ * A escala da projeção: o cosseno da latitude média do mapa, o canto de cima
+ * à esquerda da imagem em Mercator (a origem do mundo) e quantas unidades do
+ * mundo vale 1 de Mercator.
+ */
 const COS = Math.cos((((MAP.latMin + MAP.latMax) / 2) * Math.PI) / 180);
+
 const MX0 = mercX(MAP.lonMin);
+
 const MY0 = mercY(MAP.latMax);
+
 const UNIT = 360 * COS * K;
 
+/* Latitude e longitude no mundo do mapa. */
 export function toWorld(lat: number, lon: number): Point {
   return [(mercX(lon) - MX0) * UNIT, (mercY(lat) - MY0) * UNIT];
 }
 
+/* O mesmo, para um par [lat, lon] dos dados da ilha. */
 function fromLatLon([lat, lon]: LatLon): Point {
   return toWorld(lat, lon);
 }
@@ -49,6 +65,7 @@ function fromLatLon([lat, lon]: LatLon): Point {
 export const MAP_UNITS = (mercX(MAP.lonMax) - MX0) * UNIT;
 export const IMG_PER_UNIT = MAP.width / MAP_UNITS;
 
+/* A menor caixa que contém todos os pontos. */
 export function boxOf(points: readonly Point[]): Box {
   return points.reduce<Box>(
     (box, [x, y]) => ({
@@ -79,6 +96,7 @@ export function routeOf(spot: Spot): Point[] {
   return [toWorld(ISLAND.hotel.lat, ISLAND.hotel.lon), toWorld(spot.lat, spot.lon)];
 }
 
+/* Duas casas decimais nas coordenadas do caminho SVG. */
 function fix(value: number): number {
   return Math.round(value * 100) / 100;
 }
@@ -103,6 +121,7 @@ export function openPath(points: readonly Point[]): string {
   return path;
 }
 
+/* Os lugares no mundo: a lista do WORLD e a caixa da ilha usam os mesmos. */
 const spots = SPOTS.map((spot) => toWorld(spot.lat, spot.lon));
 
 /* Tudo o que a cena desenha, já no mundo. Calculado uma vez. */

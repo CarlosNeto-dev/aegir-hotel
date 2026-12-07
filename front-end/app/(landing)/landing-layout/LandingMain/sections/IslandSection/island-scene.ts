@@ -47,28 +47,22 @@ import { PAD, padPixels } from "./island-sea";
 
 export type IslandMode = "pin" | "static";
 
-const LAST = SPOTS.length + 1;
-const HOLD = 0.38;
-const TAIL = 0.55;
-const COMPACT = 720;
-/* Na régua única, cada ponto vale meio passo: o voo de um ponto ao outro é curto, e com um passo inteiro o mapa se arrastava. */
-const SPOT_STEP = 0.5;
-const BADGE_GAP = 15;
-const BLEND_MS = 600;
-/* Quanto tempo a câmera fica parada até o relevo ser redesenhado nítido. */
-const SETTLE_MS = 250;
-/* O cartão leva 120 ms + 550 ms para entrar; uma troca antes disso é parada. */
-const QUICK_CARD_MS = 670;
-/* A tela larga do SCSS: o cartão à esquerda, de cima a baixo. */
-const WIDE = "(min-width: 1100px), (min-width: 768px) and (min-aspect-ratio: 5 / 4)";
-const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
-
+/*
+ * Um nome do mapa (porto, aeroporto, baía, mar, lugares) ou o selo do hotel:
+ * o tamanho medido no measure() e se está escondido agora.
+ */
 type Tag = { el: HTMLElement; w: number; h: number; off: boolean };
 
+/* O nome ao lado de um número: o tamanho medido e o lado e o afastamento do último quadro. */
 type Name = { el: HTMLElement; w: number; h: number; side: Side | ""; push: number };
 
+/* O deslocamento de cada número em relação ao lugar real, em px de tela. */
 type Offsets = readonly Point[];
 
+/*
+ * O voo de um clique: o passo de chegada, o caminho da câmera, o progresso
+ * (p.t, de 0 a 1), a rolagem de yFrom a yTo e de onde os números partem.
+ */
 type Fly = {
   step: number;
   path: ZoomPath;
@@ -81,20 +75,64 @@ type Fly = {
   tween: gsap.core.Tween | null;
 };
 
+/* Um voo interrompido: de onde a câmera e os números partem para encontrar a rolagem. */
 type Blend = { cam: Camera; off: Offsets; scale: number; t0: number };
 
+/* O último passo: a ilha inteira de novo, depois do último lugar. */
+const LAST = SPOTS.length + 1;
+
+/* A fração de cada passo em que a câmera fica parada, antes do voo para o próximo. */
+const HOLD = 0.38;
+
+/* A rolagem que sobra depois do último passo, em passos, antes de a cena se soltar. */
+const TAIL = 0.55;
+
+/* Até essa largura (px), a mola do scrub é mais curta. */
+const COMPACT = 720;
+
+/*
+ * Na régua única, cada ponto vale meio passo: o voo de um ponto ao outro é
+ * curto, e com um passo inteiro o mapa se arrastava.
+ */
+const SPOT_STEP = 0.5;
+
+/* A distância, em px, entre o ponto do hotel e o selo com o nome. */
+const BADGE_GAP = 15;
+
+/* Quanto dura a passagem da câmera de um voo interrompido para a da rolagem. */
+const BLEND_MS = 600;
+
+/* Quanto tempo a câmera fica parada até o relevo ser redesenhado nítido. */
+const SETTLE_MS = 250;
+
+/* O cartão leva 120 ms + 550 ms para entrar; uma troca antes disso é parada. */
+const QUICK_CARD_MS = 670;
+
+/* A tela larga do SCSS: o cartão à esquerda, de cima a baixo. */
+const WIDE = "(min-width: 1100px), (min-width: 768px) and (min-aspect-ratio: 5 / 4)";
+
+/* As teclas que rolam a página: no meio do voo de um clique, elas o cancelam. */
+const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
+
+/* Duas casas decimais, já como texto, para os estilos e os atributos do SVG. */
 function fix(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
+/* O translate3d, em px, que a cena usa em tudo o que posiciona. */
 function translate(x: number, y: number): string {
   return `translate3d(${fix(x)}px,${fix(y)}px,0)`;
 }
 
+/* O lugar de um passo (o passo 1 é o lugar 0), ou -1 nos passos da ilha inteira. */
 function spotOf(step: number): number {
   return step >= 1 && step <= SPOTS.length ? step - 1 : -1;
 }
 
+/*
+ * Roda `run` num momento ocioso do navegador; onde não há
+ * requestIdleCallback, depois de 200 ms. Devolve o cancelamento.
+ */
 function idle(run: () => void): () => void {
   if (typeof window.requestIdleCallback === "function") {
     const id = window.requestIdleCallback(run, { timeout: 1500 });
@@ -197,6 +235,10 @@ function buildPad(canvas: HTMLCanvasElement, img: HTMLImageElement): void {
   canvas.setAttribute("data-ready", "");
 }
 
+/*
+ * Liga o mapa dentro de `root` no modo dado; `say` anuncia o lugar ao leitor
+ * de tela. Devolve a limpeza.
+ */
 export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: string) => void): () => void {
   const pinned = mode === "pin";
   const one = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-il-${name}]`);
@@ -310,6 +352,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
   let blendFrame = 0;
   let staticFrame = 0;
 
+  /* Ouve um evento e guarda a remoção para a limpeza. */
   const listen = <K extends keyof HTMLElementEventMap>(
     target: HTMLElement,
     type: K,
@@ -319,6 +362,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     cleanups.push(() => target.removeEventListener(type, handler));
   };
 
+  /* Um ponto do mundo na tela, com a câmera dada. */
   const screen = (cam: Camera, p: Point) => toScreen(cam, state.free as Free, p);
 
   // ---- medidas -------------------------------------------------------------
@@ -500,6 +544,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     });
   }
 
+  /* Um caminho do mundo como o `d` de um path SVG, já na tela. */
   const screenPath = (cam: Camera, points: readonly Point[]) => openPath(points.map((p) => screen(cam, p)));
 
   /* Os caminhos seguem a câmera: o atual e, no fim, todos. */
@@ -512,6 +557,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     if (state.allOn) allPaths.forEach((path, i) => path.setAttribute("d", screenPath(cam, WORLD.routes[i])));
   }
 
+  /* Esconde ou mostra um nome; só toca no DOM quando muda. */
   function setOff(item: Tag, off: boolean) {
     if (off === item.off) return;
     item.off = off;
@@ -534,6 +580,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     if (!hide) taken.push(box);
   }
 
+  /* Escreve o selo do hotel: acima ou abaixo do ponto, com a opacidade de agora. */
   function paintBadge() {
     hotelBadge.el.style.transform = badge.below
       ? `${translate(badge.x, badge.y + BADGE_GAP)} translate(-50%,0)`
@@ -561,6 +608,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       .to(badge, { v: 1, duration: 0.22, ease: "power1.out", onUpdate: paintBadge });
   }
 
+  /* Os deslocamentos dos números entre dois passos, na fração t. */
   function mixOffs(a: Offsets, b: Offsets, t: number): Offsets {
     return a.map((o, i) => [lerp(o[0], b[i][0], t), lerp(o[1], b[i][1], t)] as const);
   }
@@ -709,17 +757,23 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     });
   }
 
+  /* Um quadro entre os passos ka e kb, com os deslocamentos e escalas medidos para eles. */
   function render(cam: Camera, ka: number, kb: number, t: number) {
     renderWith(cam, state.offs[ka], state.offs[kb], state.scales[ka], state.scales[kb], t);
   }
 
   // ---- passo atual ---------------------------------------------------------
 
+  /* Marca o número do lugar atual (-1: nenhum). */
   function markCurrent(index: number) {
     state.current = index;
     pins.forEach((pin, i) => pin.toggleAttribute("data-current", i === index));
   }
 
+  /*
+   * O índice acompanha o passo: o aria-current e, se o foco não estiver nele,
+   * o Tab no número atual.
+   */
   function syncIndex(step: number) {
     const inside = indexNav!.contains(document.activeElement);
     const index = spotOf(step);
@@ -737,12 +791,14 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     }
   }
 
+  /* Apaga o caminho do lugar; com `animate`, na cena presa, esmaecendo. */
   function hideRoute(animate: boolean) {
     gsap.killTweensOf(routeNodes);
     if (animate && pinned) gsap.to(routeNodes, { opacity: 0, duration: 0.24, ease: "power2.in" });
     else routeNodes.forEach((node) => (node.style.opacity = "0"));
   }
 
+  /* Mostra o caminho até o lugar `index`; com `animate`, na cena presa, traçado aos poucos. */
   function drawRoute(index: number, animate: boolean) {
     gsap.killTweensOf(routeNodes);
     state.route = index;
@@ -755,6 +811,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     }
   }
 
+  /* Mostra ou esconde todos os caminhos juntos (o resumo do último passo). */
   function showAllRoutes(show: boolean, animate: boolean) {
     gsap.killTweensOf(allPaths);
     state.allOn = show;
@@ -822,6 +879,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     gsap.fromTo(incoming, { autoAlpha: 0, y: 14 * direction }, { autoAlpha: 1, y: 0, duration: 0.55, delay: 0.12, ease: "expo.out" });
   }
 
+  /* Entra no passo: o número, o índice, o cartão e os caminhos acompanham. */
   function setStep(step: number, animate: boolean) {
     if (step === state.step) return;
     const direction = step >= state.step ? 1 : -1;
@@ -840,7 +898,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     if (step !== LAST) highlight(-1);
   }
 
-  /* u: a posição contínua na sequência de passos (0 … LAST). */
+  /* Um quadro da rolagem: `value` é a posição contínua na sequência de passos (0 … LAST). */
   function draw(value: number) {
     if (!state.free || !state.cams.length) return;
     // Durante o voo de um clique a câmera é dele: a rolagem anda junto, mas não desenha.
@@ -887,6 +945,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     cancelFlight();
   };
 
+  /* Para o voo de um clique e solta as escutas dele. Devolve o voo parado (null se não havia). */
   function stopFlight(): Fly | null {
     if (!fly) return null;
     const f = fly;
@@ -921,6 +980,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     tick();
   }
 
+  /* Um quadro do voo: a página rola na mesma curva da câmera. */
   function flyFrame() {
     const f = fly;
     if (!f) return;
@@ -935,6 +995,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     renderWith(f.path.at(e), f.offFrom, state.offs[f.step], f.scaleFrom, state.scales[f.step], e);
   }
 
+  /* O voo chegou: a rolagem fica na parada do passo e volta a mandar. */
   function land() {
     const f = stopFlight();
     if (!f) return;
@@ -1005,6 +1066,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     window.addEventListener("keydown", onFlyKey, true);
   }
 
+  /* Um clique num número ou no índice: o voo até o passo, e o lugar anunciado. */
   function goToStep(step: number) {
     if (!trigger) return;
     flyTo(step);
@@ -1031,10 +1093,12 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
 
   // ---- o modo parado -------------------------------------------------------
 
+  /* O modo parado mostra sempre a ilha inteira (a câmera do passo 0). */
   function drawStatic() {
     if (state.cams.length) render(state.cams[0], 0, 0, 0);
   }
 
+  /* No modo parado, um número desenha o caminho e leva ao cartão do lugar. */
   function selectStatic(index: number) {
     state.selected = index;
     markCurrent(index);
@@ -1061,15 +1125,18 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     return sceneRun((LAST + TAIL) * SPOT_STEP);
   }
 
+  /* A cena presa para 16 px abaixo do header (--il-top). */
   function setTop() {
     scene!.style.setProperty("--il-top", `${Math.round(headerBottom() + 16)}px`);
   }
 
+  /* O percurso na seção (--il-run), descontado o vão entre as linhas dela. */
   function setRun() {
     const gap = parseFloat(getComputedStyle(root).rowGap) || 0;
     root.style.setProperty("--il-run", `${Math.max(0, runLength() - gap)}px`);
   }
 
+  /* Monta a cena presa: mede, desenha o passo 0 e liga a rolagem ao proxy. */
   function buildPin() {
     setTop();
     setRun();
@@ -1116,6 +1183,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
 
   // ---- eventos -------------------------------------------------------------
 
+  /* O lugar do número onde o evento aconteceu, ou -1. */
   const pinIndex = (target: EventTarget | null) => {
     const pin = target instanceof Element ? target.closest<HTMLElement>("[data-il-pin]") : null;
     return pin ? Number(pin.dataset.index) : -1;

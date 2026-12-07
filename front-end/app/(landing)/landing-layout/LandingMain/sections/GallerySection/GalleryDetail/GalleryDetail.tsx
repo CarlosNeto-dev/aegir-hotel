@@ -38,8 +38,13 @@ type GalleryDetailProps = {
 };
 
 const COUNT = PHOTOS.length;
+
+/* Quanto o dedo precisa andar na foto, na horizontal, para trocar de foto. */
 const SWIPE_PX = 48;
+
+/* A espera entre esvaziar o status e escrever o texto novo nele. */
 const SAY_DELAY_MS = 80;
+
 /* Uma seta antes disso já é uma troca rápida: a foto troca parada, sem esmaecer. */
 const QUICK_STEP_MS = 500;
 
@@ -49,6 +54,7 @@ const TEXT = {
   next: "Próxima",
 } as const;
 
+/* Dois dígitos no contador ("07 / 30"). */
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -64,6 +70,10 @@ function rectOf(source: DetailSource) {
   };
 }
 
+/*
+ * A cópia de destino está na janela, ou perto dela? Só aí a foto volta
+ * voando; senão ela some esmaecendo.
+ */
 function onScreen(rect: ReturnType<typeof rectOf>): boolean {
   return rect.cy > -rect.w * 0.3 && rect.cy < window.innerHeight + rect.w * 0.3;
 }

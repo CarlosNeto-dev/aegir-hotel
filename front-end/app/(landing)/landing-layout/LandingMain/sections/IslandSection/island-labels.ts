@@ -7,14 +7,23 @@ import type { Point } from "./island-map";
  * partir de medidas que o componente faz uma vez por tamanho de tela.
  */
 
+/* Uma área redonda que os números não podem cobrir: centro e raio, em px. */
 export type Circle = { x: number; y: number; r: number };
 
+/* Uma caixa em px, a partir do canto do palco. */
 export type Rect = { x: number; y: number; w: number; h: number };
 
+/* O lado do número onde o nome fica: start à direita, end à esquerda. */
 export type Side = "start" | "end" | "top" | "bottom";
 
 /* O botão de um número nunca é menor que 44 px (alvo de toque). */
 const TARGET = 44;
+
+/* A direção de cada lado, para fora do número. */
+const SIDES: Record<Side, Point> = { start: [1, 0], end: [-1, 0], top: [0, -1], bottom: [0, 1] };
+
+/* Os afastamentos que labelSide tenta, em degraus de 8 px até 64. */
+const PUSHES = [0, 8, 16, 24, 32, 40, 48, 56, 64];
 
 /* O que os números não podem cobrir: o hotel (ponto e selo), o porto e o aeroporto. */
 export function obstacles(hotel: Point, pois: readonly Point[], size: number): Circle[] {
@@ -122,9 +131,6 @@ export function seenAt([x, y]: Point, free: Free, size: number): number {
   const out = Math.max(free.x - x, x - free.x - free.w, free.y - y, y - free.y - free.h, 0);
   return clamp(1 - out / (size * 1.6));
 }
-
-const SIDES: Record<Side, Point> = { start: [1, 0], end: [-1, 0], top: [0, -1], bottom: [0, 1] };
-const PUSHES = [0, 8, 16, 24, 32, 40, 48, 56, 64];
 
 /* A caixa do nome de um número em (x, y), no lado `side`, afastado `push` px. */
 export function nameBox(side: Side, push: number, x: number, y: number, size: number, w: number, h: number): Rect {
