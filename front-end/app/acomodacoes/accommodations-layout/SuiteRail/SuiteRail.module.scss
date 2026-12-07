@@ -257,8 +257,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   transition: color 0.3s linear;
-  @include fluid(font-size, 1.3rem, 1.3rem, 2rem);
-}
+  @include fluid(font-size, 1.3rem, 1.3rem, 2rem);}
 
 @include less-motion {
   .thumb img,

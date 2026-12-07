@@ -53,10 +53,14 @@ function makeOutsideInert(element: HTMLElement): () => void {
   };
 }
 
-/* O que o Tab alcança dentro do painel. Uma aba escondida ([hidden]) não conta. */
+/*
+ * O que o Tab alcança dentro do painel. Uma aba escondida ([hidden]) ou
+ * inerte (a aba da reserva antes de a estadia valer) não conta: o navegador
+ * não a foca, e contá-la como primeira ou última deixava o Tab escapar.
+ */
 function focusables(panel: HTMLElement): HTMLElement[] {
   return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (item) => item.closest("[hidden]") === null,
+    (item) => item.closest("[hidden], [inert]") === null,
   );
 }
 

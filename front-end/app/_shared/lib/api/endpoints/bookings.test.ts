@@ -9,7 +9,9 @@ vi.mock("../core/client", () => ({
 import {
   BOOKINGS_PAGE_SIZE,
   cancelBooking,
+  createBooking,
   fetchBookings,
+  fetchNextBooking,
   toBooking,
 } from "./bookings";
 
@@ -148,5 +150,70 @@ describe("fetchBookings", () => {
     get.mockResolvedValue({ error: { detail: "Não autenticado." }, response: { status: 401 } });
 
     await expect(fetchBookings()).rejects.toThrow("401");
+  });
+});
+
+describe("fetchNextBooking", () => {
+  it("200: devolve a próxima estadia no formato da tela", async () => {
+    get.mockResolvedValue({ data: API_BOOKING, response: { status: 200 } });
+
+    expect(await fetchNextBooking()).toEqual(toBooking(API_BOOKING));
+    expect(get).toHaveBeenCalledWith("/api/reservas/proxima");
+  });
+
+  it("204: sem estadia marcada devolve null", async () => {
+    get.mockResolvedValue({ data: undefined, response: { status: 204 } });
+
+    expect(await fetchNextBooking()).toBeNull();
+  });
+
+  it("outro status vira erro", async () => {
+    get.mockResolvedValue({ data: undefined, error: {}, response: { status: 500 } });
+
+    await expect(fetchNextBooking()).rejects.toThrow("500");
+  });
+});
+
+describe("createBooking", () => {
+  const request = { code: "suite-falesia", checkIn: "2026-12-20", checkOut: "2026-12-24", guests: 2 };
+
+  it("manda o pedido com os nomes da API", async () => {
+    post.mockResolvedValue({ data: API_BOOKING, response: { status: 201 } });
+
+    await createBooking(request);
+
+    expect(post).toHaveBeenCalledWith("/api/reservas", {
+      body: {
+        codigo: "suite-falesia",
+        data_check_in: "2026-12-20",
+        data_check_out: "2026-12-24",
+        quantidade_hospedes: 2,
+      },
+    });
+  });
+
+  it("201 devolve a reserva no formato da tela", async () => {
+    post.mockResolvedValue({ data: API_BOOKING, response: { status: 201 } });
+
+    expect(await createBooking(request)).toEqual({ ok: true, booking: toBooking(API_BOOKING) });
+  });
+
+  it("409 é indisponível; 401 é sessão que terminou", async () => {
+    post.mockResolvedValue({ error: {}, response: { status: 409 } });
+    expect(await createBooking(request)).toEqual({ ok: false, reason: "unavailable" });
+
+    post.mockResolvedValue({ error: {}, response: { status: 401 } });
+    expect(await createBooking(request)).toEqual({ ok: false, reason: "signedOut" });
+  });
+
+  it("422, 500 ou a rede caída viram erro, nunca sucesso", async () => {
+    post.mockResolvedValue({ error: {}, response: { status: 422 } });
+    expect(await createBooking(request)).toEqual({ ok: false, reason: "error" });
+
+    post.mockResolvedValue({ error: {}, response: { status: 500 } });
+    expect(await createBooking(request)).toEqual({ ok: false, reason: "error" });
+
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await createBooking(request)).toEqual({ ok: false, reason: "error" });
   });
 });

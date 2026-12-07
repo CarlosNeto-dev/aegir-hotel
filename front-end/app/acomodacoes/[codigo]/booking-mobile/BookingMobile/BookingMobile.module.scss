@@ -1,0 +1,58 @@
+@use "tools/mixins" as *;
+
+// A capa: a tela inteira. O palco (BookingStage, absolute em inset 0) a
+// preenche. As miniaturas ficam acima da barra da estadia, e as setas do
+// palco e o botão "Detalhes" sobem para cima delas (--stage-arrows-bottom).
+// Cada miniatura é um terço da largura útil, em 3:2, e para em 12rem (no
+// tablet elas ficavam enormes); --thumb-w é lido pelo SuiteThumbs, e o cqw
+// dele resolve aqui, na capa.
+// --stage-arrows-gap: as setas se apertam quando a linha não cabe o
+// "Detalhes" (uns 12rem), as setas sem folga (15.4rem) e 1.2rem entre eles.
+// Em rem, então acompanha o tamanho do texto dos Ajustes.
+// A aba "Segure para reservar" não mora na capa: ela sobe com os campos da
+// reserva, no "Ajustar" (BookingCapsule).
+.cover {
+  --cover-controls: 1;
+  --thumbs-bottom: calc(9.6rem + env(safe-area-inset-bottom));
+  --stage-arrows-gap: clamp(0.2rem, (100cqw - 2 * var(--gutter) - 28.6rem) / 2, 1.6rem);
+  --thumb-w: min((100cqw - 2 * var(--gutter) - 1.6rem) / 3, 12rem);
+  --thumbs-height: calc(var(--thumb-w) / 1.5);
+  --stage-arrows-bottom: calc(var(--thumbs-bottom) + var(--thumbs-height) + 1.4rem);
+  container-type: size;
+  position: relative;
+  height: 100svh;
+
+  // O painel da reserva ("Ajustar") aberto toma a capa: as setas, o
+  // "Detalhes" e as miniaturas somem (cada um lê --cover-controls como
+  // opacidade) e voltam quando ele fecha. O :has acha o [data-sheet] da
+  // BookingCapsule, irmã da capa.
+  .root:has([data-sheet]) & {
+    --cover-controls: 0;
+  }
+
+  // Uma foto só (sem miniaturas): a linha das setas desce para logo acima
+  // da barra.
+  &:not(:has(.thumbs)) {
+    --stage-arrows-bottom: var(--thumbs-bottom);
+  }
+
+  // Tela baixa (o celular deitado): nunca há lugar para as miniaturas.
+  @media (max-height: 540px) {
+    --stage-arrows-bottom: var(--thumbs-bottom);
+
+    .thumbs {
+      display: none;
+    }
+  }
+}
+
+.thumbs {
+  position: absolute;
+  z-index: 3;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: var(--thumbs-bottom);
+  // Esmaecem com o painel da reserva (--cover-controls).
+  opacity: var(--cover-controls);
+  transition: opacity calc(0.3s * var(--pace)) linear;
+}

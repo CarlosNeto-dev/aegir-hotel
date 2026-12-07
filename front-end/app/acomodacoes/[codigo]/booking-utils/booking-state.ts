@@ -1,5 +1,5 @@
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import { nightsBetween } from "./booking-dates";
+import { addDays, nightsBetween } from "./booking-dates";
 
 /*
  * O que a cápsula guarda da estadia. As datas ficam null até a pessoa
@@ -40,6 +40,55 @@ export function pickDate(stay: Stay, field: "checkIn" | "checkOut", day: string)
 
   const keepsCheckOut = stay.checkOut !== null && nightsBetween(day, stay.checkOut) > 0;
   return { ...stay, checkIn: day, checkOut: keepsCheckOut ? stay.checkOut : null };
+}
+
+/*
+ * O passo do calendário único (o campo "Datas") depois de um toque. Da
+ * chegada vai sempre para a saída, mesmo com a saída antiga guardada, para
+ * quem só mudou a chegada confirmar a saída. Na saída, fecha (null) só quando
+ * o dia virou de fato a saída: um dia antes da chegada vira a nova chegada
+ * (pickDate), e o calendário segue esperando a saída.
+ */
+export function nextDateStep(step: "checkIn" | "checkOut", day: string, next: Stay): "checkIn" | "checkOut" | null {
+  if (step === "checkOut" && next.checkOut === day) return null;
+  return "checkOut";
+}
+
+/* Até um ano de antecedência e até 30 noites: fora disso, o dia fica apagado. */
+export const MAX_ADVANCE_DAYS = 365;
+export const MAX_NIGHTS = 30;
+
+/*
+ * Se o dia não pode ser escolhido naquele campo. Uma saída sem chegada vira
+ * chegada no pickDate, então ela segue a regra da chegada; com chegada, a
+ * saída só vai até MAX_NIGHTS noites depois dela.
+ */
+export function dayDisabled(
+  field: "checkIn" | "checkOut",
+  day: string,
+  stay: Stay,
+  today: string,
+): boolean {
+  if (day < today || day > addDays(today, MAX_ADVANCE_DAYS)) return true;
+  if (field === "checkOut" && stay.checkIn && day > stay.checkIn) {
+    return nightsBetween(stay.checkIn, day) > MAX_NIGHTS;
+  }
+  return false;
+}
+
+/*
+ * A única regra de "dá para reservar": chegada válida, saída depois dela até
+ * MAX_NIGHTS noites, e hóspedes entre um e a capacidade. A API confere de
+ * novo; aqui é para a aba só aparecer quando o pedido faz sentido.
+ */
+export function canBook(stay: Stay, capacity: number, today: string): boolean {
+  const { checkIn, checkOut, guests } = stay;
+  if (!checkIn || !checkOut) return false;
+  if (guests < 1 || guests > capacity) return false;
+  if (dayDisabled("checkIn", checkIn, stay, today)) return false;
+
+  const nights = nightsBetween(checkIn, checkOut);
+  return nights > 0 && nights <= MAX_NIGHTS;
 }
 
 /*

@@ -25,12 +25,19 @@ você faz aqui é o que roda.
 >   e depois abre o Entrar com o e-mail preenchido.
 >
 > Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
-> pelo controle (a chave "Modo TV" dos Ajustes liga e desliga). Nela, "A ilha"
-> é o mapa em tela cheia. `/acomodacoes` é o catálogo da API: uma
+> pelo controle (fora da produção, a chave "Modo TV" dos Ajustes liga e
+> desliga). Nela, "A ilha" é o mapa em tela cheia, e o "Reservar" e a conta
+> ficam no alto. Na TV a reserva acontece sem sair da landing: OK numa suíte
+> de "Onde dormir" abre o modo reserva (um painel "Sua reserva" com o
+> calendário dentro dele, e a pílula de segurar para reservar no centro da
+> tela). `/acomodacoes` é o catálogo da API: uma
 > suíte em foco e um trilho de fotos para escolher. "Ver a suíte" abre
-> `/acomodacoes/<codigo>`, a página da suíte com fotos em tela cheia e a
-> cápsula da estadia (datas, hóspedes, total estimado); a ida e a volta passam
-> pela cortina da landing. `/minhas-reservas` lista as reservas do hóspede logado.
+> `/acomodacoes/<codigo>`, a página da suíte numa tela só, em duas versões:
+> computador (setas na foto, três gavetas, a cápsula da estadia com um campo
+> "Datas" e uma aba que sobe para segurar e reservar) e celular (a foto como
+> capa, miniaturas, um painel "Detalhes" com abas e uma barra da estadia). Na
+> TV, as duas páginas levam ao modo reserva da landing. A ida e a volta
+> passam pela cortina da landing. `/minhas-reservas` lista as reservas do hóspede logado.
 > `/pagamentos` é um placeholder, `/redefinir-senha` está conectada à API de
 > recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
 > O header segue a rota: as etapas da reserva (Acomodações › a suíte) em
@@ -52,6 +59,7 @@ front-end/
 ├── package.json · pnpm-workspace.yaml · next.config.ts · tsconfig.json
 ├── public/
 │   ├── photos/ (+ thumbs/)              # fotos do hotel e da ilha em .webp (e miniaturas)
+│   ├── photos-hd/                       # versões de 3840 px das fotos do hotel (página da suíte)
 │   ├── videos/settings/                 # vídeos de demonstração dos Ajustes (.webm + .mp4)
 │   └── scenes/                          # reservada para os .glb das cenas 3D (vazia por enquanto)
 └── app/
@@ -66,10 +74,16 @@ front-end/
     │   │   ├── LandingFooter/           #   FooterFragments/ (hélice · concha) · footer-utils/
     │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (fotos + detalhes)
     │   └── landing-tv/                  # a landing da TV: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
+    │                                    #   TvBooking/ · TvBookingPanel/ (o modo reserva, "Sua reserva")
+    │                                    #   tv-chapters · tv-scroll (▼ ▲ rolam o texto que não cabe)
     ├── ambientes-3d/                    # desligada (sem page.tsx) — esqueleto da rota 3D
     ├── acomodacoes/                     # /acomodacoes (o catálogo da API: suíte em foco + trilho de fotos)
-    │   ├── accommodations-layout/       #   AccommodationsMain/ · SuiteFeature/ · SuiteText/ · SuiteRail/ · accommodations-utils
-    │   └── [codigo]/                    #   /acomodacoes/<codigo>: a página da suíte (booking-layout/ · booking-utils/)
+    │   ├── accommodations-layout/       #   AccommodationsMain/ · SuiteFeature/ · SuiteText/ · SuiteRail/ · TvRedirect/ · accommodations-utils
+    │   └── [codigo]/                    #   /acomodacoes/<codigo>: a página da suíte
+    │       ├── booking-layout/          #     BookingMain/ (estado) · BookingScreen/ (escolhe celular ou computador) · BookingDesktop/
+    │       │                            #     BookingStage/ · SuiteDrawers/ · SuiteFacts/ · BookingCapsule/ · BookingTab/ …
+    │       ├── booking-mobile/          #     BookingMobile/ · SuiteThumbs/ · DetailsPanel/ · SuiteDetailsTabs/
+    │       └── booking-utils/           #     useBookingState (a estadia, também na TV) · booking-view · suite-sections · booking-state …
     ├── minhas-reservas/                 # /minhas-reservas (as reservas do hóspede, vindas da API)
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
@@ -83,10 +97,11 @@ front-end/
     │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/ · ProfileIcon/ · perfil (frase, capa, foto)
     │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
-    │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…)
+    │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…,
+    │                                    #   spatial-nav + useSpatialKeys: as setas do controle · useIdleHint: a dica das teclas da TV)
     │                                    #   dialog/ (useModalFocus: resto inerte, Tab preso, Esc, foco de volta)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings, useNextBooking)
     └── _styles/                         # SÓ SCSS GLOBAL: main.scss · base/ · tools/
 ```
 
@@ -108,7 +123,8 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
    - os providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
      `SmoothScrollProvider`, `ActiveSectionProvider`,
      `CatalogProvider`);
-   - `LandingScreen`, `HeaderIcons`, `SectionLink` e `SceneCanvas`;
+   - `LandingScreen`, `BookingScreen`, `BookingDesktop`, `HeaderIcons`,
+     `SectionLink` e `SceneCanvas`;
    - os módulos `.ts` simples.
 4. **Um lugar para cada fato.**
    - Lugares e fotos: `lib/data/places.ts`.
@@ -165,7 +181,21 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
   o tamanho deles também segue a tela: uma TV que informa 960 px mostra o
   mesmo header de uma de 1920 px, na metade do tamanho.
 - **O controle.** As setas andam entre as seções, e o "Voltar" funciona com os
-  controles da Samsung e da LG.
+  controles da Samsung e da LG. O ▲ no arco chega ao "Reservar", à conta e à
+  cápsula de Tema/Ajustes. Dentro de uma seção, ▼ ▲ rolam o texto que não cabe
+  (`tv-scroll.ts`): na TV nenhum texto é cortado nem termina em reticências. A
+  dica das teclas some na primeira tecla e volta depois de 6 s parado
+  (`useIdleHint`).
+- **A chave "Modo TV"** (Ajustes, seção "Tela") é só para teste. Ela aparece
+  em `/`, em `/acomodacoes` e na página da suíte, e nunca no build de
+  produção. O `#tv` funciona em toda página.
+- **A reserva na TV.** Ela acontece dentro da landing da TV, sem trocar de
+  rota: o "Reservar" abre "Onde dormir", e o OK numa suíte abre o modo
+  reserva (`landing-tv/TvBooking/`). Lá cada seta leva ao controle mais perto
+  naquela direção (`lib/device/useSpatialKeys.ts` + `spatial-nav.ts`), o
+  calendário abre dentro do painel "Sua reserva", e o Voltar fecha o que está
+  aberto antes de sair. Na TV, `/acomodacoes` e a página da suíte só passam
+  para ele (`TvRedirect` + `lib/device/tv-booking-request.ts`).
 
 ---
 
@@ -230,9 +260,9 @@ obsoleto no Next 15.5.
 
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
-| `pnpm typecheck` | 2026-12-06 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-06 | ✅ 671 testes em 79 arquivos |
-| `pnpm build` | 2026-12-05 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-07 | ✅ (inclusive os testes) |
+| `pnpm test` | 2026-12-07 | ✅ 880 testes em 105 arquivos |
+| `pnpm build` | 2026-12-07 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
 | Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |

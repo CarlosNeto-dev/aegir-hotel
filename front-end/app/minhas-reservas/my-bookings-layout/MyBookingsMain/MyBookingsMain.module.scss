@@ -90,7 +90,8 @@
     flex-wrap: wrap;
     gap: 1.2rem;
 
-    button:disabled {
+    // Os botões usam aria-disabled (não disabled) para o foco não cair no body.
+    button[aria-disabled="true"] {
       cursor: progress;
       opacity: 0.6;
     }

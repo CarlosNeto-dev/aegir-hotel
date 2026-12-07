@@ -10,7 +10,7 @@ import { formatPrice } from "@/app/_shared/lib/data/places";
 import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { useModalFocus } from "@/app/_shared/lib/dialog/useModalFocus";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
-import { CTA } from "@/app/_shared/lib/pages";
+import { suitePage } from "@/app/_shared/lib/pages";
 import { holdScroll } from "@/app/_shared/lib/section-nav";
 import {
   IconChevronLeft,
@@ -442,7 +442,7 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
                 <b>{formatPrice(suite.nightlyRate)}</b>
                 <span>{TEXT.priceTail}</span>
               </p>
-              <Link href={CTA.href} className={styles.book}>
+              <Link href={suitePage(suite.code)} className={styles.book}>
                 {TEXT.book}
                 <span className={styles.hidden}>: {suite.name}</span>
               </Link>

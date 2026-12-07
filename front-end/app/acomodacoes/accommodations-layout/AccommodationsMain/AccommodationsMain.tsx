@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CatalogStatus from "@/app/_shared/catalog/CatalogStatus/CatalogStatus";
 import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { withDetails } from "@/app/_shared/lib/data/suite-details";
+import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
 import { indexFromHash } from "../accommodations-utils";
 import SuiteFeature from "../SuiteFeature/SuiteFeature";
 import SuiteRail from "../SuiteRail/SuiteRail";
+import TvRedirect from "../TvRedirect/TvRedirect";
 import styles from "./AccommodationsMain.module.scss";
 
 /*
@@ -25,10 +27,13 @@ function switchLock(): number {
 /*
  * O catálogo: uma suíte em destaque e o trilho com todas. A suíte escolhida
  * vai para o hash (#villa-enseada), e é por ele que o "Acomodações" do
- * header devolve a pessoa à suíte de onde ela veio.
+ * header devolve a pessoa à suíte de onde ela veio. Na TV esta página não
+ * existe: ela deixa o pedido do "Onde dormir" e vai para a landing, onde a
+ * TV reserva (TvRedirect).
  */
 export default function AccommodationsMain() {
   const catalog = useAccommodationTypes();
+  const tv = useTvMode();
   const [chosen, setChosen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const lockUntilRef = useRef(0);
@@ -65,8 +70,10 @@ export default function AccommodationsMain() {
     window.history.replaceState(null, "", `#${suites[index].code}`);
   }
 
+  if (tv) return <TvRedirect code={null} />;
+
   return (
-    <main id="conteudo" className={styles.root} data-catalog={catalog.loading ? "loading" : "ready"}>
+    <main id="conteudo" className={styles.root} data-one-screen="" data-catalog={catalog.loading ? "loading" : "ready"}>
       <h1 className={styles.title}>Acomodações</h1>
 
       {suites.length > 0 ? (

@@ -80,6 +80,31 @@ describe("tvChapters", () => {
     expect(chapter(READY, "info")?.items.map(({ id }) => id)).not.toContain("a");
   });
 
+  it("nenhuma linha de rodapé repete um número que já está na página", () => {
+    const hours = (text: string): readonly string[] => text.toLowerCase().match(/\b\d{1,2}h\d{0,2}\b/g) ?? [];
+    const pages = tvChapters(READY)
+      .filter(({ id }) => id !== "ilha")
+      .flatMap(({ items }) => items);
+
+    pages.forEach(({ id, note, facts = [] }) => {
+      note?.split(" · ").forEach((part) => {
+        facts.forEach(([, value]) => {
+          const factHours = hours(value);
+          expect(part.toLowerCase(), id).not.toContain(value.toLowerCase());
+          const all = hours(part).length > 0 && hours(part).every((hour) => factHours.includes(hour));
+          expect(all, `${id}: "${part}" repete "${value}"`).toBe(false);
+        });
+      });
+    });
+  });
+
+  it("guarda a linha de rodapé que traz algo novo, e tira a que repete", () => {
+    const opening = chapter(READY, "abertura")?.items ?? [];
+
+    expect(opening.find(({ id }) => id === "hotel")?.note).toMatch(/Aberto o ano todo/);
+    expect(opening.find(({ id }) => id === "beach-club")?.note).toBeUndefined();
+  });
+
   it("só usa fotos locais que existem em public/photos", () => {
     const local = tvChapters(LOADING)
       .flatMap((item) => [item.src, ...item.items.map(({ src }) => src)])

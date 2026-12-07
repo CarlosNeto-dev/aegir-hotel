@@ -7,3 +7,23 @@
 export function todayInAthens(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Athens" }).format(now);
 }
+
+/*
+ * Os nomes dos meses, fixos aqui e não pelo Intl, para o texto não variar
+ * com o navegador. Um lugar só: a reserva e o lembrete do painel usam os
+ * mesmos.
+ */
+export const MONTH_NAMES = [
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
+] as const;

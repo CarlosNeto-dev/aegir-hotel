@@ -2,6 +2,9 @@
 @use "breakpoints" as *;
 @use "variables" as *;
 
+/* A largura que os tamanhos fluidos medem: a da tela. */
+$fluid-vw: 100vw;
+
 @function fluid-value($min, $max, $from: 390px, $to: 1440px) {
   $min-px: math.div($min, 1rem) * 10px;
   $max-px: math.div($max, 1rem) * 10px;
@@ -10,7 +13,7 @@
   $low: math.min($min, $max);
   $high: math.max($min, $max);
 
-  @return clamp(#{$low}, #{$base} + #{$slope * 100vw}, #{$high});
+  @return clamp(#{$low}, #{$base} + #{$slope} * #{$fluid-vw}, #{$high});
 }
 
 @function fluid-extra($delta, $from: 1440px, $to: 2560px) {
@@ -19,7 +22,7 @@
   $low: math.min(0rem, $delta);
   $high: math.max(0rem, $delta);
 
-  @return clamp(#{$low}, #{$base} + #{$slope * 100vw}, #{$high});
+  @return clamp(#{$low}, #{$base} + #{$slope} * #{$fluid-vw}, #{$high});
 }
 
 @mixin fluid($property, $phone, $desktop, $tv: null) {

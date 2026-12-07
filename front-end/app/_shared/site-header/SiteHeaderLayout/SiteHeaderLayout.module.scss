@@ -56,6 +56,20 @@
     }
   }
 
+  /*
+   * Página da suíte no celular (BookingMobile): sem pílula, a marca sobre a
+   * foto. A caixa do header deixa de ser a referência (static), para o voltar
+   * se prender no canto da tela, como a conta (SiteHeaderBooking).
+   */
+  :global(body:has([data-booking-mobile])) & .header {
+    position: static;
+    box-shadow: none;
+
+    &::before {
+      display: none;
+    }
+  }
+
   /* O header da TV (só na landing) não usa a pílula de vidro. As páginas da conta e a marca sozinha mantêm a pílula também na TV. */
   &[data-version="landing"] .header {
     @include on-tv {
@@ -99,9 +113,8 @@
     }
   }
 
-  /* Nas páginas da conta e da reserva não existe header da TV: o círculo fica de fora, como no monitor largo. */
-  &[data-version="account"] .account,
-  &[data-version="booking"] .account {
+  /* Nas páginas da conta não existe header da TV: o círculo fica de fora, como no monitor largo. (A reserva, na TV, é o modo reserva da landing.) */
+  &[data-version="account"] .account {
     @include on-tv {
       display: flex;
       right: 3.2rem;

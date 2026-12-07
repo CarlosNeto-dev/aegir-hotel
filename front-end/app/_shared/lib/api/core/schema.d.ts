@@ -304,6 +304,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reservas/disponibilidade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar disponibilidade
+         * @description Lista as datas de check-in possíveis num tipo de acomodação, de `inicio` até o dia anterior a `fim`, e o check-out máximo de cada uma. Não exige sessão. Uma data aparece quando ao menos uma acomodação do tipo está livre naquela noite. O `check_out_maximo` é a data mais distante até a qual uma dessas acomodações fica livre e não passa de `fim`. A noite do check-out não conta: o check-out pode ser no dia do check-in de outra reserva. `inicio` é hoje ou depois, no fuso do hotel, e o período tem até 366 dias. A consulta não reserva a acomodação: se outra reserva for criada antes, `POST /api/reservas` responde 409.
+         */
+        get: operations["consultar_disponibilidade"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reservas/proxima": {
         parameters: {
             query?: never;
@@ -335,9 +355,49 @@ export interface paths {
         put?: never;
         /**
          * Cancelar reserva
-         * @description Cancela uma reserva do cliente da sessão e libera o período da acomodação. Uma reserva pendente é cancelada a qualquer momento; uma confirmada, até o prazo de cancelamento, 72 horas antes do horário de check-in (14h da data de check-in, no fuso do hotel). Depois do prazo, só a recepção cancela a reserva. Reservas já canceladas ou com check-in ou check-out realizado não são canceladas. O cancelamento não gera reembolso.
+         * @description Cancela uma reserva do cliente da sessão e libera o período da acomodação. Uma reserva pendente é cancelada a qualquer momento. Uma reserva confirmada é cancelada até o prazo de cancelamento, 72 horas antes do horário de check-in (15h da data de check-in, no fuso do hotel), com reembolso do valor total. Depois do prazo, a reserva confirmada não é cancelada. Reservas canceladas não são canceladas.
          */
         post: operations["cancelar_reserva"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reservas/{reserva_id}/pix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gerar pagamento PIX
+         * @description Gera o pagamento PIX simulado de uma reserva pendente do usuário da sessão: o link da página de confirmação, o QR code do link e o valor total. O token do link vale 30 minutos; enquanto vale, gerar de novo devolve o mesmo link. Depois disso, gerar cria um link novo, e o antigo deixa de valer. Valores em dinheiro são strings decimais com 2 casas.
+         */
+        post: operations["gerar_pagamento_pix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pagamentos/pix/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar pagamento PIX
+         * @description Confirma o pagamento PIX simulado pelo token do link e confirma a reserva. A rota não exige sessão: o token do link é a credencial. O token vale 30 minutos e uma só confirmação; um token vencido, ou substituído por um PIX novo, responde 409 e pede um novo QR code.
+         */
+        post: operations["confirmar_pagamento_pix"];
         delete?: never;
         options?: never;
         head?: never;
@@ -527,6 +587,60 @@ export interface components {
              */
             senha: string;
         };
+        /** CheckInDisponivel */
+        CheckInDisponivel: {
+            /**
+             * Data
+             * Format: date
+             * @description Data de check-in possível.
+             */
+            data: string;
+            /**
+             * Check Out Maximo
+             * Format: date
+             * @description Data de check-out mais distante a partir deste check-in, até o fim do período consultado.
+             */
+            check_out_maximo: string;
+        };
+        /**
+         * ConfirmacaoPix
+         * @example {
+         *       "token": "token-do-link-do-pix"
+         *     }
+         */
+        ConfirmacaoPix: {
+            /**
+             * Token
+             * Format: password
+             * @description Token do link do pagamento PIX.
+             */
+            token: string;
+        };
+        /** Disponibilidade */
+        Disponibilidade: {
+            /**
+             * Tipo
+             * @description Código do tipo de acomodação consultado.
+             */
+            tipo: string;
+            /**
+             * Inicio
+             * Format: date
+             * @description Primeira data de check-in consultada.
+             */
+            inicio: string;
+            /**
+             * Fim
+             * Format: date
+             * @description Fim do período consultado.
+             */
+            fim: string;
+            /**
+             * Check Ins
+             * @description Datas de check-in com ao menos uma acomodação livre na noite, em ordem crescente.
+             */
+            check_ins: components["schemas"]["CheckInDisponivel"][];
+        };
         /** ErrorResponse */
         ErrorResponse: {
             /** Detail */
@@ -558,11 +672,30 @@ export interface components {
              */
             codigo: string;
         };
-        /**
-         * Perfil
-         * @enum {string}
-         */
-        Perfil: "CLIENTE" | "RECEPCIONISTA";
+        /** PagamentoPix */
+        PagamentoPix: {
+            /**
+             * Link
+             * @description Link da página de confirmação do pagamento, com o token que serve de credencial.
+             */
+            link: string;
+            /**
+             * Qr Code
+             * @description QR code do link, como imagem SVG em uma data URI.
+             */
+            qr_code: string;
+            /**
+             * Valor
+             * @description Valor da cobrança, o valor total da reserva, em reais, como string decimal com 2 casas.
+             */
+            valor: string;
+            /**
+             * Expira Em
+             * Format: date-time
+             * @description Instante em que o token do link deixa de valer.
+             */
+            expira_em: string;
+        };
         /**
          * Preferencias
          * @description Every preferência is null until chosen: then the device decides.
@@ -775,7 +908,7 @@ export interface components {
          * StatusReserva
          * @enum {string}
          */
-        StatusReserva: "PENDENTE" | "CONFIRMADA" | "CANCELADA" | "CHECK_IN_REALIZADO" | "CHECK_OUT_REALIZADO";
+        StatusReserva: "PENDENTE" | "CONFIRMADA" | "CANCELADA";
         /** TipoAcomodacao */
         TipoAcomodacao: {
             /**
@@ -857,8 +990,6 @@ export interface components {
              * @description E-mail das credenciais, em minúsculas.
              */
             email: string;
-            /** @description Perfil do usuário no hotel. */
-            perfil: components["schemas"]["Perfil"];
             /**
              * Criado Em
              * Format: date-time
@@ -1752,15 +1883,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Acesso não permitido para o seu perfil. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
             /** @description Entrada inválida. */
             422: {
                 headers: {
@@ -1819,15 +1941,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Acesso não permitido para o seu perfil. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
             /** @description Tipo de acomodação não encontrado. */
             404: {
                 headers: {
@@ -1848,6 +1961,68 @@ export interface operations {
             };
             /** @description O corpo deve usar application/json. */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    consultar_disponibilidade: {
+        parameters: {
+            query: {
+                /** @description Código do tipo de acomodação. */
+                tipo: string;
+                /** @description Primeira data de check-in consultada, hoje ou depois, no fuso do hotel. */
+                inicio: string;
+                /** @description Fim do período, depois do início e até 366 dias depois dele. A última data de check-in consultada é o dia anterior. */
+                fim: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Datas de check-in possíveis e o check-out máximo de cada uma. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "tipo": "suite-falesia",
+                     *       "inicio": "2026-12-10",
+                     *       "fim": "2027-03-10",
+                     *       "check_ins": [
+                     *         {
+                     *           "data": "2026-12-10",
+                     *           "check_out_maximo": "2026-12-14"
+                     *         },
+                     *         {
+                     *           "data": "2026-12-11",
+                     *           "check_out_maximo": "2026-12-14"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Disponibilidade"];
+                };
+            };
+            /** @description Tipo de acomodação não encontrado. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1916,15 +2091,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Acesso não permitido para o seu perfil. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     cancelar_reserva: {
@@ -1973,15 +2139,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Acesso não permitido para o seu perfil. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
             /** @description Reserva não encontrada. */
             404: {
                 headers: {
@@ -1991,8 +2148,151 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description A reserva não pode ser cancelada. Prazo de cancelamento encerrado. Fale com a recepção. */
+            /** @description A reserva não pode ser cancelada. Prazo de cancelamento encerrado. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    gerar_pagamento_pix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da reserva. */
+                reserva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagamento PIX da reserva. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "link": "https://aegir.example/pix?token=1rT8c2mY6Qp0vX3kLwZ9bN4dF7hJ5sA2gE8uI0oP1qW",
+                     *       "qr_code": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22...%22%3E",
+                     *       "valor": "34800.00",
+                     *       "expira_em": "2026-12-05T18:30:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PagamentoPix"];
+                };
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Reserva não encontrada entre as do usuário da sessão. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A reserva não está pendente. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    confirmar_pagamento_pix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacaoPix"];
+            };
+        };
+        responses: {
+            /** @description Reserva confirmada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+                     *       "status": "CONFIRMADA",
+                     *       "data_check_in": "2026-12-20",
+                     *       "data_check_out": "2026-12-24",
+                     *       "quantidade_hospedes": 2,
+                     *       "diaria_contratada": "8700.00",
+                     *       "valor_total": "34800.00",
+                     *       "tipo_acomodacao": {
+                     *         "codigo": "suite-falesia",
+                     *         "nome": "Suíte Falésia",
+                     *         "foto_url": "/photos/suite-cliff.webp"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Reserva"];
+                };
+            };
+            /** @description Pagamento PIX não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A reserva não está pendente. O pagamento PIX expirou. Gere um novo QR code. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

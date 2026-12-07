@@ -1,0 +1,63 @@
+@use "tools/mixins" as *;
+
+// Sempre sobre a foto (escurecida embaixo): o contorno e o foco são claros nos dois temas.
+$light: #f6f2ec;
+
+// Sempre do mesmo tamanho (a capa diz a largura em --thumb-w), com duas
+// fotos ou com cinco: a altura da linha não muda e as setas acima não pulam.
+.list {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  flex: 0 1 var(--thumb-w, calc((100% - 1.6rem) / 3));
+  min-width: 0;
+}
+
+// A foto inteira, pequena (3:2). As outras ficam apagadas; a da tela acende e ganha o contorno.
+.thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  cursor: pointer;
+  opacity: 0.6;
+  outline: 1.5px solid transparent;
+  outline-offset: 0.2rem;
+
+  @include motion-ok {
+    transition:
+      opacity calc(0.3s * var(--pace)) linear,
+      outline-color calc(0.3s * var(--pace)) linear;
+  }
+
+  &[aria-current="true"] {
+    opacity: 1;
+    outline-color: $light;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      opacity: 1;
+    }
+  }
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 1rem;
+  object-fit: cover;
+}

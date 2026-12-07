@@ -12,6 +12,13 @@ html {
   scrollbar-gutter: stable;
 }
 
+// As páginas de uma tela só (a lista e a suíte, data-one-screen no <main>)
+// não rolam: a calha guardada acima virava uma faixa vazia na direita. Se
+// a lista rolar numa janela baixa, a barra aparece normalmente.
+:root:has([data-one-screen]) {
+  scrollbar-gutter: auto;
+}
+
 a {
   color: inherit;
   text-decoration: none;

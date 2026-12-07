@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { CHECK_IN, CHECK_OUT } from "@/app/_shared/lib/data/hotel-info";
+import { isBackKey } from "@/app/_shared/lib/keyboard";
 import {
   addDays,
   formatMonth,
@@ -10,7 +11,7 @@ import {
   monthOf,
   nightsBetween,
 } from "../../booking-utils/booking-dates";
-import type { Stay } from "../../booking-utils/booking-state";
+import { dayDisabled, MAX_ADVANCE_DAYS, type Stay } from "../../booking-utils/booking-state";
 import { keyTarget } from "../../booking-utils/calendar-keys";
 import styles from "./DatePopover.module.scss";
 
@@ -46,6 +47,16 @@ function firstFocus(field: DateField, stay: Stay, today: string): string {
   return today;
 }
 
+/*
+ * Na saída, o dia apontado (mouse ou foco do teclado) vira a ponta de uma
+ * prévia do intervalo, antes do clique. Só vale um dia que pode ser a saída.
+ */
+function previewEnd(field: DateField, target: string | null, stay: Stay, today: string): string | null {
+  if (field !== "checkOut" || !target || !stay.checkIn) return null;
+  if (target <= stay.checkIn || dayDisabled(field, target, stay, today)) return null;
+  return target;
+}
+
 /* A grade do mês em linhas de sete, com casas vazias completando a última. */
 function weeks(month: string): (string | null)[][] {
   const cells = monthGrid(month);
@@ -65,9 +76,13 @@ function weeks(month: string): (string | null)[][] {
  * Home/End e PageUp/PageDown (calendar-keys.ts), Enter ou Espaço para
  * escolher e Esc para fechar. As datas são AAAA-MM-DD, então comparar as
  * strings já compara os dias.
+ * É um calendário só para as duas datas (o campo "Datas"): quem o abre troca
+ * o field de "checkIn" para "checkOut" sem remontá-lo, e o mês e o foco ficam
+ * onde estão. A linha do alto diz qual ponta o próximo toque escolhe.
  */
 export default function DatePopover({ field, stay, today, onPick, onClose }: DatePopoverProps) {
   const [focused, setFocused] = useState(() => firstFocus(field, stay, today));
+  const [hovered, setHovered] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLTableElement>(null);
   const focusGrid = useRef(true);
@@ -75,7 +90,10 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
 
   const month = monthOf(focused);
   const atFirstMonth = month <= monthOf(today);
-  const nights = stay.checkIn && stay.checkOut ? nightsBetween(stay.checkIn, stay.checkOut) : 0;
+  const atLastMonth = month >= monthOf(addDays(today, MAX_ADVANCE_DAYS));
+  const preview = previewEnd(field, hovered ?? focused, stay, today);
+  const shownEnd = preview ?? stay.checkOut;
+  const nights = stay.checkIn && shownEnd ? nightsBetween(stay.checkIn, shownEnd) : 0;
 
   useEffect(() => {
     if (!focusGrid.current) return;
@@ -87,8 +105,12 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
     setFocused((day) => keyTarget(day, delta < 0 ? "PageUp" : "PageDown") ?? day);
   }
 
+  /* O Tab segue o dia escolhido: depois da chegada o calendário continua aberto. */
   function pick(day: string): void {
-    if (day >= today) onPick(day);
+    if (dayDisabled(field, day, stay, today)) return;
+    focusGrid.current = true;
+    setFocused(day);
+    onPick(day);
   }
 
   function handleDayKey(event: KeyboardEvent, day: string): void {
@@ -105,8 +127,9 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
     setFocused(target);
   }
 
+  /* Esc, ou o Voltar do controle da TV (isBackKey), fecha só o calendário. */
   function handleKey(event: KeyboardEvent): void {
-    if (event.key !== "Escape") return;
+    if (!isBackKey(event.nativeEvent)) return;
     event.preventDefault();
     event.stopPropagation();
     onClose(true);
@@ -125,6 +148,8 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
       onKeyDown={handleKey}
       onBlur={handleBlur}
     >
+      <p className={styles.step}>{field === "checkIn" ? "Escolha a chegada" : "Escolha a saída"}</p>
+
       <div className={styles.head}>
         <button
           type="button"
@@ -138,12 +163,24 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
         <p id={monthId} className={styles.month} aria-live="polite">
           {formatMonth(month)}
         </p>
-        <button type="button" className={styles.arrow} aria-label="Próximo mês" onClick={() => goToMonth(1)}>
+        <button
+          type="button"
+          className={styles.arrow}
+          aria-label="Próximo mês"
+          aria-disabled={atLastMonth || undefined}
+          onClick={() => !atLastMonth && goToMonth(1)}
+        >
           ›
         </button>
       </div>
 
-      <table ref={grid} className={styles.grid} role="grid" aria-labelledby={monthId}>
+      <table
+        ref={grid}
+        className={styles.grid}
+        role="grid"
+        aria-labelledby={monthId}
+        onMouseLeave={() => setHovered(null)}
+      >
         <thead>
           <tr>
             {WEEKDAYS.map(([short, long]) => (
@@ -161,18 +198,21 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
 
                 const start = day === stay.checkIn;
                 const end = day === stay.checkOut;
-                const between = Boolean(stay.checkIn && stay.checkOut && day > stay.checkIn && day < stay.checkOut);
+                const shownAsEnd = day === shownEnd;
+                const between = Boolean(stay.checkIn && shownEnd && day > stay.checkIn && day < shownEnd);
 
                 return (
                   <td
                     key={day}
                     data-day={day}
-                    data-range={start ? "start" : end ? "end" : between ? "between" : undefined}
-                    data-open-range={start && !stay.checkOut ? "" : undefined}
+                    data-range={start ? "start" : shownAsEnd ? "end" : between ? "between" : undefined}
+                    data-open-range={start && !shownEnd ? "" : undefined}
+                    data-preview={day === preview && !end ? "" : undefined}
                     tabIndex={day === focused ? 0 : -1}
                     aria-selected={start || end}
-                    aria-disabled={day < today || undefined}
+                    aria-disabled={dayDisabled(field, day, stay, today) || undefined}
                     aria-label={`${formatShortDate(day)}${start ? ", chegada" : ""}${end ? ", saída" : ""}`}
+                    onMouseEnter={() => setHovered(day)}
                     onClick={() => pick(day)}
                     onKeyDown={(event) => handleDayKey(event, day)}
                   >

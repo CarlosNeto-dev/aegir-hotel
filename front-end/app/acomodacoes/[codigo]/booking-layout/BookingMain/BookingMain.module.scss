@@ -2,10 +2,25 @@
 @use "tools/mixins" as *;
 @use "tools/variables" as *;
 
+// No tema claro, o vidro de 30% (header, Ajustes) e o de 82% (gavetas,
+// cápsula, setas, aba) deixavam a foto escura passar e ficavam cinza. Sobre
+// a foto, aqui, o vidro claro é firme.
+:global(:root[data-theme="light"]):has(.root) {
+  --color-glass: rgba(251, 249, 245, 0.9);
+}
+
+// Uma tela só: o palco ocupa tudo e nada rola.
 .root {
+  --glass-fill: 82%;
   position: relative;
-  min-height: 100vh;
-  min-height: 100svh;
+
+  :global(:root[data-theme="light"]) & {
+    --glass-fill: 94%;
+  }
+
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
 
   // Antes do catálogo, a página é só o status ou o erro, no lugar do título.
   &:not([data-ready]) {
@@ -39,52 +54,5 @@
   .retry {
     @include pill-button(outline);
     width: auto;
-  }
-
-  // O contador fica sobre a foto, acima da cápsula; a foto escurece ali.
-  .count {
-    position: fixed;
-    z-index: $z-aside;
-    right: 9.6rem;
-    bottom: 15rem;
-    display: none;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 1.4rem;
-    color: #f6f2ec;
-    font: 500 1.25rem/1 var(--font-mono);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    text-shadow: 0 1px 2.4rem rgba(0, 0, 0, 0.3);
-    pointer-events: none;
-
-    @include from-desktop {
-      display: flex;
-    }
-
-    // No monitor grande cresce como a cápsula (zoom: a trilha cresce junto).
-    @include from-wide {
-      zoom: 1.5;
-    }
-  }
-
-  .track {
-    position: relative;
-    width: 18rem;
-    height: 1px;
-    background: rgba(246, 242, 236, 0.3);
-
-    i {
-      position: absolute;
-      top: -0.5px;
-      left: 0;
-      height: 2px;
-      background: #f6f2ec;
-      transition: translate 0.4s var(--ease);
-
-      @include less-motion {
-        transition: none;
-      }
-    }
   }
 }

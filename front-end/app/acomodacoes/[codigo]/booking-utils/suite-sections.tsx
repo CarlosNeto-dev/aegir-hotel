@@ -1,0 +1,48 @@
+import type { ReactNode } from "react";
+import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details";
+import PanelContent, { amenityItems } from "../booking-layout/PanelContent/PanelContent";
+import SuiteFacts from "../booking-layout/SuiteFacts/SuiteFacts";
+
+export type SectionId = "facts" | "amenities" | "rules";
+
+/*
+ * Uma parte dos detalhes da suíte. A mesma fonte serve às gavetas do
+ * computador (title e hint) e às abas do celular (tabLabel, mais curto).
+ */
+export type SuiteSection = {
+  id: SectionId;
+  title: string;
+  tabLabel: string;
+  hint: string | null;
+  content: ReactNode;
+};
+
+/* "60 m² · Até 2": a área (quando o front sabe, sem o terraço) e os hóspedes da API. */
+function factsHint(suite: SuiteView): string {
+  return guestFacts(suite.details, suite.capacity)
+    .filter(([label]) => label === "Área" || label === "Hóspedes")
+    .map(([, value]) => value.split(" + ")[0])
+    .join(" · ");
+}
+
+/* As três partes, na ordem da tela. */
+export function suiteSections(suite: SuiteView): SuiteSection[] {
+  const items = amenityItems(suite).length;
+  return [
+    { id: "facts", title: "A suíte", tabLabel: "A suíte", hint: factsHint(suite), content: <SuiteFacts suite={suite} /> },
+    {
+      id: "amenities",
+      title: "O que a suíte tem",
+      tabLabel: "O que tem",
+      hint: `${items} ${items === 1 ? "item" : "itens"}`,
+      content: <PanelContent id="amenities" suite={suite} />,
+    },
+    {
+      id: "rules",
+      title: "Percurso e regras",
+      tabLabel: "Percurso",
+      hint: null,
+      content: <PanelContent id="rules" suite={suite} />,
+    },
+  ];
+}

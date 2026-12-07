@@ -34,8 +34,9 @@ Planned for later, and already accounted for in the stack and the container setu
 >   coverflow, so nobody has to scroll a long page with a remote.
 > - `/acomodacoes` is the catalogue from the API: one suite in focus and a rail
 >   of photos to pick from. "Ver a suíte" opens `/acomodacoes/<codigo>`, the
->   suite page with full-screen photos and the stay capsule (dates, guests,
->   estimated total).
+>   suite page on one screen: the photo with arrows, three drawers with the
+>   details and the stay capsule (dates, guests). When the stay is valid, a
+>   tab rises from the capsule: hold it to book.
 > - `/minhas-reservas` lists the signed-in guest's bookings.
 > - `/pagamentos` is a placeholder. `/redefinir-senha` handles password resets
 >   through the recovery API.

@@ -61,24 +61,28 @@ export function useBookings(): BookingsResult {
   const [attempt, setAttempt] = useState(0);
   const generation = useRef(0);
   const busy = useRef(false);
+  const keepList = useRef(false);
 
   useEffect(() => {
     const current = ++generation.current;
     busy.current = false;
+    // Recarga depois de um 404/409: os cards ficam na tela, com o aviso e o foco.
+    const quiet = keepList.current;
+    keepList.current = false;
 
     if (!email) {
       setState(IDLE);
       return;
     }
 
-    setState(LOADING);
+    if (!quiet) setState(LOADING);
     fetchBookings()
       .then((page) => {
         if (generation.current !== current) return;
         setState({ ...IDLE, data: page.bookings, nextCursor: page.nextCursor });
       })
       .catch(() => {
-        if (generation.current === current) setState({ ...IDLE, error: true });
+        if (generation.current === current && !quiet) setState({ ...IDLE, error: true });
       });
   }, [email, attempt]);
 
@@ -128,6 +132,7 @@ export function useBookings(): BookingsResult {
       (result.status === 404 || result.status === 409) &&
       generation.current === current
     ) {
+      keepList.current = true;
       setAttempt((count) => count + 1);
     }
 

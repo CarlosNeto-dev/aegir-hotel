@@ -4,23 +4,9 @@
  * local mudaria o dia conforme o fuso de quem abre a página.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { MONTH_NAMES as MONTHS } from "@/app/_shared/lib/dates";
 
-/* Os nomes fixos aqui, e não pelo Intl, para o texto não variar com o navegador. */
-const MONTHS = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-] as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /* AAAA-MM-DD em milissegundos UTC, para somar e subtrair dias sem fuso. */
 function toUtc(day: string): number {
@@ -76,6 +62,27 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
 export function formatShortDate(day: string): string {
   const [year, month, date] = day.split("-").map(Number);
   return `${date} ${MONTHS[month - 1].slice(0, 3).toLowerCase()} ${year}`;
+}
+
+/*
+ * O campo "Datas" (cápsula, folha do celular e painel da TV): as duas pontas
+ * numa linha só. No mesmo ano o ano aparece uma vez, no fim. O label é o que
+ * o leitor de tela diz, com as datas inteiras.
+ */
+export function formatStayRange(stay: { checkIn: string | null; checkOut: string | null }): {
+  text: string;
+  label: string;
+} {
+  const { checkIn, checkOut } = stay;
+  if (!checkIn) return { text: "Escolher", label: "Datas: escolher" };
+
+  const start = formatShortDate(checkIn);
+  const startNoYear = start.slice(0, start.lastIndexOf(" "));
+  if (!checkOut) return { text: `${startNoYear} → saída`, label: `Datas: chegada ${start}, falta a saída` };
+
+  const end = formatShortDate(checkOut);
+  const sameYear = checkIn.slice(0, 4) === checkOut.slice(0, 4);
+  return { text: `${sameYear ? startNoYear : start} → ${end}`, label: `Datas: ${start} a ${end}` };
 }
 
 /* "Dezembro 2026": o título do calendário. */

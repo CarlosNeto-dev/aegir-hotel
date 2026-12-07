@@ -9,10 +9,12 @@ import type { CoverChoice, ProfileChange } from "@/app/_shared/auth/guest-profil
 import GuestAvatar from "@/app/_shared/auth/GuestAvatar/GuestAvatar";
 import { AUTO_COVER } from "@/app/_shared/auth/profile-catalog";
 import { useGuestProfile } from "@/app/_shared/auth/useGuestProfile";
+import { useNextBooking } from "@/app/_shared/lib/api/hooks/useNextBooking";
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
 import { PAGES } from "@/app/_shared/lib/pages";
 import { usePanels } from "../../../PanelProvider/PanelProvider";
 import { useSwapMotion } from "../../account-hooks/useSwapMotion";
+import NextStay from "../../NextStay/NextStay";
 import { paymentSummary } from "../../account-utils/account-summary";
 import ProfilePhrase from "../../ProfilePhrase/ProfilePhrase";
 import ProfilePicker, { type PickerMode } from "../../ProfilePicker/ProfilePicker";
@@ -89,7 +91,7 @@ function Cover({ choice }: { choice: CoverChoice }) {
  */
 export default function SignedIn({ onNavigate }: ViewProps) {
   const { guest } = useAuth();
-  const { close } = usePanels();
+  const { close, layer } = usePanels();
   const router = useRouter();
   const [profile, update] = useGuestProfile(guest?.email ?? "");
   const [picking, setPicking] = useState<PickerMode | null>(null);
@@ -98,6 +100,7 @@ export default function SignedIn({ onNavigate }: ViewProps) {
   const view = useSwapMotion<HTMLDivElement>(picking, "view");
   const coverSwap = useSwapMotion<HTMLDivElement>(profile.cover, "photo", { waitForImages: true });
   const avatarSwap = useSwapMotion<HTMLSpanElement>(profile.avatar, "face", { waitForImages: true });
+  const nextBooking = useNextBooking(layer === "account");
 
   if (!guest) return null;
 
@@ -108,13 +111,16 @@ export default function SignedIn({ onNavigate }: ViewProps) {
     { id: "signOut", label: "Sair", summary: "Encerrar sessão", icon: <Icon d={ICONS.signOut} /> },
   ];
 
-  // "Sair" volta ao Entrar; "Minhas reservas" é uma página, então o painel fecha antes de ir.
+  // "Minhas reservas" é uma página, então o painel fecha antes de ir (o card e o lembrete).
+  function openBookings() {
+    close();
+    router.push(PAGES.myBookings);
+  }
+
+  // "Sair" volta ao Entrar.
   function openTile(id: Tile["id"]) {
     if (id === "signOut") onNavigate("signIn");
-    if (id === "stays") {
-      close();
-      router.push(PAGES.myBookings);
-    }
+    if (id === "stays") openBookings();
   }
 
   // A escolha nasce do botão clicado; trocar de uma escolha para a outra também.
@@ -199,28 +205,31 @@ export default function SignedIn({ onNavigate }: ViewProps) {
               onClose={closePicker}
             />
           ) : (
-            <ul className={styles.tiles}>
-              {tiles.map((tile) => (
-                <li key={tile.id}>
-                  <button
-                    type="button"
-                    className={styles.tile}
-                    onClick={() => openTile(tile.id)}
-                  >
-                    <span className={styles.chip}>{tile.icon}</span>
-                    {tile.id !== "signOut" && (
-                      <span className={styles.open}>
-                        <Icon d={ICONS.open} />
+            <>
+              <NextStay booking={nextBooking} sizes={COVER_SIZES} onOpen={openBookings} />
+              <ul className={styles.tiles}>
+                {tiles.map((tile) => (
+                  <li key={tile.id}>
+                    <button
+                      type="button"
+                      className={styles.tile}
+                      onClick={() => openTile(tile.id)}
+                    >
+                      <span className={styles.chip}>{tile.icon}</span>
+                      {tile.id !== "signOut" && (
+                        <span className={styles.open}>
+                          <Icon d={ICONS.open} />
+                        </span>
+                      )}
+                      <span className={styles.tileText}>
+                        <span className={styles.tileLabel}>{tile.label}</span>
+                        {tile.summary && <span className={styles.tileSummary}>{tile.summary}</span>}
                       </span>
-                    )}
-                    <span className={styles.tileText}>
-                      <span className={styles.tileLabel}>{tile.label}</span>
-                      {tile.summary && <span className={styles.tileSummary}>{tile.summary}</span>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
         <div ref={view.over} className={styles.layer} data-over="" aria-hidden="true" />

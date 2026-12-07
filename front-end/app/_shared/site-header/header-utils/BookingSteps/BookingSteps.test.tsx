@@ -73,6 +73,20 @@ describe("BookingSteps", () => {
     expect(back.getAttribute("aria-current")).toBeNull();
   });
 
+  it("na página da suíte, o link das acomodações leva o chevron de voltar (o do celular)", () => {
+    path.current = "/acomodacoes/villa-enseada";
+    render(<BookingSteps />);
+    const back = screen.getByRole("link", { name: "Acomodações" });
+
+    expect(back.querySelector("[data-back]")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("na lista, o link das acomodações não tem o chevron", () => {
+    render(<BookingSteps />);
+
+    expect(screen.getByRole("link", { name: "Acomodações" }).querySelector("[data-back]")).toBeNull();
+  });
+
   it("com um código que não existe, não mostra o nome de outra suíte", () => {
     path.current = "/acomodacoes/nao-existe";
     render(<BookingSteps />);

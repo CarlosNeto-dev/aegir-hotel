@@ -1,0 +1,192 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// O título fica sempre claro: a foto é escurecida embaixo dele nos dois temas.
+$light: #f6f2ec;
+
+// A curva da luz na cal, a mesma do SuiteViewer.
+$breeze: cubic-bezier(0.16, 1, 0.3, 1);
+
+.root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: $light;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  background: #0a0908;
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+
+  // A nova por cima, entrando pela faixa inclinada; a anterior parada embaixo.
+  &[data-on] {
+    z-index: 1;
+
+    @include motion-ok {
+      animation: light calc(0.7s * var(--pace)) $breeze both;
+    }
+  }
+}
+
+// Escuro no alto (o título) e embaixo (as setas e a cápsula), limpo no meio.
+.shade {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 9, 8, 0.6) 0%,
+    rgba(10, 9, 8, 0.22) 24%,
+    rgba(10, 9, 8, 0) 42%,
+    rgba(10, 9, 8, 0) 58%,
+    rgba(10, 9, 8, 0.62) 100%
+  );
+}
+
+// O nome no alto, centrado, maior que o hero antigo. No computador ele deixa
+// livre o canto das gavetas (direita) e o mesmo tanto à esquerda, para ficar
+// no meio de verdade.
+.title {
+  position: absolute;
+  z-index: 3;
+  top: 11rem;
+  left: var(--gutter);
+  right: var(--gutter);
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.012em;
+  text-align: center;
+  text-shadow: 0 0.4rem 4rem rgba(0, 0, 0, 0.35);
+  text-wrap: balance;
+  @include fluid(font-size, 5.2rem, 10.4rem, 16rem);
+
+  @include from-desktop {
+    left: calc(var(--gutter) + 30rem);
+    right: calc(var(--gutter) + 30rem);
+  }
+
+  // Na TV o painel "Sua reserva" mora à esquerda (TvBooking diz a largura):
+  // o nome deixa o mesmo recuo dos dois lados, então fica no centro da tela.
+  // Nomes longos quebram em duas linhas (text-wrap: balance). O painel cresce
+  // com --tv-zoom (1,5 numa tela de 2560), e o recuo cresce junto.
+  :global([data-booking-tv]) & {
+    left: calc((var(--tv-side) + var(--tv-panel)) * var(--tv-zoom, 1) + 4rem);
+    right: calc((var(--tv-side) + var(--tv-panel)) * var(--tv-zoom, 1) + 4rem);
+    font-size: 10rem;
+  }
+
+  // Na capa do celular baixa (320x568, o celular deitado, ou o texto Grande
+  // e Maior, que aumentam o rem), o nome em três linhas grandes tomava a
+  // tela, e com a aba da reserva no ar não sobrava lugar para as setas. Ele
+  // fica menor, logo abaixo do header. Container query de altura em rem: só
+  // a capa do celular é contêiner, e o rem dela segue o tamanho do texto.
+  @include below-header-desktop {
+    top: 9rem;
+
+    @container (max-height: 60rem) {
+      top: 8rem;
+      font-size: 3.6rem;
+    }
+  }
+}
+
+// As setas no canto de baixo, acima da cápsula de Ajustes (que mora no canto).
+.arrows {
+  position: absolute;
+  z-index: 3;
+  right: 9.6rem;
+  bottom: 14rem;
+  @include row-center;
+  gap: var(--stage-arrows-gap, 1.6rem);
+  padding: 0.6rem;
+  border: 1px solid var(--color-glass-edge);
+  border-radius: $pill;
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
+  color: var(--color-ink);
+  box-shadow: 0 2rem 5rem -3rem var(--color-shadow);
+  @include backdrop(blur($blur) saturate(1.2));
+
+  // No monitor grande cresce como a cápsula.
+  @include from-wide {
+    zoom: 1.5;
+  }
+
+  // No celular, acima da barra da reserva. A capa do celular (BookingMobile)
+  // diz a altura com --stage-arrows-bottom, para ficar acima das miniaturas.
+  // A linha sobe com a aba da reserva (BookingMobile muda a variável).
+  // A capa do celular apaga as setas com --cover-controls enquanto o painel
+  // da reserva está aberto.
+  @include below-header-desktop {
+    right: var(--gutter);
+    bottom: var(--stage-arrows-bottom, calc(#{$settings-room} + 9.6rem + env(safe-area-inset-bottom)));
+    opacity: var(--cover-controls, 1);
+    transition: opacity calc(0.3s * var(--pace)) linear;
+
+    @include motion-ok {
+      transition:
+        opacity calc(0.3s * var(--pace)) linear,
+        bottom calc(0.5s * var(--pace)) var(--ease);
+    }
+  }
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: $pill;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: 400 2.4rem/1 var(--font-body);
+  transition: background 0.2s linear;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+    }
+  }
+}
+
+.count {
+  min-width: 5.2rem;
+  text-align: center;
+  font: 500 1.4rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+
+  // Só na capa do celular (o único contêiner em volta do palco), quando o
+  // texto Maior não deixa a linha caber o "Detalhes" e as setas: o "1 / 3"
+  // fica só para o leitor de tela. As miniaturas já mostram a foto acesa.
+  @container (max-width: 31rem) {
+    @include visually-hidden;
+  }
+}
+
+@keyframes light {
+  from {
+    clip-path: polygon(0 0, 0 0, -14% 100%, 0 100%);
+  }
+
+  to {
+    clip-path: polygon(0 0, 114% 0, 100% 100%, 0 100%);
+  }
+}

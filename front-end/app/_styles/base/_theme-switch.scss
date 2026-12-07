@@ -29,17 +29,50 @@
   cursor: progress;
 }
 
-// Sem View Transitions: as cores esmaecem juntas por um instante.
-:root[data-theme-fade],
-:root[data-theme-fade] *,
-:root[data-theme-fade] *::before,
-:root[data-theme-fade] *::after {
+// Cascata ([data-theme-cascade], a página da suíte): cada peça de vidro troca
+// de cor depois do seu atraso (--cascade-delay, escrito pelo script), e a
+// faixa de luz ([data-theme-sheen]) atravessa a peça no mesmo instante.
+:root[data-theme-cascade-run] [data-theme-piece],
+:root[data-theme-cascade-run] [data-theme-piece]::before,
+:root[data-theme-cascade-run] [data-theme-piece] * {
   transition:
-    background-color 0.32s var(--ease),
-    color 0.32s var(--ease),
-    border-color 0.32s var(--ease),
-    fill 0.32s var(--ease),
-    stroke 0.32s var(--ease),
-    box-shadow 0.32s var(--ease) !important;
-  transition-delay: 0s !important;
+    background-color calc(0.55s * var(--pace, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0s),
+    color calc(0.55s * var(--pace, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0s),
+    border-color calc(0.55s * var(--pace, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0s),
+    fill calc(0.55s * var(--pace, 1)) ease var(--cascade-delay, 0s),
+    stroke calc(0.55s * var(--pace, 1)) ease var(--cascade-delay, 0s) !important;
+}
+
+[data-theme-sheen] {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.75) 50%, transparent 62%) no-repeat;
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: theme-sheen calc(0.9s * var(--pace, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0s) both;
+}
+
+// No tema claro, a faixa branca sumiria no vidro branco: ali ela é uma sombra leve.
+:root[data-theme="light"] [data-theme-sheen] {
+  background-image: linear-gradient(100deg, transparent 38%, rgba(23, 22, 20, 0.16) 50%, transparent 62%);
+}
+
+@keyframes theme-sheen {
+  0% {
+    opacity: 1;
+    background-position: 130% 0;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    background-position: -30% 0;
+  }
 }
