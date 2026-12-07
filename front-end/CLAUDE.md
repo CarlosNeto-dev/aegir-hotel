@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (904 tests in 107 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (936 tests in 112 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -63,12 +63,37 @@ before claiming the production image is green.
     - the signed-in view (`SignedIn`, prototype "Tudo no centro") has a
       cover, the profile photo on its bottom edge, the name, a profile
       phrase (`ProfilePhrase`, up to 80 characters, Enter or blur saves,
-      Esc cancels) and four cards: Minhas reservas, Pagamentos feitos, Dados
-      da conta and Sair. Minhas reservas closes the panel and opens
-      `/minhas-reservas` (#154); its small line says what the page shows.
-      The other cards' small line (`account-summary.ts`) shows only real
-      data; the API does not list payments yet, so today it is empty;
-    - above the cards, the next-stay reminder (#156, `NextStay`, Neto's
+      Esc cancels) and the blocks of #188 (A3 + clock R3). Each block is as
+      tall as its text (no gap between label and text); only the clock
+      stretches into the spare height (a short screen keeps it at its
+      minimum and the panel scrolls):
+      - `StaysBlock` (Minhas reservas): the count, "A última: <suite>",
+        "<dates> · <guests>" and a fanned stack of up to 3 distinct suite
+        photos (`account-utils/stays-text.ts`). Data from one
+        `GET /api/reservas?tamanho=50` (`useRecentBookings`, same open-panel
+        cycle as `useNextBooking`); with a next cursor the count is "50+".
+        When the last booking is the one the next-stay strip already shows
+        (same id), the block names the stacked suites instead ("A, B e C"),
+        so nothing repeats (Neto's choice). Cancelled bookings count, like
+        on the page it opens. Loading or error: only the label. No bookings: "Sua primeira estadia
+        começa aqui" and a click goes to `/acomodacoes`; otherwise it closes
+        the panel and opens `/minhas-reservas` (#154);
+      - Pagamentos ("Recibos do PIX", fixed text: the API does not list
+        payments) and Dados da conta ("Nome, e-mail e senha", fixed text,
+        the door to a future security page; it never shows the e-mail)
+        side by side, plain text, not buttons yet;
+      - `MilosClock` ("Milos agora"): the hotel time (`Europe/Athens`), the
+        day, "luz até HH:MM" or "o sol nasce às HH:MM", and a 00h–24h line
+        with the daylight span, its past part lit and a "now" dot. Sun times
+        come from `lib/sun.ts` (NOAA short formula for Milos, Athens offset
+        read from `Intl`, so DST days are right). While the panel is open
+        it checks every second and redraws only when the minute changes (a
+        60 s timer drifted after sleep); when a sun time sits near an end,
+        that "00h"/"24h" label leaves so they never touch (summer, 360 px).
+        One sentence for screen readers; the dot's breathing and slide only
+        with motion;
+      - Sair, a thin full-width bar;
+    - above the blocks, the next-stay reminder (#156, `NextStay`, Neto's
       option B): when `GET /api/reservas/proxima` answers 200
       (`fetchNextBooking`; `useNextBooking(layer === "account")` asks each
       time the panel opens, never while it is closed, since the panel stays
@@ -80,15 +105,15 @@ before claiming the production image is green.
       unchanged. It opens from height 0 (`grid-template-rows` 0fr → 1fr; less
       motion: it only appears) and, when the stay goes away (cancelled), it
       closes the same way before leaving (`transitionend`, or 700 ms). The
-      gap to the cards lives inside the clipped box (`.space`), so the
+      gap to the blocks lives inside the clipped box (`.space`), so the
       closed strip is 0 px tall. The photo fades in when loaded, and a click
       closes the panel and opens `/minhas-reservas`. The text over the photo
       stays light in both themes (dark shade top and bottom). It lives in the
-      cards' block, so the profile picker swaps it out with them. The month
+      blocks' view, so the profile picker swaps it out with them. The month
       names live in `lib/dates.ts` (`MONTH_NAMES`), shared with
       `booking-dates.ts`;
     - "Trocar capa" and the photo open `ProfilePicker` in place of the
-      cards (not over them). Cover: automatic (day photo in light, night
+      blocks, the clock and Sair (not over them). Cover: automatic (day photo in light, night
       photo in dark), 7 Aegir photos or an upload. Photo: the initials (the
       default), 12 line icons ("Traço único"), 8 night-sky icons ("Céu de
       Milos", drawn in `auth/ProfileIcon/`, listed in `profile-catalog.ts`)
@@ -100,15 +125,15 @@ before claiming the production image is green.
     - these swaps are never a hard cut (`account-hooks/useSwapMotion.ts`,
       `account-utils/swap-motion.ts`). What is on screen becomes a frozen,
       inert copy in a layer of that part, before React swaps the content.
-      Cards ↔ picker: the old fades in 200 ms while the new grows (97% →
+      Blocks ↔ picker: the old fades in 200 ms while the new grows (97% →
       100%) from the clicked button; closing, the picker copy fades and
       shrinks back to it. Cover and photo: the new one waits until its image
       can be drawn, then settles in (104% / 92% → 100%) over the old copy,
       which leaves only when covered. A click mid-swap freezes that frame,
       so nothing jumps or blinks. Less motion or TV: a 200 ms fade. A
       circle reveal was tried and dropped: clipping boxes of different
-      heights left the old cards showing under a short picker. The cards
-      sink a little while pressed (`scale: 0.97`);
+      heights left the old cards showing under a short picker. The reservas
+      block and Sair sink a little while pressed (`scale: 0.97`);
     - the `SidePanel` body keeps `scrollbar-gutter: stable both-edges`: the
       tall avatar picker made the scrollbar appear and the content narrow
       for a moment;
@@ -612,10 +637,11 @@ _shared/
     account-panel/            AccountPanel/ AccountField/ AccountPerks/ FeedbackButton/
                               ProfilePhrase/ ProfilePicker/ (cover and photo choice)
                               NextStay/ (the next-stay reminder, #156)
+                              StaysBlock/ MilosClock/ (the SignedIn blocks, #188)
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
                               account-hooks/ useSwapMotion.ts (the soft swaps of SignedIn)
                               account-utils/ account-fields.ts account-views.ts account-rules.ts
-                                             form-feedback.ts page-turn.ts account-summary.ts
+                                             form-feedback.ts page-turn.ts stays-text.ts
                                              photo-upload.ts swap-motion.ts next-stay.ts
                                              social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
@@ -627,7 +653,7 @@ _shared/
   overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
-                              keyboard.ts pages.ts
+                              keyboard.ts pages.ts sun.ts (Milos time, sunrise/sunset)
                               theme/ theme-switch.ts (the theme change: circle reveal, or the cascade)
                               dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
@@ -646,6 +672,7 @@ _shared/
                                               bookings (the guest's, by cursor; the next stay; createBooking, cancel)
                                               chat payments (empty)
                                    hooks/ useAccommodationTypes.ts useBookings.ts useNextBooking.ts
+                                          useRecentBookings.ts
 _styles/                      GLOBAL SCSS only (see below)
 ```
 

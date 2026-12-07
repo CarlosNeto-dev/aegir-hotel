@@ -34,6 +34,9 @@ export type BookingsPage = { bookings: Booking[]; nextCursor: string | null };
 /* Quantas reservas cada página traz (a API aceita de 1 a 50). */
 export const BOOKINGS_PAGE_SIZE = 10;
 
+/* O máximo que a API aceita numa página. */
+export const BOOKINGS_MAX_PAGE_SIZE = 50;
+
 const CANCEL_BOOKING_FALLBACK =
   "Não foi possível cancelar a reserva. Tente de novo.";
 
@@ -62,11 +65,15 @@ export function toBooking(api: ApiBooking): Booking {
 /*
  * Uma página das reservas do cliente logado, da mais recente para a mais
  * antiga. Sem cursor, a primeira; com o nextCursor da anterior, a seguinte.
- * Qualquer resposta sem dados vira erro, para o hook mostrar "Tentar
- * novamente" em vez de uma lista vazia enganosa.
+ * O tamanho muda só para quem precisa de mais de uma vez (o painel pede
+ * 50 para contar). Qualquer resposta sem dados vira erro, para o hook
+ * mostrar "Tentar novamente" em vez de uma lista vazia enganosa.
  */
-export async function fetchBookings(cursor: string | null = null): Promise<BookingsPage> {
-  const query = cursor ? { tamanho: BOOKINGS_PAGE_SIZE, cursor } : { tamanho: BOOKINGS_PAGE_SIZE };
+export async function fetchBookings(
+  cursor: string | null = null,
+  size: number = BOOKINGS_PAGE_SIZE,
+): Promise<BookingsPage> {
+  const query = cursor ? { tamanho: size, cursor } : { tamanho: size };
   const { data, response } = await client.GET("/api/reservas", { params: { query } });
   if (!data) throw new Error(`As reservas responderam ${response.status}.`);
   return { bookings: data.itens.map(toBooking), nextCursor: data.proximo_cursor };

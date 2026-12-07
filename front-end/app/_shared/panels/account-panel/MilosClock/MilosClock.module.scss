@@ -1,0 +1,204 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+/*
+ * O relógio é o único bloco do painel que estica: numa tela alta ocupa a
+ * sobra (a linha desce para o pé do bloco); numa baixa fica no mínimo e o
+ * painel rola. As posições da linha chegam do TSX como variáveis em %.
+ */
+.root {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 16rem;
+  border: 1px solid var(--color-line);
+  border-radius: 2rem;
+  background: var(--color-white);
+  color: var(--color-ink);
+
+  @include wide-or-tv {
+    min-height: 26rem;
+    border-radius: 3.2rem;
+  }
+}
+
+.spoken {
+  @include visually-hidden;
+}
+
+.face {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.6rem;
+  padding: 1.6rem 1.8rem;
+
+  @include wide-or-tv {
+    gap: 2.8rem;
+    padding: 2.8rem 3.2rem;
+  }
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.2rem;
+}
+
+.label {
+  color: var(--color-grey);
+  font: 500 1.1rem/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+
+  @include wide-or-tv {
+    font-size: 1.8rem;
+  }
+}
+
+.clock {
+  margin-top: 1rem;
+  font: 400 4.8rem/1 var(--font-mono);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+
+  @include wide-or-tv {
+    margin-top: 1.6rem;
+    font-size: 8rem;
+  }
+}
+
+.when {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--color-grey);
+  font: 400 1.3rem/1.4 var(--font-body);
+  text-align: right;
+
+  @include wide-or-tv {
+    font-size: 2.1rem;
+  }
+}
+
+.sun {
+  color: var(--color-ink);
+}
+
+/*
+ * A linha do dia. A base fina vai de 00h a 24h; o trecho de luz é mais
+ * claro; o que dele já passou fica aceso; o ponto marca o agora. Os
+ * rótulos de cima ("agora") e de baixo (horas) nunca se cruzam.
+ */
+.track {
+  --line-top: 2.2rem;
+  position: relative;
+  height: 5.6rem;
+  margin-inline: 0.4rem;
+
+  @include wide-or-tv {
+    --line-top: 3.6rem;
+    height: 9rem;
+  }
+}
+
+.base,
+.daylit,
+.done {
+  position: absolute;
+  top: var(--line-top);
+  height: 1px;
+}
+
+.base {
+  inset-inline: 0;
+  background: var(--color-line);
+}
+
+.daylit {
+  left: var(--sunrise);
+  width: var(--daylight);
+  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+
+.done {
+  left: var(--sunrise);
+  width: var(--lit);
+  height: 2px;
+  margin-top: -0.5px;
+  background: var(--color-ink);
+}
+
+.now {
+  position: absolute;
+  top: var(--line-top);
+  left: var(--now);
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--color-ink) 12%, transparent);
+  translate: -50% -50%;
+
+  @include wide-or-tv {
+    width: 2rem;
+    height: 2rem;
+    box-shadow: 0 0 0 0.8rem color-mix(in srgb, var(--color-ink) 12%, transparent);
+  }
+
+  // Só com movimento: o ponto respira e desliza quando o minuto vira.
+  @include motion-ok {
+    transition: left 0.8s var(--ease);
+    animation: breathe 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 0 0.9rem color-mix(in srgb, var(--color-ink) 6%, transparent);
+  }
+}
+
+.tick {
+  position: absolute;
+  top: calc(var(--line-top) + 1.2rem);
+  color: var(--color-grey);
+  font: 400 1.1rem/1 var(--font-mono);
+  white-space: nowrap;
+  translate: -50% 0;
+
+  @include wide-or-tv {
+    top: calc(var(--line-top) + 2rem);
+    font-size: 1.8rem;
+  }
+}
+
+.nowTick {
+  top: 0;
+  left: var(--now);
+  color: var(--color-ink);
+
+  @include motion-ok {
+    transition: left 0.8s var(--ease);
+  }
+}
+
+.start {
+  left: 0;
+  translate: none;
+}
+
+.end {
+  right: 0;
+  translate: none;
+}
+
+.sunrise {
+  left: var(--sunrise);
+}
+
+.sunset {
+  left: calc(var(--sunrise) + var(--daylight));
+}
