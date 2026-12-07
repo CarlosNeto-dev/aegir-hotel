@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import { fetchBookings, type Booking } from "../endpoints/bookings";
+import {
+  cancelBooking as requestCancelBooking,
+  fetchBookings,
+  type Booking,
+  type CancelBookingResult,
+} from "../endpoints/bookings";
 
 /*
  * O que a tela desenha. data é null antes da primeira página (ou sem
@@ -22,6 +27,7 @@ export type BookingsResult = BookingsState & {
   hasMore: boolean;
   retry: () => void;
   loadMore: () => void;
+  cancelBooking: (id: string) => Promise<CancelBookingResult>;
 };
 
 const IDLE: BookingsState = {
@@ -105,5 +111,34 @@ export function useBookings(): BookingsResult {
       });
   }, [state.nextCursor]);
 
-  return { ...state, hasMore: state.nextCursor !== null, retry, loadMore };
+  const cancel = useCallback(async (id: string): Promise<CancelBookingResult> => {
+    const current = generation.current;
+    const result = await requestCancelBooking(id);
+
+    if (result.ok && generation.current === current) {
+      setState((previous) => ({
+        ...previous,
+        data:
+          previous.data?.map((booking) =>
+            booking.id === id ? result.booking : booking,
+          ) ?? null,
+      }));
+    } else if (
+      !result.ok &&
+      (result.status === 404 || result.status === 409) &&
+      generation.current === current
+    ) {
+      setAttempt((count) => count + 1);
+    }
+
+    return result;
+  }, []);
+
+  return {
+    ...state,
+    hasMore: state.nextCursor !== null,
+    retry,
+    loadMore,
+    cancelBooking: cancel,
+  };
 }

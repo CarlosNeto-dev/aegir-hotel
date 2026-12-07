@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-06: `tsc --noEmit`, `vitest run` (825 tests in 99 files) and `next build` pass)
+## State (checked 2026-12-06: `tsc --noEmit`, `vitest run` (841 tests in 100 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -361,7 +361,10 @@ before claiming the production image is green.
   Pages of 10 by cursor: "Carregar mais" appends the next one. Signed out,
   it offers "Entrar" (the panel); after sign-in the list loads without a
   reload, and a late answer from another account is dropped. Loading,
-  empty and error states. The empty state (`BookingsEmpty`) is one
+  empty and error states. `PENDENTE` and `CONFIRMADA` cards can be cancelled
+  with an inline confirmation; the API decides the 72-hour deadline. A 200
+  replaces the card with the returned reservation, while 404/409 show the
+  API detail. The empty state (`BookingsEmpty`) is one
   centred column: the title, "Você ainda não tem reservas.", links to
   `/acomodacoes` and `/`, and a postcard not yet sent (photo front, blank
   back with an empty stamp box, no postmark, because there is no stay
@@ -588,7 +591,7 @@ _shared/
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
                                               password reset, me, logout) appearance (profile)
                                               preferences.ts (GET/PATCH /api/preferencias)
-                                              bookings (the guest's, by cursor; createBooking)
+                                              bookings (the guest's, by cursor; createBooking, cancel)
                                               chat payments (empty)
                                    hooks/ useAccommodationTypes.ts useBookings.ts
 _styles/                      GLOBAL SCSS only (see below)

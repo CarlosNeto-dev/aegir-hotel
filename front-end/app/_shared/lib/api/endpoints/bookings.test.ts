@@ -6,7 +6,13 @@ vi.mock("../core/client", () => ({
   client: { GET: get, POST: post },
 }));
 
-import { BOOKINGS_PAGE_SIZE, createBooking, fetchBookings, toBooking } from "./bookings";
+import {
+  BOOKINGS_PAGE_SIZE,
+  cancelBooking,
+  createBooking,
+  fetchBookings,
+  toBooking,
+} from "./bookings";
 
 const API_BOOKING = {
   id: "0199a3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
@@ -22,6 +28,8 @@ const API_BOOKING = {
     foto_url: "/photos/suite-cliff.webp",
   },
 } as const;
+
+const CANCELLED_API_BOOKING = { ...API_BOOKING, status: "CANCELADA" } as const;
 
 afterEach(() => {
   get.mockReset();
@@ -76,6 +84,64 @@ describe("fetchBookings", () => {
     expect(await fetchBookings("abc")).toEqual({ bookings: [], nextCursor: null });
     expect(get).toHaveBeenCalledWith("/api/reservas", {
       params: { query: { tamanho: BOOKINGS_PAGE_SIZE, cursor: "abc" } },
+    });
+  });
+
+  describe("cancelBooking", () => {
+    it("manda o id no caminho e converte a reserva atualizada", async () => {
+      post.mockResolvedValue({
+        data: CANCELLED_API_BOOKING,
+        response: { status: 200 },
+      });
+
+      expect(await cancelBooking(API_BOOKING.id)).toEqual({
+        ok: true,
+        booking: toBooking(CANCELLED_API_BOOKING),
+      });
+      expect(post).toHaveBeenCalledWith(
+        "/api/reservas/{reserva_id}/cancelar",
+        { params: { path: { reserva_id: API_BOOKING.id } } },
+      );
+    });
+
+    it.each([404, 409])("devolve o detalhe da API para HTTP %i", async (status) => {
+      post.mockResolvedValue({
+        error: { detail: "Prazo de cancelamento encerrado. Fale com a recepção." },
+        response: { status },
+      });
+
+      expect(await cancelBooking(API_BOOKING.id)).toEqual({
+        ok: false,
+        message: "Prazo de cancelamento encerrado. Fale com a recepção.",
+        status,
+      });
+    });
+
+    it.each([404, 409])("mantém o status HTTP %i sem detalhe da API", async (status) => {
+      post.mockResolvedValue({ error: {}, response: { status } });
+
+      expect(await cancelBooking(API_BOOKING.id)).toEqual({
+        ok: false,
+        message: "Não foi possível cancelar a reserva. Tente de novo.",
+        status,
+      });
+    });
+
+    it("usa a mensagem genérica para outros erros HTTP e falhas de rede", async () => {
+      post.mockResolvedValue({
+        error: { detail: "Erro interno." },
+        response: { status: 500 },
+      });
+      await expect(cancelBooking(API_BOOKING.id)).resolves.toEqual({
+        ok: false,
+        message: "Não foi possível cancelar a reserva. Tente de novo.",
+      });
+
+      post.mockRejectedValue(new Error("offline"));
+      await expect(cancelBooking(API_BOOKING.id)).resolves.toEqual({
+        ok: false,
+        message: "Não foi possível cancelar a reserva. Tente de novo.",
+      });
     });
   });
 

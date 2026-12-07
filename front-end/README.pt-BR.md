@@ -256,7 +256,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-06 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-06 | ✅ 825 testes em 99 arquivos |
+| `pnpm test` | 2026-12-06 | ✅ 841 testes em 100 arquivos |
 | `pnpm build` | 2026-12-06 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

@@ -23,11 +23,19 @@ export type Booking = {
   accommodation: { code: string; name: string; photoUrl: string };
 };
 
+export type CancelBookingResult =
+  | { ok: true; booking: Booking }
+  | { ok: false; message: string; status: 404 | 409 }
+  | { ok: false; message: string; status?: never };
+
 /* Uma página da lista. nextCursor é null na última. */
 export type BookingsPage = { bookings: Booking[]; nextCursor: string | null };
 
 /* Quantas reservas cada página traz (a API aceita de 1 a 50). */
 export const BOOKINGS_PAGE_SIZE = 10;
+
+const CANCEL_BOOKING_FALLBACK =
+  "Não foi possível cancelar a reserva. Tente de novo.";
 
 /*
  * A fronteira com a API. A diária e o total chegam como string decimal
@@ -96,5 +104,34 @@ export async function createBooking(request: BookingRequest): Promise<BookingRes
     return { ok: false, reason: "error" };
   } catch {
     return { ok: false, reason: "error" };
+  }
+}
+
+/* A API decide se a reserva ainda pode ser cancelada. */
+export async function cancelBooking(id: string): Promise<CancelBookingResult> {
+  try {
+    const { data, error, response } = await client.POST(
+      "/api/reservas/{reserva_id}/cancelar",
+      { params: { path: { reserva_id: id } } },
+    );
+
+    if (response.status === 200 && data) {
+      return { ok: true, booking: toBooking(data) };
+    }
+
+    if (response.status === 404 || response.status === 409) {
+      return {
+        ok: false,
+        message:
+          typeof error?.detail === "string"
+            ? error.detail
+            : CANCEL_BOOKING_FALLBACK,
+        status: response.status,
+      };
+    }
+
+    return { ok: false, message: CANCEL_BOOKING_FALLBACK };
+  } catch {
+    return { ok: false, message: CANCEL_BOOKING_FALLBACK };
   }
 }
