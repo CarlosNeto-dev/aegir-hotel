@@ -7,6 +7,7 @@ import type {
   CancelBookingResult,
 } from "@/app/_shared/lib/api/endpoints/bookings";
 import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
+import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import BookingsEmpty from "../BookingsEmpty/BookingsEmpty";
@@ -24,6 +25,9 @@ const TEXT = {
   loadingMore: "Carregando…",
   moreError: "Não foi possível carregar mais reservas. Tente de novo.",
   cancel: "Cancelar reserva",
+  confirmCancelPending: (name: string) => `Cancelar a reserva: ${name}?`,
+  confirmCancelConfirmed: (name: string) =>
+    `Cancelar a reserva: ${name}? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`,
   confirm: "Confirmar cancelamento",
   back: "Voltar",
   canceling: "Cancelando…",
@@ -57,12 +61,10 @@ function BookingCard({ booking, onCancel }: BookingCardProps) {
   const confirmButtonName = `${
     cancelling ? TEXT.canceling : TEXT.confirm
   }: ${bookingContext}`;
-  const confirmationPrompt = [
-    `Deseja cancelar a reserva da acomodação ${booking.accommodation.name}?`,
-    `Check-in: ${formatDay(booking.checkIn)}.`,
-    `Check-out: ${formatDay(booking.checkOut)}.`,
-    "O cancelamento não gera reembolso.",
-  ].join(" ");
+  const confirmationPrompt =
+    booking.status === "CONFIRMADA"
+      ? TEXT.confirmCancelConfirmed(booking.accommodation.name)
+      : TEXT.confirmCancelPending(booking.accommodation.name);
 
   useEffect(() => {
     if (confirming) {

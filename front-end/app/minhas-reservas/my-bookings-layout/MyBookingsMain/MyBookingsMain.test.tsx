@@ -13,6 +13,7 @@ import type {
   BookingStatus,
   CancelBookingResult,
 } from "@/app/_shared/lib/api/endpoints/bookings";
+import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
 
 const { auth, panels, bookings } = vi.hoisted(() => ({
   auth: {
@@ -53,10 +54,15 @@ const BOOKING_CONTEXT =
 const CANCEL_BUTTON_NAME = `Cancelar reserva: ${BOOKING_CONTEXT}`;
 const CONFIRM_BUTTON_NAME = `Confirmar cancelamento: ${BOOKING_CONTEXT}`;
 const CANCELING_BUTTON_NAME = `Cancelando…: ${BOOKING_CONTEXT}`;
-const CONFIRMATION_PROMPT =
-  "Deseja cancelar a reserva da acomodação Suíte Falésia? Check-in: 20/12/2026. Check-out: 24/12/2026. O cancelamento não gera reembolso.";
+const CONFIRMATION_PENDING = "Cancelar a reserva: Suíte Falésia?";
+const CONFIRMATION_CONFIRMED =
+  `Cancelar a reserva: Suíte Falésia? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`;
 
-function makeBooking(id: string, status: BookingStatus): Booking {
+function makeBooking(
+  id: string,
+  status: BookingStatus,
+  accommodationName = "Suíte Falésia",
+): Booking {
   return {
     id,
     status,
@@ -67,15 +73,18 @@ function makeBooking(id: string, status: BookingStatus): Booking {
     total: 34800,
     accommodation: {
       code: "suite-falesia",
-      name: "Suíte Falésia",
+      name: accommodationName,
       photoUrl: "/photos/suite-cliff.webp",
     },
   };
 }
 
-function renderBookings(statuses: BookingStatus[]) {
+function renderBookings(
+  statuses: BookingStatus[],
+  accommodationName = "Suíte Falésia",
+) {
   bookings.data = statuses.map((status, index) =>
-    makeBooking(`booking-${index}`, status),
+    makeBooking(`booking-${index}`, status, accommodationName),
   );
   return render(<MyBookingsMain />);
 }
@@ -124,6 +133,34 @@ describe("MyBookingsMain cancellation", () => {
     );
   });
 
+  it("does not mention a refund when confirming a pending booking", () => {
+    renderBookings(["PENDENTE"]);
+
+    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
+
+    expect(screen.getByText(CONFIRMATION_PENDING)).toBeTruthy();
+    expect(screen.queryByText(/reembols/i)).toBeNull();
+  });
+
+  it("uses the accommodation name in both confirmation prompts", () => {
+    renderBookings(["PENDENTE", "CONFIRMADA"], "Pavilhão da Praia");
+    const cancelButtons = screen.getAllByRole("button", {
+      name: /^Cancelar reserva: Pavilhão da Praia/,
+    });
+
+    fireEvent.click(cancelButtons[0]);
+    expect(
+      screen.getByText("Cancelar a reserva: Pavilhão da Praia?"),
+    ).toBeTruthy();
+
+    fireEvent.click(cancelButtons[1]);
+    expect(
+      screen.getByText(
+        `Cancelar a reserva: Pavilhão da Praia? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`,
+      ),
+    ).toBeTruthy();
+  });
+
   it("closes confirmation with Voltar without calling the API", async () => {
     renderBookings(["PENDENTE"]);
     const cancelButton = screen.getByRole("button", {
@@ -131,7 +168,7 @@ describe("MyBookingsMain cancellation", () => {
     });
     fireEvent.click(cancelButton);
 
-    const prompt = screen.getByText(CONFIRMATION_PROMPT);
+    const prompt = screen.getByText(CONFIRMATION_PENDING);
     const confirmButton = screen.getByRole("button", {
       name: CONFIRM_BUTTON_NAME,
     });
@@ -145,7 +182,7 @@ describe("MyBookingsMain cancellation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
     expect(
-      screen.queryByText(CONFIRMATION_PROMPT),
+      screen.queryByText(CONFIRMATION_PENDING),
     ).toBeNull();
     await waitFor(() =>
       expect(document.activeElement).toBe(
@@ -153,6 +190,15 @@ describe("MyBookingsMain cancellation", () => {
       ),
     );
     expect(bookings.cancelBooking).not.toHaveBeenCalled();
+  });
+
+  it("explains the refund deadline when confirming a confirmed booking", () => {
+    renderBookings(["CONFIRMADA"]);
+
+    fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
+
+    expect(screen.getByText(CONFIRMATION_CONFIRMED)).toBeTruthy();
+    expect(screen.queryByText(CONFIRMATION_PENDING)).toBeNull();
   });
 
   it("keeps focus and blocks repeated actions while cancelling", async () => {
@@ -182,7 +228,7 @@ describe("MyBookingsMain cancellation", () => {
     fireEvent.click(cancelingButton);
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(bookings.cancelBooking).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(CONFIRMATION_PROMPT)).toBeTruthy();
+    expect(screen.getByText(CONFIRMATION_CONFIRMED)).toBeTruthy();
 
     await act(async () => {
       resolveCancellation({
@@ -232,7 +278,7 @@ describe("MyBookingsMain cancellation", () => {
       screen.queryByRole("button", { name: CANCEL_BUTTON_NAME }),
     ).toBeNull();
     expect(
-      screen.queryByText(CONFIRMATION_PROMPT),
+      screen.queryByText(CONFIRMATION_PENDING),
     ).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(bookings.cancelBooking).toHaveBeenCalledWith("booking-0");
@@ -256,7 +302,9 @@ describe("MyBookingsMain cancellation", () => {
 
     fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByText(CONFIRMATION_PROMPT)),
+      expect(document.activeElement).toBe(
+        screen.getByText(CONFIRMATION_PENDING),
+      ),
     );
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     await waitFor(() =>
