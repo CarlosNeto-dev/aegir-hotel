@@ -7,14 +7,19 @@ import {
   DAY_START,
   formatHour,
 } from "@/app/_shared/lib/data/day-moments";
+import { numberWords } from "@/app/_shared/lib/data/number-words";
+import { PLACE_NOTES } from "@/app/_shared/lib/data/place-notes";
 import { getPlace } from "@/app/_shared/lib/data/places";
 import { clamp, lerp, onScrollFrame, range } from "@/app/_shared/lib/scroll-frame";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import { PLACE_NOTES } from "@/app/_shared/lib/data/place-notes";
-import { numberWords } from "@/app/_shared/lib/data/number-words";
 import styles from "./DaySection.module.scss";
 
+/*
+ * A linha de leitura, a 55% da altura da janela: a hora do relógio é a dos
+ * cartões em volta dela, e o cartão mais perto dela é o atual.
+ */
 const READING_LINE = 0.55;
+
 /*
  * O céu escurece até o pôr do sol de Milos (19h30, na costa oeste) e, dali
  * até as 20h30, o sol vira lua: o jantar das 21h já é noite.
@@ -22,6 +27,7 @@ const READING_LINE = 0.55;
 const DUSK_RANGE = [16.5, 19.5] as const;
 const NIGHT_RANGE = [19.5, 20.5] as const;
 
+/* Quanto do dia (de DAY_START a DAY_END) já passou, de 0 a 1: é o --sun que leva o astro pelo arco. */
 function dayFraction(hour: number) {
   return clamp((hour - DAY_START) / (DAY_END - DAY_START));
 }

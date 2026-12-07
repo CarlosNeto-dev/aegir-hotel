@@ -17,6 +17,7 @@ export const PAD = { sw: 180, sh: Math.round((180 * MAP.height) / MAP.width), q:
 /* A faixa escurecida da imagem tem ~205 px; a borda "boa" fica a 270 (em px da tela pequena). */
 export const PAD_EDGE = Math.round(270 / (MAP.width / PAD.sw));
 
+/* O smoothstep: 0 até `e0`, 1 a partir de `e1` e uma curva macia entre os dois. */
 export function smooth(e0: number, e1: number, x: number): number {
   const t = clamp((x - e0) / (e1 - e0));
   return t * t * (3 - 2 * t);

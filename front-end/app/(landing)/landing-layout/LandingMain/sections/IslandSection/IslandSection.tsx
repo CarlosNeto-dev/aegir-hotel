@@ -29,28 +29,34 @@ const TEXT = {
   endTitle: ["Todos os caminhos ", `voltam ao ${ISLAND.hotel.name}.`],
 } as const;
 
+/* A espera entre esvaziar o status e escrever o texto novo nele. */
 const SAY_DELAY_MS = 80;
 
 /* A foto ocupa a largura do cartão (o painel da cena, ~31vw, ou a grade sem movimento). */
 const PHOTO_SIZES = "(min-width: 1100px) 32vw, (min-width: 768px) 50vw, 100vw";
 
+/* O nome de cada tipo de lugar, pelo id que o lugar guarda. */
 const TYPE_LABEL = new Map<string, string>(SPOT_TYPES.map((type) => [type.id, type.label]));
-
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function kindOf(spot: Spot): string {
-  return TYPE_LABEL.get(spot.type) ?? "";
-}
-
-function coastOf(spot: Spot): string {
-  return spot.coast === "baía" ? ISLAND.bay.name : `${TEXT.coast} ${spot.coast}`;
-}
 
 /* "Aeroporto de Milos" vira "Aeroporto": o mapa já é de Milos. */
 const POIS = [ISLAND.port, ISLAND.airport].map((place) => place.name.replace(" de Milos", ""));
 
+/* Dois dígitos no número de cada lugar ("01"). */
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+/* O tipo do lugar, por extenso; vazio se o tipo não tiver nome. */
+function kindOf(spot: Spot): string {
+  return TYPE_LABEL.get(spot.type) ?? "";
+}
+
+/* A costa do lugar: a baía pelo nome dela, as outras como "Costa <lado>". */
+function coastOf(spot: Spot): string {
+  return spot.coast === "baía" ? ISLAND.bay.name : `${TEXT.coast} ${spot.coast}`;
+}
+
+/* O nome de um lugar do mapa; os picos levam a altitude junto. */
 function placeText(place: (typeof ISLAND_PLACES)[number]): string {
   return place.kind === "peak" && place.ele ? `${place.name} · ${place.ele} m` : place.name;
 }
@@ -80,6 +86,7 @@ export default function IslandSection() {
 
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
 
+  /* Anuncia `text` ao leitor de tela, pelo status escondido da seção. */
   const say = useCallback((text: string) => {
     window.clearTimeout(sayTimer.current);
     setStatus("");
