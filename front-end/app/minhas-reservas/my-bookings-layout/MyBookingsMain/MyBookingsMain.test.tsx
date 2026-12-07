@@ -13,6 +13,7 @@ import type {
   BookingStatus,
   CancelBookingResult,
 } from "@/app/_shared/lib/api/endpoints/bookings";
+import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
 
 const { auth, panels, bookings } = vi.hoisted(() => ({
   auth: {
@@ -55,7 +56,7 @@ const CONFIRM_BUTTON_NAME = `Confirmar cancelamento: ${BOOKING_CONTEXT}`;
 const CANCELING_BUTTON_NAME = `Cancelando…: ${BOOKING_CONTEXT}`;
 const CONFIRMATION_PENDING = "Cancelar esta reserva?";
 const CONFIRMATION_CONFIRMED =
-  "Cancelar esta reserva? Até 72 horas antes do check-in, o valor total é reembolsado.";
+  `Cancelar esta reserva? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`;
 
 function makeBooking(id: string, status: BookingStatus): Booking {
   return {

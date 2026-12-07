@@ -7,6 +7,7 @@ import type {
   CancelBookingResult,
 } from "@/app/_shared/lib/api/endpoints/bookings";
 import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
+import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import BookingsEmpty from "../BookingsEmpty/BookingsEmpty";
@@ -26,7 +27,7 @@ const TEXT = {
   cancel: "Cancelar reserva",
   confirmCancelPending: "Cancelar esta reserva?",
   confirmCancelConfirmed:
-    "Cancelar esta reserva? Até 72 horas antes do check-in, o valor total é reembolsado.",
+    `Cancelar esta reserva? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`,
   confirm: "Confirmar cancelamento",
   back: "Voltar",
   canceling: "Cancelando…",
