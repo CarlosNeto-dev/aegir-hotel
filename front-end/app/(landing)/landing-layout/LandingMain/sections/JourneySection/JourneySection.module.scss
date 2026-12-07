@@ -1,7 +1,24 @@
 @use "tools/breakpoints" as *;
 @use "tools/mixins" as *;
 
+// O mesmo corte do STACKED_WIDTH (story-layout.ts), um pixel abaixo: a foto em cima do texto.
 $compact: 899px;
+
+/*
+ * O percurso parado: sem JavaScript (08.10), ou com movimento reduzido. Os
+ * lugares saem do absolute (um em cima do outro, esperando o GSAP) e ficam
+ * numa coluna, todos visíveis. A media query já vale no HTML do servidor:
+ * quem pediu menos movimento nunca vê a cena antes da coluna.
+ */
+@mixin still {
+  @include no-js {
+    @content;
+  }
+
+  @include less-motion {
+    @content;
+  }
+}
 
 .root {
   position: absolute;
@@ -87,22 +104,6 @@ $compact: 899px;
 
   .actions {
     display: flex;
-  }
-}
-
-/*
- * O percurso parado: sem JavaScript (08.10), ou com movimento reduzido. Os
- * lugares saem do absolute (um em cima do outro, esperando o GSAP) e ficam
- * numa coluna, todos visíveis. A media query já vale no HTML do servidor:
- * quem pediu menos movimento nunca vê a cena antes da coluna.
- */
-@mixin still {
-  @include no-js {
-    @content;
-  }
-
-  @include less-motion {
-    @content;
   }
 }
 

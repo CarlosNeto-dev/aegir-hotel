@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (936 tests in 112 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (938 tests in 113 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -581,7 +581,7 @@ favicon.ico apple-icon.png    the site icon, Jörmungandr (Next adds the <link> 
                                         (+ GalleryDetail/ GalleryPaper/
                                         gallery-layout.ts)
                               main-utils/ PhotoFragment SectionHeading
-                                          DetailsButton fit-text.ts
+                                          DetailsButton fit-text.ts two-digits.ts
                               main-hooks/ useHashScroll useInView
                               aside/MainAside/ (+ aside-light.ts)
     LandingFooter/            FooterFragments/ (+ closing-layout.ts: the helix and the shell)

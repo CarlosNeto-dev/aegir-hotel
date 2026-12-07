@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ScrollTrigger } from "@/app/_shared/lib/gsap";
 import { anchorTop, jumpTo, lockHash } from "@/app/_shared/lib/section-nav";
 
+/* Quanto o endereço continua travado depois do pulo, enquanto a página assenta. */
 const SETTLE_MS = 400;
 
 /*
@@ -11,9 +12,11 @@ const SETTLE_MS = 400;
  * da âncora. Até lá, o endereço fica travado (lockHash), para a seção que
  * passa na tela não trocar o #.
  */
-export function useHashScroll(ready: boolean) {
+export function useHashScroll(ready: boolean): void {
+  /* A âncora que ainda falta abrir (null depois do pulo ou sem # no endereço). */
   const pending = useRef<string | null>(null);
 
+  /* Uma fonte que chega depois pode mudar a altura do texto: as medidas do ScrollTrigger são refeitas. */
   useEffect(() => {
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
   }, []);
@@ -27,6 +30,10 @@ export function useHashScroll(ready: boolean) {
     return () => lockHash(false);
   }, []);
 
+  /*
+   * Com o layout pronto, espera dois quadros, refaz as medidas e pula para a
+   * âncora. O endereço só destrava SETTLE_MS depois do pulo.
+   */
   useEffect(() => {
     const id = pending.current;
     if (!ready || !id) return;

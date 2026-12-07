@@ -5,6 +5,7 @@
  * Funções puras sobre o DOM: o componente só pergunta "pode?".
  */
 
+/* Só as bordas de uma caixa: a zona do botão é montada à mão, sem DOMRect. */
 type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 
 /* Folga em volta do botão: encostar também conta como cobrir. */
@@ -17,6 +18,7 @@ const QUIET = "[data-cue-off]";
 const CONTROL =
   'a[href], button, input, select, textarea, summary, [role="tab"], [role="button"], [role="link"], [role="slider"], [tabindex]:not([tabindex="-1"])';
 
+/* Texto que o botão esconderia se ficasse por cima. */
 const TEXT = "h1, h2, h3, h4, h5, h6, p, li, dt, dd, figcaption, blockquote, label";
 
 /* A grade de pontos sobre a área do botão (colunas × linhas). */

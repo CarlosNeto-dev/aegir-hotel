@@ -8,14 +8,12 @@ import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/Sect
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { onScrollFrame } from "@/app/_shared/lib/scroll-frame";
 import { anchorTop } from "@/app/_shared/lib/section-nav";
+import { twoDigits } from "../../main-utils/two-digits";
 import { lightAt } from "./aside-light";
 import styles from "./MainAside.module.scss";
 
+/* Quantas paradas existem: o CSS usa --count para espalhar as paradas por igual no fio. */
 const COUNT = { "--count": NAV_ITEMS.length } as CSSProperties;
-
-function pad(value: number) {
-  return String(value).padStart(2, "0");
-}
 
 /*
  * O fio de luz: uma linha fina da primeira à última parada (uma por seção).
@@ -33,6 +31,11 @@ export default function MainAside() {
     NAV_ITEMS.findIndex((item) => item.id === activeId),
   );
 
+  /*
+   * A cada quadro de rolagem, calcula até onde a linha vai e entrega em --at.
+   * No topo da página a linha de leitura já está a 45% da tela: a 1ª seção
+   * conta dali, e a linha começa na 1ª parada.
+   */
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -42,7 +45,6 @@ export default function MainAside() {
       const line = window.scrollY + view * READING_LINE;
       const end = document.documentElement.scrollHeight - view + view * READING_LINE;
       const tops = NAV_ITEMS.map((item) => anchorTop(item.id));
-      // No topo da página a linha de leitura já está a 45% da tela: a 1ª seção conta dali, e a linha começa na 1ª parada.
       if (tops[0] !== null) tops[0] = Math.max(tops[0], view * READING_LINE);
       const light = lightAt(tops, line, end);
       const at = prefersLessMotion() ? light.index / Math.max(NAV_ITEMS.length - 1, 1) : light.at;
@@ -67,7 +69,7 @@ export default function MainAside() {
               >
                 <span className={styles.dot} aria-hidden="true" />
                 <span className={styles.label}>
-                  <b>{pad(index + 1)}</b>
+                  <b>{twoDigits(index + 1)}</b>
                   {item.label}
                 </span>
               </SectionLink>

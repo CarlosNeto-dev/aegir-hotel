@@ -1,33 +1,14 @@
 import { headerBottom as measureHeader } from "@/app/_shared/lib/header-bottom";
 import { clamp, lerp } from "@/app/_shared/lib/scroll-frame";
 
-export const COMPACT_WIDTH = 700;
-const STACKED_WIDTH = 900;
-
-const DESIGN_WIDTH = 1440;
-const MAX_UNIT = 1.78;
-const HERO_RATIO = 0.7;
-const FRAGMENT_RATIO = 0.78;
-const PLACE_RATIO = 0.72;
-const ASIDE_ROOM = 40;
-const CAPSULE_ROOM = 96;
-const MINI_ROW_COMPACT = 64;
-const DEG = Math.PI / 180;
-
 /*
- * A roda pequena que fica no alto enquanto um lugar está aberto. A altura
- * dela não é mais uma faixa fixa: sai do miniReach, que mede quanto as fotos
- * da frente e as de trás passam do centro com a perspectiva (RING_DEPTH).
- * MINI_GAP é a folga até a foto do lugar (6% da tela, nunca menos de 32 px)
- * e MINI_SAFETY cobre o arredondamento da sombra e da borda.
+ * O estado da cena, que a linha do tempo anima e o render lê a cada quadro.
+ * Quase tudo vai de 0 a 1: `hero` é a foto do hotel grande, `ring` a entrada
+ * da roda, `tilt` a roda deitando (de frente a em perspectiva), `mini` a roda
+ * encolhendo para o alto, `gone` a roda sumindo no fim e `open[i]` o lugar i
+ * aberto. `side` leva a roda pequena para a direita (0) ou a esquerda (1), e
+ * `angle` é o giro, em graus.
  */
-const RING_DEPTH = 1900;
-const MINI_SCALE = 0.15;
-const MINI_TOP = 16;
-const MINI_GAP = 0.06;
-const MINI_GAP_MIN = 32;
-const MINI_SAFETY = 1.08;
-
 export type StoryState = {
   hero: number;
   ring: number;
@@ -39,8 +20,13 @@ export type StoryState = {
   open: number[];
 };
 
+/* Um retângulo marcado pelo centro (x, y), em px do palco. */
 export type Box = { x: number; y: number; w: number; h: number };
 
+/*
+ * As medidas da tela que a cena usa, refeitas a cada refresh. Tudo em px do
+ * palco, já multiplicado por `unit`.
+ */
 export type StoryFrame = {
   compact: boolean;
   stacked: boolean;
@@ -63,6 +49,11 @@ export type StoryFrame = {
   text: { top: number; bottom: number; width: number; near: number; far: number };
 };
 
+/*
+ * Onde uma foto da roda está num quadro: a caixa, os giros (`rot` no plano,
+ * `ry` em volta do eixo vertical), a perspectiva, a opacidade e a camada
+ * (`z`, o z-index).
+ */
 type Pose = Box & {
   rot: number;
   ry: number;
@@ -71,6 +62,72 @@ type Pose = Box & {
   z: number;
 };
 
+/*
+ * O que measureStory lê da página: o palco, o texto inicial (onde a foto do
+ * hotel se encaixa no celular) e a caixa das frases.
+ */
+type MeasureInput = {
+  stage: HTMLElement;
+  heroText: HTMLElement;
+  messages: HTMLElement;
+  count: number;
+};
+
+/*
+ * Abaixo de COMPACT_WIDTH é o celular: a roda fica embaixo das frases e a
+ * foto do hotel entra no meio do texto. Abaixo de STACKED_WIDTH, a foto do
+ * lugar fica em cima e o texto embaixo (stackedPlaces).
+ */
+export const COMPACT_WIDTH = 700;
+const STACKED_WIDTH = 900;
+
+/*
+ * Fora do celular, numa tela mais larga que DESIGN_WIDTH, tudo cresce na
+ * mesma proporção (`unit`), até MAX_UNIT vezes.
+ */
+const DESIGN_WIDTH = 1440;
+const MAX_UNIT = 1.78;
+
+/* Altura sobre largura das fotos: a do hotel, as da roda e a do lugar aberto. */
+const HERO_RATIO = 0.7;
+const FRAGMENT_RATIO = 0.78;
+const PLACE_RATIO = 0.72;
+
+/* O espaço que fica livre para o fio de luz (à esquerda) e para a cápsula (embaixo). */
+const ASIDE_ROOM = 40;
+const CAPSULE_ROOM = 96;
+
+/* A altura mínima da faixa da roda pequena quando a foto fica em cima do texto. */
+const MINI_ROW_COMPACT = 64;
+
+/* Graus para radianos. */
+const DEG = Math.PI / 180;
+
+/*
+ * A roda pequena que fica no alto enquanto um lugar está aberto. A altura
+ * dela não é mais uma faixa fixa: sai do miniReach, que mede quanto as fotos
+ * da frente e as de trás passam do centro com a perspectiva (RING_DEPTH).
+ * MINI_GAP é a folga até a foto do lugar (6% da tela, nunca menos de 32 px)
+ * e MINI_SAFETY cobre o arredondamento da sombra e da borda.
+ */
+const RING_DEPTH = 1900;
+const MINI_SCALE = 0.15;
+const MINI_TOP = 16;
+const MINI_GAP = 0.06;
+const MINI_GAP_MIN = 32;
+const MINI_SAFETY = 1.08;
+
+/*
+ * A foto do hotel no celular: HERO_GAP é a folga em cima e embaixo dela, e
+ * HERO_MIN o espaço abaixo do qual o texto encurta antes de a foto encolher.
+ */
+const HERO_GAP = 16;
+const HERO_MIN = 140;
+
+/* O tamanho da roda pequena quando a foto fica em cima do texto (MINI_SCALE nos outros casos). */
+const STACKED_MINI = 0.3;
+
+/* O começo da cena: a foto do hotel grande e a roda ainda vazia. */
 export function createState(count: number): StoryState {
   return {
     hero: 1,
@@ -84,21 +141,23 @@ export function createState(count: number): StoryState {
   };
 }
 
-export function photoOnLeft(index: number) {
+/* Os lugares se alternam: nos de índice ímpar, a foto fica à esquerda. */
+export function photoOnLeft(index: number): boolean {
   return index % 2 === 1;
 }
 
-type MeasureInput = {
-  stage: HTMLElement;
-  heroText: HTMLElement;
-  messages: HTMLElement;
-  count: number;
-};
-
-const HERO_GAP = 16;
-const HERO_MIN = 140;
-
-function placeCompactHero(heroText: HTMLElement, stageTop: number, maxWidth: number, height: number) {
+/*
+ * No celular, a foto do hotel entra num espaço vazio no meio do texto inicial
+ * ([data-hero-slot]). Se o espaço fica menor que HERO_MIN, o texto encurta em
+ * níveis (data-tight) antes de a foto encolher. Devolve o topo e a altura da
+ * foto, em px do palco.
+ */
+function placeCompactHero(
+  heroText: HTMLElement,
+  stageTop: number,
+  maxWidth: number,
+  height: number,
+): { top: number; height: number } {
   const slot = heroText.querySelector<HTMLElement>("[data-hero-slot]");
   if (!slot) return { top: 0, height: 0 };
 
@@ -123,14 +182,17 @@ function placeCompactHero(heroText: HTMLElement, stageTop: number, maxWidth: num
   return { top, height: imageH };
 }
 
-export function clearCompactHero(heroText: HTMLElement) {
+/* Desfaz o que placeCompactHero escreveu: fora do celular e ao desmontar a cena. */
+export function clearCompactHero(heroText: HTMLElement): void {
   const slot = heroText.querySelector<HTMLElement>("[data-hero-slot]");
   if (slot) slot.style.height = "";
   delete heroText.dataset.tight;
 }
 
-const STACKED_MINI = 0.3;
-
+/*
+ * Com a foto em cima do texto, todos os lugares usam a mesma faixa no alto, o
+ * texto vem logo abaixo dela e a roda pequena fica centralizada acima.
+ */
 function stackedPlaces(
   width: number,
   height: number,
@@ -139,7 +201,7 @@ function stackedPlaces(
   count: number,
   orbit: number,
   fragH: number,
-) {
+): Pick<StoryFrame, "miniLeft" | "miniRight" | "miniY" | "place" | "text"> {
   const reach = (orbit * 0.25 + fragH * 0.75) * STACKED_MINI;
   const row = Math.max(MINI_ROW_COMPACT, reach * 2 + 24);
   /*
@@ -149,7 +211,7 @@ function stackedPlaces(
   const miniY = 16 + row / 2;
   const bandTop = headerBottom + 12 + row;
   const band = clamp(height * 0.3, 130, 280);
-  const box: Box = { x: width / 2, y: bandTop + band / 2, w: width - gutter * 2, h: band };
+  const box = { x: width / 2, y: bandTop + band / 2, w: width - gutter * 2, h: band };
 
   return {
     miniLeft: width / 2,
@@ -182,6 +244,11 @@ function miniReach(orbit: number, fragH: number): { up: number; down: number } {
   };
 }
 
+/*
+ * Mede a tela e decide onde fica cada coisa da cena. Além de devolver as
+ * medidas, escreve --message-width nas frases, para o texto caber dentro da
+ * roda.
+ */
 export function measureStory({
   stage,
   heroText,
@@ -325,6 +392,11 @@ export function measureStory({
   };
 }
 
+/*
+ * Onde a foto fica só pela roda: o giro, a roda deitando, a entrada (cada
+ * foto chega de mais longe e girada, uma depois da outra) e o encolhimento
+ * para a roda pequena.
+ */
 function ringPose(index: number, frame: StoryFrame, state: StoryState): Pose {
   const step = 360 / frame.count;
   const angle = (state.angle + index * step) * DEG;
@@ -358,6 +430,10 @@ function ringPose(index: number, frame: StoryFrame, state: StoryState): Pose {
   };
 }
 
+/*
+ * Mistura duas poses. A camada (z) não se mistura: passa para a de destino
+ * assim que a mistura começa.
+ */
 function blend(from: Pose, to: Pose, amount: number): Pose {
   return {
     x: lerp(from.x, to.x, amount),
@@ -372,6 +448,11 @@ function blend(from: Pose, to: Pose, amount: number): Pose {
   };
 }
 
+/*
+ * A pose final da foto: a da roda, puxada para a caixa da foto do hotel (a
+ * foto 0) ou para a caixa do lugar aberto. `order` é a posição do lugar na
+ * ordem em que os lugares abriram: o aberto por último fica por cima.
+ */
 export function fragmentPose(
   index: number,
   frame: StoryFrame,
@@ -394,7 +475,8 @@ export function fragmentPose(
   return pose;
 }
 
-export function applyPose(element: HTMLElement, pose: Pose) {
+/* Escreve a pose no estilo da foto. Quase transparente, ela some de vez (visibility) e o resto não é escrito. */
+export function applyPose(element: HTMLElement, pose: Pose): void {
   if (pose.opacity < 0.01) {
     element.style.visibility = "hidden";
     return;

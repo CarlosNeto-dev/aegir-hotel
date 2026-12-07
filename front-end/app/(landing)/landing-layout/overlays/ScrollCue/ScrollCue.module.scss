@@ -2,7 +2,9 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+// O celular: abaixo de 700px, o mesmo corte da Abertura.
 $compact: 699px;
+
 // Largura aproximada da cápsula Tema/Ajustes no celular (canto de baixo à direita).
 $capsule-room-x: 23rem;
 
