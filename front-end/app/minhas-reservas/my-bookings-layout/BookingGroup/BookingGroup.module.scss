@@ -1,0 +1,49 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  min-width: 0;
+
+  @include wide-or-tv {
+    gap: 2.4rem;
+  }
+}
+
+.title {
+  @include kicker;
+}
+
+/*
+ * No celular, um bilhete embaixo do outro. Do tablet para cima cabem
+ * quantos couberem, e a linha é repartida entre os bilhetes que existem
+ * (auto-fit: no 4K, dois cartões não ficam na metade da tela com o resto
+ * vazio). Na coluna estreita ao lado da capa vira uma coluna só, sem regra
+ * a mais.
+ */
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.6rem;
+
+  @include from-tablet {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+    gap: 2.4rem;
+  }
+
+  @include from-desktop {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 52rem), 1fr));
+  }
+
+  @include wide-or-tv {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 80rem), 1fr));
+    gap: 3.2rem;
+  }
+
+  // Cada item é um container: o bilhete escolhe a forma pela largura dele.
+  > li {
+    container-type: inline-size;
+  }
+}

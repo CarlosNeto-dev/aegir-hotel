@@ -32,7 +32,10 @@ Current state (checked 2026-12-07):
   (drawers and a capsule with one "Datas" field) and phone (a cover with a
   "Detalhes" panel and a stay bar). On a TV both pages hand over to the
   landing's booking mode.
-- `/minhas-reservas` lists the signed-in guest's bookings from the API (#154).
+- `/minhas-reservas` lists the signed-in guest's bookings from the API (#154):
+  the next stay as a cover, then "A pagar", "Próximas", "Já passaram" and the
+  cancelled ones, each a ticket that can be cancelled in place. On a TV they
+  are postcards on a table.
 - `/dados-da-conta` lets the signed-in guest change the name and the
   password through the API (#214). It shows the cards "01 Nome" and
   "02 Senha", one open at a time (with the e-mail, #215, Senha becomes 03).

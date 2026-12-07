@@ -38,8 +38,10 @@ here is what runs.
 > cover, thumbnails, a "Detalhes" panel with tabs and a stay bar). On a TV
 > both pages lead to the landing's booking mode. Going there and back passes
 > under the landing's curtain. `/minhas-reservas` lists the signed-in guest's
-> bookings, and `/dados-da-conta` lets the guest change the name and the
-> password. `/pagamentos` is a placeholder,
+> bookings: the next stay as a large cover, then "A pagar", "Próximas", "Já
+> passaram" and the cancelled ones, each booking as a ticket that can be
+> cancelled in place (postcards on a TV). `/dados-da-conta` lets the guest
+> change the name and the password. `/pagamentos` is a placeholder,
 > `/redefinir-senha` is connected to the password-recovery API, and
 > `/ambientes-3d` is switched off until the 3D scenes exist. The header follows
 > the route: the booking steps (Acomodações › the suite) on `/acomodacoes` and
@@ -88,6 +90,8 @@ front-end/
     │       └── booking-utils/           #     useBookingState (the stay, also the TV) · booking-view · suite-sections · booking-state …
     ├── dados-da-conta/                  # /dados-da-conta (change the name and the password, via API)
     ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
+    │   └── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
+    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · useCancelFlow · my-bookings-utils
     ├── pagamentos/                      # /pagamentos (placeholder)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
@@ -104,7 +108,7 @@ front-end/
     │                                    #   spatial-nav + useSpatialKeys: the remote's arrows · useIdleHint: the TV key hint)
     │                                    #   dialog/ (useModalFocus: inert outside, Tab trap, Esc, focus back)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings, useRefreshOnReturn)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
@@ -266,7 +270,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (test files included) |
-| `pnpm test` | 2026-12-07 | ✅ 1014 tests in 122 files |
+| `pnpm test` | 2026-12-07 | ✅ 1097 tests in 128 files |
 | `pnpm build` | 2026-12-07 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/dados-da-conta`, `/minhas-reservas`, `/pagamentos`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

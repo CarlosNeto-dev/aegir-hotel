@@ -3,9 +3,10 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking } from "../endpoints/bookings";
 
-const { auth, fetchNextBooking } = vi.hoisted(() => ({
+const { auth, fetchNextBooking, onReturn } = vi.hoisted(() => ({
   auth: { guest: null as { email: string } | null },
   fetchNextBooking: vi.fn(),
+  onReturn: { refresh: null as (() => void) | null },
 }));
 
 vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
@@ -13,6 +14,13 @@ vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
 }));
 
 vi.mock("../endpoints/bookings", () => ({ fetchNextBooking }));
+
+// A volta à aba, sem relógio: o teste chama a função que o hook entregou.
+vi.mock("./useRefreshOnReturn", () => ({
+  useRefreshOnReturn: (refresh: () => void, enabled: boolean) => {
+    onReturn.refresh = enabled ? refresh : null;
+  },
+}));
 
 import { useNextBooking } from "./useNextBooking";
 
@@ -123,5 +131,46 @@ describe("useNextBooking", () => {
 
     await act(async () => second.resolve(booking("b")));
     expect(result.current?.id).toBe("b");
+  });
+
+  it("a volta à aba pergunta de novo, mostrando a anterior enquanto espera", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    const fresh = deferred<Booking | null>();
+    fetchNextBooking.mockResolvedValueOnce(booking("a"));
+    fetchNextBooking.mockReturnValueOnce(fresh.promise);
+
+    const { result } = renderHook(() => useNextBooking(true));
+    await waitFor(() => expect(result.current?.id).toBe("a"));
+
+    act(() => onReturn.refresh?.());
+    expect(fetchNextBooking).toHaveBeenCalledTimes(2);
+    expect(result.current?.id).toBe("a");
+
+    await act(async () => fresh.resolve(null));
+    expect(result.current).toBeNull();
+  });
+
+  it("com o painel fechado, a volta à aba não está ligada", () => {
+    auth.guest = { email: "ana@exemplo.com" };
+
+    renderHook(() => useNextBooking(false));
+
+    expect(onReturn.refresh).toBeNull();
+  });
+
+  it("busca de novo quando a versão muda", async () => {
+    auth.guest = { email: "ana@exemplo.com" };
+    fetchNextBooking.mockResolvedValueOnce(booking("a"));
+    fetchNextBooking.mockResolvedValueOnce(booking("b"));
+
+    const { result, rerender } = renderHook(({ version }) => useNextBooking(true, version), {
+      initialProps: { version: 0 },
+    });
+    await waitFor(() => expect(result.current?.id).toBe("a"));
+
+    rerender({ version: 1 });
+
+    await waitFor(() => expect(result.current?.id).toBe("b"));
+    expect(fetchNextBooking).toHaveBeenCalledTimes(2);
   });
 });

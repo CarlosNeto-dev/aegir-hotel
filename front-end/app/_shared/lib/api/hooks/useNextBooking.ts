@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import { fetchNextBooking, type Booking } from "../endpoints/bookings";
+import { useRefreshOnReturn } from "./useRefreshOnReturn";
 
 /*
  * A próxima estadia de quem está logado, para o lembrete do painel da
@@ -15,13 +16,22 @@ import { fetchNextBooking, type Booking } from "../endpoints/bookings";
  * `generation` descarta a resposta atrasada de uma conta anterior, e trocar
  * de conta (ou sair) apaga na hora a estadia guardada, que era de outra
  * pessoa.
+ *
+ * `version` é para quem fica com a tela aberta (a página "Minhas reservas"):
+ * depois de cancelar a estadia da capa, a página sobe o número e a próxima
+ * estadia é buscada de novo, sem fechar nada. Aberto, ele também pergunta
+ * de novo quando a pessoa volta à aba (`returns`): a estadia pode ter sido
+ * cancelada em outro aparelho.
  */
-export function useNextBooking(active: boolean): Booking | null {
+export function useNextBooking(active: boolean, version: number = 0): Booking | null {
   const { guest } = useAuth();
   const email = guest?.email ?? null;
   const [booking, setBooking] = useState<Booking | null>(null);
   const generation = useRef(0);
   const owner = useRef<string | null>(null);
+  const [returns, setReturns] = useState(0);
+
+  useRefreshOnReturn(() => setReturns((count) => count + 1), Boolean(email) && active);
 
   useEffect(() => {
     const current = ++generation.current;
@@ -40,7 +50,7 @@ export function useNextBooking(active: boolean): Booking | null {
       .catch(() => {
         if (generation.current === current) setBooking(null);
       });
-  }, [email, active]);
+  }, [email, active, version, returns]);
 
   return booking;
 }
