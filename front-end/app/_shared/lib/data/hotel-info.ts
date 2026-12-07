@@ -9,8 +9,7 @@ export type InfoRow = readonly [label: string, value: string];
 
 export const CHECK_IN = "15h";
 export const CHECK_OUT = "12h";
-export const MIN_NIGHTS = 3;
-export const CANCEL_DAYS = 30;
+export const CANCEL_HOURS = 72;
 export const AIRPORT_DRIVE_MIN = 15;
 export const PORT_DRIVE_MIN = 15;
 export const POOL_LENGTH_M = 35;
@@ -62,7 +61,6 @@ export const STAY: readonly InfoRow[] = [
   ["Check-in", `a partir das ${CHECK_IN}`],
   ["Check-out", `até as ${CHECK_OUT}`],
   ["Café da manhã", "incluído em todas as categorias"],
-  ["Estadia mínima", `${MIN_NIGHTS} noites em julho e agosto`],
 ];
 
 export const ARRIVAL: readonly InfoRow[] = [
@@ -86,7 +84,7 @@ export const HOURS: readonly InfoRow[] = [
 ];
 
 export const POLICIES: readonly InfoRow[] = [
-  ["Cancelamento", `sem custo até ${CANCEL_DAYS} dias antes da chegada`],
+  ["Cancelamento", `sem custo até ${CANCEL_HOURS} horas antes do check-in`],
   ["Crianças", "bem-vindas; a Suíte Falésia com Piscina é só para adultos"],
   ["Acessibilidade", `${ADAPTED_UNITS} unidades da Suíte Falésia adaptadas e rotas sem degraus pelo funicular`],
   ["Antes ou depois", "lounge e vestiário para quem chega cedo ou sai tarde"],

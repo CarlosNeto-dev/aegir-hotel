@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties, Ref } from "react";
-import { ADDRESS, CANCEL_DAYS, CONTACT } from "@/app/_shared/lib/data/hotel-info";
+import { ADDRESS, CANCEL_HOURS, CONTACT } from "@/app/_shared/lib/data/hotel-info";
 import { ISLAND } from "@/app/_shared/lib/data/island";
 import { PLACES, thumbSrc } from "@/app/_shared/lib/data/places";
 import { CTA } from "@/app/_shared/lib/pages";
@@ -72,7 +72,8 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
           </h2>
           <p className={styles.lead}>
             Reserve direto com o hotel: café da manhã incluído, cancelamento sem custo até{" "}
-            {CANCEL_DAYS} dias antes e um anfitrião a uma mensagem de distância, a qualquer hora.
+            {CANCEL_HOURS} horas antes do check-in
+            {" "}e um anfitrião a uma mensagem de distância, a qualquer hora.
           </p>
           <div className={styles.actions}>
             <Link href={CTA.href} className={styles.book}>
