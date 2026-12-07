@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (880 tests in 105 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (904 tests in 107 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -68,6 +68,25 @@ before claiming the production image is green.
       `/minhas-reservas` (#154); its small line says what the page shows.
       The other cards' small line (`account-summary.ts`) shows only real
       data; the API does not list payments yet, so today it is empty;
+    - above the cards, the next-stay reminder (#156, `NextStay`, Neto's
+      option B): when `GET /api/reservas/proxima` answers 200
+      (`fetchNextBooking`; `useNextBooking(layer === "account")` asks each
+      time the panel opens, never while it is closed, since the panel stays
+      mounted, and keeps the last answer meanwhile), a photo strip of the
+      suite with "Em N dias" / "Amanhã" /
+      "Hoje", the name and "20 → 24 dez · 2 hóspedes"
+      (`account-utils/next-stay.ts`, counted on `todayInAthens()`). No price
+      and no status. 204, an error or loading show nothing, so the panel is
+      unchanged. It opens from height 0 (`grid-template-rows` 0fr → 1fr; less
+      motion: it only appears) and, when the stay goes away (cancelled), it
+      closes the same way before leaving (`transitionend`, or 700 ms). The
+      gap to the cards lives inside the clipped box (`.space`), so the
+      closed strip is 0 px tall. The photo fades in when loaded, and a click
+      closes the panel and opens `/minhas-reservas`. The text over the photo
+      stays light in both themes (dark shade top and bottom). It lives in the
+      cards' block, so the profile picker swaps it out with them. The month
+      names live in `lib/dates.ts` (`MONTH_NAMES`), shared with
+      `booking-dates.ts`;
     - "Trocar capa" and the photo open `ProfilePicker` in place of the
       cards (not over them). Cover: automatic (day photo in light, night
       photo in dark), 7 Aegir photos or an upload. Photo: the initials (the
@@ -592,11 +611,13 @@ _shared/
                               settings-hooks/ useAccountSettings.ts (Settings + theme ↔ account)
     account-panel/            AccountPanel/ AccountField/ AccountPerks/ FeedbackButton/
                               ProfilePhrase/ ProfilePicker/ (cover and photo choice)
+                              NextStay/ (the next-stay reminder, #156)
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
                               account-hooks/ useSwapMotion.ts (the soft swaps of SignedIn)
                               account-utils/ account-fields.ts account-views.ts account-rules.ts
                                              form-feedback.ts page-turn.ts account-summary.ts
-                                             photo-upload.ts swap-motion.ts social-items.ts (empty)
+                                             photo-upload.ts swap-motion.ts next-stay.ts
+                                             social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
   auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready)
@@ -622,9 +643,9 @@ _shared/
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
                                               password reset, me, logout) appearance (profile)
                                               preferences.ts (GET/PATCH /api/preferencias)
-                                              bookings (the guest's, by cursor; createBooking, cancel)
+                                              bookings (the guest's, by cursor; the next stay; createBooking, cancel)
                                               chat payments (empty)
-                                   hooks/ useAccommodationTypes.ts useBookings.ts
+                                   hooks/ useAccommodationTypes.ts useBookings.ts useNextBooking.ts
 _styles/                      GLOBAL SCSS only (see below)
 ```
 

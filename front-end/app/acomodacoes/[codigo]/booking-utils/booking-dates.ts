@@ -4,23 +4,9 @@
  * local mudaria o dia conforme o fuso de quem abre a página.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { MONTH_NAMES as MONTHS } from "@/app/_shared/lib/dates";
 
-/* Os nomes fixos aqui, e não pelo Intl, para o texto não variar com o navegador. */
-const MONTHS = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-] as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /* AAAA-MM-DD em milissegundos UTC, para somar e subtrair dias sem fuso. */
 function toUtc(day: string): number {
