@@ -1,7 +1,10 @@
 @use "tools/breakpoints" as *;
 @use "tools/mixins" as *;
 
-/* As medidas da pílula de computador (SiteHeaderDesktop), para as duas terem a mesma cara. */
+/*
+ * As medidas da pílula de computador (SiteHeaderDesktop), para as duas terem
+ * a mesma cara.
+ */
 .root {
   @include row-center;
   height: 5.6rem;
@@ -15,7 +18,10 @@
     padding: 0 0.6rem 0 clamp(1.2rem, 4.6vw, 1.8rem);
   }
 
-  /* Monitor largo e TV: 1,5x, como a pílula da conta (zoom, para o header-bottom.ts medir certo). */
+  /*
+   * Monitor largo e TV: 1,5x, como a pílula da conta (zoom, para o
+   * header-bottom.ts medir certo).
+   */
   @include wide-or-tv {
     zoom: 1.5;
   }

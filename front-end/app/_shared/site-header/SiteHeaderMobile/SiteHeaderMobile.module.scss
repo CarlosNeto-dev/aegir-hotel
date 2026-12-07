@@ -2,9 +2,13 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+/* Celular estreito: daqui para baixo, o botão Menu fica mais compacto. */
 $narrow: 419px;
 
-/* O componente lê o corte daqui (styles.headerDesktop) para fechar o menu quando a pílula de computador aparece, sem repetir o 880 no JavaScript. */
+/*
+ * O componente lê o corte daqui (styles.headerDesktop) para fechar o menu
+ * quando a pílula de computador aparece, sem repetir o 880 no JavaScript.
+ */
 :export {
   headerDesktop: $header-desktop;
 }
@@ -20,7 +24,10 @@ $narrow: 419px;
     display: none;
   }
 
-  /* Com texto Grande ou Maior, o header de computador não cabe até 1023px: fica o do celular. */
+  /*
+   * Com texto Grande ou Maior, o header de computador não cabe até 1023px:
+   * fica o do celular.
+   */
   @media (min-width: $header-desktop) and (max-width: 1023px) {
     :global(:root[data-text-size="large"]) &,
     :global(:root[data-text-size="larger"]) & {
@@ -28,7 +35,10 @@ $narrow: 419px;
     }
   }
 
-  /* Na TV fica só o header da TV, em qualquer largura. Vem depois da regra do texto Grande para vencer o empate de especificidade. */
+  /*
+   * Na TV fica só o header da TV, em qualquer largura. Vem depois da regra do
+   * texto Grande para vencer o empate de especificidade.
+   */
   @include on-tv {
     display: none;
   }

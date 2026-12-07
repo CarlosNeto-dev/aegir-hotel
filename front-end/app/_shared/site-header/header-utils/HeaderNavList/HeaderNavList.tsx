@@ -8,9 +8,14 @@ import SectionLink from "../SectionLink/SectionLink";
 import styles from "./HeaderNavList.module.scss";
 
 type HeaderNavListProps = {
+  /* A TV passa só um lado do menu (NAV_LEFT ou NAV_RIGHT). */
   items?: readonly NavItem[];
 };
 
+/*
+ * A lista de seções da landing, com a pílula que desliza até a seção ativa
+ * (aria-current="location").
+ */
 export default function HeaderNavList({ items = NAV_ITEMS }: HeaderNavListProps) {
   const activeId = useActiveId();
   const rootRef = useRef<HTMLDivElement>(null);

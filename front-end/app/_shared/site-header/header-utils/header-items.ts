@@ -5,6 +5,10 @@ import { PHOTOS } from "@/app/_shared/lib/data/photos";
 import { SPOTS } from "@/app/_shared/lib/data/island";
 import { JOURNEY_PLACES, thumbSrc } from "@/app/_shared/lib/data/places";
 
+/*
+ * Uma seção da landing nos menus: o id é o da âncora na página; summary e
+ * photo aparecem no cartão do leque do celular.
+ */
 export type NavItem = {
   id: string;
   label: string;
@@ -13,6 +17,10 @@ export type NavItem = {
   href: `#${string}`;
 };
 
+/*
+ * As seções da landing, na ordem da página. Uma lista só para o header, o
+ * leque do celular, o aside e o rodapé.
+ */
 export const NAV_ITEMS = [
   {
     id: "abertura",
@@ -46,8 +54,10 @@ export const NAV_ITEMS = [
     id: "ilha",
     label: "A ilha",
     summary: `Milos em ${numberWords(SPOTS.length)} lugares`,
-    // Uma foto de verdade da ilha (Kleftiko), no tom das outras: o mapa em
-    // miniatura destoava dos cartões ao lado.
+    /*
+     * Uma foto de verdade da ilha (Kleftiko), no tom das outras: o mapa em
+     * miniatura destoava dos cartões ao lado.
+     */
     photo: thumbSrc("spot-kleftiko"),
     href: "#ilha",
   },
@@ -62,8 +72,13 @@ export const NAV_ITEMS = [
 
 export type SectionId = (typeof NAV_ITEMS)[number]["id"];
 
+/* A marca é um link para a Abertura, o topo da landing. */
 export const BRAND = { label: "Aegir", href: "#abertura" } as const;
 
+/*
+ * Os botões que abrem painéis. `controls` é o id do painel: o botão o lê para
+ * o aria-controls e o painel, para o próprio id, então os dois não divergem.
+ */
 export const ACTIONS = {
   account: { label: "Entrar", controls: "painel-conta" },
   accountData: { label: "Dados da conta", controls: "painel-conta" },
@@ -79,7 +94,10 @@ export const ACCOUNT_TABS = [
   { id: "payments", label: "Pagamentos", href: PAGES.payments },
 ] as const;
 
-/* O header da TV divide o menu em dois lados da marca; com número ímpar, a esquerda leva um a mais. */
+/*
+ * O header da TV divide o menu em dois lados da marca; com número ímpar, a
+ * esquerda leva um a mais.
+ */
 const TV_SPLIT = Math.ceil(NAV_ITEMS.length / 2);
 
 export const NAV_LEFT = NAV_ITEMS.slice(0, TV_SPLIT);

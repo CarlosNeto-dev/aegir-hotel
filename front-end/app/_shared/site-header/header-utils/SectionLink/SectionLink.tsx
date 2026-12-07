@@ -12,6 +12,10 @@ type SectionLinkProps = {
   onNavigate?: () => void;
 } & AriaAttributes;
 
+/*
+ * Um link para uma seção da landing. Na landing, rola até ela sem trocar de
+ * página; fora dela, ou com Cmd, Ctrl ou Shift, é um link comum para /#secao.
+ */
 export default function SectionLink({
   href,
   className,

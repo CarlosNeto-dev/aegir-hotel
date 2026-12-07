@@ -2,6 +2,7 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+/* A largura máxima do rótulo aberto ("Entrar" ou "Olá, nome"). */
 $label-open: 18rem;
 
 .root {
@@ -18,7 +19,10 @@ $label-open: 18rem;
   font-family: var(--font-body);
   -webkit-tap-highlight-color: transparent;
 
-  /* Enquanto a sessão carrega, o botão guarda o lugar mas não aparece: assim ele não mostra o ícone e logo depois a inicial. */
+  /*
+   * Enquanto a sessão carrega, o botão guarda o lugar mas não aparece: assim
+   * ele não mostra o ícone e logo depois a inicial.
+   */
   &[data-pending] {
     visibility: hidden;
   }
@@ -94,7 +98,7 @@ $label-open: 18rem;
     backdrop-filter: blur($blur) saturate(1.2);
     transition: background 0.3s var(--ease);
 
-    // Com a página rolando, o mesmo vidro sem desfoque do header (veja useHeaderHidden).
+    /* Com a página rolando, o mesmo vidro sem desfoque do header (veja useHeaderHidden). */
     :global([data-moving]) & {
       backdrop-filter: none;
       background-color: var(--color-glass-moving);
@@ -107,7 +111,10 @@ $label-open: 18rem;
     }
   }
 
-  /* Com o header de celular, o círculo fica na altura da pílula de 4,6rem; o alvo de toque continua com 46px. */
+  /*
+   * Com o header de celular, o círculo fica na altura da pílula de 4,6rem; o
+   * alvo de toque continua com 46px.
+   */
   @media (max-width: $header-desktop - 1px) {
     padding: 0.4rem;
 
@@ -125,7 +132,10 @@ $label-open: 18rem;
       --avatar-size: 3.8rem;
     }
 
-    /* O rótulo só cresce até a borda da pílula centrada: metade da tela, menos meia pílula, a margem e o círculo. Nome longo vira reticências. */
+    /*
+     * O rótulo só cresce até a borda da pílula centrada: metade da tela,
+     * menos meia pílula, a margem e o círculo. Nome longo vira reticências.
+     */
     &:focus-visible .label {
       max-width: min(#{$label-open}, calc(50vw - 18rem));
     }
@@ -137,7 +147,10 @@ $label-open: 18rem;
     }
   }
 
-  /* Celular estreito: nem o "Entrar" cabe ao lado da pílula, então o rótulo não abre. O nome continua no aria-label. */
+  /*
+   * Celular estreito: nem o "Entrar" cabe ao lado da pílula, então o rótulo
+   * não abre. O nome continua no aria-label.
+   */
   @media (max-width: 519px) {
     &:focus-visible .label,
     &:hover .label {

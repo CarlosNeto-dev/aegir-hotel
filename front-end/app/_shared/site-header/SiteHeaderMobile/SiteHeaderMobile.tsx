@@ -33,28 +33,44 @@ import styles from "./SiteHeaderMobile.module.scss";
  * divergirem.
  */
 const DESKTOP_HEADER_QUERY = `(min-width: ${styles.headerDesktop})`;
+
+/* Quantos px de arrasto andam um cartão no leque. */
 const CARD_STEP = 74;
+
+/* O giro, em graus, entre um cartão e o seguinte. */
 const CARD_ANGLE = 12;
+
+/* Quanto tempo sem mexer no menu até a dica do gesto aparecer. */
 const HINT_IDLE_MS = 3000;
+
 const total = NAV_ITEMS.length;
 
+/*
+ * O leque é um anel: a distância de um cartão até o centro vai pelo lado mais
+ * curto, entre -total/2 e total/2.
+ */
 function nearest(value: number) {
   return (((value % total) + total * 1.5) % total) - total / 2;
 }
 
+/* O contador usa dois dígitos (01 / 06). */
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
+/*
+ * O header do celular na landing: a marca e o botão Menu, que abre o leque
+ * de cartões das seções. Tocar num cartão de lado o traz para o centro;
+ * tocar no do centro vai para a seção (fora da landing, para /#secao).
+ */
 export default function SiteHeaderMobile() {
   const menuId = useId();
   const pathname = usePathname();
   const router = useRouter();
   const activeId = useActiveId();
+  const { layer, open, close } = usePanels();
   const activeIndex = NAV_ITEMS.findIndex((item) => item.id === activeId);
   const currentIndex = Math.max(0, activeIndex);
-
-  const { layer, open, close } = usePanels();
   const isOpen = layer === "menu";
   const [selected, setSelected] = useState(currentIndex);
   const [dragShift, setDragShift] = useState(0);
@@ -71,6 +87,10 @@ export default function SiteHeaderMobile() {
   const shownIndex = ((Math.round(position) % total) + total) % total;
   const shown = NAV_ITEMS[shownIndex];
 
+  /*
+   * A dica do gesto aparece depois de HINT_IDLE_MS sem mexer no menu; cada
+   * toque ou seta recomeça a conta. O hintRun novo remonta a dica do começo.
+   */
   const scheduleHint = useCallback(() => {
     if (hintTimer.current) window.clearTimeout(hintTimer.current);
     hintTimer.current = window.setTimeout(() => {
@@ -90,7 +110,7 @@ export default function SiteHeaderMobile() {
     };
   }, [isOpen, scheduleHint]);
 
-  // Menu aberto: o foco vai para o cartão escolhido (o resto do teclado está no useMenuFocus).
+  /* Menu aberto: o foco vai para o cartão escolhido (o resto do teclado está no useMenuFocus). */
   useMenuFocus({
     isOpen,
     containerRef: toggleRef,

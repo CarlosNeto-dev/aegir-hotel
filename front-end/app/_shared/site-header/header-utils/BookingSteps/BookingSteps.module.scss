@@ -90,14 +90,14 @@
   margin: 0 calc(var(--gap) - var(--link-pad)) 0 var(--gap);
   color: var(--color-grey-light);
   pointer-events: none;
-
-  [data-step="suite"] > & {
-    margin: 0 var(--gap) 0 calc(var(--gap) - var(--link-pad));
-  }
   font-family: var(--font-body);
   font-size: clamp(1.15rem, 0.8643rem + 0.372vw, 1.4rem);
   line-height: 1;
   user-select: none;
+
+  [data-step="suite"] > & {
+    margin: 0 var(--gap) 0 calc(var(--gap) - var(--link-pad));
+  }
 }
 
 /*
@@ -112,9 +112,11 @@
   overflow-clip-margin: 0.4rem;
   transition: width 0.55s var(--ease);
 
-  // O rótulo é bloco (vem do link da landing) e, num bloco, a largura é a do
-  // pai: medir dava a largura antiga da etapa, e o nome novo ficava cortado.
-  // Com max-content ele tem a largura do próprio texto, a medida certa.
+  /*
+   * O rótulo é bloco (vem do link da landing) e, num bloco, a largura é a do
+   * pai: medir dava a largura antiga da etapa, e o nome novo ficava cortado.
+   * Com max-content ele tem a largura do próprio texto, a medida certa.
+   */
   > * {
     width: max-content;
   }

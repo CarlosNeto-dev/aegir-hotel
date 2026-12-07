@@ -11,6 +11,10 @@ import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
 import { IconClose, IconMenu } from "../header-utils/HeaderIcons/HeaderIcons";
 import styles from "./SiteHeaderMobileAccount.module.scss";
 
+/*
+ * A largura em que o menu fecha sozinho: o $header-desktop do SCSS, vindo
+ * pelo :export do módulo, como no SiteHeaderMobile.
+ */
 const DESKTOP_HEADER_QUERY = `(min-width: ${styles.headerDesktop})`;
 
 /*
@@ -26,7 +30,7 @@ export default function SiteHeaderMobileAccount() {
   const toggleRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  // Menu aberto: o foco vai para a primeira página (o resto do teclado está no useMenuFocus).
+  /* Menu aberto: o foco vai para a primeira página (o resto do teclado está no useMenuFocus). */
   useMenuFocus({
     isOpen,
     containerRef: toggleRef,

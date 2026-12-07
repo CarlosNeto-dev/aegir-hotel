@@ -1,3 +1,8 @@
+/*
+ * Os ícones do header (e da cápsula de Ajustes), em traço com currentColor,
+ * para herdarem a cor do botão. Todos são aria-hidden: o nome vem do texto
+ * ou do aria-label do botão onde estão.
+ */
 export function IconUser() {
   return (
     <svg

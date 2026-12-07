@@ -4,9 +4,18 @@ import { useEffect, useState, type RefObject } from "react";
 import { JUMP_EVENT } from "../../lib/section-nav";
 import { onScrollFrame } from "../../lib/scroll-frame";
 
+/*
+ * Rolagens menores que isso (px) se somam até passar dele: só então o header
+ * decide se some ou volta.
+ */
 const MIN_STEP = 6;
+
+/* O header só some depois de rolada esta fração da altura da tela. */
 const START_HIDING = 0.5;
+
+/* Com o mouse a menos disso (px) do topo da tela, o header volta. */
 const REVEAL_EDGE = 96;
+
 /* Quanto tempo sem rolar até o vidro do header voltar a desfocar. */
 const STILL_MS = 200;
 
@@ -25,7 +34,12 @@ function hasVisibleFocus(header: HTMLElement | null): boolean {
   }
 }
 
-export function useHeaderHidden(ref: RefObject<HTMLElement | null>, locked: boolean) {
+/*
+ * O header some ao rolar para baixo e volta ao rolar para cima, ao saltar
+ * para uma seção ou com o mouse perto do topo. Com um foco de teclado visível
+ * dentro dele, não some. Com `locked`, fica sempre à vista.
+ */
+export function useHeaderHidden(ref: RefObject<HTMLElement | null>, locked: boolean): boolean {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
