@@ -42,6 +42,11 @@ describe("getRouteSettings", () => {
     expect(getRouteSettings("/acomodacoes/villa-enseada", false, false).sections).not.toContain("screen");
   });
 
+  it("em redefinir senha (um formulário, sem rolagem nem animação) dá o ponteiro e a acessibilidade, como em minhas reservas", () => {
+    expect(getRouteSettings("/redefinir-senha").sections).toEqual(["pointer", "accessibility"]);
+    expect(getRouteSettings("/redefinir-senha").graphics).toEqual([]);
+  });
+
   it("volta à página inicial numa rota desconhecida", () => {
     expect(getRouteSettings("/nao-existe").label).toBe("Página inicial");
   });

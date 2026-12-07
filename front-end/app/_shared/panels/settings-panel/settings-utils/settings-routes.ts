@@ -95,9 +95,11 @@ const ROUTES = [
     graphics: [],
   },
   {
+    // Um formulário só, sem rolagem e sem animação: como em Minhas reservas,
+    // ficam o ponteiro e a acessibilidade (texto, contraste, foco servem aqui).
     match: (pathname: string) => pathname.startsWith(PAGES.resetPassword),
     label: "Redefinir senha",
-    sections: ["pointer"],
+    sections: ["pointer", "accessibility"],
     graphics: [],
   },
   {
