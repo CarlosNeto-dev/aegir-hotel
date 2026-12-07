@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const GUEST = { name: "Ana Souza", email: "ana@email.com", profile: "hospede" };
+const GUEST = { name: "Ana Souza", email: "ana@email.com" };
 
 const api = vi.hoisted(() => ({
   fetchAppearance: vi.fn(),

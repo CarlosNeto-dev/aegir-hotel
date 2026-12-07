@@ -8,7 +8,6 @@ import type { SessionUser } from "@/app/_shared/lib/api/endpoints/auth";
 export type Guest = {
   name: string;
   email: string;
-  profile: SessionUser["perfil"];
 };
 
 /*
@@ -16,7 +15,7 @@ export type Guest = {
  * função muda, e os componentes continuam lendo guest.name.
  */
 export function toGuest(user: SessionUser): Guest {
-  return { name: user.nome, email: user.email, profile: user.perfil };
+  return { name: user.nome, email: user.email };
 }
 
 /*

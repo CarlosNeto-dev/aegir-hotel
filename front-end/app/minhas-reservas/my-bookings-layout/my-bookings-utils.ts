@@ -5,8 +5,6 @@ export const STATUS_LABELS: Record<BookingStatus, string> = {
   PENDENTE: "Pendente",
   CONFIRMADA: "Confirmada",
   CANCELADA: "Cancelada",
-  CHECK_IN_REALIZADO: "Check-in realizado",
-  CHECK_OUT_REALIZADO: "Check-out realizado",
 };
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;

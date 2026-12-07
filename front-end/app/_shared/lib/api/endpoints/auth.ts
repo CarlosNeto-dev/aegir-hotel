@@ -3,7 +3,7 @@ import type { components } from "../core/schema";
 
 /*
  * O usuário como a API devolve em GET /api/auth/me. Só esta camada fala a
- * língua da API (nome, perfil); o AuthProvider converte para o Guest da tela.
+ * língua da API (nome); o AuthProvider converte para o Guest da tela.
  */
 export type SessionUser = components["schemas"]["Usuario"];
 

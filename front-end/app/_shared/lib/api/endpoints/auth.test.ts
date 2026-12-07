@@ -19,7 +19,6 @@ const USER = {
   id: "0b6f6f0e-0000-4000-8000-000000000001",
   nome: "Ana Lima",
   email: "ana@exemplo.com",
-  perfil: "CLIENTE",
   criado_em: "2026-12-01T10:00:00Z",
   atualizado_em: "2026-12-01T10:00:00Z",
 } as const;

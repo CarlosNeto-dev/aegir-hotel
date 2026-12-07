@@ -101,14 +101,22 @@ afterEach(() => {
   cleanup();
 });
 
+describe("MyBookingsMain booking statuses", () => {
+  it("shows the labels for every status supported by the API", () => {
+    renderBookings(["PENDENTE", "CONFIRMADA", "CANCELADA"]);
+
+    expect(screen.getByText("Pendente")).toBeTruthy();
+    expect(screen.getByText("Confirmada")).toBeTruthy();
+    expect(screen.getByText("Cancelada")).toBeTruthy();
+  });
+});
+
 describe("MyBookingsMain cancellation", () => {
   it("shows cancellation only for pending and confirmed bookings", () => {
     renderBookings([
       "PENDENTE",
       "CONFIRMADA",
       "CANCELADA",
-      "CHECK_IN_REALIZADO",
-      "CHECK_OUT_REALIZADO",
     ]);
 
     expect(screen.getAllByRole("button", { name: CANCEL_BUTTON_NAME })).toHaveLength(
