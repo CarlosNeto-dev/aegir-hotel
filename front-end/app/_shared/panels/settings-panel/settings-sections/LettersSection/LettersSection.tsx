@@ -7,10 +7,13 @@ import { useSettings } from "../../SettingsProvider/SettingsProvider";
 import { demoVideo } from "../../settings-utils/settings-options";
 import styles from "./LettersSection.module.scss";
 
+/*
+ * A seção Letras: o efeito das letras que somem, com o vídeo dele, e a
+ * fonte. Na TV não existe o efeito das letras: fica só a escolha da fonte.
+ */
 export default function LettersSection({ showVideos, tv = false }: { showVideos: boolean; tv?: boolean }) {
   const { settings, update } = useSettings();
 
-  // Na TV não existe o efeito das letras: fica só a escolha da fonte.
   if (tv) {
     return (
       <div className={styles.root}>

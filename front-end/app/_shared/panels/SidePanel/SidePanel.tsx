@@ -8,6 +8,10 @@ import { isTyping } from "@/app/_shared/lib/keyboard";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import styles from "./SidePanel.module.scss";
 
+/*
+ * Na TV, quantos ▶ fecham o painel e o tempo máximo entre um e outro para
+ * contarem como seguidos.
+ */
 const ARROW_LIMIT = 3;
 const ARROW_WINDOW_MS = 900;
 
@@ -20,6 +24,12 @@ type SidePanelProps = {
   children: ReactNode;
 };
 
+/*
+ * O painel que entra pela direita, o mesmo para o menu, os Ajustes e a
+ * conta. Ele abre quando o PanelProvider aponta para a sua camada (layer).
+ * Aberto, é um diálogo modal: o foco fica preso nele e começa no "Fechar"
+ * (useModalFocus).
+ */
 export default function SidePanel({
   layer,
   id,
@@ -30,12 +40,12 @@ export default function SidePanel({
 }: SidePanelProps) {
   const titleId = useId();
   const { layer: openLayer, close } = usePanels();
-  const isOpen = openLayer === layer;
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const arrows = useRef({ count: 0, last: 0 });
   const onTv = useTvMode();
+  const isOpen = openLayer === layer;
 
   useModalFocus({ open: isOpen, root: rootRef, panel: panelRef, initial: closeRef, onClose: close });
 

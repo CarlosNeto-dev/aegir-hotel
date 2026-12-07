@@ -4,6 +4,8 @@
 
 $gutter: 2.4rem;
 
+// Ao fechar, o painel só fica invisível depois dos 0.45s da saída; ao abrir
+// ([data-open]), aparece na hora.
 .root {
   position: fixed;
   inset: 0;

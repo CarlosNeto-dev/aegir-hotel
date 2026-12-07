@@ -9,6 +9,11 @@ type SettingSwitchProps = {
   onChange: (checked: boolean) => void;
 };
 
+/*
+ * Uma chave liga/desliga, com nome e resumo. É um checkbox com role="switch",
+ * para o leitor de tela dizer "ligado" ou "desligado". O data-keep-motion a
+ * deixa deslizar mesmo com menos movimento (_settings.scss).
+ */
 export default function SettingSwitch({
   label,
   summary,

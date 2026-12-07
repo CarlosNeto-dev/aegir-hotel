@@ -5,6 +5,10 @@ import SettingsButton from "../SettingsButton/SettingsButton";
 import ThemeToggle from "../ThemeToggle/ThemeToggle";
 import styles from "./SettingsCapsule.module.scss";
 
+/*
+ * A cápsula do canto, com o Tema e os Ajustes. Enquanto algum painel está
+ * aberto, ela some (data-layer).
+ */
 export default function SettingsCapsule() {
   const { layer } = usePanels();
 

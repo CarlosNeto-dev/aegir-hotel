@@ -6,11 +6,13 @@ import { useSettings } from "../../SettingsProvider/SettingsProvider";
 import { ACCESSIBILITY_SWITCHES } from "../../settings-utils/settings-options";
 import styles from "./AccessibilitySection.module.scss";
 
-// Na TV não tem moldura de teclado andando pela página: sai o "Foco reforçado".
+/* Na TV não tem moldura de teclado andando pela página: sai o "Foco reforçado". */
 const TV_HIDDEN = new Set<string>(["strongFocus"]);
 
+/* A seção Acessibilidade: o tamanho do texto e as chaves de contraste e foco. */
 export default function AccessibilitySection({ tv = false }: { tv?: boolean }) {
   const { settings, update } = useSettings();
+  const switches = ACCESSIBILITY_SWITCHES.filter((item) => !tv || !TV_HIDDEN.has(item.id));
 
   return (
     <div className={styles.root}>
@@ -20,7 +22,7 @@ export default function AccessibilitySection({ tv = false }: { tv?: boolean }) {
       />
 
       <div className={styles.switches}>
-        {ACCESSIBILITY_SWITCHES.filter((item) => !tv || !TV_HIDDEN.has(item.id)).map((item) => (
+        {switches.map((item) => (
           <SettingSwitch
             key={item.id}
             label={item.label}

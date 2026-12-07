@@ -23,7 +23,10 @@ import styles from "./SettingsPanel.module.scss";
 
 const SAVED_HERE = "As escolhas ficam salvas neste navegador.";
 
-/* Logado, a conta guarda quase tudo; o que depende da força do aparelho fica nele (useAccountSettings). */
+/*
+ * Logado, a conta guarda quase tudo; o que depende da força do aparelho fica
+ * nele (useAccountSettings).
+ */
 const SAVED_IN_ACCOUNT = "Salvas na sua conta. Rolagem, letras e velocidade ficam neste navegador.";
 
 /* A TV não mostra rolagem, letras nem velocidade: lá, a frase não fala delas. */
@@ -35,21 +38,28 @@ function savedWhere(signedIn: boolean, tv: boolean): string {
   return tv ? SAVED_IN_ACCOUNT_TV : SAVED_IN_ACCOUNT;
 }
 
+/* O número de cada seção sempre com dois dígitos: 01, 02... */
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
+/*
+ * O painel de Ajustes. Cada página mostra só as seções que mudam alguma
+ * coisa nela (getRouteSettings): na landing da TV não há rolagem, cursor nem
+ * rodapé, e ficam a fonte, o formato das fotos e a acessibilidade.
+ *
+ * Os vídeos de demonstração só entram depois que o painel abre pela
+ * primeira vez (hasOpened), e ficam depois disso.
+ */
 export default function SettingsPanel() {
   const baseId = useId();
   const { layer } = usePanels();
   const pathname = usePathname();
   const pointer = usePointerKind();
   const tv = useTvMode();
-  // Na landing da TV não há rolagem, cursor nem rodapé: ficam só os ajustes
-  // que mudam alguma coisa lá (fonte, formato das fotos e acessibilidade).
-  const route = getRouteSettings(pathname, tv);
   const { guest } = useAuth();
   const [hasOpened, setHasOpened] = useState(false);
+  const route = getRouteSettings(pathname, tv);
 
   useEffect(() => {
     if (layer === "settings") setHasOpened(true);
