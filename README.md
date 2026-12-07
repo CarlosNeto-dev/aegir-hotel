@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="front-end/public/brand/logo-dark.svg">
+    <img alt="Aegir: a hippocampus, half horse and half fish" src="front-end/public/brand/logo-light.svg" width="360">
+  </picture>
+</p>
+
 # 🏨 Aegir Hotel
 
 <p>

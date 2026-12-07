@@ -61,10 +61,11 @@ front-end/
 │   ├── photos/ (+ thumbs/)              # fotos do hotel e da ilha em .webp (e miniaturas)
 │   ├── photos-hd/                       # versões de 3840 px das fotos do hotel (página da suíte)
 │   ├── videos/settings/                 # vídeos de demonstração dos Ajustes (.webm + .mp4)
+│   ├── brand/                           # o logo (hipocampo + AEGIR), claro e escuro, usado pelo README da raiz
 │   └── scenes/                          # reservada para os .glb das cenas 3D (vazia por enquanto)
 └── app/
     ├── layout.tsx                       # raiz: fontes, <html lang="pt-BR">, scripts de tema + Ajustes, providers
-    ├── favicon.ico · apple-icon.png     # o ícone do site (Jörmungandr), lido pelo Next sozinho
+    ├── favicon.ico · apple-icon.png · icon.svg  # o ícone do site (um hipocampo), lido pelo Next sozinho
     ├── (landing)/                       # landing  →  /
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (landing normal ou da TV)
     │   ├── landing-layout/
