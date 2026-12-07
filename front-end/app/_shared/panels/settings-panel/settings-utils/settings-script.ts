@@ -29,7 +29,10 @@ const COLOR_IDS: readonly string[] = COLOR_OPTIONS.map((color) => color.id);
  *
  * Esta função e a applySettings chegam ao <head> por .toString(), dentro do
  * settingsScript. Por isso não usam nada importado: tudo chega pelos
- * argumentos.
+ * argumentos. E são escritas em JavaScript antigo (var, function, for,
+ * setAttribute, texto somado com +), como as do tvScript: uma TV velha que
+ * não entende uma sintaxe nova descarta o <script> inteiro, e nenhum Ajuste
+ * chega ao <html>. O teste em app/head-scripts.test.ts confere isso.
  */
 function readSettings(
   key: string,
@@ -37,7 +40,10 @@ function readSettings(
   presets: DevicePresets,
   colors: readonly string[],
 ): Settings {
-  let saved = null;
+  var saved = null;
+  var extra;
+  var result: Record<string, unknown> = {};
+  var name;
 
   try {
     saved = JSON.parse(localStorage.getItem(key) || "null");
@@ -52,20 +58,24 @@ function readSettings(
     // A barra de progresso saiu dos Ajustes: no computador o aside faz o papel dela.
     delete saved.progressBar;
     // Madeira, Areia e Terracota saíram: a cor salva volta para o padrão.
-    const colorKeys = ["cursorColor", "touchColor", "focusColor"];
-    for (let i = 0; i < colorKeys.length; i++) {
-      const name = colorKeys[i];
-      if (saved[name] && colors.indexOf(saved[name]) === -1) delete saved[name];
+    var colorKeys = ["cursorColor", "touchColor", "focusColor"];
+    for (var i = 0; i < colorKeys.length; i++) {
+      if (saved[colorKeys[i]] && colors.indexOf(saved[colorKeys[i]]) === -1) {
+        delete saved[colorKeys[i]];
+      }
     }
-    return Object.assign({}, defaults, saved);
+    extra = saved;
+  } else {
+    var device = navigator as Navigator & { deviceMemory?: number };
+    var cores = device.hardwareConcurrency || 8;
+    var memory = device.deviceMemory || 8;
+    extra = cores <= 4 || memory <= 4 ? presets.weak : presets.strong;
   }
 
-  const device = navigator as Navigator & { deviceMemory?: number };
-  const cores = device.hardwareConcurrency || 8;
-  const memory = device.deviceMemory || 8;
-  const weak = cores <= 4 || memory <= 4;
+  for (name in defaults) result[name] = defaults[name as keyof Settings];
+  for (name in extra) result[name] = extra[name];
 
-  return Object.assign({}, defaults, weak ? presets.weak : presets.strong);
+  return result as Settings;
 }
 
 /*
@@ -73,31 +83,42 @@ function readSettings(
  * o CSS lê. A cor de foco "Tinta" tira a variável, e vale a do CSS.
  */
 export function applySettings(settings: Settings): void {
-  const root = document.documentElement;
-  const flags = [
+  var root = document.documentElement;
+  var values: [string, string][] = [
+    ["cursor", settings.cursor],
+    ["touch", settings.touch],
+    ["focus", settings.focus],
+    ["text-size", settings.textSize],
+    ["speed", settings.speed],
+    ["photo-shape", settings.photoShape],
+    ["footer", settings.footer],
+    ["font", settings.font],
+  ];
+  var flags: [string, boolean][] = [
     ["letters", settings.letters],
     ["high-contrast", settings.highContrast],
     ["strong-focus", settings.strongFocus],
-  ] as const;
+  ];
 
-  root.dataset.cursor = settings.cursor;
-  root.dataset.touch = settings.touch;
-  root.dataset.focus = settings.focus;
-  root.dataset.textSize = settings.textSize;
-  root.dataset.speed = settings.speed;
-  root.dataset.photoShape = settings.photoShape;
-  root.dataset.footer = settings.footer;
-  root.dataset.font = settings.font;
+  for (var i = 0; i < values.length; i++) {
+    root.setAttribute("data-" + values[i][0], values[i][1]);
+  }
 
-  flags.forEach(([name, on]) => root.toggleAttribute(`data-${name}`, on));
+  for (var j = 0; j < flags.length; j++) {
+    if (flags[j][1]) {
+      root.setAttribute("data-" + flags[j][0], "");
+    } else {
+      root.removeAttribute("data-" + flags[j][0]);
+    }
+  }
 
-  root.style.setProperty("--cursor-color", `var(--color-${settings.cursorColor})`);
-  root.style.setProperty("--touch-color", `var(--color-${settings.touchColor})`);
+  root.style.setProperty("--cursor-color", "var(--color-" + settings.cursorColor + ")");
+  root.style.setProperty("--touch-color", "var(--color-" + settings.touchColor + ")");
 
   if (settings.focusColor === "ink") {
     root.style.removeProperty("--color-focus");
   } else {
-    root.style.setProperty("--color-focus", `var(--color-${settings.focusColor})`);
+    root.style.setProperty("--color-focus", "var(--color-" + settings.focusColor + ")");
   }
 }
 

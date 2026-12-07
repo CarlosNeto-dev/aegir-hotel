@@ -147,6 +147,35 @@ describe("applySettings", () => {
     expect(style.getPropertyValue("--color-focus")).toBe("var(--color-sea)");
   });
 
+  it("usa os mesmos nomes de atributo que o CSS lê", () => {
+    applySettings(DEFAULT_SETTINGS);
+    const root = document.documentElement;
+
+    expect(root.getAttribute("data-cursor")).toBe(DEFAULT_SETTINGS.cursor);
+    expect(root.getAttribute("data-touch")).toBe(DEFAULT_SETTINGS.touch);
+    expect(root.getAttribute("data-focus")).toBe(DEFAULT_SETTINGS.focus);
+    expect(root.getAttribute("data-text-size")).toBe(DEFAULT_SETTINGS.textSize);
+    expect(root.getAttribute("data-speed")).toBe(DEFAULT_SETTINGS.speed);
+    expect(root.getAttribute("data-photo-shape")).toBe(DEFAULT_SETTINGS.photoShape);
+    expect(root.getAttribute("data-footer")).toBe(DEFAULT_SETTINGS.footer);
+    expect(root.getAttribute("data-font")).toBe(DEFAULT_SETTINGS.font);
+  });
+
+  it("liga e desliga cada chave sem valor (letras, contraste, foco forte)", () => {
+    const on = { ...custom, letters: true, highContrast: true, strongFocus: true };
+    const root = document.documentElement;
+
+    applySettings(on);
+    expect(root.hasAttribute("data-letters")).toBe(true);
+    expect(root.hasAttribute("data-high-contrast")).toBe(true);
+    expect(root.hasAttribute("data-strong-focus")).toBe(true);
+
+    applySettings({ ...on, letters: false, highContrast: false, strongFocus: false });
+    expect(root.hasAttribute("data-letters")).toBe(false);
+    expect(root.hasAttribute("data-high-contrast")).toBe(false);
+    expect(root.hasAttribute("data-strong-focus")).toBe(false);
+  });
+
   it('remove a cor de foco própria quando ela volta a ser "Tinta"', () => {
     applySettings(custom);
     applySettings({ ...custom, focusColor: "ink" });
