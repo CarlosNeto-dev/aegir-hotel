@@ -39,21 +39,36 @@ type CompareSectionProps = {
 type Mode = "pin" | "carousel" | "grid";
 
 const LESS_MOTION = "(prefers-reduced-motion: reduce)";
+
+/* O título da seção, que também dá nome ao carrossel para o leitor de tela. */
 const TITLE: readonly [string, string] = ["Compare as ", "suítes."];
+
 /* Até aqui, celular: carrossel nativo em vez da cena presa. */
 const PHONE_MAX = 720;
+
 /* Folga entre o header flutuante e o cabeçalho da cena presa (px). */
 const HEADER_GAP = 24;
-/* O cartão em foco sobe 10 px; nos outros só a foto esmaece, e o texto fica legível para comparar. */
+
+/*
+ * O cartão em foco sobe LIFT px; nos outros só a foto esmaece (até a
+ * opacidade PHOTO_DIM), e o texto fica legível para comparar.
+ */
 const LIFT = 10;
+
+const PHOTO_DIM = 0.72;
+
 /* Cada cartão anda meio passo da régua (sceneRun): a fila é leve e lida rápido. */
 const CARD_STEP = 0.5;
-const PHOTO_DIM = 0.72;
+
 /* Tela larga e baixa (a 2560 x 1077): o cabeçalho vira uma coluna à esquerda da fila. */
 const WIDE_MIN = 1800;
+
 const WIDE_RATIO = 2;
+
 /* No pin a foto ocupa a altura que sobra, mas não vira uma faixa: no máximo 2,6 : 1. */
 const THUMB_RATIO = 2.6;
+
+/* Espera o redimensionamento parar por este tempo antes de decidir se remonta a fila. */
 const RESIZE_MS = 200;
 
 /* "01", "02": o número de cada cartão e do contador. */
@@ -130,7 +145,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
           return !checkThumbs || thumb.offsetHeight * THUMB_RATIO >= thumb.offsetWidth - 1;
         });
 
-      // A escala dos cartões (--cp-u) sobe até 1vw enquanto o cartão inteiro cabe e a foto não vira faixa.
+      /* A escala dos cartões (--cp-u) sobe até 1vw enquanto o cartão inteiro cabe e a foto não vira faixa. */
       const fitUnit = () => {
         section.style.removeProperty("--cp-u");
         const width = window.innerWidth;
@@ -162,7 +177,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
         put(good);
       };
 
-      // Quanto a fila anda: do 1º cartão na margem esquerda ao último na direita.
+      /* Quanto a fila anda: do 1º cartão na margem esquerda ao último na direita. */
       const distance = () => {
         const last = slots[total - 1];
         if (!last) return 0;
@@ -170,10 +185,10 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
         return Math.max(0, last.offsetLeft + last.offsetWidth + padRight - stage.clientWidth);
       };
 
-      // Um passo da régua por cartão que a fila traz ao foco.
+      /* Um passo da régua por cartão que a fila traz ao foco. */
       const pinLength = () => sceneRun(Math.max(1, total - 1) * CARD_STEP);
 
-      // Antes de cada medição do ScrollTrigger: a escala e a altura da seção (tela + percurso).
+      /* Antes de cada medição do ScrollTrigger: a escala e a altura da seção (tela + percurso). */
       const setRun = () => {
         if (mode !== "pin") return;
         setTop();
@@ -181,7 +196,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
         section.style.setProperty("--cp-run", `${pinLength()}px`);
       };
 
-      // O foco anda com a fila: em 0 é o 1º cartão, em 1 o último.
+      /* O foco anda com a fila: em 0 é o 1º cartão, em 1 o último. */
       const focusAt = (progress: number) => {
         const position = progress * (total - 1);
         cards.forEach((card, index) => {
@@ -211,13 +226,13 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
           scrollTrigger: {
             trigger: section,
             start: "top top",
-            // O fim é o fim do sticky: dali em diante a seção desce junto com a página.
+            /* O fim é o fim do sticky: dali em diante a seção desce junto com a página. */
             end: "bottom bottom",
             scrub: 0.6,
             invalidateOnRefresh: true,
             onRefresh: () => focusAt(scene ? scene.progress() : 0),
           },
-          // O GSAP já chama onUpdate durante o gsap.to(), antes de scene receber o tween.
+          /* O GSAP já chama onUpdate durante o gsap.to(), antes de scene receber o tween. */
           onUpdate: () => focusAt(scene ? scene.progress() : 0),
         });
         focusAt(0);
@@ -240,7 +255,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
         gsap.set(thumbs, { clearProps: "opacity" });
       };
 
-      // Tab num cartão fora da tela: a página desliza até a posição da cena que mostra o cartão.
+      /* Tab num cartão fora da tela: a página desliza até a posição da cena que mostra o cartão. */
       const onFocusIn = (event: FocusEvent) => {
         const trigger = scene?.scrollTrigger;
         const target = event.target;
@@ -270,7 +285,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
             best = index;
           }
         });
-        // No fim da rolagem, o último é o ativo (ele pode não encostar à esquerda).
+        /* No fim da rolagem, o último é o ativo (ele pode não encostar à esquerda). */
         return left >= track.scrollWidth - track.clientWidth - 2 ? total - 1 : best;
       };
 
@@ -296,7 +311,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
         pending = -1;
       };
 
-      // Toques rápidos somam: o próximo passo parte do destino do anterior, sem esperar a rolagem.
+      /* Toques rápidos somam: o próximo passo parte do destino do anterior, sem esperar a rolagem. */
       const step = (delta: number, moveFocus: boolean) => {
         const from = pending >= 0 ? pending : Math.max(0, activeIndex);
         const index = clamp(from + delta, 0, total - 1);
@@ -362,7 +377,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
         }
       };
 
-      // Mudou a largura (ou a altura, fora do carrossel: o pin pode deixar de caber)? Monta de novo.
+      /* Mudou a largura (ou a altura, fora do carrossel: o pin pode deixar de caber)? Monta de novo. */
       const onResize = () => {
         window.clearTimeout(resizeTimer);
         resizeTimer = window.setTimeout(() => {
@@ -379,7 +394,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
       };
 
       if (total > 0) apply();
-      // A altura desta seção mudou (cartões, pin): os gatilhos de baixo medem de novo, na ordem da página.
+      /* A altura desta seção mudou (cartões, pin): os gatilhos de baixo medem de novo, na ordem da página. */
       ScrollTrigger.sort();
       ScrollTrigger.refresh();
 

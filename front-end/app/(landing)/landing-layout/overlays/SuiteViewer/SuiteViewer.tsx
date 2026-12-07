@@ -29,12 +29,35 @@ type SuiteViewerProps = {
   onClose: () => void;
 };
 
+/* As três abas de detalhe; a de tecnologia só aparece se a suíte tiver o que listar. */
 type TabId = "suite" | "tecnologia" | "saber";
 
+/* Uma aba da fila. count mostra quantas fotos o ambiente tem. */
 type TabItem = { id: string; label: string; count?: number };
 
+/* A mesma fila de abas serve aos ambientes das fotos e às abas de detalhe. */
+type TabsProps = {
+  label: string;
+  items: readonly TabItem[];
+  value: string;
+  idPrefix: string;
+  controls: (id: string) => string;
+  className: string;
+  tabClassName: string;
+  onSelect: (id: string) => void;
+};
+
+/* O id da aba de ambientes que mostra todas as fotos. */
 const ALL = "todas";
+
+/* O arrasto lateral mínimo (px) para o toque trocar de foto. */
 const SWIPE_PX = 44;
+
+/*
+ * O aviso do leitor de tela troca em dois passos: primeiro fica vazio, e o
+ * texto novo só entra depois deste tempo. Assim um aviso igual ao anterior
+ * também é uma mudança.
+ */
 const SAY_DELAY_MS = 80;
 
 /* O nome de cada ambiente das fotos (o `room` de suite-details.ts). */
@@ -47,6 +70,7 @@ const ROOMS: Record<string, string> = {
   exterior: "Exterior",
 };
 
+/* Os textos fixos do visualizador, num lugar só. */
 const TEXT = {
   eyebrow: "Suíte em detalhe",
   close: "Fechar",
@@ -70,12 +94,16 @@ const TEXT = {
   book: "Reservar esta suíte",
 } as const;
 
+/* O tamanho da foto no visualizador (o mesmo `sizes` das duas PhotoFragment). */
+const VIEW_SIZES = "(min-width: 1100px) 60vw, 100vw";
+
+/* As fotos já pedidas nesta visita: cada uma é pedida uma vez só. */
+const warmed = new Set<string>();
+
+/* O índice dentro da lista, dando a volta nas pontas (-1 vira o último). */
 function wrap(index: number, length: number): number {
   return ((index % length) + length) % length;
 }
-
-/* O tamanho da foto no visualizador (o mesmo `sizes` das duas PhotoFragment). */
-const VIEW_SIZES = "(min-width: 1100px) 60vw, 100vw";
 
 /* As fotos de um ambiente (ou todas, se o ambiente não tiver nenhuma). */
 function shotsOf(suite: SuiteView | null | undefined, room: string): SuiteView["photos"] {
@@ -83,9 +111,6 @@ function shotsOf(suite: SuiteView | null | undefined, room: string): SuiteView["
   const inRoom = room === ALL ? all : all.filter((photo) => photo.room === room);
   return inRoom.length > 0 ? inRoom : all;
 }
-
-/* As fotos já pedidas nesta visita: cada uma é pedida uma vez só. */
-const warmed = new Set<string>();
 
 /*
  * Pede a foto ao navegador antes de ela entrar na tela, no mesmo tamanho que
@@ -114,10 +139,12 @@ function warm(src: string): void {
   image.src = props.src;
 }
 
+/* O nome de um ambiente na tela; um ambiente fora de ROOMS mostra o próprio código, com maiúscula. */
 function roomName(room: string): string {
   return room ? (ROOMS[room] ?? capitalize(room)) : "";
 }
 
+/* "1 foto", "3 fotos": o número de fotos que o leitor de tela ouve em cada aba. */
 function photoCount(count: number): string {
   return count === 1 ? "1 foto" : `${count} fotos`;
 }
@@ -135,16 +162,7 @@ function Tabs({
   className,
   tabClassName,
   onSelect,
-}: {
-  label: string;
-  items: readonly TabItem[];
-  value: string;
-  idPrefix: string;
-  controls: (id: string) => string;
-  className: string;
-  tabClassName: string;
-  onSelect: (id: string) => void;
-}) {
+}: TabsProps) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -199,6 +217,7 @@ function Tabs({
   );
 }
 
+/* Um bloco de uma aba de detalhe, com o título opcional em cima. */
 function Block({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <div className={styles.block}>
@@ -208,6 +227,7 @@ function Block({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
+/* Uma lista simples de textos, no estilo de lista do visualizador. */
 function Bullets({ items }: { items: readonly string[] }) {
   return (
     <ul className={styles.list}>
@@ -246,14 +266,16 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
 
   const open = code !== null;
 
-  // Fechado, o conteúdo fica o da última suíte, para a saída não piscar vazia.
+  /* Fechado, o conteúdo fica o da última suíte, para a saída não piscar vazia. */
   if (code !== null && code !== shownCode) setShownCode(code);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) setTab("suite");
   }
-  // Trocar de suíte com o visualizador aberto: a foto da anterior fica por
-  // baixo até a nova chegar, e a nova entra pela luz (como entre fotos).
+  /*
+   * Trocar de suíte com o visualizador aberto: a foto da anterior fica por
+   * baixo até a nova chegar, e a nova entra pela luz (como entre fotos).
+   */
   if (shownCode !== seenCode) {
     const before = shotsOf(suites.find((item) => item.code === seenCode), room);
     const beforeSrc = before.length > 0 ? before[wrap(photoAt, before.length)].src : null;
@@ -282,13 +304,15 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
 
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
 
-  // As capas de todas as suítes baixam junto com a página (a tela de
-  // carregamento espera o catálogo): abrir ou trocar de suíte não pisca.
+  /*
+   * As capas de todas as suítes baixam junto com a página (a tela de
+   * carregamento espera o catálogo): abrir ou trocar de suíte não pisca.
+   */
   useEffect(() => {
     suites.forEach((item) => item.photos[0] && warm(item.photos[0].src));
   }, [suites]);
 
-  // Aberta, as outras fotos desta suíte também vêm antes do clique.
+  /* Aberta, as outras fotos desta suíte também vêm antes do clique. */
   useEffect(() => {
     if (!open) return;
     suites.find((item) => item.code === shownCode)?.photos.forEach((photo) => warm(photo.src));
@@ -298,19 +322,13 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
 
   if (!host) return null;
 
-  const say = (text: string) => {
-    window.clearTimeout(sayTimer.current);
-    setStatus("");
-    sayTimer.current = window.setTimeout(() => setStatus(text), SAY_DELAY_MS);
-  };
-
   const all = suite?.photos ?? [];
   const roomOrder = [...new Set(all.map((photo) => photo.room).filter(Boolean))];
   const shots = shotsOf(suite, room);
   const shotAt = shots.length > 0 ? wrap(photoAt, shots.length) : 0;
   const shot = shots[shotAt];
   const badge = shot ? roomName(shot.room) : "";
-  // A foto nova espera escondida (a velha à vista) até chegar; aí a luz passa.
+  /* A foto nova espera escondida (a velha à vista) até chegar; aí a luz passa. */
   const entering = !leaving ? "" : loaded === shot?.src ? styles.light : styles.waiting;
 
   const roomTabs: TabItem[] = [
@@ -328,6 +346,27 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
     { id: "saber", label: "Para saber" },
   ];
   const activeTab = detailTabs.some((item) => item.id === tab) ? tab : "suite";
+
+  const before = at === -1 ? null : suites[wrap(at - 1, suites.length)];
+  const after = at === -1 ? null : suites[wrap(at + 1, suites.length)];
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const shard = details?.shard ?? shardFor(Math.max(at, 0));
+  const alt = suite ? (badge ? `${suite.name}: ${badge.toLowerCase()}` : suite.name) : "";
+  const stayRows = details
+    ? [
+        ...(details.adultsOnly ? [["Crianças", "Só para adultos"] as const] : []),
+        ...(details.facts.some(([label]) => label === "Unidades")
+          ? []
+          : [["Unidades", String(details.units)] as const]),
+      ]
+    : [];
+
+  /* Avisa o leitor de tela (a região role="status"), em dois passos (ver SAY_DELAY_MS). */
+  const say = (text: string) => {
+    window.clearTimeout(sayTimer.current);
+    setStatus("");
+    sayTimer.current = window.setTimeout(() => setStatus(text), SAY_DELAY_MS);
+  };
 
   const showPhoto = (index: number, nextRoom = room) => {
     if (!suite || !shot) return;
@@ -350,7 +389,7 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
 
   const selectRoom = (id: string) => {
     if (id === room || !shot) return;
-    // Voltar para "Todas" continua na foto que estava na tela.
+    /* Voltar para "Todas" continua na foto que estava na tela. */
     const list = id === ALL ? all : all.filter((photo) => photo.room === id);
     const same = list.indexOf(shot);
     const next = same === -1 ? 0 : same;
@@ -388,21 +427,7 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
     stepPhoto(dx < 0 ? 1 : -1);
   };
 
-  const before = at === -1 ? null : suites[wrap(at - 1, suites.length)];
-  const after = at === -1 ? null : suites[wrap(at + 1, suites.length)];
-  const pad = (value: number) => String(value).padStart(2, "0");
-  const shard = details?.shard ?? shardFor(Math.max(at, 0));
-  const alt = suite ? (badge ? `${suite.name}: ${badge.toLowerCase()}` : suite.name) : "";
-  const stayRows = details
-    ? [
-        ...(details.adultsOnly ? [["Crianças", "Só para adultos"] as const] : []),
-        ...(details.facts.some(([label]) => label === "Unidades")
-          ? []
-          : [["Unidades", String(details.units)] as const]),
-      ]
-    : [];
-
-  /* O conteúdo de uma aba de detalhe (a de agora, ou a que está saindo). */
+  /* O conteúdo de uma aba de detalhe. */
   const paneContent = (id: TabId) =>
     suite && (
       <>
