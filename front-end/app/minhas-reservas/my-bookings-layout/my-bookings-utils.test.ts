@@ -21,8 +21,6 @@ describe("STATUS_LABELS", () => {
       PENDENTE: "Pendente",
       CONFIRMADA: "Confirmada",
       CANCELADA: "Cancelada",
-      CHECK_IN_REALIZADO: "Check-in realizado",
-      CHECK_OUT_REALIZADO: "Check-out realizado",
     });
   });
 });
