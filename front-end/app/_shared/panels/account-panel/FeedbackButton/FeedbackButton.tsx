@@ -18,7 +18,9 @@ type FeedbackButtonProps = {
  * check se desenha. Os dois rótulos ocupam a mesma célula, então a largura
  * não muda; o que não vale fica fora da leitura. Embaixo, a linha de status
  * (role="status") já nasce no DOM, para o leitor de tela pegar o texto.
- * aria-disabled (e não disabled): o botão não perde o foco.
+ * aria-disabled (e não disabled): o botão não perde o foco. Quando a luz
+ * acende, o raio do canto vira metade da altura medida, para o traço seguir
+ * a pílula.
  */
 export default function FeedbackButton({ phase, label, busyLabel, status, showStatus }: FeedbackButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -30,7 +32,6 @@ export default function FeedbackButton({ phase, label, busyLabel, status, showSt
     if (phase !== "busy" || !button) return;
     const timer = window.setTimeout(() => {
       button.dataset.light = lessMotion() ? "still" : "moving";
-      // O raio do canto é metade da altura: o traço segue a pílula.
       const light = lightRef.current;
       const radius = light?.ownerSVGElement?.getBoundingClientRect().height ?? 0;
       if (light && radius > 0) {

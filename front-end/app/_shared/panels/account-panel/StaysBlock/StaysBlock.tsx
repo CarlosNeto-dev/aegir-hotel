@@ -13,7 +13,7 @@ type StaysBlockProps = {
   onExplore: () => void;
 };
 
-// As fotos da pilha são pequenas: no máximo 10rem de largura na TV.
+/* As fotos da pilha são pequenas: no máximo 10rem de largura na TV. */
 const PHOTO_SIZES = "(min-width: 2560px) 13rem, 8rem";
 
 /*

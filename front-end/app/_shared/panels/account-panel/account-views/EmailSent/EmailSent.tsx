@@ -6,6 +6,7 @@ import styles from "./EmailSent.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
+/* O envelope no topo da mensagem. Decorativo: o texto ao lado já diz tudo. */
 function IconMail() {
   return (
     <svg
@@ -21,6 +22,10 @@ function IconMail() {
   );
 }
 
+/*
+ * Depois do "Esqueci a senha". A frase não confirma que a conta existe,
+ * como a API, que responde igual para qualquer e-mail.
+ */
 export default function EmailSent({ onNavigate }: ViewProps) {
   return (
     <div className={styles.root}>

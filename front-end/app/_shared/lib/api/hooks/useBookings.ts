@@ -23,6 +23,7 @@ type BookingsState = {
   moreError: boolean;
 };
 
+/* O estado e as ações da lista: tentar de novo, carregar mais e cancelar. */
 export type BookingsResult = BookingsState & {
   hasMore: boolean;
   retry: () => void;
@@ -53,6 +54,11 @@ function appendNew(current: Booking[], page: Booking[]): Booking[] {
  * entrar com a página aberta, busca de novo do começo. `generation` descarta
  * respostas que chegam depois dessa troca, para uma conta nunca ver as
  * reservas da outra.
+ *
+ * `keepList` marca a recarga depois de um 404/409 no cancelamento: ela é
+ * silenciosa, e os cards ficam na tela, com o aviso e o foco. `busy` barra o
+ * segundo clique em "Carregar mais" que chega antes de o botão ficar
+ * desabilitado.
  */
 export function useBookings(): BookingsResult {
   const { guest } = useAuth();
@@ -66,7 +72,6 @@ export function useBookings(): BookingsResult {
   useEffect(() => {
     const current = ++generation.current;
     busy.current = false;
-    // Recarga depois de um 404/409: os cards ficam na tela, com o aviso e o foco.
     const quiet = keepList.current;
     keepList.current = false;
 
@@ -88,7 +93,6 @@ export function useBookings(): BookingsResult {
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
-  // `busy` barra o segundo clique que chega antes de o botão ficar desabilitado.
   const loadMore = useCallback(() => {
     const cursor = state.nextCursor;
     if (!cursor || busy.current) return;

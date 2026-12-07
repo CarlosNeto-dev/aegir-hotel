@@ -7,7 +7,7 @@ import styles from "./MilosClock.module.scss";
 const SECOND = 1_000;
 const DAY_MINUTES = 24 * 60;
 
-// Perto disso de uma ponta, a hora do sol encostaria no "00h" ou no "24h": a ponta sai.
+/* Perto disso de uma ponta, a hora do sol encostaria no "00h" ou no "24h": a ponta sai. */
 const EDGE_ROOM = 0.18 * DAY_MINUTES;
 
 /* Um ponto da linha (minutos do dia) como porcentagem da largura. */
@@ -29,7 +29,9 @@ function nextDay(day: string): string {
  *
  * Olha o relógio a cada segundo, mas só redesenha quando o minuto muda. Um
  * timer de 60 s escorregaria: depois de o computador dormir, ou com a aba
- * estrangulada, a tela ficaria até um minuto atrasada.
+ * estrangulada, a tela ficaria até um minuto atrasada. Ao abrir, o relógio
+ * volta logo para a hora de agora. Depois do pôr, o próximo nascer é o de
+ * amanhã.
  */
 export default function MilosClock({ active }: { active: boolean }) {
   const [now, setNow] = useState(() => new Date());
@@ -40,7 +42,6 @@ export default function MilosClock({ active }: { active: boolean }) {
     const minuteOf = (date: Date) => Math.floor(date.getTime() / 60_000);
     const tick = () => setNow((shown) => (minuteOf(shown) === minuteOf(new Date()) ? shown : new Date()));
 
-    // Ao abrir, a hora volta a ser a de agora.
     tick();
     const interval = setInterval(tick, SECOND);
     return () => clearInterval(interval);
@@ -49,8 +50,6 @@ export default function MilosClock({ active }: { active: boolean }) {
   const { day, minutes, dayLabel } = milosNow(now);
   const { sunrise, sunset } = sunTimes(day);
   const daylight = minutes >= sunrise && minutes < sunset;
-
-  // Depois do pôr, o próximo nascer é o de amanhã.
   const nextSunrise = minutes >= sunset ? sunTimes(nextDay(day)).sunrise : sunrise;
   const time = clockText(minutes);
   const sun = daylight ? `luz até ${clockText(sunset)}` : `o sol nasce às ${clockText(nextSunrise)}`;

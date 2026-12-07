@@ -18,6 +18,7 @@ import { thumbSrc } from "@/app/_shared/lib/data/photo-paths";
 import { checkUpload, shrinkPhoto, UPLOAD_HINT, UPLOAD_LIMITS } from "../account-utils/photo-upload";
 import styles from "./ProfilePicker.module.scss";
 
+/* Qual imagem a escolha troca: a capa ou a foto de perfil. */
 export type PickerMode = "cover" | "avatar";
 
 type ProfilePickerProps = {
@@ -64,6 +65,7 @@ function changeFor(mode: PickerMode, value: string): ProfileChange {
     : { avatar: { kind: "initials" } };
 }
 
+/* A seta de envio da opção "Enviar sua foto", decorativa. */
 function IconUpload() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -94,13 +96,17 @@ export default function ProfilePicker({ mode, guest, profile, onChange, onClose 
     titleRef.current?.focus();
   }, [mode]);
 
-  // A escolha aparece na hora; se a API recusar, ela volta e o aviso explica.
+  /* A escolha aparece na hora; se a API recusar, ela volta e o aviso explica. */
   async function choose(next: string, origin: Element | null) {
     setError(null);
     const failure = await onChange(changeFor(mode, next), origin);
     if (failure) setError(FAILURES[failure]);
   }
 
+  /*
+   * Checa, reduz e envia a foto escolhida. O input volta a vazio na hora:
+   * sem isso, escolher o mesmo arquivo de novo não dispararia o change.
+   */
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const origin = input.closest("label");
@@ -128,6 +134,7 @@ export default function ProfilePicker({ mode, guest, profile, onChange, onClose 
     }
   }
 
+  /* O "Voltar" (Esc, ou o do controle da TV) fecha só a escolha, não o painel. */
   function handleKeyDown(event: KeyboardEvent) {
     if (!isBackKey(event.nativeEvent)) return;
     event.preventDefault();
@@ -135,6 +142,7 @@ export default function ProfilePicker({ mode, guest, profile, onChange, onClose 
     onClose();
   }
 
+  /* Um rádio do grupo, marcado quando é a escolha atual. */
   function radio(optionValue: string, label: string) {
     return (
       <input

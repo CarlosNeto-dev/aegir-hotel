@@ -30,7 +30,8 @@ const NUDGE: Keyframe[] = [
 
 /*
  * Um campo da conta (painel e /redefinir-senha). O erro fica logo abaixo do
- * campo e é lido junto com ele (aria-describedby, erro antes da ajuda).
+ * campo e é lido junto com ele (aria-describedby, erro antes da ajuda). Com
+ * menos movimento, o campo recusado não desliza: fica só a cor e a frase.
  */
 export default function AccountField({
   name,
@@ -51,14 +52,13 @@ export default function AccountField({
   onInput,
 }: AccountFieldProps) {
   const inputId = useId();
+  const [visible, setVisible] = useState(false);
+  const controlRef = useRef<HTMLDivElement>(null);
   const helpId = `${inputId}-help`;
   const errorId = `${inputId}-error`;
   const isPassword = type === "password";
-  const [visible, setVisible] = useState(false);
-  const controlRef = useRef<HTMLDivElement>(null);
   const describedBy = [error && errorId, help && helpId].filter(Boolean).join(" ");
 
-  // Com menos movimento, o campo não desliza: fica só a cor e a frase.
   useEffect(() => {
     const control = controlRef.current;
     if (!nudge || !control || typeof control.animate !== "function" || prefersLessMotion()) return;

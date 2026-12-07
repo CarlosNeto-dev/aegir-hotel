@@ -8,6 +8,12 @@ import type { AccountView } from "./account-views";
  */
 export type TurnKind = "forward" | "back" | "fade";
 
+/* Uma cópia do painel e onde cada parte rolada dele estava (a cópia nasce no topo). */
+export type PanelSnapshot = {
+  copy: HTMLElement;
+  scrolled: readonly (readonly [index: number, top: number])[];
+};
+
 /*
  * A ordem das telas: Entrar é a primeira; Criar conta e Esqueci a senha vêm
  * depois dela; E-mail enviado vem depois de Esqueci a senha. A tela de quem
@@ -54,17 +60,12 @@ export function turnKind(from: AccountView, to: AccountView, lessMotion: boolean
   return end > start ? "forward" : "back";
 }
 
-/* Uma cópia do painel e onde cada parte rolada dele estava (a cópia nasce no topo). */
-export type PanelSnapshot = {
-  copy: HTMLElement;
-  scrolled: readonly (readonly [index: number, top: number])[];
-};
-
 /*
  * Uma cópia parada do painel de agora (título, corpo e botões), com o que já
  * foi digitado, para ficar por cima do novo enquanto a luz passa. Sem ids e
  * sem papel de diálogo, para não repetir os do painel de verdade, e inerte:
- * ninguém clica nem lê a cópia.
+ * ninguém clica nem lê a cópia. Sem sombra também: a do painel de verdade já
+ * está embaixo, e a da cópia passaria da borda do painel.
  */
 export function snapshotPanel(panel: HTMLElement): PanelSnapshot {
   const copy = panel.cloneNode(true) as HTMLElement;
@@ -78,7 +79,6 @@ export function snapshotPanel(panel: HTMLElement): PanelSnapshot {
   copy.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
   copy.inert = true;
   copy.setAttribute("aria-hidden", "true");
-  // Sem sombra: a do painel de verdade já está embaixo, e a da cópia passaria da borda do painel.
   copy.style.pointerEvents = "none";
   copy.style.boxShadow = "none";
 

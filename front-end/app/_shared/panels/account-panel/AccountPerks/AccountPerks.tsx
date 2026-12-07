@@ -3,7 +3,10 @@ import styles from "./AccountPerks.module.scss";
 
 export type PerkIcon = "calendar" | "key" | "person" | "clock" | "mail";
 
+/* Um item da lista: o ícone e a frase. */
 export type Perk = { icon: PerkIcon; text: string };
+
+type AccountPerksProps = { kicker: string; items: readonly Perk[] };
 
 /* Os desenhos de traço fino, no mesmo traço dos outros ícones do painel. */
 const ICONS: Record<PerkIcon, ReactNode> = {
@@ -38,8 +41,6 @@ const ICONS: Record<PerkIcon, ReactNode> = {
     </>
   ),
 };
-
-type AccountPerksProps = { kicker: string; items: readonly Perk[] };
 
 /*
  * Uma lista curta com ícones, no lugar da foto (protótipo v4): o que a conta

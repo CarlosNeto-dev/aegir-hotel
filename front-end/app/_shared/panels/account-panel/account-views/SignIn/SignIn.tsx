@@ -66,6 +66,10 @@ function focusFirstError(form: HTMLFormElement, errors: SignInErrors): void {
   if (input instanceof HTMLInputElement) input.focus();
 }
 
+/*
+ * O Entrar. A checagem local (e-mail e senha vazia) roda só no envio; o
+ * resto quem decide é a API. O formulário usa noValidate, como o cadastro.
+ */
 export default function SignIn({ onNavigate, onHold, initialEmail }: ViewProps) {
   const { signIn } = useAuth();
   const [phase, setPhase] = useState<FeedbackPhase>("idle");

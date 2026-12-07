@@ -20,6 +20,7 @@ import SignIn from "../account-views/SignIn/SignIn";
 import SignUp from "../account-views/SignUp/SignUp";
 import styles from "./AccountPanel.module.scss";
 
+/* As telas que o painel escolhe: a de quem entrou vem sozinha da sessão. */
 type GuestView = Exclude<AccountView, "signedIn">;
 
 const SESSION_ENDED = "Sua sessão terminou. Entre de novo para continuar.";
@@ -41,6 +42,17 @@ function panelOf(root: HTMLElement | null): HTMLElement | null {
   return root?.closest<HTMLElement>('[role="dialog"]') ?? null;
 }
 
+/*
+ * O painel da conta: as telas de visitante (Entrar, Criar conta, Esqueci a
+ * senha, E-mail enviado) e a de quem entrou.
+ *
+ * Quando a sessão de quem estava logado termina (o AuthProvider conta), o
+ * painel abre o Entrar com o aviso. O AuthProvider fica fora do
+ * PanelProvider, por isso a ponte é aqui.
+ *
+ * A troca de tela roda num useLayoutEffect: a tela nova já está no DOM, antes
+ * da pintura, e a cópia do painel velho entra por cima para a troca começar.
+ */
 export default function AccountPanel() {
   const { layer, requestedAccountView, consumeAccountView, open } = usePanels();
   const { guest, signOut, sessionEndings } = useAuth();
@@ -54,8 +66,11 @@ export default function AccountPanel() {
   const turn = useRef<{ snapshot: PanelSnapshot; kind: TurnKind } | null>(null);
   const turnsInFlight = useRef(new Set<() => void>());
   const navigated = useRef(false);
-  const view: AccountView =
-    requestedGuestView ?? (guest ? "signedIn" : guestView);
+  const view = requestedGuestView ?? (guest ? "signedIn" : guestView);
+  const title =
+    view === "signedIn"
+      ? `Olá, ${firstName(guest?.name ?? "")}`
+      : ACCOUNT_VIEWS[view].title;
 
   useEffect(() => {
     if (!isOpen) {
@@ -75,9 +90,6 @@ export default function AccountPanel() {
     }
   }, [isOpen, requestedAccountView, consumeAccountView]);
 
-  // A sessão de quem estava logado terminou (o AuthProvider conta): abre o
-  // Entrar com o aviso. O AuthProvider fica fora do PanelProvider, por isso a
-  // ponte é aqui.
   useEffect(() => {
     if (sessionEndings === 0) return;
     navigated.current = true;
@@ -88,7 +100,6 @@ export default function AccountPanel() {
     open("account");
   }, [sessionEndings, consumeAccountView, open]);
 
-  // A tela nova já está no DOM, antes da pintura: a cópia do painel velho entra por cima e a troca começa.
   useLayoutEffect(() => {
     const job = turn.current;
     turn.current = null;
@@ -109,7 +120,10 @@ export default function AccountPanel() {
     if (rootRef.current) focusTarget(rootRef.current)?.focus();
   }, [view]);
 
-  /* Antes de trocar de tela, guarda uma cópia do painel inteiro para a luz (ou o esmaecer). */
+  /*
+   * Antes de trocar de tela, guarda uma cópia do painel inteiro para a luz
+   * (ou o esmaecer).
+   */
   function prepareTurn(next: AccountView) {
     const panel = panelOf(rootRef.current);
     if (!panel || next === view) return;
@@ -132,11 +146,6 @@ export default function AccountPanel() {
     if (guest) void signOut();
     setGuestView(next);
   }
-
-  const title =
-    view === "signedIn"
-      ? `Olá, ${firstName(guest?.name ?? "")}`
-      : ACCOUNT_VIEWS[view].title;
 
   return (
     <SidePanel

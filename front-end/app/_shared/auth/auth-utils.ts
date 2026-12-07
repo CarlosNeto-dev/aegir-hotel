@@ -28,26 +28,31 @@ export function toGuest(user: SessionUser): Guest {
  */
 const SESSION_HINT_KEY = "session";
 
+/*
+ * Este navegador já entrou na conta? Sem armazenamento (modo privado antigo)
+ * a resposta é sim, para o site perguntar à API sempre, como antes da marca.
+ */
 export function hasSessionHint(): boolean {
   try {
     return localStorage.getItem(SESSION_HINT_KEY) === "1";
   } catch {
-    // Sem armazenamento (modo privado antigo): pergunta sempre, como antes.
     return true;
   }
 }
 
-/* Liga a marca ao entrar (ou ao confirmar a sessão) e desliga ao sair. */
+/*
+ * Liga a marca ao entrar (ou ao confirmar a sessão) e desliga ao sair. Sem
+ * armazenamento não há o que gravar: hasSessionHint() já pergunta sempre.
+ */
 export function setSessionHint(on: boolean): void {
   try {
     if (on) localStorage.setItem(SESSION_HINT_KEY, "1");
     else localStorage.removeItem(SESSION_HINT_KEY);
-  } catch {
-    // Sem armazenamento: hasSessionHint() já pergunta sempre.
-  }
+  } catch {}
 }
 
-export function initials(name: string) {
+/* As iniciais dos dois primeiros nomes, para o avatar de quem não escolheu foto. */
+export function initials(name: string): string {
   return name
     .split(" ")
     .slice(0, 2)
@@ -55,6 +60,7 @@ export function initials(name: string) {
     .join("");
 }
 
-export function firstName(name: string) {
+/* Só o primeiro nome, para a saudação ficar curta. */
+export function firstName(name: string): string {
   return name.split(" ")[0];
 }
