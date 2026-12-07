@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-06: `tsc --noEmit`, `vitest run` (841 tests in 100 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (880 tests in 105 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -127,11 +127,57 @@ before claiming the production image is green.
   where the camera flies from place to place and draws the route from the
   hotel.
 
-  On the arc, the top right corner holds "Reservar" (`CTA`, to
-  `/acomodacoes`) and the account circle (`HeaderAccount variant="tv"`), in
-  `[data-tv-top]`. Nothing on the TV is clipped or ellipsized: no
-  `line-clamp`, every fact and highlight shows, and text that does not fit
-  scrolls with ▼ ▲ (see [TV mode](#tv-mode)).
+  On the arc, the top right corner holds "Reservar" and the account circle
+  (`HeaderAccount variant="tv"`), in `[data-tv-top]`. "Reservar" opens the
+  "Onde dormir" chapter, on the suite of the last booking (else the first).
+  Nothing on the TV is clipped or ellipsized: no `line-clamp`, every fact
+  and highlight shows, and text that does not fit scrolls with ▼ ▲ (see
+  [TV mode](#tv-mode)).
+
+  **Booking mode** (#179): on the TV, booking happens inside `TvLanding`,
+  with no route change. In "Onde dormir", OK on a suite (or its "Reservar
+  esta suíte" button, `TvSection action`) opens `TvBooking`
+  (`landing-tv/TvBooking/`) on that suite; the arc, the section and the top
+  bar leave. The stay lives in `useBookingState` (`booking-utils/`), the same
+  hook as the suite page.
+  - `TvBooking` marks `data-booking-tv` (for outside CSS) and
+    `data-tv-booking`. It shows the suite page's `BookingStage` (the name
+    centred on the screen, with the same inset as the panel on both sides) and `SuiteDrawers`,
+    `TvBookingPanel` ("Sua reserva") on the left, and the `BookingTab` pill
+    centred at the bottom, outside the panel. It enters with a fade and a
+    light scale (0.98 → 1); with less motion it only appears.
+  - `TvBookingPanel`: one row per choice for ▲ ▼: Suíte (the start,
+    `data-tv-start`), Datas and Hóspedes (`GuestStepper`). Suíte opens
+    `SuiteChooser` beside the panel. Datas opens `DatePopover` inside the
+    panel, under the row, as an accordion (`grid-template-rows: 0fr → 1fr`).
+    The calendar stays mounted until `transitionend`, or
+    `CLOSE_FALLBACK_MS` (700 ms) when a TV browser does not animate it;
+    closed, the accordion is `inert`. Only the grid is the dialog, so the
+    remote still reaches the row. While it is open, the other rows are
+    compact and the foot hides. With Grande or Maior text the rows scroll
+    inside the panel, and the focused control scrolls into view
+    (`scrollIntoView`, `block: "nearest"`). A row's `mousedown` does not take
+    the focus: the calendar would close on blur and the click reopen it.
+  - The panel foot says "Escolha as datas para ver o total." until the stay
+    is valid. Then the `BookingTab` summary ("Sua estadia · N noites · H
+    hóspedes", the next step or the refusal) goes there by portal
+    (`infoSlot`), and the pill rises in the centre: 78rem × 13rem with the
+    desktop proportions (a 10.4rem circle, 1.4rem gap). While the calendar
+    is open the pill goes down (hidden, so the arrows skip it). While it is
+    held, a vignette darkens the rest of the screen and the pill glows.
+  - Back closes what is open first (a drawer, the list, the calendar:
+    `bookingHasOpen`, which ignores a dialog inside `[inert]`); with nothing
+    open it returns to "Onde dormir", on the booked suite. With a side
+    panel open (`layer`), the keys belong to the panel.
+  - The key hint follows: "◀ ▶ suítes · OK reservar · Voltar · início" in
+    "Onde dormir", and "▲▼◀▶ mover · OK escolher · OK segurado: reservar ·
+    Voltar · Onde dormir" in the booking mode.
+  - `/acomodacoes` and the suite page have no TV version. On a TV (or with
+    `#tv`) they render only `TvRedirect`, which leaves a request in memory
+    (`lib/device/tv-booking-request.ts`, read once by `TvLanding`) and
+    `router.replace`s to `/` (`/#tv` in the preview). The suite page asks for
+    its suite (an unknown code opens the first one), the list for "Onde
+    dormir".
 
   The server always renders the normal landing; the swap happens under the
   loading screen. See [TV mode](#tv-mode).
@@ -200,38 +246,22 @@ before claiming the production image is green.
     `min(100svh, 62% of the useful width + 20rem)`, centred, so on a 4K screen
     the photo does not turn into a portrait. With an aspect ratio of 2:1 or
     wider, the 3rd fact row hides. Below 1100px it scrolls: photo, text, rail.
-  - On a TV (`data-tv`, also `#tv`) the page keeps the desktop layout
-    (`desktop-or-tv` mixin, so a TV that reports 960x540 is not stacked like
-    a tablet) and reads from 3 m:
-    - the root sets `--fluid-vw: 256rem`, so every `fluid()` size measures
-      the 2560 design in the TV rem (see Styles);
-    - the 3rd fact row hides (it is on the suite page); suite names in the
-      rail wrap to two lines instead of an ellipsis; the rail stops 30rem
-      before the Settings capsule;
-    - with Grande or Maior text the page scrolls instead of shrinking the
-      text;
-    - the remote: `useSpatialKeys` (see [TV mode](#tv-mode)), off while a
-      panel is open. The rail owns ◀ ▶ (`data-arrows-x`); ▲ ▼ enter and leave
-      through the lit photo, which is also the start (`data-tv-start`). OK on
-      the lit photo opens that suite (`SuiteRail onOpen`, behind the
-      `goToPage` curtain, else `router.push`); off the TV a click only
-      selects;
-    - in the `#tv` preview a suite switch keeps the `#tv` hash (replacing it
-      would drop the preview mid-use). The preview does not follow the
-      navigation to the suite page (the new address has no `#tv`).
+  - On a TV (`data-tv`, also `#tv`) there is no TV version: the page renders
+    only `TvRedirect`, and the TV landing opens "Onde dormir" (see TV
+    landing, Booking mode).
   - The `h1` "Acomodações" is visually hidden; the suite name is the `h2`.
     Loading, empty and error (with "Tentar novamente") come from
     `CatalogStatus`.
 - **`/acomodacoes/<codigo>`:** the suite page (#173, redone in #175),
-  `[codigo]/page.tsx` (`await params`). One screen, no scroll, in three
-  versions:
-  - `BookingMain` owns the state (suites, code, stay, photo) and renders
+  `[codigo]/page.tsx` (`await params`). One screen, no scroll, in two
+  versions (a TV goes to the TV landing, see below):
+  - `BookingMain` owns the state through `useBookingState`
+    (`booking-utils/`, shared with the TV booking mode: suites, code, stay,
+    photo; an unknown code opens the first suite) and renders
     `BookingScreen` with one `BookingView` (`booking-utils/booking-view.ts`:
     suite, suites, stay, photo, the handlers and the `tab` node). Switching
     version (rotating a phone, resizing) keeps the stay and the photo.
-  - `BookingScreen` picks the version like `LandingScreen`: TV first
-    (`useTvMode`, so `#tv` too) → `BookingTv`; then the phone
-    (`MOBILE_QUERY`, `(max-width: 879px)`, the `$header-desktop` cut) →
+  - `BookingScreen` picks the version: the phone (`MOBILE_QUERY`, `(max-width: 879px)`, the `$header-desktop` cut) →
     `BookingMobile`; else `BookingDesktop`. No flash: the suite renders
     only after the catalogue arrives, when the width is already known.
   - The three detail parts come from one source,
@@ -265,20 +295,9 @@ before claiming the production image is green.
     - Glass panels (Detalhes, the stay sheet) rise with translate, scale and
       opacity, never a `clip-path` curtain: Chrome kept the `backdrop-filter`
       in the shape of the first clipped frame.
-  - **TV** (`booking-tv/`, `BookingTv` marks `data-booking-tv`): the same
-    photo, name and drawers; on the left, `TvBookingPanel` ("Sua reserva")
-    instead of the capsule. One row per choice for ▲ ▼: Suíte, Chegada,
-    Saída and Hóspedes (`GuestStepper`). The rows open the same
-    `SuiteChooser` and `DatePopover`, beside the panel and larger; one
-    calendar for both dates, as in the capsule. The panel foot shows the
-    `tab` once the stay is valid, and before that only "Escolha as datas
-    para ver o total." (no price).
-    - The remote: `useSpatialKeys(!layer)` (see [TV mode](#tv-mode)); the
-      suite row is the start (`data-tv-start`).
-    - A key bar at the foot ("▲▼◀▶ mover", "OK escolher", "OK segurado:
-      reservar", "Voltar fechar") hides on the first key or touch and
-      returns after 6 s idle (`useIdleHint`): it fades and drops 1.6rem;
-      with less motion only the fade is animated.
+  - **TV**: no version of its own. On a TV (or with `#tv`) `BookingMain`
+    renders only `TvRedirect` with the code, and the TV landing opens its
+    booking mode on that suite (see TV landing, Booking mode).
   - `BookingStage`: the photo full screen, the name as a big centred `h1`
     (no kicker) and the arrows "‹ 1 / 2 ›" (they wrap around; the count is
     `aria-live`). The new photo sweeps in with the "luz na cal" over the old
@@ -297,20 +316,31 @@ before claiming the production image is green.
     `--color-glass` to 0.9 and `--glass-fill` (drawers, capsule, arrows,
     tab) from 82% to 94% (`BookingMain.module.scss`), so it reads white,
     not grey. The theme change here is the cascade (see Theme, below).
-  - `BookingCapsule`: suite, dates in `DatePopover`, guests in
-    `GuestStepper`. Every field is the same two-row grid (label | value);
+  - `BookingCapsule`: suite, one "Datas" field (`DatePopover`) and guests
+    in `GuestStepper`. "Datas" shows `formatStayRange` (`booking-dates.ts`):
+    "Escolher", then "9 jul → saída", then "9 jul → 12 jul 2027" (the year
+    once when both dates share it). The nights are not repeated there: they
+    live in the calendar foot and the tab. Its accessible name says the
+    dates in full ("Datas: 9 jul 2027 a 12 jul 2027"). Every field is the same two-row grid (label | value);
     the dividers are a short `::before` in the middle of the `gap`. No price
     anywhere until the stay is valid. The menu (`SuiteChooser`) is a panel:
     names on the left in cascade, the pointed suite's photo on the right
     (`aria-hidden`), no price. The capsule sits in a fixed dock; its anchor
     has the capsule's width, so the tab behind it follows that width
     without measuring.
-  - `DatePopover` is one calendar for both dates: the capsule (and the TV
-    panel) switch `field` from `checkIn` to `checkOut` without a `key`, so
-    after the check-in it stays open on the same month. On the check-out,
+  - `DatePopover` is one calendar for both dates. It always opens at the
+    check-in, and a line at the top says which end is next ("Escolha a
+    chegada" / "Escolha a saída"). The capsule, the phone sheet and the TV
+    panel switch `field` from `checkIn` to `checkOut` without a `key`, so
+    after the check-in it stays open on the same month. It closes only when
+    the picked day became the check-out (`nextDateStep` in
+    `booking-state.ts`), and the focus returns to "Datas". On the check-out,
     the pointed day (mouse, else keyboard focus) previews the range when it
     is a valid check-out: the end is a ring (`--color-ink`) and the foot
-    shows the previewed nights. A pick moves the Tab stop to that day.
+    shows the previewed nights. A pick moves the Tab stop to that day. In
+    the TV panel (`[data-booking-tv]`) it has no card of its own, larger
+    days, and the range ends in ink with paper text (the dark theme's CTA
+    colour vanished on the dark glass).
   - On phones (`below-header-desktop`, CSS only) the capsule is a bar:
     "Sua estadia" (the name is already the page title) with "Escolha as
     datas" or the nights and total, and "Ajustar". "Ajustar" opens the
@@ -341,7 +371,8 @@ before claiming the production image is green.
     Entrar (no hold). The pill state is reborn per stay (`key`), so a new
     date after a success can book again. On the TV the pill speaks of the
     remote: "Segure OK para reservar", or "Entrar para reservar" when
-    nobody is signed in (OK then opens Entrar).
+    nobody is signed in (OK then opens Entrar). With `infoSlot` (the TV),
+    the summary goes to that node by portal, only while the tab is up.
   - The dates start empty, and the dates and guests survive a suite change.
     A code that does not exist opens the first suite of the catalogue
     (`resolveSuite`). The address is `suitePage(code)` in `lib/pages.ts`,
@@ -349,10 +380,7 @@ before claiming the production image is green.
     "Acessibilidade" and, outside production, "Tela" (`settings-routes.ts`).
     Both pages mark their `<main>` with `data-one-screen`, which drops the
     scrollbar gutter (`_reset.scss`).
-  - Not done yet: large screens beyond the 1.5x zoom. On the TV, booking
-    still means two route changes from the TV landing (Reservar →
-    `/acomodacoes` → the suite page), and the calendar opens beside the
-    panel, not inside it.
+  - Not done yet: large screens beyond the 1.5x zoom.
 - **`/minhas-reservas`:** the signed-in guest's bookings (#154), from
   `GET /api/reservas` (`endpoints/bookings.ts`, `hooks/useBookings.ts`).
   Each card shows the accommodation photo and name, the status, check-in,
@@ -519,21 +547,23 @@ favicon.ico apple-icon.png    the site icon, Jörmungandr (Next adds the <link> 
                               SuiteViewer/ (a suite's photos and details, by portal)
   landing-tv/                 LandingScreen/ (picks the TV or the normal landing)
                               TvLanding/ TvArc/ TvSection/ tv-chapters.ts
+                              TvBooking/ TvBookingPanel/ (the booking mode, "Sua reserva")
                               tv-scroll.ts (▼ ▲ scroll the text that does not fit)
                               TvIsland/ (+ tv-island.ts) IslandMini/ ("A ilha": the map)
 ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D route:
                               [ambiente]/ _r3f/SceneCanvas/ ambients-layout/AmbientsMain/
                               (SceneControls SceneInfo SceneLayout SceneTopBar), all empty
-acomodacoes/                  /acomodacoes           (accommodations-layout/AccommodationsMain/)
+acomodacoes/                  /acomodacoes           (accommodations-layout/AccommodationsMain/
+                                                      TvRedirect/ (on a TV, to the TV landing))
   [codigo]/                   /acomodacoes/<codigo>  the suite page:
     booking-layout/           BookingMain/ (state) BookingScreen/ (picks the version)
                               BookingDesktop/ BookingStage/ SuiteDrawers/ SuiteFacts/
                               BookingCapsule/ SuiteChooser/ DatePopover/ GuestStepper/
                               BookingTab/ HoldButton/ PanelContent/
     booking-mobile/           BookingMobile/ SuiteThumbs/ DetailsPanel/ SuiteDetailsTabs/
-    booking-tv/               BookingTv/ TvBookingPanel/ ("Sua reserva")
     booking-utils/            booking-view.ts (BookingView) suite-sections.tsx booking-state.ts
                               booking-dates.ts calendar-keys.ts hold-machine.ts
+                              useBookingState.ts (the stay; also the TV booking mode)
 minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBookingsMain/
                                                       BookingsEmpty/ (the postcard)
                                                       + my-bookings-utils.ts)
@@ -581,6 +611,7 @@ _shared/
                               dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
                                       tv-preview.ts useMediaQuery.ts tv-detect.ts tv-script.ts
+                                      tv-booking-request.ts (a TV page → the booking mode)
                                       spatial-nav.ts useSpatialKeys.ts (the remote's arrows)
                                       useIdleHint.ts (the TV key hint)
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
@@ -1045,8 +1076,9 @@ Import with the alias and the full path to the component file, e.g.
   or `"auto"`, with `useSyncExternalStore` on `hashchange`, `popstate` and
   `URL_CHANGE_EVENT`, see below).
 - **The "Modo TV" switch** (Settings, section "Tela") is for testing only
-  (Neto's call, 2026-12-06). It shows on every page with a TV version: `/`
-  (both landings), `/acomodacoes` and the suite page. It shows only outside
+  (Neto's call, 2026-12-06). It shows on `/` (both landings), and on
+  `/acomodacoes` and the suite page, where turning it on goes to the TV
+  landing (`TvRedirect`). It shows only outside
   production: `TV_SWITCH_SHOWN = process.env.NODE_ENV !== "production"` in
   `settings-routes.ts`, the default of `getRouteSettings`'s third argument
   (`tvSwitch`), so `next dev` and the tests (`"test"`) see it. In a
@@ -1073,9 +1105,7 @@ Import with the alias and the full path to the component file, e.g.
     (`section-nav.ts` replaces the hash on every scrolled section).
   - In SCSS (`tools/_breakpoints.scss`): `on-tv` (the marker only),
     `from-wide` (width only, `$wide: 2560px`, a big monitor, never "TV"),
-    `wide-or-tv` (both, for panels and shared controls) and `desktop-or-tv`
-    (`from-desktop` or the marker: the desktop layout on a TV, which may
-    report fewer CSS pixels than a tablet).
+    and `wide-or-tv` (both, for panels and shared controls).
   - `:root[data-tv]` adds specificity. When a state (`[data-open]`, `:hover`…)
     changes the same property, the TV block changes only a CSS variable the
     base rule reads (see `--panel-out` in `SidePanel.module.scss`).
@@ -1122,8 +1152,8 @@ Import with the alias and the full path to the component file, e.g.
   `freshNote` drops a place's foot note when any part of it repeats a fact
   (the whole value, or only hours the fact already shows). The
   "Informações" items have no text, only facts and the contact note.
-- **The remote on the booking pages** (`/acomodacoes` and the suite page on
-  a TV): `lib/device/useSpatialKeys.ts` + `spatial-nav.ts`. Each arrow goes
+- **The remote in the TV booking mode**: `lib/device/useSpatialKeys.ts` +
+  `spatial-nav.ts`. Each arrow goes
   to the nearest control in that direction, by position on screen, so no
   neighbour list is written by hand.
   - `nextInDirection` keeps only boxes wholly ahead and scores the
@@ -1133,9 +1163,9 @@ Import with the alias and the full path to the component file, e.g.
   - It listens in the capture phase: `keyboard-scroll.ts` marked ▲ ▼ as used
     before a bubbling listener saw them.
   - It leaves alone whoever owns the arrows (`OWNS_ARROWS`: dialogs,
-    listboxes, form fields, or a `preventDefault`), and a row marked
-    `[data-arrows-x]` keeps ◀ ▶; ▲ ▼ enter it only at its `aria-current`
-    item. With no focus, the first arrow focuses `[data-tv-start]`.
+    listboxes, form fields, or a `preventDefault`), and skips controls that
+    are inert, `aria-hidden` or `visibility: hidden` (focus on them would do
+    nothing). With no focus, the first arrow focuses `[data-tv-start]`.
   - Callers turn it off while a side panel is open (`enabled = !layer`).
 - On the TV, the Settings panel shows only the essentials.
 
@@ -1187,10 +1217,7 @@ Any module can `@use "tools/mixins" as *;`, because `next.config.ts` sets
 deprecation).
 
 The fluid sizes (`fluid()`, `fluid-value()`, `fluid-extra()` in
-`tools/_mixins.scss`) measure `var(--fluid-vw, 100vw)`, not `100vw`. A page
-can set `--fluid-vw` to size its text for another width: on a TV,
-`/acomodacoes` sets `256rem`, the 2560 design in the TV rem, which already
-follows the 16:9 frame (so a 960x540 TV is exactly half of a 1920 one).
+`tools/_mixins.scss`) measure the screen width (`$fluid-vw: 100vw`).
 
 Font stacks already carry their fallbacks (`--font-title`, `--font-body`,
 `--font-mono` in `_root.scss`), so write `font-family: var(--font-body);` with no
