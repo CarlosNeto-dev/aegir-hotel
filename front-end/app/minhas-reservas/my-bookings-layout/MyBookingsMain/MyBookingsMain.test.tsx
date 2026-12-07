@@ -54,11 +54,15 @@ const BOOKING_CONTEXT =
 const CANCEL_BUTTON_NAME = `Cancelar reserva: ${BOOKING_CONTEXT}`;
 const CONFIRM_BUTTON_NAME = `Confirmar cancelamento: ${BOOKING_CONTEXT}`;
 const CANCELING_BUTTON_NAME = `Cancelando…: ${BOOKING_CONTEXT}`;
-const CONFIRMATION_PENDING = "Cancelar esta reserva?";
+const CONFIRMATION_PENDING = "Cancelar a reserva: Suíte Falésia?";
 const CONFIRMATION_CONFIRMED =
-  `Cancelar esta reserva? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`;
+  `Cancelar a reserva: Suíte Falésia? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`;
 
-function makeBooking(id: string, status: BookingStatus): Booking {
+function makeBooking(
+  id: string,
+  status: BookingStatus,
+  accommodationName = "Suíte Falésia",
+): Booking {
   return {
     id,
     status,
@@ -69,15 +73,18 @@ function makeBooking(id: string, status: BookingStatus): Booking {
     total: 34800,
     accommodation: {
       code: "suite-falesia",
-      name: "Suíte Falésia",
+      name: accommodationName,
       photoUrl: "/photos/suite-cliff.webp",
     },
   };
 }
 
-function renderBookings(statuses: BookingStatus[]) {
+function renderBookings(
+  statuses: BookingStatus[],
+  accommodationName = "Suíte Falésia",
+) {
   bookings.data = statuses.map((status, index) =>
-    makeBooking(`booking-${index}`, status),
+    makeBooking(`booking-${index}`, status, accommodationName),
   );
   return render(<MyBookingsMain />);
 }
@@ -132,7 +139,26 @@ describe("MyBookingsMain cancellation", () => {
     fireEvent.click(screen.getByRole("button", { name: CANCEL_BUTTON_NAME }));
 
     expect(screen.getByText(CONFIRMATION_PENDING)).toBeTruthy();
-    expect(screen.queryByText(/reembolso/i)).toBeNull();
+    expect(screen.queryByText(/reembols/i)).toBeNull();
+  });
+
+  it("uses the accommodation name in both confirmation prompts", () => {
+    renderBookings(["PENDENTE", "CONFIRMADA"], "Pavilhão da Praia");
+    const cancelButtons = screen.getAllByRole("button", {
+      name: /^Cancelar reserva: Pavilhão da Praia/,
+    });
+
+    fireEvent.click(cancelButtons[0]);
+    expect(
+      screen.getByText("Cancelar a reserva: Pavilhão da Praia?"),
+    ).toBeTruthy();
+
+    fireEvent.click(cancelButtons[1]);
+    expect(
+      screen.getByText(
+        `Cancelar a reserva: Pavilhão da Praia? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`,
+      ),
+    ).toBeTruthy();
   });
 
   it("closes confirmation with Voltar without calling the API", async () => {

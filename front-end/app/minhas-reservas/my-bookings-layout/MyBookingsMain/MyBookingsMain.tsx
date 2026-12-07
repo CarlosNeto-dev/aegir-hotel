@@ -25,9 +25,9 @@ const TEXT = {
   loadingMore: "Carregando…",
   moreError: "Não foi possível carregar mais reservas. Tente de novo.",
   cancel: "Cancelar reserva",
-  confirmCancelPending: "Cancelar esta reserva?",
-  confirmCancelConfirmed:
-    `Cancelar esta reserva? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`,
+  confirmCancelPending: (name: string) => `Cancelar a reserva: ${name}?`,
+  confirmCancelConfirmed: (name: string) =>
+    `Cancelar a reserva: ${name}? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`,
   confirm: "Confirmar cancelamento",
   back: "Voltar",
   canceling: "Cancelando…",
@@ -63,8 +63,8 @@ function BookingCard({ booking, onCancel }: BookingCardProps) {
   }: ${bookingContext}`;
   const confirmationPrompt =
     booking.status === "CONFIRMADA"
-      ? TEXT.confirmCancelConfirmed
-      : TEXT.confirmCancelPending;
+      ? TEXT.confirmCancelConfirmed(booking.accommodation.name)
+      : TEXT.confirmCancelPending(booking.accommodation.name);
 
   useEffect(() => {
     if (confirming) {
