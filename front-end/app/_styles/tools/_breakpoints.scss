@@ -21,18 +21,6 @@ $wide: 2560px;
   }
 }
 
-// O layout de computador também na TV: uma TV que diz 960x540 pixels CSS
-// ficaria no layout empilhado do tablet, e não no desenho do quadro 16:9.
-@mixin desktop-or-tv {
-  @include from-desktop {
-    @content;
-  }
-
-  :global(:root[data-tv]) & {
-    @content;
-  }
-}
-
 // Só o celular (o contrário do from-tablet).
 @mixin below-tablet {
   @media (max-width: #{$tablet - 1px}) {

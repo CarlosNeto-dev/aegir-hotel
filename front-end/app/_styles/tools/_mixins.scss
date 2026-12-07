@@ -2,13 +2,8 @@
 @use "breakpoints" as *;
 @use "variables" as *;
 
-/*
- * A largura que os tamanhos fluidos medem: a da tela (100vw), a menos que
- * uma página diga outra com --fluid-vw. Na TV, /acomodacoes diz 256rem: o
- * desenho do monitor grande (2560), na escala do rem da TV, que já segue o
- * quadro 16:9 (a 960x540 tudo fica proporcional).
- */
-$fluid-vw: var(--fluid-vw, 100vw);
+/* A largura que os tamanhos fluidos medem: a da tela. */
+$fluid-vw: 100vw;
 
 @function fluid-value($min, $max, $from: 390px, $to: 1440px) {
   $min-px: math.div($min, 1rem) * 10px;

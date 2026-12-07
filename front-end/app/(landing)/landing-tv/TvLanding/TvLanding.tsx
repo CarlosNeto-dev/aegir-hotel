@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { withDetails } from "@/app/_shared/lib/data/suite-details";
+import { takeTvBookingRequest, type TvBookingRequest } from "@/app/_shared/lib/device/tv-booking-request";
 import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { CTA } from "@/app/_shared/lib/pages";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import HeaderAccount from "@/app/_shared/site-header/header-utils/HeaderAccount/HeaderAccount";
+import { resolveSuite } from "@/app/acomodacoes/[codigo]/booking-utils/booking-state";
 import { useBookingState } from "@/app/acomodacoes/[codigo]/booking-utils/useBookingState";
 import { useCatalog } from "../../landing-layout/CatalogProvider/CatalogProvider";
 import TvArc from "../TvArc/TvArc";
@@ -123,6 +125,37 @@ export default function TvLanding() {
     const at = itemOf(booking.suite?.code);
     setView((now) => ({ ...now, chapter: suitesAt, index: suitesAt, item: at, bar: false }));
   }, [suitesAt, error, retry, itemOf, booking.suite]);
+
+  // Quem chegou por /acomodacoes ou pela página de uma suíte (TvRedirect)
+  // deixou um pedido. Ele é lido uma vez, ao montar; um segundo efeito de
+  // montagem (StrictMode) lê vazio e não apaga o que já foi guardado.
+  const requestRef = useRef<TvBookingRequest | null>(null);
+  useEffect(() => {
+    const request = takeTvBookingRequest();
+    if (request) requestRef.current = request;
+  }, []);
+
+  // O pedido de uma suíte espera o catálogo (um código que não existe cai na
+  // primeira, como no endereço); sem código, ou com o catálogo em erro, abre
+  // "Onde dormir", que mostra o aviso.
+  const { onSuite } = booking;
+  useEffect(() => {
+    const request = requestRef.current;
+    if (!request || suitesAt === -1) return;
+    if (request.code !== null && !suites && !error) return;
+    requestRef.current = null;
+
+    const target = request.code !== null && suites ? resolveSuite(suites, request.code) : null;
+    if (target) onSuite(target.code);
+    setView((now) => ({
+      ...now,
+      chapter: suitesAt,
+      index: suitesAt,
+      item: itemOf(target?.code),
+      bar: false,
+      booking: target !== null,
+    }));
+  }, [suites, error, suitesAt, itemOf, onSuite]);
 
   const move = useCallback(
     (step: number) =>

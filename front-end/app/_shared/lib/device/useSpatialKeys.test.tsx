@@ -89,27 +89,6 @@ describe("useSpatialKeys", () => {
     expect(seen).toEqual([true]);
   });
 
-  it("uma fileira que já usa ◀ ▶ fica com elas, e ▼ entra pela foto acesa", () => {
-    const see = button("Ver a suíte", 0, 300);
-    const rail = document.createElement("ul");
-    rail.setAttribute("data-arrows-x", "");
-    document.body.append(rail);
-    const first = button("Falésia", 0, 500);
-    const lit = button("Enseada", 250, 500, { "aria-current": "true" });
-    rail.append(first, lit);
-    renderHook(() => useSpatialKeys(true));
-
-    see.focus();
-    press("ArrowDown");
-    expect(document.activeElement).toBe(lit);
-
-    expect(press("ArrowLeft").defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(lit);
-
-    press("ArrowUp");
-    expect(document.activeElement).toBe(see);
-  });
-
   it("dentro de um diálogo (o calendário aberto), as setas são dele", () => {
     const dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");

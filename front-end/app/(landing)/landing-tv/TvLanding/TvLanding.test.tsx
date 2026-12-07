@@ -53,6 +53,7 @@ vi.mock("../TvBooking/TvBooking", () => ({
   ),
 }));
 
+import { requestTvBooking, takeTvBookingRequest } from "@/app/_shared/lib/device/tv-booking-request";
 import { HINT_IDLE_MS } from "@/app/_shared/lib/device/useIdleHint";
 import TvLanding from "./TvLanding";
 
@@ -97,6 +98,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
+  takeTvBookingRequest();
 });
 
 describe("TvLanding", () => {
@@ -235,6 +237,42 @@ describe("TvLanding", () => {
       fireEvent.keyDown(window, { key: "Escape" });
 
       expect(bookingMode()).not.toBeNull();
+    });
+
+    it("um pedido com código abre o modo reserva daquela suíte", () => {
+      requestTvBooking({ code: "b" });
+      renderWithCapsule();
+
+      expect(bookingMode()?.dataset.code).toBe("b");
+    });
+
+    it("um pedido sem código abre o Onde dormir", () => {
+      requestTvBooking({ code: null });
+      renderWithCapsule();
+
+      expect(bookingMode()).toBeNull();
+      expect(section()?.dataset.section).toBe("suites");
+    });
+
+    it("um código que não existe abre a primeira suíte", () => {
+      requestTvBooking({ code: "x" });
+      renderWithCapsule();
+
+      expect(bookingMode()?.dataset.code).toBe("a");
+    });
+
+    it("o pedido espera o catálogo chegar", () => {
+      catalog.data = null;
+      catalog.loading = true;
+      requestTvBooking({ code: "b" });
+      const view = renderWithCapsule();
+      expect(bookingMode()).toBeNull();
+
+      catalog.data = [type("a", 2), type("b", 4)];
+      catalog.loading = false;
+      view.rerender(<TvLanding />);
+
+      expect(bookingMode()?.dataset.code).toBe("b");
     });
 
     it("a dica muda no Onde dormir e no modo reserva", () => {

@@ -4,7 +4,9 @@ import { useEffect, useMemo } from "react";
 import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import { withDetails, type SuiteView } from "@/app/_shared/lib/data/suite-details";
+import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import { suitePage } from "@/app/_shared/lib/pages";
+import TvRedirect from "@/app/acomodacoes/accommodations-layout/TvRedirect/TvRedirect";
 import { useBookingState } from "../../booking-utils/useBookingState";
 import BookingScreen from "../BookingScreen/BookingScreen";
 import BookingTab from "../BookingTab/BookingTab";
@@ -29,14 +31,16 @@ function statusText(loading: boolean, suites: readonly SuiteView[] | null): stri
 
 /*
  * A página de reserva: guarda o estado e entrega ao BookingScreen, que escolhe
- * a tela (computador: uma tela só; celular: uma página que rola; TV). A suíte
+ * a tela (computador: uma tela só; celular: uma página que rola). A suíte
  * fica no endereço
  * (/acomodacoes/<codigo>, com replaceState, para o Voltar sair da página e
  * não andar pelas suítes). A regra da estadia (datas e hóspedes que
  * sobrevivem à troca de suíte, foto que volta à primeira) mora no
- * useBookingState, o mesmo da TV.
+ * useBookingState, o mesmo da TV. Na TV esta página não existe: ela deixa o
+ * pedido da suíte e vai para o modo reserva da landing (TvRedirect).
  */
 export default function BookingMain({ initialCode }: { initialCode: string | null }) {
+  const tv = useTvMode();
   const { data, error, loading, retry } = useAccommodationTypes();
   const suites = useMemo(() => (data ? data.map(withDetails) : null), [data]);
   const booking = useBookingState(suites, initialCode);
@@ -44,10 +48,12 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
   const status = statusText(loading, suites);
 
   useEffect(() => {
-    if (!suite) return;
+    if (tv || !suite) return;
     const path = suitePage(suite.code);
     if (window.location.pathname !== path) window.history.replaceState(null, "", path);
-  }, [suite]);
+  }, [tv, suite]);
+
+  if (tv) return <TvRedirect code={initialCode} />;
 
   return (
     <main

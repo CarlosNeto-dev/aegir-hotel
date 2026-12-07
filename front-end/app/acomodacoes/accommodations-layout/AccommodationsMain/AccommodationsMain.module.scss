@@ -21,27 +21,12 @@
   // Numa tela muito alta para a largura útil (4K a 100%), a página não
   // passa da proporção do protótipo e fica no meio: sem isso a foto
   // virava um retrato. Em 1440 e 2560 vale a altura da tela.
-  @include desktop-or-tv {
+  @include from-desktop {
     --page-height: min(100svh, (100vw - 2 * var(--gutter)) * 0.62 + 20rem, (129rem + #{fluid-extra(46rem)}) * 0.62 + 20rem);
     height: var(--page-height);
     min-height: 62rem;
     margin-top: max(0px, (100svh - var(--page-height)) / 2);
     padding-bottom: calc(7.6rem - #{fluid-extra(3.6rem)});
-  }
-
-  // Na TV (a 3 m da tela), o desenho do monitor grande: os tamanhos fluidos
-  // medem 256rem em vez da tela (tools/_mixins.scss).
-  @include on-tv {
-    --fluid-vw: 256rem;
-  }
-
-  // Com o texto Grande ou Maior, a TV deixa de ser uma tela só: a página
-  // rola, e o foco do controle traz para a vista o que ele acende. Presa à
-  // altura da tela, o texto passava por baixo do header.
-  :global(:root[data-tv][data-text-size="large"]) &,
-  :global(:root[data-tv][data-text-size="larger"]) & {
-    height: auto;
-    margin-top: 0;
   }
 }
 

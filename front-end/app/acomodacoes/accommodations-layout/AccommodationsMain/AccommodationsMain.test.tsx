@@ -31,10 +31,12 @@ vi.mock("@/app/_shared/lib/api/hooks/useAccommodationTypes", () => ({
   useAccommodationTypes: () => ({ data: TYPES, error: false, loading: false, retry: () => {} }),
 }));
 
-/* A TV e os painéis laterais, trocados por teste. */
-const screenMode = vi.hoisted(() => ({ tv: false, layer: null as string | null }));
+/* A TV, trocada por teste. Na TV a página só deixa o pedido (TvRedirect). */
+const screenMode = vi.hoisted(() => ({ tv: false }));
 vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => screenMode.tv }));
-vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({ usePanels: () => ({ layer: screenMode.layer }) }));
+vi.mock("../TvRedirect/TvRedirect", () => ({
+  default: ({ code }: { code: string | null }) => <div data-tv-redirect="" data-code={code ?? ""} />,
+}));
 
 import AccommodationsMain from "./AccommodationsMain";
 
@@ -56,13 +58,8 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   screenMode.tv = false;
-  screenMode.layer = null;
   push.mockClear();
 });
-
-function pressArrow(): void {
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
-}
 
 describe("AccommodationsMain", () => {
   it("abre na suíte do hash", () => {
@@ -87,16 +84,6 @@ describe("AccommodationsMain", () => {
     expectFeatured("Villa Enseada");
   });
 
-  it("na prévia da TV (#tv), escolher não apaga o #tv, que é o que liga a prévia", () => {
-    window.history.replaceState(null, "", "/acomodacoes#tv");
-    render(<AccommodationsMain />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Villa Enseada" }));
-
-    expect(window.location.hash).toBe("#tv");
-    expectFeatured("Villa Enseada");
-  });
-
   it("acompanha o hash quando ele muda sem recarregar a página", () => {
     render(<AccommodationsMain />);
     expectFeatured("Suíte Falésia");
@@ -109,41 +96,21 @@ describe("AccommodationsMain", () => {
     expectFeatured("Villa Enseada");
   });
 
-  it("na TV, a primeira seta do controle acende a suíte do destaque no trilho", () => {
+  it("na TV, a lista vira um pedido do Onde dormir", () => {
     screenMode.tv = true;
-    window.history.replaceState(null, "", "/acomodacoes#villa-enseada");
     render(<AccommodationsMain />);
 
-    pressArrow();
-
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Villa Enseada" }));
+    const redirect = document.querySelector<HTMLElement>("[data-tv-redirect]");
+    expect(redirect?.dataset.code).toBe("");
+    expect(screen.queryByRole("main")).toBeNull();
   });
 
-  it("na TV, o OK na suíte acesa do trilho abre a página dela; fora da TV, não", () => {
-    window.history.replaceState(null, "", "/acomodacoes#villa-enseada");
-    const { unmount } = render(<AccommodationsMain />);
+  it("fora da TV, a lista não clica para a página da suíte pelo trilho", () => {
+    render(<AccommodationsMain />);
+
     fireEvent.click(screen.getByRole("button", { name: "Villa Enseada" }));
+
     expect(push).not.toHaveBeenCalled();
-    unmount();
-
-    screenMode.tv = true;
-    render(<AccommodationsMain />);
-    fireEvent.click(screen.getByRole("button", { name: "Villa Enseada" }));
-
-    expect(push).toHaveBeenCalledWith("/acomodacoes/villa-enseada");
-  });
-
-  it("fora da TV, ou com um painel lateral aberto, a seta sem foco não mexe", () => {
-    const { unmount } = render(<AccommodationsMain />);
-    pressArrow();
-    expect(document.activeElement).toBe(document.body);
-    unmount();
-
-    screenMode.tv = true;
-    screenMode.layer = "settings";
-    render(<AccommodationsMain />);
-    pressArrow();
-    expect(document.activeElement).toBe(document.body);
   });
 
   it("um clique logo depois do outro espera a troca acabar", () => {

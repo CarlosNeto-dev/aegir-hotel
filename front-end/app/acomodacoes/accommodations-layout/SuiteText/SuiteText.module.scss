@@ -91,14 +91,6 @@
   @include below-tablet {
     display: none;
   }
-
-  // Na TV, com a letra do monitor grande (AccommodationsMain), a 3ª linha
-  // não cabe ao lado da foto; ela está na página da suíte.
-  dl > div:nth-child(3) {
-    @include on-tv {
-      display: none;
-    }
-  }
 }
 
 // Tela muito larga e baixa: a 3ª linha dos fatos sai e o nome encolhe,
