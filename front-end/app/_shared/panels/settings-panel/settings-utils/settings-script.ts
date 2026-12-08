@@ -6,6 +6,7 @@ import {
   type PresetValues,
   type Settings,
 } from "./settings-options";
+import { photoLevelScript } from "@/app/_shared/lib/photo-level-script";
 
 /* A predefinição de cada tipo de aparelho, para a primeira visita. */
 type DevicePresets = { weak: PresetValues; strong: PresetValues };
@@ -64,6 +65,12 @@ function readSettings(
         delete saved[colorKeys[i]];
       }
     }
+    // O peso das fotos chegou depois dos presets: quem salvou antes fica no nível do preset que tinha.
+    if (!saved.photoQuality) {
+      if (saved.letters) saved.photoQuality = "heavy";
+      else if (saved.smoothScroll === false && saved.speed === "fast") saved.photoQuality = "light";
+      else saved.photoQuality = "medium";
+    }
     extra = saved;
   } else {
     var device = navigator as Navigator & { deviceMemory?: number };
@@ -93,6 +100,7 @@ export function applySettings(settings: Settings): void {
     ["photo-shape", settings.photoShape],
     ["footer", settings.footer],
     ["font", settings.font],
+    ["photo-quality", settings.photoQuality],
   ];
   var flags: [string, boolean][] = [
     ["letters", settings.letters],
@@ -131,5 +139,7 @@ export function loadSettings(): Settings {
  * O script do <head> (layout.tsx): aplica os Ajustes salvos antes de o React
  * carregar. Os valores entram como JSON; as duas funções, como texto. Um erro
  * ali não quebra a página: o SettingsProvider aplica os Ajustes depois.
+ * Logo atrás vem o das fotos (photo-level-script.ts), que precisa do nível
+ * de "Gráficos" que este acabou de pôr no <html>.
  */
-export const settingsScript = `(function(read,apply){try{apply(read(${JSON.stringify(SETTINGS_KEY)},${JSON.stringify(DEFAULT_SETTINGS)},${JSON.stringify(DEVICE_PRESETS)},${JSON.stringify(COLOR_IDS)}))}catch(e){}})(${readSettings.toString()},${applySettings.toString()})`;
+export const settingsScript = `(function(read,apply){try{apply(read(${JSON.stringify(SETTINGS_KEY)},${JSON.stringify(DEFAULT_SETTINGS)},${JSON.stringify(DEVICE_PRESETS)},${JSON.stringify(COLOR_IDS)}))}catch(e){}})(${readSettings.toString()},${applySettings.toString()});try{${photoLevelScript}}catch(e){}`;

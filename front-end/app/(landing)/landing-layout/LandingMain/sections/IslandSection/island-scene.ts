@@ -190,6 +190,20 @@ function afterLoader(run: () => void): () => void {
   return () => observer.disconnect();
 }
 
+/* Roda `run` uma vez, quando `element` chega a uma tela de distância da janela. */
+function whenNear(element: Element, run: () => void): () => void {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      run();
+    },
+    { rootMargin: "100% 0px" },
+  );
+  observer.observe(element);
+  return () => observer.disconnect();
+}
+
 /*
  * O mar além da imagem: a imagem reduzida, com a borda de dentro estendida,
  * borrada e levada até a cor do canto (o mar aberto), numa tela pequena.
@@ -1360,16 +1374,22 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
    * O mapa tem 3600 px: o mar de fora (a tela pequena) sai das duas versões
    * (clara e escura) fora da rolagem. Não durante a tela de carregamento: o
    * buildPad decodifica o mapa na thread principal e a tela congelava. Ele
-   * espera a tela sair e um momento ocioso, um mapa por vez. Na TV, não.
+   * espera a tela sair, a seção chegar perto e um momento ocioso, um mapa por
+   * vez: o do tema atual primeiro. Os mapas são lazy; o do outro tema
+   * (display: none) só começa a baixar quando chega a vez dele. Na TV, não.
    */
   if (!document.documentElement.hasAttribute("data-tv")) {
     let cancelIdle = () => {};
+    let stopNear = () => {};
     let stopped = false;
-    const queue = [...images];
+    const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    const current = (img: HTMLImageElement) => Number(img.dataset.ilImg === theme);
+    const queue = [...images].sort((a, b) => current(b) - current(a));
     const nextPad = () => {
       const img = queue.shift();
       if (!img || stopped) return;
       const pad = pads.find((canvas) => canvas.dataset.ilPad === img.dataset.ilImg);
+      img.loading = "eager";
       img
         .decode()
         .then(() => {
@@ -1386,11 +1406,14 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
         .catch(nextPad);
     };
     const stopWaiting = afterLoader(() => {
-      cancelIdle = idle(nextPad);
+      stopNear = whenNear(root, () => {
+        cancelIdle = idle(nextPad);
+      });
     });
     cleanups.push(() => {
       stopped = true;
       stopWaiting();
+      stopNear();
       cancelIdle();
     });
   }

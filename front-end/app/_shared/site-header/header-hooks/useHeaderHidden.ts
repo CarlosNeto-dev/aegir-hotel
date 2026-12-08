@@ -3,6 +3,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { JUMP_EVENT } from "../../lib/section-nav";
 import { onScrollFrame } from "../../lib/scroll-frame";
+import { hasVisibleFocus } from "./header-focus";
 
 /*
  * Rolagens menores que isso (px) se somam até passar dele: só então o header
@@ -18,21 +19,6 @@ const REVEAL_EDGE = 96;
 
 /* Quanto tempo sem rolar até o vidro do header voltar a desfocar. */
 const STILL_MS = 200;
-
-/*
- * O header tem um foco visível de teclado dentro dele? Num navegador sem o
- * seletor :focus-visible (TVs e celulares antigos), o querySelector lança
- * erro e travaria a rolagem; aí vale qualquer foco dentro do header.
- */
-function hasVisibleFocus(header: HTMLElement | null): boolean {
-  if (!header) return false;
-
-  try {
-    return header.querySelector(":focus-visible") !== null;
-  } catch {
-    return header.contains(document.activeElement);
-  }
-}
 
 /*
  * O header some ao rolar para baixo e volta ao rolar para cima, ao saltar

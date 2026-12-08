@@ -83,6 +83,14 @@ export default function SettingsProvider({ children }: { children: ReactNode }) 
   );
 }
 
+/*
+ * Os Ajustes, ou null fora do SettingsProvider. Para quem só lê um valor e
+ * tem um padrão próprio (as fotos, que também aparecem em testes soltos).
+ */
+export function useOptionalSettings() {
+  return useContext(SettingsContext);
+}
+
 /* Os Ajustes e as ações deles. Fora do SettingsProvider, é erro de montagem. */
 export function useSettings() {
   const context = useContext(SettingsContext);

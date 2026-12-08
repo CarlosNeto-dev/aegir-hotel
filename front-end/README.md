@@ -275,9 +275,9 @@ deprecated in Next 15.5.
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-12-07 | ✅ (test files included) |
-| `pnpm test` | 2026-12-08 | ✅ 1246 tests in 141 files |
-| `pnpm build` | 2026-12-07 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
+| `pnpm typecheck` | 2026-12-08 | ✅ (test files included) |
+| `pnpm test` | 2026-12-08 | ✅ 1292 tests in 146 files |
+| `pnpm build` | 2026-12-08 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
 | `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |

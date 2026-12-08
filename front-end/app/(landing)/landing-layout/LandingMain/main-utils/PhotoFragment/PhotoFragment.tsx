@@ -1,5 +1,9 @@
+"use client";
+
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { PHOTO_LEVEL_ATTR } from "@/app/_shared/lib/photo-level-script";
+import { usePhotoLevel } from "@/app/_shared/panels/settings-panel/settings-hooks/usePhotoLevel";
 import {
   photoSrc,
   shardPath,
@@ -31,6 +35,7 @@ const EXTERNAL = /^https?:\/\//;
  * Uma foto no formato escolhido nos Ajustes. O polígono vai sempre em
  * --shard, e o CSS só recorta por ele no formato "Fragmentos". O onError
  * chama o mesmo onLoad, para quem espera a foto não ficar preso se ela falhar.
+ * O arquivo segue o peso escolhido em "Gráficos" (usePhotoLevel).
  */
 export default function PhotoFragment({
   photo,
@@ -43,6 +48,8 @@ export default function PhotoFragment({
   onLoad,
 }: PhotoFragmentProps) {
   const url = photo === undefined ? src : photoSrc(photo);
+  const image = useRef<HTMLImageElement>(null);
+  const level = usePhotoLevel(sizes, image);
 
   return (
     <span
@@ -50,15 +57,20 @@ export default function PhotoFragment({
       style={{ "--shard": shardPath(shard) } as CSSProperties}
     >
       <Image
+        ref={image}
         className={styles.image}
         src={url}
         alt={alt}
         fill
-        sizes={sizes}
+        sizes={level.sizes}
+        quality={level.quality}
         priority={priority}
         unoptimized={EXTERNAL.test(url)}
         onLoad={onLoad}
         onError={onLoad}
+        {...{ [PHOTO_LEVEL_ATTR]: "" }}
+        // O script do <head> já pôs o sizes e a qualidade no nível; o React escreve o mesmo logo depois.
+        suppressHydrationWarning
       />
     </span>
   );

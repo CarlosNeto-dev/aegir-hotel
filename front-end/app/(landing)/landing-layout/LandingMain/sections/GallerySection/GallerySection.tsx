@@ -885,7 +885,7 @@ export default function GallerySection() {
                   className={styles.printPaper}
                   file={photo.file}
                   alt=""
-                  sizes="(min-width: 1100px) 56vw, 90vw"
+                  sizes="(min-width: 1100px) 56vw, (min-width: 768px) 90vw, 84vw"
                 />
               </button>
             </li>

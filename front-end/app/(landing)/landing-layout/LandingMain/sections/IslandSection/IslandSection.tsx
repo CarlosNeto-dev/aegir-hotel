@@ -4,13 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import FactList from "@/app/_shared/catalog/FactList/FactList";
 import { ISLAND, ISLAND_PLACES, SPOT_TYPES, SPOTS, tripTime, type Spot } from "@/app/_shared/lib/data/island";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
-import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { islandMapSrc } from "@/app/_shared/lib/photo-quality";
+import { usePhotoQuality } from "@/app/_shared/panels/settings-panel/settings-hooks/usePhotoLevel";
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
 import IslandRose from "./IslandRose/IslandRose";
-import { pickIslandMode, type IslandMode } from "./island-mode";
+import { ISLAND_PHONE, pickIslandMode, type IslandMode } from "./island-mode";
 import { startIsland } from "./island-scene";
 import styles from "./IslandSection.module.scss";
 
@@ -34,8 +35,18 @@ const TEXT = {
 /* A espera entre esvaziar o status e escrever o texto novo nele. */
 const SAY_DELAY_MS = 80;
 
-/* A foto ocupa a largura do cartão (o painel da cena, ~31vw, ou a grade sem movimento). */
-const PHOTO_SIZES = "(min-width: 1100px) 32vw, (min-width: 768px) 50vw, 100vw";
+/*
+ * A largura da foto de cada cartão (IslandSection.module.scss). Sem
+ * movimento, a lista: a foto na largura do cartão. Na cena, em tela larga, o
+ * painel (--il-card-w, até 31vw, nunca menos de 34rem); no tablet em pé, o
+ * quadradinho ao lado do texto (no máximo 9,6rem); no celular, o cartão
+ * aberto, com a foto na largura dele. Antes, a cena estreita pedia a foto de
+ * 100vw para um quadrado de 72 px.
+ */
+const PHOTO_SIZES = {
+  static: "(min-width: 1100px) 32vw, (min-width: 768px) 50vw, 100vw",
+  pin: "(min-width: 1100px) 32vw, (min-width: 768px) and (min-aspect-ratio: 5/4) 34rem, (min-width: 768px) 9.6rem, 100vw",
+} as const satisfies Record<IslandMode, string>;
 
 /* O nome de cada tipo de lugar, pelo id que o lugar guarda. */
 const TYPE_LABEL = new Map<string, string>(SPOT_TYPES.map((type) => [type.id, type.label]));
@@ -73,10 +84,13 @@ function placeText(place: (typeof ISLAND_PLACES)[number]): string {
 export default function IslandSection() {
   const [mode, setMode] = useState<IslandMode>("static");
   const [decided, setDecided] = useState(false);
+  // Celular ou não, lido uma vez junto com o modo: trocar depois baixaria o mapa de novo.
+  const [phone, setPhone] = useState(false);
   const [status, setStatus] = useState("");
   const rootRef = useRef<HTMLElement>(null);
   const sayTimer = useRef(0);
   const pinned = mode === "pin";
+  const mapLevel = usePhotoQuality();
 
   // O modo certo antes da primeira pintura; muda com a preferência de movimento.
   useLayoutEffect(() => {
@@ -84,6 +98,7 @@ export default function IslandSection() {
     const update = () => setMode(pickIslandMode({ lessMotion: prefersLessMotion() }));
 
     update();
+    setPhone(window.matchMedia(ISLAND_PHONE).matches);
     setDecided(true);
     motion.addEventListener("change", update);
     return () => motion.removeEventListener("change", update);
@@ -131,12 +146,30 @@ export default function IslandSection() {
               {/*
                 O mapa vai no tamanho nativo (3600 px), sem next/image: a câmera só muda o transform.
                 Ele só entra depois que o cliente escolhe o modo: no HTML do servidor, o navegador já
-                começaria a baixar os 2 mapas antes de a página decidir.
+                começaria a baixar os 2 mapas antes de saber a largura. Os dois são lazy: o do tema
+                atual baixa perto da seção, e o do outro tema (display: none) só depois, pelo
+                island-scene.ts. O peso segue "Gráficos", e o celular leva o mapa menor.
               */}
               {decided && (
                 <>
-                  <img className={styles.map} data-il-img="light" src={photoSrc(ISLAND.map.light)} alt="" draggable={false} />
-                  <img className={`${styles.map} ${styles.dark}`} data-il-img="dark" src={photoSrc(ISLAND.map.dark)} alt="" draggable={false} />
+                  <img
+                    className={styles.map}
+                    data-il-img="light"
+                    src={islandMapSrc(ISLAND.map.light, mapLevel, phone)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                  />
+                  <img
+                    className={`${styles.map} ${styles.dark}`}
+                    data-il-img="dark"
+                    src={islandMapSrc(ISLAND.map.dark, mapLevel, phone)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                  />
                 </>
               )}
             </div>
@@ -284,7 +317,7 @@ export default function IslandSection() {
                       photo={spot.photo}
                       shard={shardFor(index)}
                       alt={spot.photoAlt}
-                      sizes={PHOTO_SIZES}
+                      sizes={PHOTO_SIZES[mode]}
                     />
                   </div>
                   <div className={styles.cardHead}>
