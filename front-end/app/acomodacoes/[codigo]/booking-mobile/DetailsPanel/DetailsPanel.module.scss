@@ -80,8 +80,8 @@ $row: 5.8rem;
 // cabe nem as abas e o pé: aí o painel guarda 28rem e sobe sobre o título,
 // mas nunca sobre o header (7.4rem do topo).
 .panel {
-  --below-title: calc(100svh - var(--panel-bottom) - var(--panel-top, 21.4rem));
-  --below-header: calc(100svh - var(--panel-bottom) - 7.4rem);
+  --below-title: calc(100dvh - var(--panel-bottom) - var(--panel-top, 21.4rem));
+  --below-header: calc(100dvh - var(--panel-bottom) - 7.4rem);
   position: absolute;
   z-index: 4;
   left: var(--gutter);
