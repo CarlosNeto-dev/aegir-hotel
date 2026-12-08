@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
-import { STATUS_LABELS, formatDay, groupBookings, plural, postcardWhen, stayDays } from "./my-bookings-utils";
+import { STATUS_LABELS, groupBookings, stayCountdown, stayDays } from "./my-bookings-utils";
 
 const TODAY = "2026-12-07";
 
@@ -108,51 +108,29 @@ describe("stayDays", () => {
   });
 });
 
-describe("plural", () => {
-  it("usa o singular só para 1", () => {
-    expect(plural(1, "noite", "noites")).toBe("1 noite");
-    expect(plural(0, "cancelada", "canceladas")).toBe("0 canceladas");
-    expect(plural(6, "noite", "noites")).toBe("6 noites");
-  });
-});
-
-describe("formatDay", () => {
-  it("escreve o dia como no Brasil", () => {
-    expect(formatDay("2026-12-20")).toBe("20/12/2026");
-  });
-
-  it("não muda o dia em fuso nenhum (não passa por Date)", () => {
-    expect(formatDay("2026-01-01")).toBe("01/01/2026");
-  });
-
-  it("devolve como veio o que não for AAAA-MM-DD", () => {
-    expect(formatDay("20/12/2026")).toBe("20/12/2026");
-  });
-});
-
 describe("STATUS_LABELS", () => {
   it("dá um rótulo em português para cada status da API", () => {
     expect(STATUS_LABELS).toEqual({
-      PENDENTE: "Pendente",
+      PENDENTE: "Aguardando pagamento",
       CONFIRMADA: "Confirmada",
       CANCELADA: "Cancelada",
     });
   });
 });
 
-describe("postcardWhen", () => {
-  it("conta os dias que faltam para uma confirmada", () => {
-    expect(postcardWhen(booking("a"), TODAY)).toBe("Faltam 11 dias");
+describe("stayCountdown", () => {
+  it("conta os dias que faltam para uma confirmada, com a frase do lembrete do painel", () => {
+    expect(stayCountdown(booking("a"), TODAY)).toBe("Em 11 dias");
   });
 
   it("diz Amanhã e Hoje nos dois últimos dias", () => {
-    expect(postcardWhen(booking("a", { checkIn: "2026-12-08" }), TODAY)).toBe("Amanhã");
-    expect(postcardWhen(booking("a", { checkIn: "2026-12-07" }), TODAY)).toBe("Hoje");
+    expect(stayCountdown(booking("a", { checkIn: "2026-12-08" }), TODAY)).toBe("Amanhã");
+    expect(stayCountdown(booking("a", { checkIn: "2026-12-07" }), TODAY)).toBe("Hoje");
   });
 
   it("não conta numa pendente, numa estadia que já começou nem numa que passou", () => {
-    expect(postcardWhen(booking("a", { status: "PENDENTE" }), TODAY)).toBeNull();
-    expect(postcardWhen(booking("a", { checkIn: "2026-12-05", checkOut: "2026-12-09" }), TODAY)).toBeNull();
-    expect(postcardWhen(booking("a", { checkIn: "2026-11-02", checkOut: "2026-11-05" }), TODAY)).toBeNull();
+    expect(stayCountdown(booking("a", { status: "PENDENTE" }), TODAY)).toBeNull();
+    expect(stayCountdown(booking("a", { checkIn: "2026-12-05", checkOut: "2026-12-09" }), TODAY)).toBeNull();
+    expect(stayCountdown(booking("a", { checkIn: "2026-11-02", checkOut: "2026-11-05" }), TODAY)).toBeNull();
   });
 });

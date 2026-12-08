@@ -110,7 +110,7 @@ describe("SuiteRail", () => {
   it("o contador diz qual suíte de quantas", () => {
     render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);
 
-    expect(screen.getByText("01 / 06")).toBeTruthy();
+    screen.getByText("01 / 06");
   });
   it("cada foto leva o recorte da sua suíte, para o formato Fragmentos dos Ajustes", () => {
     render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);

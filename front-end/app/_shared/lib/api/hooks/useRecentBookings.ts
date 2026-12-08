@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import { BOOKINGS_MAX_PAGE_SIZE, fetchBookings, type Booking } from "../endpoints/bookings";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
+import { BOOKINGS_MAX_PAGE_SIZE, fetchBookings, type Booking } from "@/app/_shared/lib/api/endpoints/bookings";
 
 /* As reservas mais recentes e se a API tem mais além delas. */
 export type RecentBookings = { bookings: Booking[]; more: boolean };

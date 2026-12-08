@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { setTvMode } from "@/app/_shared/lib/device/tv-preview";
-import SettingSwitch from "../../settings-controls/SettingSwitch/SettingSwitch";
+import SettingSwitch from "@/app/_shared/panels/settings-panel/settings-controls/SettingSwitch/SettingSwitch";
 import styles from "./ScreenSection.module.scss";
 
 const TV_SWITCH = {
@@ -11,7 +11,7 @@ const TV_SWITCH = {
 } as const;
 
 /*
- * A chave "Modo TV" (protótipo v4). Ligada, a página vira a versão da TV
+ * A chave "Modo TV". Ligada, a página vira a versão da TV
  * (o coverflow na landing, o painel "Sua reserva" na suíte) em qualquer
  * tela; desligada, volta à página comum, até numa TV de verdade. É só para
  * testar: no build de produção a seção nem aparece (TV_SWITCH_SHOWN, em

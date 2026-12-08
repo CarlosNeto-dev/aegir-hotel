@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
 import { useNextBooking } from "@/app/_shared/lib/api/hooks/useNextBooking";
@@ -10,14 +10,14 @@ import { todayInAthens } from "@/app/_shared/lib/dates";
 import { tvHomeHref } from "@/app/_shared/lib/device/tv-booking-request";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import { goToLanding } from "@/app/_shared/lib/section-nav";
-import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
-import BookingGroup from "../BookingGroup/BookingGroup";
-import BookingsEmpty from "../BookingsEmpty/BookingsEmpty";
-import CancelledList from "../CancelledList/CancelledList";
-import MyBookingsTv from "../MyBookingsTv/MyBookingsTv";
-import NextStayCover from "../NextStayCover/NextStayCover";
-import { groupBookings } from "../my-bookings-utils";
-import type { PaymentCheck } from "../usePixFlow";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import BookingGroup from "@/app/minhas-reservas/my-bookings-layout/BookingGroup/BookingGroup";
+import BookingsEmpty from "@/app/minhas-reservas/my-bookings-layout/BookingsEmpty/BookingsEmpty";
+import CancelledList from "@/app/minhas-reservas/my-bookings-layout/CancelledList/CancelledList";
+import MyBookingsTv from "@/app/minhas-reservas/my-bookings-layout/MyBookingsTv/MyBookingsTv";
+import NextStayCover from "@/app/minhas-reservas/my-bookings-layout/NextStayCover/NextStayCover";
+import { groupBookings } from "@/app/minhas-reservas/my-bookings-layout/my-bookings-utils";
+import type { PaymentCheck } from "@/app/minhas-reservas/my-bookings-hooks/usePixFlow";
 import styles from "./MyBookingsMain.module.scss";
 
 /*

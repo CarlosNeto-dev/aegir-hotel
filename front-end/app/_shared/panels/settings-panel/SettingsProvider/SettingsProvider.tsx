@@ -3,7 +3,6 @@
 import {
   createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -16,15 +15,15 @@ import {
   matchPreset,
   type PresetId,
   type Settings,
-} from "../settings-utils/settings-options";
-import { useAccountSettings } from "../settings-hooks/useAccountSettings";
-import { applySettings, loadSettings } from "../settings-utils/settings-script";
+} from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
+import { useAccountSettings } from "@/app/_shared/panels/settings-panel/settings-hooks/useAccountSettings";
+import { applySettings, loadSettings } from "@/app/_shared/panels/settings-panel/settings-utils/settings-script";
 
 /*
  * ready diz que os Ajustes salvos já foram lidos; preset é a predefinição que
  * eles repetem, ou null quando algo foi mudado à mão.
  */
-type SettingsContextValue = {
+export type SettingsContextValue = {
   settings: Settings;
   ready: boolean;
   preset: PresetId | null;
@@ -32,7 +31,7 @@ type SettingsContextValue = {
   applyPreset: (id: PresetId) => void;
 };
 
-const SettingsContext = createContext<SettingsContextValue | null>(null);
+export const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 /*
  * Os Ajustes do site. O primeiro render usa os padrões, porque o servidor
@@ -81,21 +80,4 @@ export default function SettingsProvider({ children }: { children: ReactNode }) 
       {children}
     </SettingsContext.Provider>
   );
-}
-
-/*
- * Os Ajustes, ou null fora do SettingsProvider. Para quem só lê um valor e
- * tem um padrão próprio (as fotos, que também aparecem em testes soltos).
- */
-export function useOptionalSettings() {
-  return useContext(SettingsContext);
-}
-
-/* Os Ajustes e as ações deles. Fora do SettingsProvider, é erro de montagem. */
-export function useSettings() {
-  const context = useContext(SettingsContext);
-  if (!context) {
-    throw new Error("useSettings precisa estar dentro do SettingsProvider");
-  }
-  return context;
 }

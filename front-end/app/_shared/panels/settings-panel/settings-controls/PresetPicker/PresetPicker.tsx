@@ -3,7 +3,7 @@
 import {
   PRESET_OPTIONS,
   type PresetId,
-} from "../../settings-utils/settings-options";
+} from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import styles from "./PresetPicker.module.scss";
 
 type PresetPickerProps = {

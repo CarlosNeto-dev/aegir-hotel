@@ -6,14 +6,6 @@
 $narrow: 419px;
 
 /*
- * O componente lê o corte daqui (styles.headerDesktop) para fechar o menu
- * quando a pílula de computador aparece.
- */
-:export {
-  headerDesktop: $header-desktop;
-}
-
-/*
  * As mesmas regras de mostrar e esconder do SiteHeaderMobile: só abaixo da
  * pílula de computador.
  */
@@ -32,7 +24,7 @@ $narrow: 419px;
    * Com texto Grande ou Maior, a pílula da conta não cabe até 1023px: fica
    * este header.
    */
-  @media (min-width: $header-desktop) and (max-width: 1023px) {
+  @media (min-width: $header-desktop) and (max-width: $header-large-text-max) {
     :global(:root[data-text-size="large"]) &,
     :global(:root[data-text-size="larger"]) & {
       display: flex;

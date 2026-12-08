@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { tvScript } from "./_shared/lib/device/tv-script";
-import { photoLevelScript } from "./_shared/lib/photo-level-script";
-import { loaderPhotosScript } from "./_shared/overlays/SiteLoader/site-loader-photos";
-import { settingsScript } from "./_shared/panels/settings-panel/settings-utils/settings-script";
+import { tvScript } from "@/app/_shared/lib/device/tv-script";
+import { photoLevelScript } from "@/app/_shared/lib/photo-level-script";
+import { loaderPhotosScript } from "@/app/_shared/overlays/SiteLoader/site-loader-photos";
+import { settingsScript } from "@/app/_shared/panels/settings-panel/settings-utils/settings-script";
 
 /*
  * O que uma TV antiga não lê. Uma sintaxe nova faz o navegador descartar o

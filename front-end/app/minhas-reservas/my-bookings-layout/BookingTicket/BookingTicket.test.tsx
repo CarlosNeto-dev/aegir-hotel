@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FAILED_MS, HOLD_MS } from "@/app/_shared/hold/danger-hold";
+import { FAILED_MS, HOLD_MS } from "@/app/_shared/hold/hold-machine";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 
 const { requestPixPayment } = vi.hoisted(() => ({ requestPixPayment: vi.fn() }));
@@ -46,34 +46,34 @@ describe("BookingTicket", () => {
   it("a capa mostra a próxima estadia com os dias e o total", () => {
     render(<BookingTicket booking={booking()} onCancel={vi.fn()} cover />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "Suíte Falésia" })).toBeTruthy();
-    expect(screen.getByText("Próxima estadia")).toBeTruthy();
-    expect(screen.getByText("18 dez")).toBeTruthy();
-    expect(screen.getByText("Sex")).toBeTruthy();
-    expect(screen.getByText("24 dez")).toBeTruthy();
-    expect(screen.getByText("Qui")).toBeTruthy();
-    expect(screen.getByText("6 noites")).toBeTruthy();
-    expect(screen.getByText("2 hóspedes · R$ 52.200")).toBeTruthy();
+    screen.getByRole("heading", { level: 2, name: "Suíte Falésia" });
+    screen.getByText("Próxima estadia");
+    screen.getByText("18 dez");
+    screen.getByText("Sex");
+    screen.getByText("24 dez");
+    screen.getByText("Qui");
+    screen.getByText("6 noites");
+    screen.getByText("2 hóspedes · R$ 52.200");
   });
 
   it("fora da capa o nome é um h3, sem o rótulo de próxima estadia, com o status e a contagem", () => {
     render(<BookingTicket booking={booking()} onCancel={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { level: 3, name: "Suíte Falésia" })).toBeTruthy();
+    screen.getByRole("heading", { level: 3, name: "Suíte Falésia" });
     expect(screen.queryByText("Próxima estadia")).toBeNull();
-    expect(screen.getByText("Confirmada")).toBeTruthy();
-    expect(screen.getByText("Em 11 dias")).toBeTruthy();
+    screen.getByText("Confirmada");
+    screen.getByText("Em 11 dias");
   });
 
   it("a pendente diz que aguarda pagamento, sem contagem, e oferece pagar com PIX", () => {
     render(<BookingTicket booking={booking({ status: "PENDENTE" })} onCancel={vi.fn()} />);
 
-    expect(screen.getByText("Aguardando pagamento")).toBeTruthy();
+    screen.getByText("Aguardando pagamento");
     expect(screen.queryByText(/^Em \d+ dias$/)).toBeNull();
     const pay = screen.getByRole("button", { name: /^Pagar com PIX: Suíte Falésia/ });
     expect(pay.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("button", { name: /^Segure para cancelar: Suíte Falésia/ })).toBeTruthy();
-    expect(screen.getByText("Ainda não foi paga: não há valor a reembolsar.")).toBeTruthy();
+    screen.getByRole("button", { name: /^Segure para cancelar: Suíte Falésia/ });
+    screen.getByText("Ainda não foi paga: não há valor a reembolsar.");
   });
 
   it("a confirmada não oferece PIX", () => {
@@ -95,7 +95,7 @@ describe("BookingTicket", () => {
 
     expect(screen.getByRole("button", { name: /^Pagar com PIX/ }).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("img", { name: "QR code do pagamento PIX" }).getAttribute("src")).toBe(PAYMENT.qrCode);
-    expect(screen.getByText("Leia o QR code com o celular para confirmar o pagamento.")).toBeTruthy();
+    screen.getByText("Leia o QR code com o celular para confirmar o pagamento.");
     // O bilhete já mostra o total (no alto e no canhoto): o PIX não o repete.
     expect(document.querySelector("[data-pix-total]")).toBeNull();
     expect(screen.getByRole("link", { name: "Abrir o link do pagamento (abre em outra aba)" }).getAttribute("href")).toBe(PAYMENT.link);
@@ -105,7 +105,7 @@ describe("BookingTicket", () => {
     });
 
     expect(onCheckPayment).toHaveBeenCalledWith("r1");
-    expect(screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.")).toBeTruthy();
+    screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.");
   });
 
   it("sem QR code, a frase da API aparece como alerta", async () => {
@@ -138,7 +138,7 @@ describe("BookingTicket", () => {
   it("na capa, a pendente ainda diz que aguarda pagamento: é uma ação a fazer", () => {
     render(<BookingTicket booking={booking({ status: "PENDENTE" })} onCancel={vi.fn()} cover />);
 
-    expect(screen.getByText("Aguardando pagamento")).toBeTruthy();
+    screen.getByText("Aguardando pagamento");
   });
 
   it("cancelar é segurar a pílula, com o prazo do reembolso embaixo", () => {
@@ -155,7 +155,7 @@ describe("BookingTicket", () => {
     render(<BookingTicket booking={late} onCancel={vi.fn()} cover />);
 
     expect(screen.queryByRole("button", { name: /Segure para cancelar/ })).toBeNull();
-    expect(screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.")).toBeTruthy();
+    screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.");
   });
 
   describe("segurando", () => {
@@ -174,7 +174,7 @@ describe("BookingTicket", () => {
     async function holdToCancel() {
       fireEvent.keyDown(pill(), { key: "Enter" });
       await act(async () => {
-        vi.advanceTimersByTime(HOLD_MS);
+        vi.advanceTimersByTime(HOLD_MS.danger);
       });
     }
 
@@ -200,11 +200,11 @@ describe("BookingTicket", () => {
 
       fireEvent.keyDown(pill(), { key: "Enter" });
       await act(async () => {
-        vi.advanceTimersByTime(HOLD_MS / 2);
+        vi.advanceTimersByTime(HOLD_MS.danger / 2);
       });
       fireEvent.keyUp(pill(), { key: "Enter" });
       await act(async () => {
-        vi.advanceTimersByTime(HOLD_MS);
+        vi.advanceTimersByTime(HOLD_MS.danger);
       });
 
       expect(onCancel).not.toHaveBeenCalled();

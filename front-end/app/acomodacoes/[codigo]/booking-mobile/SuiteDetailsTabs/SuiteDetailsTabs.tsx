@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import { suiteSections, type SectionId } from "../../booking-utils/suite-sections";
+import { suiteSections, type SectionId } from "@/app/_shared/booking/booking-utils/suite-sections";
 import styles from "./SuiteDetailsTabs.module.scss";
 
 /* O fio aceso ocupa o meio da aba: 16% de folga de cada lado. */

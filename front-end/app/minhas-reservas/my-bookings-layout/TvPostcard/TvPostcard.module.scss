@@ -2,7 +2,7 @@
 @use "tools/mixins" as *;
 
 /*
- * O postal foi desenhado num quadro de 900 x 580 (protótipo TV 4). Cada
+ * O postal foi desenhado num quadro de 900 x 580. Cada
  * medida vira uma fração da largura do cartão (cqw), como no postal do
  * estado vazio: ele encolhe inteiro com a tela. As letras ainda multiplicam
  * --tv-text, para o Tamanho do texto valer aqui também; o cartão cresce em

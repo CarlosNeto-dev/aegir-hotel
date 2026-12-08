@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { get, post, patch } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 
-vi.mock("../core/client", () => ({
+vi.mock("@/app/_shared/lib/api/core/client", () => ({
   client: { GET: get, POST: post, PATCH: patch },
 }));
 

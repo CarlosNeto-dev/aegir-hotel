@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ProfileIconId } from "../profile-catalog";
+import type { ProfileIconId } from "@/app/_shared/auth/profile-catalog";
 import styles from "./ProfileIcon.module.scss";
 
 type ProfileIconProps = {

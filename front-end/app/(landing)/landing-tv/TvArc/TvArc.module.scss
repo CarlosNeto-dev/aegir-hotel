@@ -1,6 +1,6 @@
-// As medidas do arco, em --u (1% do quadro 16:9 da TV; veja _tv.scss). São as do protótipo
-// "Curvo": cartões de 23u e raio de 80u, com um espaço entre eles. O arco é côncavo:
-// as pontas giram na direção de quem assiste, como uma tela de cinema curva.
+// As medidas do arco, em --u (1% do quadro 16:9 da TV; veja _tv.scss): cartões
+// de 23u e raio de 80u, com um espaço entre eles. O arco é côncavo: as pontas
+// giram na direção de quem assiste, como uma tela de cinema curva.
 .stage {
   --w: calc(23 * var(--u));
   --h: calc(16 * var(--u));

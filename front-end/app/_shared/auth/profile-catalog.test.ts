@@ -3,7 +3,6 @@ import {
   AUTO_COVER,
   COVER_PHOTOS,
   iconFamily,
-  iconLabel,
   isCoverPhotoId,
   isProfileIconId,
   LINE_ICONS,
@@ -21,10 +20,8 @@ describe("profile-catalog", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("dá o nome e a família de cada ícone", () => {
-    expect(iconLabel("serpent")).toBe("Jörmungandr");
+  it("dá a família de cada ícone", () => {
     expect(iconFamily("serpent")).toBe("line");
-    expect(iconLabel("orion")).toBe("Órion");
     expect(iconFamily("orion")).toBe("sky");
   });
 

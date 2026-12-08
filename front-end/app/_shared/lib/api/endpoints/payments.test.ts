@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 
-vi.mock("../core/client", () => ({ client: { POST: post } }));
+vi.mock("@/app/_shared/lib/api/core/client", () => ({ client: { POST: post } }));
 
 import { confirmPixPayment, requestPixPayment } from "./payments";
 
@@ -50,6 +50,16 @@ describe("requestPixPayment", () => {
     post.mockResolvedValue(answer(409, { detail: "A reserva não está pendente." }));
 
     expect(await requestPixPayment("r1")).toEqual({ ok: false, message: "A reserva não está pendente." });
+  });
+
+  it("401 depois da renovação é sessão que terminou, como na reserva", async () => {
+    post.mockResolvedValue(answer(401, { detail: "Não autenticado." }));
+
+    expect(await requestPixPayment("r1")).toEqual({
+      ok: false,
+      reason: "signedOut",
+      message: "Sua sessão terminou. Entre de novo para pagar.",
+    });
   });
 
   it("sem frase, ou com a rede caída, a frase da tela", async () => {

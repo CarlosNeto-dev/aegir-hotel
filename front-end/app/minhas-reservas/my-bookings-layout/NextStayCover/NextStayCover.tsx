@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type TransitionEvent } from "react";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
-import BookingTicket from "../BookingTicket/BookingTicket";
-import type { PaymentCheck } from "../usePixFlow";
+import BookingTicket from "@/app/minhas-reservas/my-bookings-layout/BookingTicket/BookingTicket";
+import type { PaymentCheck } from "@/app/minhas-reservas/my-bookings-hooks/usePixFlow";
 import styles from "./NextStayCover.module.scss";
 
 type NextStayCoverProps = {
@@ -42,7 +42,7 @@ export default function NextStayCover({ booking, onCancel, onCancelled, onCheckP
 
     if (booking?.id === shown.id) {
       if (booking !== shown) setShown(booking);
-      // Um quadro fechada antes de abrir: sem ele a transição não tem de onde partir.
+      // Um quadro fechado antes de abrir: sem ele a transição não tem de onde partir.
       const frame = requestAnimationFrame(() => setOpen(true));
       return () => cancelAnimationFrame(frame);
     }

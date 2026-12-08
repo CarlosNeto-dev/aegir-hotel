@@ -6,14 +6,15 @@ import { ISLAND, ISLAND_PLACES, SPOT_TYPES, SPOTS, tripTime, type Spot } from "@
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { islandMapSrc } from "@/app/_shared/lib/photo-quality";
-import { usePhotoQuality } from "@/app/_shared/panels/settings-panel/settings-hooks/usePhotoLevel";
+import { usePhotoQuality } from "@/app/_shared/panels/settings-panel/settings-hooks/usePhotoQuality";
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
-import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
-import IslandRose from "./IslandRose/IslandRose";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
+import SectionHeading from "@/app/(landing)/landing-layout/LandingMain/main-utils/SectionHeading/SectionHeading";
+import IslandRose from "@/app/(landing)/landing-layout/LandingMain/sections/IslandSection/IslandRose/IslandRose";
 import { ISLAND_PHONE, pickIslandMode, type IslandMode } from "./island-mode";
 import { startIsland } from "./island-scene";
 import styles from "./IslandSection.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 const TEXT = {
   map: "Mapa de relevo de Milos, com o hotel e os lugares indicados",
@@ -53,11 +54,6 @@ const TYPE_LABEL = new Map<string, string>(SPOT_TYPES.map((type) => [type.id, ty
 
 /* "Aeroporto de Milos" vira "Aeroporto": o mapa já é de Milos. */
 const POIS = [ISLAND.port, ISLAND.airport].map((place) => place.name.replace(" de Milos", ""));
-
-/* Dois dígitos no número de cada lugar ("01"). */
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
 
 /* O tipo do lugar, por extenso; vazio se o tipo não tiver nome. */
 function kindOf(spot: Spot): string {
@@ -242,14 +238,14 @@ export default function IslandSection() {
                 key={spot.id}
                 type="button"
                 className={styles.pin}
-                aria-label={`${pad(index + 1)}. ${spot.name}. ${kindOf(spot)}.`}
+                aria-label={`${twoDigits(index + 1)}. ${spot.name}. ${kindOf(spot)}.`}
                 aria-pressed={pinned ? undefined : false}
                 tabIndex={pinned ? -1 : undefined}
                 data-index={index}
                 data-il-pin=""
               >
                 <span className={styles.chip} data-il-chip="">
-                  {pad(index + 1)}
+                  {twoDigits(index + 1)}
                 </span>
                 <span className={styles.name} aria-hidden="true" data-il-name="">
                   {spot.name}
@@ -268,12 +264,12 @@ export default function IslandSection() {
                   <button
                     type="button"
                     className={styles.dot}
-                    aria-label={`${pad(index + 1)}. ${spot.name}`}
+                    aria-label={`${twoDigits(index + 1)}. ${spot.name}`}
                     tabIndex={index === 0 ? 0 : -1}
                     data-step={index + 1}
                     data-il-dot=""
                   >
-                    {pad(index + 1)}
+                    {twoDigits(index + 1)}
                   </button>
                 </li>
               ))}
@@ -322,7 +318,7 @@ export default function IslandSection() {
                   </div>
                   <div className={styles.cardHead}>
                     <p className={styles.meta}>
-                      <span className={styles.num}>{pad(index + 1)}</span>
+                      <span className={styles.num}>{twoDigits(index + 1)}</span>
                       <span className={styles.kind}>{`${kindOf(spot)} · ${coastOf(spot)}`}</span>
                       <span className={styles.trip}>{`${ISLAND.modes[spot.mode]} · ${tripTime(spot.minutes)}`}</span>
                     </p>
@@ -371,7 +367,7 @@ export default function IslandSection() {
         <ol aria-label={TEXT.list}>
           {SPOTS.map((spot, index) => (
             <li key={spot.id}>
-              <h3>{`${pad(index + 1)}. ${spot.name}`}</h3>
+              <h3>{`${twoDigits(index + 1)}. ${spot.name}`}</h3>
               <p>{`${kindOf(spot)} · ${coastOf(spot)}. ${spot.summary}`}</p>
               <p>{`${TEXT.fact}: ${spot.fact}`}</p>
               <p>{`${TEXT.from}: ${spot.from}`}</p>

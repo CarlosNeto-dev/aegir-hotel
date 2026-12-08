@@ -43,7 +43,7 @@ const ICONS: Record<PerkIcon, ReactNode> = {
 };
 
 /*
- * Uma lista curta com ícones, no lugar da foto (protótipo v4): o que a conta
+ * Uma lista curta com ícones, no lugar da foto: o que a conta
  * oferece, no Entrar; o que vale saber, no Esqueci a senha e no E-mail
  * enviado. O título da lista dá nome a ela para o leitor de tela.
  */

@@ -1,5 +1,5 @@
-import { goToSection } from "../../lib/section-nav";
-import { NAV_ITEMS } from "../header-utils/header-items";
+import { goToSection } from "@/app/_shared/lib/section-nav";
+import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 
 /* O nome de uma seção da landing, que a cortina mostra ("Indo para …"). */
 export function sectionLabel(id: string): string {

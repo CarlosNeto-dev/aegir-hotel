@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import MyBookingsMain from "./my-bookings-layout/MyBookingsMain/MyBookingsMain";
+import MyBookingsMain from "@/app/minhas-reservas/my-bookings-layout/MyBookingsMain/MyBookingsMain";
 
 /* Página de cada conta: não tem por que aparecer na busca. */
 export const metadata: Metadata = {

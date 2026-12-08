@@ -34,14 +34,14 @@ const catalog = vi.hoisted(() => ({
   loading: false,
   retry: () => {},
 }));
-vi.mock("@/app/_shared/lib/api/hooks/useAccommodationTypes", () => ({
-  useAccommodationTypes: () => catalog,
+vi.mock("@/app/_shared/catalog/CatalogProvider/useCatalog", () => ({
+  useCatalog: () => catalog,
 }));
 
 /* A TV, trocada por teste. Na TV a página só deixa o pedido (TvRedirect). */
 const screenMode = vi.hoisted(() => ({ tv: false }));
 vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => screenMode.tv }));
-vi.mock("../TvRedirect/TvRedirect", () => ({
+vi.mock("@/app/acomodacoes/accommodations-layout/TvRedirect/TvRedirect", () => ({
   default: ({ code }: { code: string | null }) => <div data-tv-redirect="" data-code={code ?? ""} />,
 }));
 
@@ -100,7 +100,7 @@ describe("AccommodationsMain", () => {
     Object.assign(catalog, { data: null, loading: false, error: true });
     render(<AccommodationsMain />);
     expect(document.querySelector("[data-skeleton]")).toBeNull();
-    expect(screen.getByRole("alert")).toBeTruthy();
+    screen.getByRole("alert");
   });
 
   it("marca o catálogo pronto: é o sinal para a cortina de quem veio da página da suíte descer", () => {

@@ -13,27 +13,22 @@ import {
 import { CTA } from "@/app/_shared/lib/pages";
 import { curtainTo } from "@/app/_shared/lib/section-nav";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
-import { NAV_ITEMS } from "../header-utils/header-items";
-import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
+import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
+import HeaderBrand from "@/app/_shared/site-header/header-utils/HeaderBrand/HeaderBrand";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconClose,
   IconMenu,
-} from "../header-utils/HeaderIcons/HeaderIcons";
-import LequeHint from "../header-utils/LequeHint/LequeHint";
-import { useActiveId } from "../header-hooks/ActiveSectionProvider";
-import { scrollToSection, sectionLabel } from "../header-hooks/scroll-to-section";
-import { useMenuFocus } from "../header-hooks/useMenuFocus";
-import { usePanels } from "../../panels/PanelProvider/PanelProvider";
+} from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
+import LequeHint from "@/app/_shared/site-header/header-utils/LequeHint/LequeHint";
+import { useActiveId } from "@/app/_shared/site-header/header-hooks/useActiveId";
+import { scrollToSection, sectionLabel } from "@/app/_shared/site-header/header-hooks/scroll-to-section";
+import { useMenuFocus } from "@/app/_shared/site-header/header-hooks/useMenuFocus";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { DESKTOP_HEADER_QUERY } from "@/app/_shared/lib/device/header-cut";
 import styles from "./SiteHeaderMobile.module.scss";
-
-/*
- * A largura em que o menu do celular fecha sozinho: o mesmo $header-desktop
- * do SCSS, vindo pelo :export do módulo, para o CSS e o JavaScript não
- * divergirem.
- */
-const DESKTOP_HEADER_QUERY = `(min-width: ${styles.headerDesktop})`;
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 /* Quantos px de arrasto andam um cartão no leque. */
 const CARD_STEP = 74;
@@ -52,11 +47,6 @@ const total = NAV_ITEMS.length;
  */
 function nearest(value: number) {
   return (((value % total) + total * 1.5) % total) - total / 2;
-}
-
-/* O contador usa dois dígitos (01 / 06). */
-function pad(value: number) {
-  return String(value).padStart(2, "0");
 }
 
 /*
@@ -216,7 +206,7 @@ export default function SiteHeaderMobile() {
         >
           <div className={styles.info}>
             <span className={styles.counter}>
-              {pad(shownIndex + 1)} / {pad(total)}
+              {twoDigits(shownIndex + 1)} / {twoDigits(total)}
               {shownIndex === activeIndex ? " · Você está aqui" : ""}
             </span>
             <h2 className={styles.title}>{shown.label}</h2>
@@ -258,7 +248,7 @@ export default function SiteHeaderMobile() {
                     <span className={styles.cardHere}>Aqui</span>
                   )}
                   <span className={styles.cardText}>
-                    <small>{pad(index + 1)}</small>
+                    <small>{twoDigits(index + 1)}</small>
                     <b>{item.label}</b>
                   </span>
                 </button>

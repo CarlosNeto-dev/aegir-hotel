@@ -63,15 +63,15 @@ describe("PasswordCard", () => {
     render(<Harness tv={false} />);
 
     expect(screen.getByRole("heading", { name: "Senha" }).textContent).toBe("03 · Senha");
-    expect(screen.getByText("Senha guardada")).toBeTruthy();
+    screen.getByText("Senha guardada");
   });
 
   it("aberto, os dois campos têm rótulo visível e o foco vai para a senha atual", () => {
     openCard();
 
     expect(document.activeElement).toBe(screen.getByLabelText("Senha atual"));
-    expect(screen.getByLabelText("Nova senha")).toBeTruthy();
-    expect(screen.getByText("O link de recuperação que estiver aberto deixa de valer.")).toBeTruthy();
+    screen.getByLabelText("Nova senha");
+    screen.getByText("O link de recuperação que estiver aberto deixa de valer.");
   });
 
   it("a lista de regras se marca ao vivo e o salvar só acende com a nova senha válida", () => {
@@ -191,8 +191,8 @@ describe("PasswordCard", () => {
 
   it("no computador há Mostrar e Cancelar; na TV, nenhum dos dois", () => {
     openCard();
-    expect(screen.getByRole("button", { name: "Mostrar senha atual" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+    screen.getByRole("button", { name: "Mostrar senha atual" });
+    screen.getByRole("button", { name: "Cancelar" });
     cleanup();
 
     openCard(true);

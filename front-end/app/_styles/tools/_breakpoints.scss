@@ -3,7 +3,15 @@ $desktop: 1100px;
 
 // Só o header: a pílula de computador entra em 880px, e não no $tablet,
 // porque o menu de seis itens mais a marca e o Reservar não cabem em 768px.
+// Com texto Grande ou Maior, a pílula só cabe de $header-large-text-max + 1
+// em diante. O JavaScript lê os mesmos números de
+// _shared/lib/device/header-cut.ts (header-cut.test.ts confere que batem).
 $header-desktop: 880px;
+$header-large-text-max: 1023px;
+
+// Computador estreito: de $header-desktop até aqui, o header e a cápsula da
+// reserva ficam mais justos. De 1280px para cima há folga.
+$narrow-desktop-max: 1279px;
 
 // Tela larga de computador (monitor 2560). Não quer dizer TV: a TV vem da
 // marca data-tv no <html> (on-tv), porque ela costuma ter menos pixels CSS.
@@ -29,8 +37,9 @@ $wide: 2560px;
 }
 
 // Onde o header do celular aparece: abaixo de $header-desktop e, com texto
-// Grande ou Maior, até 1023px. A página de cada suíte troca a cápsula pela barra
-// no mesmo corte, para a página e o header mudarem juntos. A TV fica fora.
+// Grande ou Maior, até $header-large-text-max. A página de cada suíte usa a
+// versão do celular no mesmo corte (usePhoneHeader, que lê header-cut.ts),
+// para a página e o header mudarem juntos. A TV fica fora.
 @mixin below-header-desktop {
   @media (max-width: #{$header-desktop - 1px}) {
     :global(:root:not([data-tv])) & {
@@ -38,7 +47,7 @@ $wide: 2560px;
     }
   }
 
-  @media (min-width: $header-desktop) and (max-width: 1023px) {
+  @media (min-width: $header-desktop) and (max-width: $header-large-text-max) {
     :global(:root[data-text-size="large"]:not([data-tv])) &,
     :global(:root[data-text-size="larger"]:not([data-tv])) & {
       @content;
@@ -67,7 +76,7 @@ $wide: 2560px;
   }
 }
 
-// Dentro do header da TV (o SiteHeaderTV marca a raiz com data-tv-header).
+// Dentro do header da TV (o SiteHeaderTv marca a raiz com data-tv-header).
 // As peças do header (marca, links, Reservar) usam isto, e não on-tv: na TV,
 // as páginas da conta usam a pílula do computador, com o tamanho dela.
 @mixin in-tv-header {

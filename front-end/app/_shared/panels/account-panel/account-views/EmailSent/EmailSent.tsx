@@ -1,7 +1,7 @@
 "use client";
 
-import type { AccountView } from "../../account-utils/account-views";
-import AccountPerks from "../../AccountPerks/AccountPerks";
+import type { AccountView } from "@/app/_shared/panels/account-panel/account-utils/account-views";
+import AccountPerks from "@/app/_shared/panels/account-panel/AccountPerks/AccountPerks";
 import styles from "./EmailSent.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };

@@ -5,7 +5,7 @@ import { usePointerKind } from "@/app/_shared/lib/device/usePointerKind";
 import { onScrollFrame } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { LOADER_DONE } from "@/app/_shared/overlays/SiteLoader/site-loader-script";
-import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
 import { cueBlocked } from "./cue-blocked";
 import styles from "./ScrollCue.module.scss";
 

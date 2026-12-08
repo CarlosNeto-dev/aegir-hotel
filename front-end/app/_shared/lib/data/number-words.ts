@@ -33,3 +33,12 @@ export function capitalize(text: string): string {
 export function fillTemplate(text: string, values: Readonly<Record<string, string | number>>): string {
   return text.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
 }
+
+/*
+ * "1 noite", "6 noites", "2 canceladas": a contagem com o substantivo, no
+ * singular só para 1. Um lugar só para as telas não escreverem a regra cada
+ * uma do seu jeito.
+ */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}

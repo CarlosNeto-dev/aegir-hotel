@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { AriaAttributes, MouseEvent, ReactNode } from "react";
 import { followWithCurtain } from "@/app/_shared/lib/section-nav";
-import { scrollToSection, sectionLabel } from "../../header-hooks/scroll-to-section";
+import { scrollToSection, sectionLabel } from "@/app/_shared/site-header/header-hooks/scroll-to-section";
 
 type SectionLinkProps = {
   href: `#${string}`;

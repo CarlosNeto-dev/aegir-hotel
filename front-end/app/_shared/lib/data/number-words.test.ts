@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capitalize, fillTemplate, numberWords } from "./number-words";
+import { capitalize, fillTemplate, numberWords, plural } from "./number-words";
 
 describe("numberWords", () => {
   it.each([
@@ -42,5 +42,13 @@ describe("fillTemplate", () => {
 
   it("deixa como está a chave sem valor", () => {
     expect(fillTemplate("{n} e {m}", { n: 1 })).toBe("1 e {m}");
+  });
+});
+
+describe("plural", () => {
+  it("usa o singular só para 1", () => {
+    expect(plural(1, "noite", "noites")).toBe("1 noite");
+    expect(plural(0, "cancelada", "canceladas")).toBe("0 canceladas");
+    expect(plural(6, "noite", "noites")).toBe("6 noites");
   });
 });

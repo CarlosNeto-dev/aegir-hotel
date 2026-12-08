@@ -20,9 +20,9 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
-import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
-import GalleryDetail, { type DetailSource } from "./GalleryDetail/GalleryDetail";
-import GalleryPaper from "./GalleryPaper/GalleryPaper";
+import SectionHeading from "@/app/(landing)/landing-layout/LandingMain/main-utils/SectionHeading/SectionHeading";
+import GalleryDetail, { type DetailSource } from "@/app/(landing)/landing-layout/LandingMain/sections/GallerySection/GalleryDetail/GalleryDetail";
+import GalleryPaper from "@/app/(landing)/landing-layout/LandingMain/sections/GallerySection/GalleryPaper/GalleryPaper";
 import {
   captionPose,
   deckDepth,
@@ -36,6 +36,7 @@ import {
   type SceneGeometry,
 } from "./gallery-layout";
 import styles from "./GallerySection.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 /* A grade parada, a pilha do celular ou a cena da rolagem (ver wantMode). */
 type Mode = "static" | "phone" | "scene";
@@ -105,11 +106,6 @@ const TEXT = {
   less: "Recolher",
 } as const;
 
-/* Dois dígitos no contador ("07 / 30"). */
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
 /* O nome de cada cópia e miniatura para o leitor de tela; a pilha também o anuncia. */
 function photoLabel(index: number): string {
   return `${PHOTOS[index].title}, foto ${index + 1} de ${COUNT}`;
@@ -163,7 +159,7 @@ function writeCaption(element: HTMLElement, alpha: number, dy: number): void {
 
 /* O contador "07 / 30" da cena e da pilha, reescrito só quando o texto muda. */
 function writeCount(element: HTMLElement | null, index: number): void {
-  const text = `${pad(index + 1)} / ${pad(COUNT)}`;
+  const text = `${twoDigits(index + 1)} / ${twoDigits(COUNT)}`;
   if (element && element.textContent !== text) element.textContent = text;
 }
 

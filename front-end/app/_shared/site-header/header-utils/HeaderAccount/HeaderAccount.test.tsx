@@ -11,14 +11,14 @@ vi.mock("next/navigation", () => ({
   usePathname: () => path.current,
 }));
 
-vi.mock("../../../auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => auth,
 }));
 
 /* O círculo é decorativo (aria-hidden): aqui só importa o nome do botão. */
-vi.mock("../../../auth/GuestAvatar/GuestAvatar", () => ({ default: () => null }));
+vi.mock("@/app/_shared/auth/GuestAvatar/GuestAvatar", () => ({ default: () => null }));
 
-vi.mock("../../../panels/PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => ({ layer: null, toggle: vi.fn() }),
 }));
 

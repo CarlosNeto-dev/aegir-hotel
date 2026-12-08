@@ -4,13 +4,14 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type T
 import { createPortal } from "react-dom";
 import { getImageProps } from "next/image";
 import FactList from "@/app/_shared/catalog/FactList/FactList";
-import { capitalize } from "@/app/_shared/lib/data/number-words";
+import { capitalize, plural } from "@/app/_shared/lib/data/number-words";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { guestFacts, type SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { useModalFocus } from "@/app/_shared/lib/dialog/useModalFocus";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { suitePage } from "@/app/_shared/lib/pages";
 import { holdScroll } from "@/app/_shared/lib/section-nav";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -19,8 +20,8 @@ import {
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import { usePhotoLevel, type PhotoLevel } from "@/app/_shared/panels/settings-panel/settings-hooks/usePhotoLevel";
-import { useOptionalSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
-import PhotoFragment from "../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
+import { useOptionalSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useOptionalSettings";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
 import styles from "./SuiteViewer.module.scss";
 
 type SuiteViewerProps = {
@@ -151,7 +152,7 @@ function roomName(room: string): string {
 
 /* "1 foto", "3 fotos": o número de fotos que o leitor de tela ouve em cada aba. */
 function photoCount(count: number): string {
-  return count === 1 ? "1 foto" : `${count} fotos`;
+  return plural(count, "foto", "fotos");
 }
 
 /*
@@ -361,7 +362,6 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
 
   const before = at === -1 ? null : suites[wrap(at - 1, suites.length)];
   const after = at === -1 ? null : suites[wrap(at + 1, suites.length)];
-  const pad = (value: number) => String(value).padStart(2, "0");
   const shard = details?.shard ?? shardFor(Math.max(at, 0));
   const alt = suite ? (badge ? `${suite.name}: ${badge.toLowerCase()}` : suite.name) : "";
   const stayRows = details
@@ -652,7 +652,7 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
                     <span>{TEXT.prevSuite}</span>
                   </button>
                   <span className={styles.order} aria-hidden="true">
-                    {pad(at + 1)} / {pad(suites.length)}
+                    {twoDigits(at + 1)} / {twoDigits(suites.length)}
                   </span>
                   <button
                     type="button"

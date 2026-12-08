@@ -1,7 +1,7 @@
 "use client";
 
-import FeedbackButton from "@/app/_shared/panels/account-panel/FeedbackButton/FeedbackButton";
-import type { FeedbackPhase } from "@/app/_shared/panels/account-panel/account-utils/form-feedback";
+import FeedbackButton from "@/app/_shared/forms/FeedbackButton/FeedbackButton";
+import type { FeedbackPhase } from "@/app/_shared/forms/form-feedback";
 import styles from "./CardActions.module.scss";
 
 /*

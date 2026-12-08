@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { anchorTop } from "../../lib/section-nav";
-import { onScrollFrame } from "../../lib/scroll-frame";
-import { NAV_ITEMS, type SectionId } from "../header-utils/header-items";
+import { anchorTop } from "@/app/_shared/lib/section-nav";
+import { onScrollFrame } from "@/app/_shared/lib/scroll-frame";
+import { NAV_ITEMS, type SectionId } from "@/app/_shared/site-header/header-utils/header-items";
 
 /* A linha de leitura (45% da tela): a seção que a cruza é a ativa. O aside usa a mesma. */
 export const READING_LINE = 0.45;

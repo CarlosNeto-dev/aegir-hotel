@@ -1,5 +1,6 @@
-import { client } from "../core/client";
-import type { components } from "../core/schema";
+import { apiDetail } from "@/app/_shared/lib/api/core/api-detail";
+import { client } from "@/app/_shared/lib/api/core/client";
+import type { components } from "@/app/_shared/lib/api/core/schema";
 
 type ApiBooking = components["schemas"]["Reserva"];
 
@@ -25,12 +26,15 @@ export type Booking = {
 
 /*
  * O cancelamento já lido. O status só vem no 404 e no 409, as recusas que
- * dizem algo sobre a própria reserva; sem ele, foi rede ou servidor.
+ * dizem algo sobre a própria reserva; "signedOut" é o 401 que sobrou depois
+ * da renovação da sessão, como na reserva (createBooking); sem nenhum dos
+ * dois, foi rede ou servidor.
  */
 export type CancelBookingResult =
   | { ok: true; booking: Booking }
-  | { ok: false; message: string; status: 404 | 409 }
-  | { ok: false; message: string; status?: never };
+  | { ok: false; message: string; status: 404 | 409; reason?: never }
+  | { ok: false; message: string; reason: "signedOut"; status?: never }
+  | { ok: false; message: string; status?: never; reason?: never };
 
 /* Uma página da lista. nextCursor é null na última. */
 export type BookingsPage = { bookings: Booking[]; nextCursor: string | null };
@@ -55,6 +59,8 @@ export const BOOKINGS_MAX_PAGE_SIZE = 50;
 
 const CANCEL_BOOKING_FALLBACK =
   "Não foi possível cancelar a reserva. Tente de novo.";
+
+const CANCEL_SIGNED_OUT = "Sua sessão terminou. Entre de novo para cancelar.";
 
 /*
  * A fronteira com a API. A diária e o total chegam como string decimal
@@ -143,14 +149,11 @@ export async function cancelBooking(id: string): Promise<CancelBookingResult> {
     }
 
     if (response.status === 404 || response.status === 409) {
-      return {
-        ok: false,
-        message:
-          typeof error?.detail === "string"
-            ? error.detail
-            : CANCEL_BOOKING_FALLBACK,
-        status: response.status,
-      };
+      return { ok: false, message: apiDetail(error, CANCEL_BOOKING_FALLBACK), status: response.status };
+    }
+
+    if (response.status === 401) {
+      return { ok: false, reason: "signedOut", message: CANCEL_SIGNED_OUT };
     }
 
     return { ok: false, message: CANCEL_BOOKING_FALLBACK };

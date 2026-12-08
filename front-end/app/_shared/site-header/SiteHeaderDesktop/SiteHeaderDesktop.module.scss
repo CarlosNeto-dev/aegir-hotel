@@ -16,7 +16,7 @@
    * Com texto Grande ou Maior, a pílula não cabe até 1023px: fica o header do
    * celular.
    */
-  @media (min-width: $header-desktop) and (max-width: 1023px) {
+  @media (min-width: $header-desktop) and (max-width: $header-large-text-max) {
     :global(:root[data-text-size="large"]) &,
     :global(:root[data-text-size="larger"]) & {
       display: none;

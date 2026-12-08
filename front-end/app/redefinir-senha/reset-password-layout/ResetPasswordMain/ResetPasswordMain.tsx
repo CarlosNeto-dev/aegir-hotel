@@ -8,28 +8,33 @@ import {
   type FormEvent,
 } from "react";
 import { resetPassword } from "@/app/_shared/lib/api/endpoints/auth";
-import AccountField from "@/app/_shared/panels/account-panel/AccountField/AccountField";
+import AccountField from "@/app/_shared/forms/AccountField/AccountField";
 import {
   checkPassword,
   PASSWORD_RULE,
-} from "@/app/_shared/panels/account-panel/account-utils/account-rules";
-import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
-import { readRecoveryToken } from "../reset-password-utils";
+} from "@/app/_shared/forms/account-rules";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { forgetLinkToken } from "@/app/_shared/lib/link-token";
+import { useLinkToken } from "@/app/_shared/lib/useLinkToken";
 import styles from "./ResetPasswordMain.module.scss";
+
+/* Onde o token do link fica na aba, para um reload não perdê-lo. */
+const TOKEN_KEY = "aegir:reset-token";
 
 /* O que o cartão mostra: o formulário, o aviso de link inválido ou a senha trocada. */
 type ViewState = "form" | "invalidToken" | "success";
 
 /*
  * A página do link de recuperação de senha: lê o token do #token=… e o tira
- * do endereço, e então pede a senha nova. Sem token, ou com um token que a
+ * do endereço (useLinkToken, que o guarda na aba para um reload), e então
+ * pede a senha nova. Sem token, ou com um token que a
  * API recusa, oferece pedir um novo e-mail; depois de trocar, leva ao Entrar.
  * Ao mudar de tela, o foco vai para a mensagem, para o leitor de tela lê-la.
  */
 export default function ResetPasswordMain() {
   const { openAccountView } = usePanels();
-  const [token, setToken] = useState<string | null>(null);
-  const [tokenReady, setTokenReady] = useState(false);
+  const token = useLinkToken(TOKEN_KEY);
+  const tokenReady = token !== undefined;
   const [view, setView] = useState<ViewState>("form");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmationError, setConfirmationError] = useState<string | null>(
@@ -38,28 +43,10 @@ export default function ResetPasswordMain() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const feedbackRef = useRef<HTMLParagraphElement>(null);
-  /* undefined = o link ainda não foi lido; null = foi lido e não tinha token. */
-  const linkTokenRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    // No Strict Mode (dev) o React roda este efeito duas vezes, e a primeira
-    // apaga o #token da URL: a segunda reaproveita o que já foi lido.
-    if (linkTokenRef.current === undefined) {
-      linkTokenRef.current = readRecoveryToken(window.location.hash);
-      if (window.location.hash) {
-        window.history.replaceState(
-          window.history.state,
-          "",
-          `${window.location.pathname}${window.location.search}`,
-        );
-      }
-    }
-
-    const recoveryToken = linkTokenRef.current;
-    setToken(recoveryToken);
-    if (!recoveryToken) setView("invalidToken");
-    setTokenReady(true);
-  }, []);
+    if (token === null) setView("invalidToken");
+  }, [token]);
 
   useEffect(() => {
     if (view !== "form") feedbackRef.current?.focus();
@@ -103,11 +90,13 @@ export default function ResetPasswordMain() {
     setIsSubmitting(false);
 
     if (result.ok) {
+      forgetLinkToken(TOKEN_KEY);
       setView("success");
       return;
     }
 
     if (result.tokenRejected) {
+      forgetLinkToken(TOKEN_KEY);
       setView("invalidToken");
       return;
     }

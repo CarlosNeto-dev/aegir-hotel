@@ -1,6 +1,6 @@
 import type Lenis from "lenis";
-import { gsap } from "../lib/gsap";
-import { isTyping } from "../lib/keyboard";
+import { gsap } from "@/app/_shared/lib/gsap";
+import { isTyping } from "@/app/_shared/lib/keyboard";
 
 /*
  * Rolagem contínua pelas setas do teclado (e pelo controle remoto da TV, que

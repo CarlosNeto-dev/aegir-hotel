@@ -20,18 +20,18 @@ vi.mock("lenis", () => ({
     }
   },
 }));
-vi.mock("../../lib/gsap", () => ({
+vi.mock("@/app/_shared/lib/gsap", () => ({
   gsap: { ticker: { add: vi.fn(), remove: vi.fn(), lagSmoothing: vi.fn() } },
   ScrollTrigger: { update: vi.fn(), refresh: vi.fn() },
 }));
-vi.mock("../../panels/PanelProvider/PanelProvider", () => ({ usePanels: () => ({ layer: null }) }));
-vi.mock("../../panels/settings-panel/SettingsProvider/SettingsProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({ usePanels: () => ({ layer: null }) }));
+vi.mock("@/app/_shared/panels/settings-panel/SettingsProvider/useSettings", () => ({
   useSettings: () => ({
     ready: true,
     settings: { smoothScroll: true, textSize: "m", font: "a", letters: true, photoShape: "square", footer: "simple" },
   }),
 }));
-vi.mock("../keyboard-scroll", () => ({ startKeyboardScroll: () => () => undefined }));
+vi.mock("@/app/_shared/smooth-scroll/keyboard-scroll", () => ({ startKeyboardScroll: () => () => undefined }));
 
 import SmoothScrollProvider from "./SmoothScrollProvider";
 

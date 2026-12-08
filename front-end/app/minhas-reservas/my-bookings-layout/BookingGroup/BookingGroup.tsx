@@ -2,8 +2,8 @@
 
 import { useId } from "react";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
-import BookingTicket from "../BookingTicket/BookingTicket";
-import type { PaymentCheck } from "../usePixFlow";
+import BookingTicket from "@/app/minhas-reservas/my-bookings-layout/BookingTicket/BookingTicket";
+import type { PaymentCheck } from "@/app/minhas-reservas/my-bookings-hooks/usePixFlow";
 import styles from "./BookingGroup.module.scss";
 
 type BookingGroupProps = {

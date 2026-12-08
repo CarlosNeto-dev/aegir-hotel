@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HOLD_MS } from "@/app/_shared/hold/danger-hold";
+import { HOLD_MS } from "@/app/_shared/hold/hold-machine";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
-import type { BookingGroups } from "../my-bookings-utils";
+import type { BookingGroups } from "@/app/minhas-reservas/my-bookings-layout/my-bookings-utils";
 
 const { requestPixPayment } = vi.hoisted(() => ({ requestPixPayment: vi.fn() }));
 
@@ -71,7 +71,7 @@ describe("MyBookingsTv", () => {
     render(<MyBookingsTv next={NEXT} groups={groups()} onCancel={vi.fn()} />);
 
     expect(activeCard().getAttribute("aria-current")).toBe("true");
-    expect(screen.getByRole("heading", { level: 2, name: "Suíte Falésia" })).toBeTruthy();
+    screen.getByRole("heading", { level: 2, name: "Suíte Falésia" });
     expect(document.activeElement).toBe(activeCard());
   });
 
@@ -79,40 +79,40 @@ describe("MyBookingsTv", () => {
     render(<MyBookingsTv next={NEXT} groups={groups()} onCancel={vi.fn()} />);
 
     press("ArrowRight");
-    expect(screen.getByRole("heading", { level: 2, name: "Villa Enseada" })).toBeTruthy();
+    screen.getByRole("heading", { level: 2, name: "Villa Enseada" });
 
     press("ArrowRight");
     press("ArrowRight");
-    expect(screen.getByRole("heading", { level: 2, name: "Pavilhão da Praia" })).toBeTruthy();
+    screen.getByRole("heading", { level: 2, name: "Pavilhão da Praia" });
 
     press("ArrowLeft");
-    expect(screen.getByRole("heading", { level: 2, name: "Villa Enseada" })).toBeTruthy();
+    screen.getByRole("heading", { level: 2, name: "Villa Enseada" });
     expect(document.activeElement).toBe(activeCard());
   });
 
   it("a frente da confirmada tem a contagem, a frase, o carimbo e os dados", () => {
     render(<MyBookingsTv next={NEXT} groups={groups()} onCancel={vi.fn()} />);
 
-    expect(screen.getByText("Faltam 11 dias")).toBeTruthy();
-    expect(screen.getByText("Reserva confirmada. Guarde este cartão até a chegada.")).toBeTruthy();
-    expect(within(activeCard()).getByText("Milos")).toBeTruthy();
-    expect(screen.getByText("18 dez")).toBeTruthy();
-    expect(screen.getByText("Sex, 18 dez")).toBeTruthy();
-    expect(screen.getByText("Qui, 24 dez")).toBeTruthy();
-    expect(screen.getByText("2 · 6 noites")).toBeTruthy();
-    expect(screen.getByText("R$ 52.200")).toBeTruthy();
-    expect(screen.getByText("Chegada")).toBeTruthy();
-    expect(screen.getByText("Saída")).toBeTruthy();
-    expect(screen.getByText("Hóspedes")).toBeTruthy();
-    expect(screen.getByText("Total")).toBeTruthy();
+    screen.getByText("Em 11 dias");
+    screen.getByText("Reserva confirmada. Guarde este cartão até a chegada.");
+    within(activeCard()).getByText("Milos");
+    screen.getByText("18 dez");
+    screen.getByText("Sex, 18 dez");
+    screen.getByText("Qui, 24 dez");
+    screen.getByText("2 · 6 noites");
+    screen.getByText("R$ 52.200");
+    screen.getByText("Chegada");
+    screen.getByText("Saída");
+    screen.getByText("Hóspedes");
+    screen.getByText("Total");
   });
 
   it("a pendente diz que aguarda pagamento, sem contagem, e leva o carimbo A pagar", () => {
     render(<MyBookingsTv next={null} groups={groups()} onCancel={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "Villa Enseada" })).toBeTruthy();
-    expect(screen.getByText("Aguardando pagamento")).toBeTruthy();
-    expect(screen.queryByText(/^Faltam/)).toBeNull();
+    screen.getByRole("heading", { level: 2, name: "Villa Enseada" });
+    screen.getByText("Aguardando pagamento");
+    expect(screen.queryByText(/^Em \d+ dias/)).toBeNull();
     expect(screen.getAllByText("A pagar").length).toBeGreaterThan(0);
   });
 
@@ -132,14 +132,14 @@ describe("MyBookingsTv", () => {
     });
 
     expect(activeCard().querySelector("[data-side]")?.getAttribute("data-side")).toBe("back");
-    expect(screen.getByRole("img", { name: "QR code do pagamento PIX" })).toBeTruthy();
+    screen.getByRole("img", { name: "QR code do pagamento PIX" });
     expect(screen.queryByRole("link", { name: /^Abrir o link do pagamento/ })).toBeNull();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Já paguei" }));
     });
     expect(onCheckPayment).toHaveBeenCalledWith("enseada");
-    expect(screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.")).toBeTruthy();
+    screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.");
 
     press("Escape");
     press("Escape");
@@ -166,7 +166,7 @@ describe("MyBookingsTv", () => {
 
     press("ArrowDown");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Segure OK para cancelar: Suíte Falésia/ }));
-    expect(screen.getByText("Cancelando até 15 de dezembro, às 15h, o valor total é reembolsado.")).toBeTruthy();
+    screen.getByText("Cancelando até 15 de dezembro, às 15h, o valor total é reembolsado.");
 
     press("Escape");
     expect(document.activeElement).toBe(activeCard());
@@ -179,7 +179,7 @@ describe("MyBookingsTv", () => {
     press("ArrowLeft");
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /Virar o cartão/ }));
-    expect(screen.getByRole("heading", { level: 2, name: "Suíte Falésia" })).toBeTruthy();
+    screen.getByRole("heading", { level: 2, name: "Suíte Falésia" });
   });
 
   describe("segurando OK", () => {
@@ -204,7 +204,7 @@ describe("MyBookingsTv", () => {
       press("ArrowDown");
       press("Enter");
       await act(async () => {
-        vi.advanceTimersByTime(HOLD_MS);
+        vi.advanceTimersByTime(HOLD_MS.danger);
       });
 
       expect(onCancel).toHaveBeenCalledTimes(1);
@@ -220,11 +220,11 @@ describe("MyBookingsTv", () => {
       press("ArrowDown");
       press("Enter");
       await act(async () => {
-        vi.advanceTimersByTime(HOLD_MS / 2);
+        vi.advanceTimersByTime(HOLD_MS.danger / 2);
       });
       press("Escape");
       await act(async () => {
-        vi.advanceTimersByTime(HOLD_MS);
+        vi.advanceTimersByTime(HOLD_MS.danger);
       });
 
       expect(onCancel).not.toHaveBeenCalled();
@@ -238,13 +238,13 @@ describe("MyBookingsTv", () => {
     render(<MyBookingsTv next={late} groups={groups()} onCancel={vi.fn()} />);
 
     expect(screen.queryByRole("button", { name: /Segure OK para cancelar/ })).toBeNull();
-    expect(screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.")).toBeTruthy();
+    screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.");
   });
 
   it("uma estadia que já passou não oferece cancelar", () => {
     render(<MyBookingsTv next={null} groups={groups({ toPay: [] })} onCancel={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "Pavilhão da Praia" })).toBeTruthy();
+    screen.getByRole("heading", { level: 2, name: "Pavilhão da Praia" });
     expect(screen.queryByRole("button", { name: /cancelar/i })).toBeNull();
     expect(screen.queryByText(/prazo para cancelar/)).toBeNull();
   });
@@ -252,7 +252,7 @@ describe("MyBookingsTv", () => {
   it("as canceladas ficam numa pilha à parte, com o carimbo e a contagem", () => {
     render(<MyBookingsTv next={NEXT} groups={groups()} onCancel={vi.fn()} />);
 
-    expect(screen.getByText("2 canceladas")).toBeTruthy();
+    screen.getByText("2 canceladas");
     expect(screen.getAllByText("Cancelada").length).toBe(2);
   });
 
@@ -260,7 +260,7 @@ describe("MyBookingsTv", () => {
     render(<MyBookingsTv next={null} groups={groups({ toPay: [], past: [] })} onCancel={vi.fn()} />);
 
     expect(screen.queryByRole("article")).toBeNull();
-    expect(screen.getByText("Nenhuma reserva ativa.")).toBeTruthy();
+    screen.getByText("Nenhuma reserva ativa.");
   });
 
   it("com um painel aberto, as teclas são do painel", () => {
@@ -268,6 +268,6 @@ describe("MyBookingsTv", () => {
 
     press("ArrowRight");
 
-    expect(screen.getByRole("heading", { level: 2, name: "Suíte Falésia" })).toBeTruthy();
+    screen.getByRole("heading", { level: 2, name: "Suíte Falésia" });
   });
 });

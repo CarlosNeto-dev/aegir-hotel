@@ -2,16 +2,16 @@
 
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
-import { usePanels } from "../../panels/PanelProvider/PanelProvider";
-import { useHeaderHidden } from "../header-hooks/useHeaderHidden";
-import HeaderAccount from "../header-utils/HeaderAccount/HeaderAccount";
-import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
-import { getHeaderVersion } from "../header-utils/header-routes";
-import SiteHeaderBooking from "../SiteHeaderBooking/SiteHeaderBooking";
-import SiteHeaderDesktop from "../SiteHeaderDesktop/SiteHeaderDesktop";
-import SiteHeaderMobile from "../SiteHeaderMobile/SiteHeaderMobile";
-import SiteHeaderMobileAccount from "../SiteHeaderMobileAccount/SiteHeaderMobileAccount";
-import SiteHeaderTV from "../SiteHeaderTV/SiteHeaderTV";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { useHeaderHidden } from "@/app/_shared/site-header/header-hooks/useHeaderHidden";
+import HeaderAccount from "@/app/_shared/site-header/header-utils/HeaderAccount/HeaderAccount";
+import HeaderBrand from "@/app/_shared/site-header/header-utils/HeaderBrand/HeaderBrand";
+import { getHeaderVersion } from "@/app/_shared/site-header/header-utils/header-routes";
+import SiteHeaderBooking from "@/app/_shared/site-header/SiteHeaderBooking/SiteHeaderBooking";
+import SiteHeaderDesktop from "@/app/_shared/site-header/SiteHeaderDesktop/SiteHeaderDesktop";
+import SiteHeaderMobile from "@/app/_shared/site-header/SiteHeaderMobile/SiteHeaderMobile";
+import SiteHeaderMobileAccount from "@/app/_shared/site-header/SiteHeaderMobileAccount/SiteHeaderMobileAccount";
+import SiteHeaderTv from "@/app/_shared/site-header/SiteHeaderTv/SiteHeaderTv";
 import styles from "./SiteHeaderLayout.module.scss";
 
 /*
@@ -38,7 +38,7 @@ export default function SiteHeaderLayout() {
         {version === "landing" && (
           <>
             <SiteHeaderDesktop />
-            <SiteHeaderTV />
+            <SiteHeaderTv />
             <SiteHeaderMobile />
           </>
         )}

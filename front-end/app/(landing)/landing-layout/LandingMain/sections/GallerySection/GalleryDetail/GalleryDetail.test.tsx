@@ -5,7 +5,7 @@ import { gsap } from "@/app/_shared/lib/gsap";
 import GalleryDetail from "./GalleryDetail";
 
 // A foto em si (otimizador do Next, peso dos Ajustes) não importa aqui.
-vi.mock("../GalleryPaper/GalleryPaper", () => ({ default: () => null }));
+vi.mock("@/app/(landing)/landing-layout/LandingMain/sections/GallerySection/GalleryPaper/GalleryPaper", () => ({ default: () => null }));
 
 /*
  * O registro do ScrollTrigger pede o matchMedia já na importação. O detalhe

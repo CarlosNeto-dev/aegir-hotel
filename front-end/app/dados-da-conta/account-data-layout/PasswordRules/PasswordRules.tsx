@@ -1,7 +1,7 @@
 import {
   PASSWORD_RULE,
   passwordChecks,
-} from "@/app/_shared/panels/account-panel/account-utils/account-rules";
+} from "@/app/_shared/forms/account-rules";
 import styles from "./PasswordRules.module.scss";
 
 /*

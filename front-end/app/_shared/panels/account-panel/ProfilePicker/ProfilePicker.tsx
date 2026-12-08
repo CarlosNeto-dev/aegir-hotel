@@ -15,7 +15,7 @@ import ProfileIcon from "@/app/_shared/auth/ProfileIcon/ProfileIcon";
 import type { SaveFailure } from "@/app/_shared/auth/profile-store";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { thumbSrc } from "@/app/_shared/lib/data/photo-paths";
-import { checkUpload, shrinkPhoto, UPLOAD_HINT, UPLOAD_LIMITS } from "../account-utils/photo-upload";
+import { checkUpload, shrinkPhoto, UPLOAD_HINT, UPLOAD_LIMITS } from "@/app/_shared/panels/account-panel/account-utils/photo-upload";
 import styles from "./ProfilePicker.module.scss";
 
 /* Qual imagem a escolha troca: a capa ou a foto de perfil. */

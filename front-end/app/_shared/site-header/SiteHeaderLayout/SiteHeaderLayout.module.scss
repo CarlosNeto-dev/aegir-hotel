@@ -18,7 +18,7 @@
    * um pouco para a esquerda, para o "Entrar" abrir sem cobrir o "Reservar";
    * de 1280px para cima, volta ao centro exato.
    */
-  @media (min-width: $header-desktop) and (max-width: 1279px) {
+  @media (min-width: $header-desktop) and (max-width: $narrow-desktop-max) {
     padding-right: 12rem;
 
     /* Só a marca: sem o círculo da conta, nada para desviar. */

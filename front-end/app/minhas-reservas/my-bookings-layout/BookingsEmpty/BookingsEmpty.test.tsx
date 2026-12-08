@@ -26,12 +26,10 @@ describe("BookingsEmpty", () => {
   it("convida a reservar, com os dois caminhos", () => {
     render(<BookingsEmpty />);
 
-    expect(screen.getByText("Você ainda não tem reservas.")).toBeTruthy();
-    expect(
-      screen.getByText(
+    screen.getByText("Você ainda não tem reservas.");
+    screen.getByText(
         "Quando reservar, cada estadia aparece aqui com as datas, a acomodação e o status.",
-      ),
-    ).toBeTruthy();
+      );
     expect(screen.getByRole("link", { name: "Ver acomodações" }).getAttribute("href")).toBe(
       "/acomodacoes",
     );

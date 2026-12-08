@@ -1,0 +1,71 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+// O mesmo cartão de /confirmar-email, /redefinir-senha e /pix.
+.root {
+  display: grid;
+  min-height: 100svh;
+  place-items: start center;
+  padding: max(12rem, 18svh) 2.4rem 6rem;
+}
+
+.card {
+  display: flex;
+  width: min(100%, 54rem);
+  flex-direction: column;
+  gap: 2rem;
+  padding: clamp(2.4rem, 5vw, 5.6rem);
+  border: 1px solid var(--color-line);
+}
+
+.eyebrow {
+  color: var(--color-grey);
+  font: 500 1.3rem/1.2 var(--font-body);
+  text-transform: uppercase;
+}
+
+.title {
+  color: var(--color-ink);
+  font: 400 clamp(2.8rem, 5vw, 4.8rem)/1.1 var(--font-title);
+}
+
+.message {
+  color: var(--color-grey);
+  font: 400 1.5rem/1.55 var(--font-body);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+// Os caminhos de saída: a pílula das outras páginas curtas; o primeiro cheio,
+// os outros só com o contorno.
+.actions > * {
+  @include pill-button;
+}
+
+.actions > * + * {
+  @include pill-button(outline);
+}
+
+@include wide-or-tv {
+  .card {
+    width: min(100%, 84rem);
+    gap: 3.2rem;
+    padding: 7.2rem;
+  }
+
+  .eyebrow {
+    font-size: 2rem;
+  }
+
+  .title {
+    font-size: 7.2rem;
+  }
+
+  .message {
+    font-size: 2.4rem;
+  }
+}

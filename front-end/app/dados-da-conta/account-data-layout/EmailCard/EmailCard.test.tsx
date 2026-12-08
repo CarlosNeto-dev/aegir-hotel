@@ -9,7 +9,7 @@ const { requestEmailChange, auth } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({ requestEmailChange }));
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({ useAuth: () => auth }));
 
 import EmailCard from "./EmailCard";
 
@@ -62,7 +62,7 @@ describe("EmailCard", () => {
     render(<Harness tv={false} />);
 
     expect(screen.getByRole("heading", { name: "E-mail" }).textContent).toBe("02 · E-mail");
-    expect(screen.getByText("ana@exemplo.com")).toBeTruthy();
+    screen.getByText("ana@exemplo.com");
   });
 
   it("aberto, o foco vai para o novo e-mail, que é um campo de e-mail, e o aviso diz o que acontece", () => {
@@ -72,20 +72,18 @@ describe("EmailCard", () => {
     expect(document.activeElement).toBe(field);
     expect(field.type).toBe("email");
     expect(field.value).toBe("");
-    expect(screen.getByLabelText("Senha atual")).toBeTruthy();
-    expect(
-      screen.getByText(
+    screen.getByLabelText("Senha atual");
+    screen.getByText(
         "Vamos mandar um link para o novo endereço. Até você abrir esse link, o e-mail atual continua sendo o seu acesso.",
-      ),
-    ).toBeTruthy();
+      );
   });
 
   it("enviar vazio diz o que falta nos dois campos, sem chamar a API", () => {
     openCard();
     fireEvent.click(send());
 
-    expect(screen.getByText("Informe o novo e-mail.")).toBeTruthy();
-    expect(screen.getByText("Informe a senha atual.")).toBeTruthy();
+    screen.getByText("Informe o novo e-mail.");
+    screen.getByText("Informe a senha atual.");
     expect(document.activeElement).toBe(screen.getByLabelText("Novo e-mail"));
     expect(requestEmailChange).not.toHaveBeenCalled();
   });
@@ -96,11 +94,11 @@ describe("EmailCard", () => {
 
     type("Novo e-mail", "ana@");
     fireEvent.click(send());
-    expect(screen.getByText("Digite um e-mail válido, como voce@email.com.")).toBeTruthy();
+    screen.getByText("Digite um e-mail válido, como voce@email.com.");
 
     type("Novo e-mail", " ANA@exemplo.com ");
     fireEvent.click(send());
-    expect(screen.getByText("Esse já é o seu e-mail.")).toBeTruthy();
+    screen.getByText("Esse já é o seu e-mail.");
     expect(requestEmailChange).not.toHaveBeenCalled();
   });
 
@@ -115,7 +113,7 @@ describe("EmailCard", () => {
     type("Senha atual", "errada");
     fireEvent.click(send());
 
-    await waitFor(() => expect(screen.getByText("Senha atual incorreta.")).toBeTruthy());
+    await waitFor(() => screen.getByText("Senha atual incorreta."));
     expect(requestEmailChange).toHaveBeenCalledWith("nova@exemplo.com", "errada");
     expect(document.activeElement).toBe(screen.getByLabelText("Senha atual"));
   });
@@ -131,7 +129,7 @@ describe("EmailCard", () => {
     type("Senha atual", "Antiga#1");
     fireEvent.click(send());
 
-    await waitFor(() => expect(screen.getByText("Sua sessão terminou. Entre de novo para salvar.")).toBeTruthy());
+    await waitFor(() => screen.getByText("Sua sessão terminou. Entre de novo para salvar."));
   });
 
   it("pedido aceito (204), o cartão fecha, o e-mail de hoje fica e o aviso diz onde olhar", async () => {
@@ -147,7 +145,7 @@ describe("EmailCard", () => {
       "Se nova@exemplo.com puder ser usado, o link chega lá e vale por 30 minutos. Até lá, o e-mail atual continua valendo.",
     );
     expect(screen.queryByLabelText("Novo e-mail")).toBeNull();
-    expect(screen.getByText("ana@exemplo.com")).toBeTruthy();
+    screen.getByText("ana@exemplo.com");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Alterar o e-mail" }));
   });
 
@@ -173,8 +171,8 @@ describe("EmailCard", () => {
 
   it("no computador há Mostrar e Cancelar; na TV, nenhum dos dois", () => {
     openCard();
-    expect(screen.getByRole("button", { name: /^Mostrar/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+    screen.getByRole("button", { name: /^Mostrar/ });
+    screen.getByRole("button", { name: "Cancelar" });
     cleanup();
 
     openCard(true);

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { usePanels, type Layer } from "../PanelProvider/PanelProvider";
-import { IconClose } from "../../site-header/header-utils/HeaderIcons/HeaderIcons";
+import type { Layer } from "@/app/_shared/panels/PanelProvider/PanelProvider";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { IconClose } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
 import { useModalFocus } from "@/app/_shared/lib/dialog/useModalFocus";
 import { isTyping } from "@/app/_shared/lib/keyboard";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";

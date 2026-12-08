@@ -1,9 +1,9 @@
 "use client";
 
-import SettingSwitch from "../../settings-controls/SettingSwitch/SettingSwitch";
-import TextSizePicker from "../../settings-controls/TextSizePicker/TextSizePicker";
-import { useSettings } from "../../SettingsProvider/SettingsProvider";
-import { ACCESSIBILITY_SWITCHES } from "../../settings-utils/settings-options";
+import SettingSwitch from "@/app/_shared/panels/settings-panel/settings-controls/SettingSwitch/SettingSwitch";
+import TextSizePicker from "@/app/_shared/panels/settings-panel/settings-controls/TextSizePicker/TextSizePicker";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
+import { ACCESSIBILITY_SWITCHES } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import styles from "./AccessibilitySection.module.scss";
 
 /* Na TV não tem moldura de teclado andando pela página: sai o "Foco reforçado". */

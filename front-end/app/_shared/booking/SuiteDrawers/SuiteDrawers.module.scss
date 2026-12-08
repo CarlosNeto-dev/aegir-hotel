@@ -1,0 +1,224 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// O tempo da gaveta: a altura, a largura e o raio andam juntos.
+$open: 0.45s;
+
+// A barra fina de rolagem (scrollbar-width: thin) no Chromium.
+$bar: 10px;
+
+// O canto das gavetas: do alto (abaixo do header e do avatar) até acima das
+// setas e da cápsula, para a gaveta longa rolar por dentro em vez de passar
+// por baixo delas.
+.root {
+  position: absolute;
+  z-index: 4;
+  top: 11.2rem;
+  right: var(--gutter);
+  bottom: 22rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.2rem;
+  max-width: calc(100% - 2 * var(--gutter));
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+
+  @include from-wide {
+    zoom: 1.5;
+  }
+
+  // No celular: em linha, logo abaixo do título; a aberta ocupa a linha toda.
+  @include below-header-desktop {
+    top: 22rem;
+    left: var(--gutter);
+    bottom: calc(#{$settings-room} + 16rem + env(safe-area-inset-bottom));
+    flex-flow: row wrap;
+    align-content: flex-start;
+    justify-content: center;
+    max-width: none;
+  }
+}
+
+// Uma caixa só: o botão em cima e o corpo embaixo, numa grade cuja segunda
+// linha vai de 0fr a 1fr. Fechada, o raio é metade da altura (3,1rem), e não
+// 999px: assim ele anda até o raio aberto sem pular. O interpolate-size deixa
+// a largura animar de max-content até a medida aberta (Chromium; nos outros
+// ela troca de uma vez, e a altura continua animando).
+.drawer {
+  // A largura aberta: a caixa anima até ela, e o texto já nasce nela.
+  --open: 46rem;
+  position: relative;
+  display: grid;
+  // Fechada, a gaveta não encolhe. Quando a aberta passa da altura do canto
+  // (só "Percurso e regras", a que rola), as de cima eram espremidas (95 → 74
+  // px) e ela subia no meio da abertura. Agora só a aberta encolhe e rola.
+  flex: 0 0 auto;
+  grid-template-rows: auto 0fr;
+  // Enquanto o fr anda abaixo de 1, a sobra de altura iria para a linha auto
+  // (o botão), que esticava e empurrava o texto: ele nascia baixo e subia.
+  // Com start, a sobra fica embaixo, escondida, e o texto não anda.
+  align-content: start;
+  width: max-content;
+  max-width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-glass-edge);
+  border-radius: 3.1rem;
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
+  color: var(--color-ink);
+  box-shadow: 0 2rem 5rem -3rem var(--color-shadow);
+  interpolate-size: allow-keywords;
+  @include backdrop(blur($blur) saturate(1.2));
+
+  @include motion-ok {
+    transition:
+      grid-template-rows calc(#{$open} * var(--pace)) var(--ease),
+      width calc(#{$open} * var(--pace)) var(--ease),
+      border-radius calc(#{$open} * var(--pace)) var(--ease);
+  }
+
+  @media (min-width: $header-desktop) and (max-width: $narrow-desktop-max) {
+    --open: 40rem;
+  }
+
+  &[data-wide] {
+    --open: 56rem;
+
+    @media (min-width: $header-desktop) and (max-width: $narrow-desktop-max) {
+      --open: 44rem;
+    }
+  }
+
+  &[data-open] {
+    flex-shrink: 1;
+    grid-template-rows: auto 1fr;
+    width: var(--open);
+    border-radius: 2.6rem;
+
+    @include below-header-desktop {
+      width: 100%;
+    }
+  }
+}
+
+.toggle {
+  @include row-center;
+  gap: 1.4rem;
+  height: 6.2rem;
+  padding: 0 2.4rem;
+  border: 0;
+  border-radius: 3.1rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: 400 1.7rem/1 var(--font-body);
+  white-space: nowrap;
+  text-align: left;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+    }
+  }
+
+  @include below-header-desktop {
+    height: 5.2rem;
+    padding: 0 1.8rem;
+    font-size: 1.5rem;
+  }
+}
+
+.title {
+  flex: 1;
+}
+
+.hint {
+  color: var(--color-grey);
+  font: 500 1.15rem/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+// A seta da gaveta: para baixo fechada, para cima aberta.
+.chevron {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  opacity: 0.7;
+  rotate: 45deg;
+  translate: 0 -0.25rem;
+  transition: rotate 0.3s var(--ease), translate 0.3s var(--ease);
+
+  [data-open] > .toggle & {
+    rotate: 225deg;
+    translate: 0 0.25rem;
+  }
+}
+
+// O corpo não conta na largura da gaveta fechada (contain), e só rola aberto.
+// Enquanto a caixa cresce, o texto é maior que ela: com auto desde o início,
+// a barra de rolagem piscava. A animação segura o hidden até a caixa chegar.
+// O texto mora encostado à direita, já na largura aberta: a caixa cresce
+// para a esquerda e só o revela, sem quebrar as linhas de novo a cada quadro.
+// O lugar da barra fica guardado (gutter), para o texto não pular no fim.
+.body {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 0;
+  overflow: hidden;
+  contain: inline-size;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+
+  [data-open] > & {
+    overflow-y: auto;
+
+    @include motion-ok {
+      animation: hold-scroll calc(#{$open} * var(--pace)) step-end;
+    }
+  }
+}
+
+@keyframes hold-scroll {
+  from,
+  to {
+    overflow-y: hidden;
+  }
+}
+
+// O conteúdo chega um pouco depois da caixa, para não espremer o texto.
+.inner {
+  flex: none;
+  width: calc(var(--open) - 2px - #{$bar});
+  padding: 0.4rem 2.4rem 2.4rem;
+
+  // No celular a gaveta aberta ocupa a linha toda: o texto segue a caixa.
+  @include below-header-desktop {
+    flex: 1;
+    width: auto;
+  }
+
+  @include motion-ok {
+    opacity: 0;
+    transition: opacity calc(0.2s * var(--pace)) linear;
+
+    [data-open] & {
+      opacity: 1;
+      transition-delay: calc(0.18s * var(--pace));
+    }
+  }
+}

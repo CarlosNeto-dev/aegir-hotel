@@ -1,5 +1,6 @@
 import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
-import { shortRange } from "./next-stay";
+import { shortRange } from "@/app/_shared/booking/booking-utils/next-stay";
+import { plural } from "@/app/_shared/lib/data/number-words";
 
 /* O texto do bloco "Minhas reservas": número, a última reserva e a pilha. */
 export type StaysText = {
@@ -34,7 +35,7 @@ export function staysText(bookings: Booking[], more: boolean): StaysText | null 
   if (!last) return null;
 
   const total = bookings.length;
-  const guests = `${last.guests} ${last.guests === 1 ? "hóspede" : "hóspedes"}`;
+  const guests = plural(last.guests, "hóspede", "hóspedes");
 
   const photos: StaysText["photos"] = [];
   const names: string[] = [];

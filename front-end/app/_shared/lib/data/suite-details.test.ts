@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AccommodationType } from "../api/endpoints/accommodations";
+import type { AccommodationType } from "@/app/_shared/lib/api/endpoints/accommodations";
 import { SUITE_DETAILS, detailsFor, guestFacts, withDetails } from "./suite-details";
 
 function makeType(code: string, overrides: Partial<AccommodationType> = {}): AccommodationType {

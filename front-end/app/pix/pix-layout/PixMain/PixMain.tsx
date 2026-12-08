@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
 import { confirmPixPayment } from "@/app/_shared/lib/api/endpoints/payments";
 import { formatPrice } from "@/app/_shared/lib/data/places";
+import { storedLinkToken, storeLinkToken } from "@/app/_shared/lib/link-token";
 import { PAGES } from "@/app/_shared/lib/pages";
-import { shortRange } from "@/app/_shared/panels/account-panel/account-utils/next-stay";
+import { shortRange } from "@/app/_shared/booking/booking-utils/next-stay";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import styles from "./PixMain.module.scss";
 
@@ -37,30 +38,10 @@ const TEXT = {
 } as const;
 
 /*
- * Onde o token fica depois de sair do endereço. sessionStorage vale só para
- * esta aba e some quando ela fecha: um F5 ou o voltar do histórico chegam
- * aqui sem ?token= e ainda conseguem pagar, sem o token ir parar em outra aba
- * nem sobreviver à aba. O navegador pode bloquear o storage (modo privado,
- * cookies desligados): aí ele só não guarda, e o reload volta a dizer que o
- * link é inválido, como seria sem ele.
+ * Onde o token fica depois de sair do endereço (link-token.ts): um F5 ou o
+ * voltar do histórico chegam aqui sem ?token= e ainda conseguem pagar.
  */
 const TOKEN_KEY = "aegir:pix-token";
-
-function storeToken(token: string): void {
-  try {
-    window.sessionStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    /* Sem storage: o token vive só nas props. */
-  }
-}
-
-function storedToken(): string {
-  try {
-    return window.sessionStorage.getItem(TOKEN_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
 
 /*
  * A página do link do PIX, a que o QR code abre no celular. Não pede login:
@@ -96,10 +77,10 @@ export default function PixMain({ token }: PixMainProps) {
    */
   useEffect(() => {
     if (token) {
-      storeToken(token);
+      storeLinkToken(TOKEN_KEY, token);
       setActiveToken(token);
     } else {
-      const saved = storedToken();
+      const saved = storedLinkToken(TOKEN_KEY) ?? "";
       const next: ViewState = saved ? { step: "ask", error: null } : { step: "final", error: TEXT.invalid };
       /* A tela de abertura não é uma mudança: o foco fica onde está. */
       firstView.current = next;

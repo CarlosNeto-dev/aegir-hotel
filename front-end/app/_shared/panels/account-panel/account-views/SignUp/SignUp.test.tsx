@@ -12,7 +12,7 @@ const { register, login } = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn(
 vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({ register, login }));
 
 import SignUp from "./SignUp";
-import { PASSWORD_RULE } from "../../account-utils/account-rules";
+import { PASSWORD_RULE } from "@/app/_shared/forms/account-rules";
 
 const onNavigate = vi.fn();
 
@@ -77,6 +77,6 @@ describe("SignUp", () => {
     fireEvent.blur(input("Senha"));
 
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByText(PASSWORD_RULE)).toBeTruthy();
+    screen.getByText(PASSWORD_RULE);
   });
 });

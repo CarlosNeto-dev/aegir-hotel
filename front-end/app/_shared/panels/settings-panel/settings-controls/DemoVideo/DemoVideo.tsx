@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { prefersLessMotion } from "../../../../lib/motion";
+import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import styles from "./DemoVideo.module.scss";
 
 /*

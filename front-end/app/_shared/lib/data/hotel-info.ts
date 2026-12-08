@@ -11,7 +11,20 @@ export type InfoRow = readonly [label: string, value: string];
 /* Um horário de funcionamento, da abertura ao fechamento. */
 export type Opening = { readonly from: string; readonly to: string };
 
-export const CHECK_IN = "15h";
+/*
+ * O fuso do hotel. O "hoje", o relógio de Milos, o prazo de cancelamento e o
+ * mês do cadastro contam neste relógio, o mesmo da API, e não no do
+ * navegador de quem abre a página.
+ */
+export const HOTEL_ZONE = "Europe/Athens";
+
+/*
+ * A hora do check-in como número, porque o prazo de cancelamento conta a
+ * partir dela; o texto "15h" sai daqui, para a frase e a conta nunca
+ * discordarem.
+ */
+export const CHECK_IN_HOUR = 15;
+export const CHECK_IN = `${CHECK_IN_HOUR}h`;
 export const CHECK_OUT = "12h";
 export const CANCEL_HOURS = 72;
 export const AIRPORT_DRIVE_MIN = 15;

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 
-vi.mock("../core/client", () => ({
+vi.mock("@/app/_shared/lib/api/core/client", () => ({
   client: { GET: get },
 }));
 

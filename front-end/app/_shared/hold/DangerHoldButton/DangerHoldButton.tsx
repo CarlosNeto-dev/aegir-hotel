@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
-import { HOLD_MS, RELEASE_MS, type DangerHoldEvent, type DangerHoldState } from "../danger-hold";
-import { CONFIRM_MS, useConfirmClick } from "../useConfirmClick";
+import { HOLD_MS, RELEASE_MS, type HoldEvent, type HoldState } from "@/app/_shared/hold/hold-machine";
+import { CONFIRM_MS, useConfirmClick } from "@/app/_shared/hold/useConfirmClick";
 import styles from "./DangerHoldButton.module.scss";
 
 /*
@@ -22,8 +22,8 @@ export type DangerHoldLabels = {
 };
 
 type DangerHoldButtonProps = {
-  state: DangerHoldState;
-  dispatch: (event: DangerHoldEvent) => void;
+  state: HoldState;
+  dispatch: (event: HoldEvent) => void;
   tv: boolean;
   labels: DangerHoldLabels;
   onFilled: () => void;
@@ -39,7 +39,7 @@ type DangerHoldButtonProps = {
 
 type PillText = { top: string; big: string; icon: string };
 
-const SECONDS = HOLD_MS / 1000;
+const SECONDS = HOLD_MS.danger / 1000;
 
 /* Abaixo disso, soltar foi um toque, não uma tentativa de segurar. */
 const TAP = 0.08;
@@ -56,7 +56,7 @@ function fullText(state: "sending" | "done" | "failed", labels: DangerHoldLabels
 }
 
 /* O que o leitor de tela ouve em cada estado; a recusa já tem o alerta da página. */
-function spokenText(state: DangerHoldState, labels: DangerHoldLabels, confirming: boolean): string {
+function spokenText(state: HoldState, labels: DangerHoldLabels, confirming: boolean): string {
   if (confirming) return `Toque de novo em até ${CONFIRM_MS / 1000} segundos para ${labels.verb}.`;
   if (state === "holding") return "Segurando… Solte para desistir.";
   if (state === "sending") return labels.spokenSending;
@@ -66,13 +66,13 @@ function spokenText(state: DangerHoldState, labels: DangerHoldLabels, confirming
 
 /*
  * A pílula "segure para …" das ações sem volta: excluir a conta e cancelar
- * uma reserva. Uma cópia do HoldButton de reservar (acomodacoes/[codigo]/
- * booking-layout/HoldButton), na cor de erro e sem o "caminho" depois do
+ * uma reserva. Uma cópia do HoldButton de reservar (_shared/booking/
+ * HoldButton), na cor de erro e sem o "caminho" depois do
  * sucesso. O de reservar não muda: uma ação destrutiva não fica presa ao
  * fluxo de reservar.
  *
  * Segurar (dedo, mouse, Enter, Espaço ou o OK da TV) faz a camada vermelha
- * nascer do círculo e cobrir a pílula em HOLD_MS; cheia, ela avisa
+ * nascer do círculo e cobrir a pílula em HOLD_MS.danger; cheia, ela avisa
  * (onFilled) e quem usa envia. Soltar antes esvazia em RELEASE_MS, e um
  * toque rápido balança o círculo. O progresso mora numa variável CSS (--p)
  * escrita a cada quadro; o fim é um setTimeout, exato mesmo com a aba em
@@ -140,7 +140,7 @@ export default function DangerHoldButton({
   }
 
   function grow(): void {
-    paint(Math.min((performance.now() - startedAt.current) / HOLD_MS, 1));
+    paint(Math.min((performance.now() - startedAt.current) / HOLD_MS.danger, 1));
     if (holding.current) frame.current = requestAnimationFrame(grow);
   }
 
@@ -159,8 +159,8 @@ export default function DangerHoldButton({
     confirm.disarm();
     holding.current = true;
     cancelAnimationFrame(frame.current);
-    startedAt.current = performance.now() - progress.current * HOLD_MS;
-    timer.current = setTimeout(fill, HOLD_MS * (1 - progress.current));
+    startedAt.current = performance.now() - progress.current * HOLD_MS.danger;
+    timer.current = setTimeout(fill, HOLD_MS.danger * (1 - progress.current));
     dispatch("press");
     frame.current = requestAnimationFrame(grow);
   }
@@ -177,7 +177,7 @@ export default function DangerHoldButton({
     holding.current = false;
     clearTimeout(timer.current);
     cancelAnimationFrame(frame.current);
-    const from = Math.min((performance.now() - startedAt.current) / HOLD_MS, 1);
+    const from = Math.min((performance.now() - startedAt.current) / HOLD_MS.danger, 1);
     if (from < TAP) nudge();
     dispatch("release");
     shrink(from, performance.now());

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import { addDays } from "@/app/_shared/booking/booking-utils/booking-dates";
 import { clockText, milosNow, sunTimes } from "@/app/_shared/lib/sun";
 import styles from "./MilosClock.module.scss";
 
@@ -13,12 +14,6 @@ const EDGE_ROOM = 0.18 * DAY_MINUTES;
 /* Um ponto da linha (minutos do dia) como porcentagem da largura. */
 function at(minutes: number): string {
   return `${(minutes / DAY_MINUTES) * 100}%`;
-}
-
-/* O dia seguinte a um AAAA-MM-DD, sem passar pelo fuso do navegador. */
-function nextDay(day: string): string {
-  const [year, month, date] = day.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
 }
 
 /*
@@ -50,7 +45,7 @@ export default function MilosClock({ active }: { active: boolean }) {
   const { day, minutes, dayLabel } = milosNow(now);
   const { sunrise, sunset } = sunTimes(day);
   const daylight = minutes >= sunrise && minutes < sunset;
-  const nextSunrise = minutes >= sunset ? sunTimes(nextDay(day)).sunrise : sunrise;
+  const nextSunrise = minutes >= sunset ? sunTimes(addDays(day, 1)).sunrise : sunrise;
   const time = clockText(minutes);
   const sun = daylight ? `luz até ${clockText(sunset)}` : `o sol nasce às ${clockText(nextSunrise)}`;
   const spoken = daylight

@@ -4,12 +4,12 @@ import { useId } from "react";
 import DangerHoldButton from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
-import { todayInAthens } from "@/app/_shared/lib/dates";
-import { nextStayText } from "@/app/_shared/panels/account-panel/account-utils/next-stay";
-import { formatDay, plural, stayDays } from "../my-bookings-utils";
-import PixPanel from "../PixPanel/PixPanel";
-import { CANCEL_LABELS, useCancelFlow } from "../useCancelFlow";
-import { usePixFlow, type PaymentCheck } from "../usePixFlow";
+import { plural } from "@/app/_shared/lib/data/number-words";
+import { numericDate, todayInAthens } from "@/app/_shared/lib/dates";
+import { STATUS_LABELS, stayCountdown, stayDays } from "@/app/minhas-reservas/my-bookings-layout/my-bookings-utils";
+import PixPanel from "@/app/minhas-reservas/my-bookings-layout/PixPanel/PixPanel";
+import { CANCEL_LABELS, useCancelFlow } from "@/app/minhas-reservas/my-bookings-hooks/useCancelFlow";
+import { PIX_TEXT, usePixFlow, type PaymentCheck } from "@/app/minhas-reservas/my-bookings-hooks/usePixFlow";
 import styles from "./BookingTicket.module.scss";
 
 type BookingTicketProps = {
@@ -25,12 +25,8 @@ type BookingTicketProps = {
 
 const TEXT = {
   next: "Próxima estadia",
-  confirmed: "Confirmada",
-  pending: "Aguardando pagamento",
   checkIn: "Chegada",
   checkOut: "Saída",
-  pay: "Pagar com PIX",
-  requesting: "Gerando o QR code…",
 } as const;
 
 /*
@@ -42,7 +38,7 @@ const TEXT = {
  * começou: na pendente o que importa é o pagamento, e no passado não há o
  * que contar. Na capa, nem o "Confirmada" nem a contagem: a capa já é a
  * próxima estadia, e a foto fica limpa; o "Aguardando pagamento" fica,
- * porque pede uma ação. A pendente oferece "Pagar com PIX" (#170): um
+ * porque pede uma ação. A pendente oferece "Pagar com PIX": um
  * disclosure que abre o QR code no canhoto, crescendo de altura 0 quando o
  * QR já chegou, para nunca abrir vazio. Cancelar é segurar a pílula até o
  * fim (a mesma de excluir a conta), com a frase do que acontece embaixo;
@@ -65,12 +61,12 @@ export default function BookingTicket({
   const days = stayDays(booking);
   const pending = booking.status === "PENDENTE";
   const chip = pending || !cover;
-  const counting = !cover && booking.status === "CONFIRMADA" && booking.checkIn >= today;
+  const countdown = cover ? null : stayCountdown(booking, today);
   const Heading = cover ? "h2" : "h3";
   const context = [
     booking.accommodation.name,
-    `check-in ${formatDay(booking.checkIn)}`,
-    `check-out ${formatDay(booking.checkOut)}`,
+    `check-in ${numericDate(booking.checkIn)}`,
+    `check-out ${numericDate(booking.checkOut)}`,
   ].join(", ");
 
   return (
@@ -96,9 +92,9 @@ export default function BookingTicket({
         {chip && (
           <div className={styles.meta}>
             <p className={styles.status} data-pending={pending || undefined}>
-              {pending ? TEXT.pending : TEXT.confirmed}
+              {STATUS_LABELS[booking.status]}
             </p>
-            {counting && <p className={styles.countdown}>{nextStayText(booking, today).when}</p>}
+            {countdown && <p className={styles.countdown}>{countdown}</p>}
             {pending && <p className={styles.metaTotal}>{formatPrice(booking.total)}</p>}
           </div>
         )}
@@ -129,7 +125,7 @@ export default function BookingTicket({
               <button
                 type="button"
                 className={styles.pay}
-                aria-label={`${pix.requesting ? TEXT.requesting : TEXT.pay}: ${context}`}
+                aria-label={`${pix.requesting ? PIX_TEXT.requesting : PIX_TEXT.pay}: ${context}`}
                 aria-expanded={pix.open}
                 aria-controls={pix.payment ? pix.panelId : undefined}
                 aria-disabled={pix.requesting || flow.busy || undefined}
@@ -137,7 +133,7 @@ export default function BookingTicket({
                   if (!flow.busy) void pix.toggle();
                 }}
               >
-                {pix.requesting ? TEXT.requesting : TEXT.pay}
+                {pix.requesting ? PIX_TEXT.requesting : PIX_TEXT.pay}
               </button>
             )}
 

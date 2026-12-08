@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
-import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
 import styles from "./CustomCursor.module.scss";
 
 /* Um ponto na tela, em px. */

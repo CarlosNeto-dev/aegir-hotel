@@ -4,12 +4,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import DangerHoldButton from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
-import { todayInAthens } from "@/app/_shared/lib/dates";
+import { plural } from "@/app/_shared/lib/data/number-words";
+import { numericDate, todayInAthens } from "@/app/_shared/lib/dates";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
-import { formatDay, plural, postcardWhen, stayDays } from "../my-bookings-utils";
-import PixPanel from "../PixPanel/PixPanel";
-import { CANCEL_LABELS, useCancelFlow } from "../useCancelFlow";
-import { usePixFlow, type PaymentCheck } from "../usePixFlow";
+import { STATUS_LABELS, stayCountdown, stayDays } from "@/app/minhas-reservas/my-bookings-layout/my-bookings-utils";
+import PixPanel from "@/app/minhas-reservas/my-bookings-layout/PixPanel/PixPanel";
+import { CANCEL_LABELS, useCancelFlow } from "@/app/minhas-reservas/my-bookings-hooks/useCancelFlow";
+import { PIX_TEXT, usePixFlow, type PaymentCheck } from "@/app/minhas-reservas/my-bookings-hooks/usePixFlow";
 import styles from "./TvPostcard.module.scss";
 
 type TvPostcardProps = {
@@ -29,7 +30,6 @@ type TvPostcardProps = {
 
 const TEXT = {
   confirmed: "Reserva confirmada. Guarde este cartão até a chegada.",
-  pending: "Aguardando pagamento",
   toPay: "A pagar",
   postmark: "Milos",
   checkIn: "Chegada",
@@ -38,15 +38,11 @@ const TEXT = {
   total: "Total",
   imprint: "Aegir · Milos, Cíclades",
   flip: "Virar o cartão",
-  pay:"Pagar com PIX",
-  requesting: "Gerando o QR code…",
-  paid: "Já paguei",
-  checking: "Conferindo…",
 } as const;
 
 /* A frase da frente: o que a pessoa precisa saber da reserva, pelo status. */
 function noteFor(booking: Booking, today: string): string | null {
-  if (booking.status === "PENDENTE") return TEXT.pending;
+  if (booking.status === "PENDENTE") return STATUS_LABELS.PENDENTE;
   if (booking.status === "CONFIRMADA" && booking.checkIn >= today) return TEXT.confirmed;
   return null;
 }
@@ -97,14 +93,14 @@ export default function TvPostcard({
 
   const today = todayInAthens();
   const days = stayDays(booking);
-  const when = postcardWhen(booking, today);
+  const when = stayCountdown(booking, today);
   const note = noteFor(booking, today);
   const pending = booking.status === "PENDENTE";
   const showPix = pix.open && !!pix.payment;
   const context = [
     booking.accommodation.name,
-    `check-in ${formatDay(booking.checkIn)}`,
-    `check-out ${formatDay(booking.checkOut)}`,
+    `check-in ${numericDate(booking.checkIn)}`,
+    `check-out ${numericDate(booking.checkOut)}`,
   ].join(", ");
 
   useEffect(() => {
@@ -243,7 +239,7 @@ export default function TvPostcard({
             ref={payRef}
             type="button"
             className={styles.action}
-            aria-label={`${pix.requesting ? TEXT.requesting : TEXT.pay}: ${context}`}
+            aria-label={`${pix.requesting ? PIX_TEXT.requesting : PIX_TEXT.pay}: ${context}`}
             aria-expanded={pix.open}
             aria-controls={pix.panelId}
             aria-disabled={pix.requesting || flow.busy || undefined}
@@ -251,7 +247,7 @@ export default function TvPostcard({
               if (!flow.busy) void pix.toggle();
             }}
           >
-            {pix.requesting ? TEXT.requesting : TEXT.pay}
+            {pix.requesting ? PIX_TEXT.requesting : PIX_TEXT.pay}
           </button>
         )}
         {showPix && onCheckPayment && (
@@ -261,7 +257,7 @@ export default function TvPostcard({
             aria-disabled={pix.checking || undefined}
             onClick={() => void pix.check()}
           >
-            {pix.checking ? TEXT.checking : TEXT.paid}
+            {pix.checking ? PIX_TEXT.checking : PIX_TEXT.paid}
           </button>
         )}
         {flow.canCancel && (

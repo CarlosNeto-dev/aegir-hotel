@@ -2,16 +2,16 @@
 
 import { useCallback, useState } from "react";
 import { withDetails } from "@/app/_shared/lib/data/suite-details";
-import { useCatalog } from "../CatalogProvider/CatalogProvider";
-import MainAside from "./aside/MainAside/MainAside";
-import { useHashScroll } from "./main-hooks/useHashScroll";
-import SuiteViewer from "../overlays/SuiteViewer/SuiteViewer";
-import CompareSection from "./sections/CompareSection/CompareSection";
-import DaySection from "./sections/DaySection/DaySection";
-import GallerySection from "./sections/GallerySection/GallerySection";
-import IslandSection from "./sections/IslandSection/IslandSection";
-import OpeningSection from "./sections/OpeningSection/OpeningSection";
-import SuitesSection from "./sections/SuitesSection/SuitesSection";
+import { useCatalog } from "@/app/_shared/catalog/CatalogProvider/useCatalog";
+import MainAside from "@/app/(landing)/landing-layout/LandingMain/aside/MainAside/MainAside";
+import { useHashScroll } from "@/app/(landing)/landing-layout/LandingMain/main-hooks/useHashScroll";
+import SuiteViewer from "@/app/(landing)/landing-layout/overlays/SuiteViewer/SuiteViewer";
+import CompareSection from "@/app/(landing)/landing-layout/LandingMain/sections/CompareSection/CompareSection";
+import DaySection from "@/app/(landing)/landing-layout/LandingMain/sections/DaySection/DaySection";
+import GallerySection from "@/app/(landing)/landing-layout/LandingMain/sections/GallerySection/GallerySection";
+import IslandSection from "@/app/(landing)/landing-layout/LandingMain/sections/IslandSection/IslandSection";
+import OpeningSection from "@/app/(landing)/landing-layout/LandingMain/sections/OpeningSection/OpeningSection";
+import SuitesSection from "@/app/(landing)/landing-layout/LandingMain/sections/SuitesSection/SuitesSection";
 import styles from "./LandingMain.module.scss";
 
 /*

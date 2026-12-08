@@ -1,3 +1,4 @@
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 import type { PlaceId } from "./places";
 
 /* Um momento do dia no hotel: a hora, o lugar, a foto e o texto que o contam. */
@@ -83,5 +84,5 @@ export const DAY_END = DAY_MOMENTS[DAY_MOMENTS.length - 1].hour;
 export function formatHour(hour: number): string {
   const whole = Math.floor(hour);
   const minutes = Math.round((hour - whole) * 60);
-  return `${String(whole).padStart(2, "0")}h${minutes ? String(minutes).padStart(2, "0") : ""}`;
+  return `${twoDigits(whole)}h${minutes ? twoDigits(minutes) : ""}`;
 }

@@ -47,7 +47,7 @@ function detailRow({ label, pick }: DetailRow, types: readonly ComparedType[]): 
 
 /*
  * As linhas, para qualquer número de tipos: área, hóspedes, cama, piscina e
- * lá fora (as cinco do cartão do protótipo; só hóspedes é obrigatória,
+ * lá fora (as cinco do cartão; só hóspedes é obrigatória,
  * porque vem da API) e, por último, "Só nesta": as amenidades que o tipo tem
  * e algum outro não tem, por nome. O que todos têm não compara nada (fica no
  * visualizador da suíte). Uma linha só, para o cartão caber na tela e a cena

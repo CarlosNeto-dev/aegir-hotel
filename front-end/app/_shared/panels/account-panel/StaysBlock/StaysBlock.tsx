@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import type { RecentBookings } from "@/app/_shared/lib/api/hooks/useRecentBookings";
-import { staysText } from "../account-utils/stays-text";
+import { staysText } from "@/app/_shared/panels/account-panel/account-utils/stays-text";
 import styles from "./StaysBlock.module.scss";
 
 type StaysBlockProps = {
@@ -26,7 +26,7 @@ const PHOTO_SIZES = "(min-width: 2560px) 10rem, 8rem";
  * erro. Sem nenhuma reserva, o bloco vira um convite e leva às
  * acomodações em vez de a uma lista vazia. Quando a última reserva é a
  * mesma da faixa da próxima estadia, logo acima, o bloco não a repete:
- * mostra os nomes das suítes da pilha (escolha do Neto).
+ * mostra os nomes das suítes da pilha.
  */
 export default function StaysBlock({ recent, nextId, onOpen, onExplore }: StaysBlockProps) {
   const text = recent ? staysText(recent.bookings, recent.more) : null;

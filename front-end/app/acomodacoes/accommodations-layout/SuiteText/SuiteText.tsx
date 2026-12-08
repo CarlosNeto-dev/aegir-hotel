@@ -8,7 +8,7 @@ import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { suitePage } from "@/app/_shared/lib/pages";
 import { followWithCurtain } from "@/app/_shared/lib/section-nav";
 import VanishText from "@/app/_shared/text/VanishText/VanishText";
-import { featureText } from "../accommodations-utils";
+import { featureText } from "@/app/acomodacoes/accommodations-layout/accommodations-utils";
 import styles from "./SuiteText.module.scss";
 
 type SuiteTextProps = {

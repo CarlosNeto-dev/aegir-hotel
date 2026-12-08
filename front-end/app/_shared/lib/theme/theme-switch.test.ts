@@ -17,7 +17,7 @@ let startViewTransition: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  window.matchMedia = vi.fn(() => ({ matches: false }) as MediaQueryList);
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false }) as MediaQueryList));
   startViewTransition = vi.fn(() => ({
     ready: Promise.resolve(),
     finished: Promise.resolve(),

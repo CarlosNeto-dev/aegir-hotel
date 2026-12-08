@@ -1,6 +1,6 @@
 import type Lenis from "lenis";
-import { LOADER_DONE } from "../overlays/SiteLoader/site-loader-script";
-import { keepTvPreview } from "./device/tv-booking-request";
+import { LOADER_DONE } from "@/app/_shared/overlays/SiteLoader/site-loader-script";
+import { keepTvPreview } from "@/app/_shared/lib/device/tv-booking-request";
 import { pathOf } from "./pages";
 import { ScrollTrigger } from "./gsap";
 import { prefersLessMotion } from "./motion";

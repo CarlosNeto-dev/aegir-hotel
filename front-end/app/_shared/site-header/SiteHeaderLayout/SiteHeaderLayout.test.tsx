@@ -9,8 +9,8 @@ const { path, header } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
-vi.mock("../../panels/PanelProvider/PanelProvider", () => ({ usePanels: () => ({ layer: null }) }));
-vi.mock("../header-hooks/useHeaderHidden", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({ usePanels: () => ({ layer: null }) }));
+vi.mock("@/app/_shared/site-header/header-hooks/useHeaderHidden", () => ({
   useHeaderHidden: (_ref: unknown, locked: boolean) => {
     header.locked = locked;
     return header.hidden;
@@ -24,13 +24,13 @@ function stub(name: string) {
       createElement("div", { "data-testid": props.version ? `${name}:${props.version}` : name }),
   };
 }
-vi.mock("../SiteHeaderDesktop/SiteHeaderDesktop", () => stub("desktop"));
-vi.mock("../SiteHeaderTV/SiteHeaderTV", () => stub("tv"));
-vi.mock("../SiteHeaderMobile/SiteHeaderMobile", () => stub("mobile"));
-vi.mock("../SiteHeaderMobileAccount/SiteHeaderMobileAccount", () => stub("mobile-account"));
-vi.mock("../SiteHeaderBooking/SiteHeaderBooking", () => stub("booking"));
-vi.mock("../header-utils/HeaderBrand/HeaderBrand", () => stub("brand"));
-vi.mock("../header-utils/HeaderAccount/HeaderAccount", () => stub("account"));
+vi.mock("@/app/_shared/site-header/SiteHeaderDesktop/SiteHeaderDesktop", () => stub("desktop"));
+vi.mock("@/app/_shared/site-header/SiteHeaderTv/SiteHeaderTv", () => stub("tv"));
+vi.mock("@/app/_shared/site-header/SiteHeaderMobile/SiteHeaderMobile", () => stub("mobile"));
+vi.mock("@/app/_shared/site-header/SiteHeaderMobileAccount/SiteHeaderMobileAccount", () => stub("mobile-account"));
+vi.mock("@/app/_shared/site-header/SiteHeaderBooking/SiteHeaderBooking", () => stub("booking"));
+vi.mock("@/app/_shared/site-header/header-utils/HeaderBrand/HeaderBrand", () => stub("brand"));
+vi.mock("@/app/_shared/site-header/header-utils/HeaderAccount/HeaderAccount", () => stub("account"));
 
 import SiteHeaderLayout from "./SiteHeaderLayout";
 

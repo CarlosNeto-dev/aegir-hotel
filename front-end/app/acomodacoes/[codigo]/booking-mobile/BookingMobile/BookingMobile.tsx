@@ -1,10 +1,8 @@
-"use client";
-
-import BookingCapsule from "../../booking-layout/BookingCapsule/BookingCapsule";
-import BookingStage from "../../booking-layout/BookingStage/BookingStage";
-import type { BookingView } from "../../booking-utils/booking-view";
-import DetailsPanel from "../DetailsPanel/DetailsPanel";
-import SuiteThumbs from "../SuiteThumbs/SuiteThumbs";
+import BookingCapsule from "@/app/acomodacoes/[codigo]/booking-layout/BookingCapsule/BookingCapsule";
+import BookingStage from "@/app/_shared/booking/BookingStage/BookingStage";
+import type { BookingView } from "@/app/_shared/booking/booking-utils/booking-view";
+import DetailsPanel from "@/app/acomodacoes/[codigo]/booking-mobile/DetailsPanel/DetailsPanel";
+import SuiteThumbs from "@/app/acomodacoes/[codigo]/booking-mobile/SuiteThumbs/SuiteThumbs";
 import styles from "./BookingMobile.module.scss";
 
 /*

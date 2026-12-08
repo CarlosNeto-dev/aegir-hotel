@@ -1,4 +1,5 @@
-import { client } from "../core/client";
+import { apiDetail } from "@/app/_shared/lib/api/core/api-detail";
+import { client } from "@/app/_shared/lib/api/core/client";
 import { toBooking, type Booking } from "./bookings";
 
 /*
@@ -8,8 +9,14 @@ import { toBooking, type Booking } from "./bookings";
  */
 export type PixPayment = { link: string; qrCode: string; total: number; expiresAt: string };
 
-/* O pedido do QR code já lido: a tela só mostra a frase quando falha. */
-export type PixPaymentResult = { ok: true; payment: PixPayment } | { ok: false; message: string };
+/*
+ * O pedido do QR code já lido: a tela só mostra a frase quando falha.
+ * "signedOut" é o 401 que sobrou depois da renovação da sessão, como na
+ * reserva (createBooking).
+ */
+export type PixPaymentResult =
+  | { ok: true; payment: PixPayment }
+  | { ok: false; message: string; reason?: "signedOut" };
 
 /*
  * A confirmação já lida. "invalid" é o link que não existe (404, ou sem
@@ -21,14 +28,9 @@ export type PixConfirmResult =
   | { ok: false; reason: "invalid" | "refused" | "failed"; message: string };
 
 const PIX_FALLBACK = "Não foi possível gerar o QR code. Tente de novo.";
+const PIX_SIGNED_OUT = "Sua sessão terminou. Entre de novo para pagar.";
 const INVALID_LINK = "Link de pagamento inválido.";
 const CONFIRM_FALLBACK = "Não foi possível confirmar o pagamento. Tente de novo.";
-
-/* A frase da API, quando ela mandou uma; senão a da tela. */
-function detailOr(error: unknown, fallback: string): string {
-  const detail = (error as { detail?: unknown } | undefined)?.detail;
-  return typeof detail === "string" ? detail : fallback;
-}
 
 /*
  * Gera (ou devolve, enquanto vale) o PIX de uma reserva pendente de quem
@@ -46,8 +48,9 @@ export async function requestPixPayment(bookingId: string): Promise<PixPaymentRe
         payment: { link: data.link, qrCode: data.qr_code, total: Number(data.valor), expiresAt: data.expira_em },
       };
     }
+    if (response.status === 401) return { ok: false, reason: "signedOut", message: PIX_SIGNED_OUT };
     const known = response.status === 404 || response.status === 409;
-    return { ok: false, message: known ? detailOr(error, PIX_FALLBACK) : PIX_FALLBACK };
+    return { ok: false, message: known ? apiDetail(error, PIX_FALLBACK) : PIX_FALLBACK };
   } catch {
     return { ok: false, message: PIX_FALLBACK };
   }
@@ -65,7 +68,7 @@ export async function confirmPixPayment(token: string): Promise<PixConfirmResult
     const { data, error, response } = await client.POST("/api/pagamentos/pix/confirmar", { body: { token } });
     if (data) return { ok: true, booking: toBooking(data) };
     if (response.status === 404) return { ok: false, reason: "invalid", message: INVALID_LINK };
-    if (response.status === 409) return { ok: false, reason: "refused", message: detailOr(error, CONFIRM_FALLBACK) };
+    if (response.status === 409) return { ok: false, reason: "refused", message: apiDetail(error, CONFIRM_FALLBACK) };
     return { ok: false, reason: "failed", message: CONFIRM_FALLBACK };
   } catch {
     return { ok: false, reason: "failed", message: CONFIRM_FALLBACK };

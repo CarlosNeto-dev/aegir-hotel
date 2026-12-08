@@ -2,24 +2,25 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import { usePanels } from "../../PanelProvider/PanelProvider";
-import SidePanel from "../../SidePanel/SidePanel";
-import { ACTIONS } from "../../../site-header/header-utils/header-items";
-import AccessibilitySection from "../settings-sections/AccessibilitySection/AccessibilitySection";
-import GraphicsSection from "../settings-sections/GraphicsSection/GraphicsSection";
-import LettersSection from "../settings-sections/LettersSection/LettersSection";
-import PointerSection from "../settings-sections/PointerSection/PointerSection";
-import PresetsSection from "../settings-sections/PresetsSection/PresetsSection";
-import ScreenSection from "../settings-sections/ScreenSection/ScreenSection";
-import SpeedSection from "../settings-sections/SpeedSection/SpeedSection";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import SidePanel from "@/app/_shared/panels/SidePanel/SidePanel";
+import { ACTIONS } from "@/app/_shared/site-header/header-utils/header-items";
+import AccessibilitySection from "@/app/_shared/panels/settings-panel/settings-sections/AccessibilitySection/AccessibilitySection";
+import GraphicsSection from "@/app/_shared/panels/settings-panel/settings-sections/GraphicsSection/GraphicsSection";
+import LettersSection from "@/app/_shared/panels/settings-panel/settings-sections/LettersSection/LettersSection";
+import PointerSection from "@/app/_shared/panels/settings-panel/settings-sections/PointerSection/PointerSection";
+import PresetsSection from "@/app/_shared/panels/settings-panel/settings-sections/PresetsSection/PresetsSection";
+import ScreenSection from "@/app/_shared/panels/settings-panel/settings-sections/ScreenSection/ScreenSection";
+import SpeedSection from "@/app/_shared/panels/settings-panel/settings-sections/SpeedSection/SpeedSection";
 import {
   getRouteSettings,
   getSectionText,
-} from "../settings-utils/settings-routes";
+} from "@/app/_shared/panels/settings-panel/settings-utils/settings-routes";
 import { usePointerKind } from "@/app/_shared/lib/device/usePointerKind";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import styles from "./SettingsPanel.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 const SAVED_HERE = "As escolhas ficam salvas neste navegador.";
 
@@ -36,11 +37,6 @@ const SAVED_IN_ACCOUNT_TV = "As escolhas ficam salvas na sua conta.";
 function savedWhere(signedIn: boolean, tv: boolean): string {
   if (!signedIn) return SAVED_HERE;
   return tv ? SAVED_IN_ACCOUNT_TV : SAVED_IN_ACCOUNT;
-}
-
-/* O número de cada seção sempre com dois dígitos: 01, 02... */
-function pad(value: number) {
-  return String(value).padStart(2, "0");
 }
 
 /*
@@ -84,7 +80,7 @@ export default function SettingsPanel() {
               className={styles.section}
               aria-labelledby={headingId}
             >
-              <span className={styles.number}>{pad(index + 1)}</span>
+              <span className={styles.number}>{twoDigits(index + 1)}</span>
               <div className={styles.text}>
                 <h3 id={headingId}>{text.label}</h3>
                 <p>{text.summary}</p>

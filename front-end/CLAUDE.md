@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1471 tests in 162 files) and `next build` pass)
+## State (checked 2026-12-08: `tsc --noEmit` and `vitest run` (1493 tests in 169 files) and `next build` (production target) pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -35,7 +35,7 @@ before claiming the production image is green.
     (#58, `AuthProvider` + `endpoints/auth.ts`), and an expired access token is
     renewed by itself (#57, `core/session-refresh.ts`). Sign-up (#59) sends
     name, e-mail and password to `POST /api/auth/register`, checks the API's
-    rules on blur (`account-utils/account-rules.ts`) and, on success, opens
+    rules on blur (`_shared/forms/account-rules.ts`) and, on success, opens
     Entrar with the e-mail filled in (sign-up does not sign in). Password
     recovery (#60) uses the same password rule (`checkPassword`,
     `PASSWORD_RULE`) on `/redefinir-senha`. The account motion follows the
@@ -45,12 +45,14 @@ before claiming the production image is green.
     - a refused submit nudges only the first marked field 6px
       (`AccountField` `nudge`), and the status line says "Atenção: confira
       os campos marcados.";
-    - the password "Mostrar" of `AccountField` keeps one name ("Mostrar
-      senha", the field in a hidden span) and only `aria-pressed` changes
-      (ink and a full underline when on);
+    - the password "Mostrar" of `AccountField` (`_shared/forms/`, shared
+      with `/dados-da-conta`'s `DataField`) is `RevealButton`: one name
+      ("Mostrar senha", the field in a hidden span) and only `aria-pressed`
+      changes (ink and a full underline when on). The error line under a
+      field is `FieldError` (`role="alert"`);
     - `FeedbackButton` runs a light around its border while the API answers
       (after 150 ms) and draws a check on success. The view changes only
-      after the check (`account-utils/form-feedback.ts`). Sign-in holds its
+      after the check (`_shared/forms/form-feedback.ts`). Sign-in holds its
       view with `onHold`, because the session arrives first;
     - a 401 on login says only "E-mail ou senha incorretos." and marks both
       fields, never which one is wrong;
@@ -104,7 +106,9 @@ before claiming the production image is green.
       mounted, and keeps the last answer meanwhile), a photo strip of the
       suite with "Em N dias" / "Amanhã" /
       "Hoje", the name and "20 → 24 dez · 2 hóspedes"
-      (`account-utils/next-stay.ts`, counted on `todayInAthens()`). No price
+      (`_shared/booking/booking-utils/next-stay.ts`, counted on
+      `todayInAthens()`, the words from `countdownText` in `lib/dates.ts`,
+      the same as the tickets and the postcards). No price
       and no status. 204, an error or loading show nothing, so the panel is
       unchanged. It opens from height 0 (`grid-template-rows` 0fr → 1fr; less
       motion: it only appears) and, when the stay goes away (cancelled), it
@@ -186,8 +190,9 @@ before claiming the production image is green.
   with no route change. In "Onde dormir", OK on a suite (or its "Reservar
   esta suíte" button, `TvSection action`) opens `TvBooking`
   (`landing-tv/TvBooking/`) on that suite; the arc, the section and the top
-  bar leave. The stay lives in `useBookingState` (`booking-utils/`), the same
-  hook as the suite page.
+  bar leave. The stay lives in `useBookingState` (`_shared/booking/booking-hooks/`),
+  the same hook as the suite page; the controls (`BookingStage`,
+  `SuiteDrawers`, `BookingTab`, `DatePopover` …) live in `_shared/booking/`.
   - `TvBooking` marks `data-booking-tv` (for outside CSS) and
     `data-tv-booking`. It shows the suite page's `BookingStage` (the name
     centred on the screen, with the same inset as the panel on both sides) and `SuiteDrawers`,
@@ -311,12 +316,21 @@ before claiming the production image is green.
   `[codigo]/page.tsx` (`await params`). One screen, no scroll, in two
   versions (a TV goes to the TV landing, see below):
   - `BookingMain` owns the state through `useBookingState`
-    (`booking-utils/`, shared with the TV booking mode: suites, code, stay,
-    photo; an unknown code opens the first suite) and renders
-    `BookingScreen` with one `BookingView` (`booking-utils/booking-view.ts`:
+    (`_shared/booking/booking-hooks/`, shared with the TV booking mode:
+    suites, code, stay, photo; an unknown code opens the first suite). The
+    catalogue comes from the root layout's `CatalogProvider` (`useCatalog`),
+    the same answer as the header's steps, and its loading and error use
+    `CatalogStatus` ("Carregando as acomodações…", "Tentar novamente"). It
+    renders `BookingScreen` with one `BookingView`
+    (`_shared/booking/booking-utils/booking-view.ts`:
     suite, suites, stay, photo, the handlers and the `tab` node). Switching
     version (rotating a phone, resizing) keeps the stay and the photo.
-  - `BookingScreen` picks the version: the phone (`MOBILE_QUERY`, `(max-width: 879px)`, the `$header-desktop` cut) →
+  - `BookingScreen` picks the version with `usePhoneHeader`
+    (`lib/device/`): the phone below the `$header-desktop` cut
+    (`PHONE_QUERY`, `(max-width: 879px)`), and also from 880 to 1023px
+    with Grande or Maior text, where the header is already the phone one
+    (`header-cut.ts` holds the numbers, a test checks them against
+    `_breakpoints.scss`) →
     `BookingMobile`; else `BookingDesktop`. No flash: the suite renders
     only after the catalogue arrives, when the width is already known.
     Before that, `BookingSkeleton` draws the dark stage, the title band and
@@ -325,9 +339,9 @@ before claiming the production image is green.
     `data-booking-mobile`, so the header and the Settings capsule take their
     final shape before the data (they used to change when it arrived).
   - The three detail parts come from one source,
-    `booking-utils/suite-sections.tsx` (`suiteSections`: `title` and `hint`
-    for the drawers, a shorter `tabLabel` for the phone tabs). The facts are
-    `booking-layout/SuiteFacts/`.
+    `_shared/booking/booking-utils/suite-sections.tsx` (`suiteSections`:
+    `title` and `hint` for the drawers, a shorter `tabLabel` for the phone
+    tabs). The facts are `_shared/booking/SuiteFacts/`.
   - **Desktop** (`booking-layout/BookingDesktop/`): `BookingStage`,
     `SuiteDrawers` and `BookingCapsule`, as described below.
   - **Phone** (`booking-mobile/`, `BookingMobile` marks `data-booking-mobile`):
@@ -425,10 +439,11 @@ before claiming the production image is green.
   - `BookingTab` rises from behind the capsule only when `canBook`; else it
     is hidden and `inert`. Left: "Sua estadia · N noites · H hóspedes";
     right: `HoldButton`, "Segure para reservar" with the total. Holding
-    (pointer, Enter or Space) for `HOLD_MS` (1.2 s) fills it and sends
+    (pointer, Enter or Space) for `HOLD_MS.book` (1.2 s) fills it and sends
     `createBooking` (`POST /api/reservas`); releasing earlier empties it in
     `RELEASE_MS`, and a quick tap nudges the circle. The states live in the
-    pure `hold-machine.ts` (idle → holding → sending → done | failed). 201:
+    pure `_shared/hold/hold-machine.ts` (idle → holding → sending → done |
+    failed), the one machine of every hold pill. 201:
     green (`--color-success-fill`), "Reserva solicitada · Ver em Minhas
     reservas ›", and the pill itself becomes the way there (`onDone`,
     `router.push`; `#tv` kept in the TV preview). It stays the same
@@ -688,8 +703,8 @@ before claiming the production image is green.
       `HoldButton` (that one is untouched), in the error colour: outline
       and text at rest, the `--color-error-fill` layer grows from the
       circle. "Sem volta · Segure para excluir" ("Segure OK para excluir"
-      on TV); 2 s (`HOLD_MS` in `_shared/hold/danger-hold.ts`, the same
-      table as `hold-machine.ts`). Pointer, Enter or Space hold; releasing
+      on TV); 2 s (`HOLD_MS.danger` in `_shared/hold/hold-machine.ts`,
+      the same machine and table as the booking pill). Pointer, Enter or Space hold; releasing
       early goes back. A bare click (screen reader, voice, switch) asks
       for confirmation ("Toque de novo", `data-confirm`, announced; the
       name "Sem volta. Toque de novo para {verb}" starts with the visible
@@ -781,8 +796,10 @@ before claiming the production image is green.
   `/confirmar-email#token=…`. No sign-in: the token is the credential, and
   the link may open on another device. The token comes in the fragment
   (never sent to a server); `ConfirmEmailMain` reads it once
-  (`readRecoveryToken` from `/redefinir-senha`, with the same Strict Mode
-  guard) and removes it from the address bar. Nothing happens on load:
+  (`useLinkToken` from `lib/`, shared with `/redefinir-senha`, with a
+  Strict Mode guard) and removes it from the address bar. The token is
+  kept in `sessionStorage` (`aegir:email-token`, this tab only) until it
+  works or the API refuses it, so a reload still confirms. Nothing happens on load:
   "Confirmar o e-mail" sends `POST /api/auth/confirm-email`
   (`confirmEmailChange`). 204: "E-mail alterado.", "Daqui em diante, entre
   com o e-mail novo." and "Ver dados da conta"; it also calls
@@ -796,8 +813,16 @@ before claiming the production image is green.
   (`ConfirmEmailMain.module.scss`), the header is only the brand, Ajustes
   has the pointer and the accessibility. Not indexed.
 - **`/redefinir-senha`:** the password reset (#60). The e-mail link brings the
-  token in the fragment (`#token=…`); the page reads it and sends the new
-  password to `POST /api/auth/reset-password`.
+  token in the fragment (`#token=…`); the page reads it (`useLinkToken`,
+  kept in `sessionStorage` as `aegir:reset-token` until it works or the
+  API refuses it, so a reload keeps the form) and sends the new password to
+  `POST /api/auth/reset-password`. Its metadata says "Redefinir senha" and
+  is not indexed.
+- **404 and errors:** `app/not-found.tsx` ("Voltar ao início", a
+  `CurtainLink` to `/`) and `app/error.tsx` ("Tentar de novo" calls
+  `reset()`, plus a plain link to `/`) draw the `_shared/status-page/StatusPage`
+  card (`main#conteudo`, the first action solid, the others outline). Both
+  are not indexed.
 - **`/ambientes-3d`:** switched off. The folders exist but there is **no
   `page.tsx`**, so Next answers 404. Re-add `page.tsx` when the 3D scenes exist.
 - **No 3D hints anywhere** (no "Ver em 3D" badge, no "em breve"): photos are plain
@@ -880,14 +905,28 @@ react-three-fiber / drei, and the component-test extras (`@vitejs/plugin-react`,
   `vi.stubGlobal` after each test. The watcher polls, because the Docker bind
   mount sends no file events.
 - Each test sits next to the file it tests: `foo.ts` + `foo.test.ts`. Inside
-  `app/` a `*.test.ts` never becomes a route.
+  `app/` a `*.test.ts` never becomes a route. The one exception is
+  `app/head-scripts.test.ts`: it checks that every inline `<head>` script
+  `layout.tsx` writes (Settings, photo weight, TV, loader photos) uses only
+  old JavaScript, which an old TV browser still runs. It covers four modules
+  at once, so it lives beside `layout.tsx`, not beside one of them.
 - The default environment is `node`. A test that needs the DOM starts with
   `// @vitest-environment jsdom`.
 - Import `describe` / `it` / `expect` / `vi` from `"vitest"` (no globals), so
   `pnpm typecheck` and `next build`, which also type-check the tests, stay clean.
 - Fake the browser inside each test (`vi.stubGlobal("navigator", …)`,
-  `vi.stubGlobal("matchMedia", …)`), never in a global setup file. jsdom has no
-  `matchMedia`, and the tests must say what they depend on.
+  `vi.stubGlobal("matchMedia", …)`, `vi.stubGlobal("innerWidth", …)`), never
+  in a global setup file and never by assigning `window.x =` or
+  `Object.defineProperty(window, …)`: the stub is undone after each test,
+  so the order of the tests never matters. jsdom has no `matchMedia`, and the
+  tests must say what they depend on. A module that reads `matchMedia` on
+  import (GSAP) gets the stub inside `vi.hoisted` too. A method jsdom does
+  not have (`scrollIntoView`, `setPointerCapture`) cannot be spied on: the
+  test sets it on `Element.prototype` and an `afterEach` deletes it.
+- A presence check is the query itself: `screen.getByText("…")` already fails
+  when nothing matches, so it is not wrapped in `expect(…).toBeTruthy()`. An
+  element that may be missing is `expect(screen.queryBy…(…)).toBeNull()` or
+  `.not.toBeNull()`.
 - Hooks are tested with `renderHook` from `@testing-library/react`. Call
   `cleanup()` in an `afterEach`, because without globals it is not automatic.
 - Modules with state of their own (`section-nav.ts`, `scroll-frame.ts`, the
@@ -932,15 +971,13 @@ icon.svg                      The .ico holds 16/32/48 px on a paper disc (visibl
   page.tsx page.module.scss   SiteLoader + CatalogProvider > LandingScreen(tv=<TvLanding/>)
                               around ProgressBar, LandingMain, LandingFooter, ScrollCue
   landing-layout/
-    CatalogProvider/          the one catalogue fetch of the landing (+ useCatalog)
     LandingMain/              sections/ Opening (renders Journey inside it;
                                         + story-layout.ts, opening-timeline.ts)
                                         Suites Compare Day Island (+ IslandRose/
                                         island-scene.ts island-*.ts) Gallery
                                         (+ GalleryDetail/ GalleryPaper/
                                         gallery-layout.ts)
-                              main-utils/ PhotoFragment SectionHeading
-                                          DetailsButton fit-text.ts two-digits.ts
+                              main-utils/ SectionHeading DetailsButton fit-text.ts
                               main-hooks/ useHashScroll useInView
                               aside/MainAside/ (+ aside-light.ts)
     LandingFooter/            FooterFragments/ (+ closing-layout.ts: the helix and the shell)
@@ -948,8 +985,9 @@ icon.svg                      The .ico holds 16/32/48 px on a paper disc (visibl
                                             FooterLegal/ credits.ts
     overlays/                 ProgressBar/ ScrollCue/ ("Role para baixo")
                               SuiteViewer/ (a suite's photos and details, by portal)
-  landing-tv/                 LandingScreen/ (picks the TV or the normal landing)
-                              TvLanding/ TvArc/ TvSection/ tv-chapters.ts
+    LandingScreen/            picks the TV or the normal landing
+    PhotoFragment/            a photo in fragments (the sections, the footer and SuiteViewer)
+  landing-tv/                 TvLanding/ TvArc/ TvSection/ tv-chapters.ts
                               TvBooking/ TvBookingPanel/ (the booking mode, "Sua reserva")
                               tv-scroll.ts (▼ ▲ scroll the text that does not fit)
                               TvIsland/ (+ tv-island.ts) IslandMini/ ("A ilha": the map)
@@ -961,46 +999,63 @@ acomodacoes/                  /acomodacoes           (accommodations-layout/Acco
                                                       TvRedirect/ (on a TV, to the TV landing))
   [codigo]/                   /acomodacoes/<codigo>  the suite page:
     booking-layout/           BookingMain/ (state) BookingScreen/ (picks the version)
-                              BookingDesktop/ BookingStage/ SuiteDrawers/ SuiteFacts/
-                              BookingCapsule/ SuiteChooser/ DatePopover/ GuestStepper/
-                              BookingTab/ HoldButton/ PanelContent/ BookingSkeleton/
+                              BookingDesktop/ BookingCapsule/ BookingSkeleton/
     booking-mobile/           BookingMobile/ SuiteThumbs/ DetailsPanel/ SuiteDetailsTabs/
-    booking-utils/            booking-view.ts (BookingView) suite-sections.tsx booking-state.ts
-                              booking-dates.ts calendar-keys.ts hold-machine.ts
-                              useBookingState.ts (the stay; also the TV booking mode)
 minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBookingsMain/
                                                       NextStayCover/ BookingTicket/
                                                       BookingGroup/ CancelledList/
                                                       MyBookingsTv/ TvPostcard/
                                                       BookingsEmpty/ (the postcard)
                                                       PixPanel/
-                                                      + my-bookings-utils.ts useCancelFlow.ts
-                                                      cancel-deadline.ts usePixFlow.ts)
+                                                      + my-bookings-utils.ts cancel-deadline.ts)
+                                                     (my-bookings-hooks/ useCancelFlow.ts
+                                                      usePixFlow.ts)
 dados-da-conta/               /dados-da-conta        (account-data-layout/AccountDataMain/
                                                       DataCard/ DataField/ NameCard/
                                                       EmailCard/ PasswordCard/ PasswordRules/
                                                       DeleteCard/
-                                                      CardActions/ useCardKeys.ts
+                                                      CardActions/
                                                       + account-data-utils.ts delete-hold.ts)
+                                                     (account-data-hooks/ useCardKeys.ts)
 pix/                          /pix                   (pix-layout/PixMain/)
 confirmar-email/              /confirmar-email       (confirm-email-layout/ConfirmEmailMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
+not-found.tsx error.tsx      the 404 and the error page (StatusPage: "Voltar ao início",
+                              "Tentar de novo"), both noindex
 _shared/
-  catalog/                    FactList/ CatalogStatus/ catalog-shards.ts (used by the landing
+  catalog/                    CatalogProvider/ (one catalogue fetch per screen, + useCatalog.ts:
+                              in the landing page, and in the root layout with onlyUnder
+                              /acomodacoes, so the header's steps share it)
+                              FactList/ CatalogStatus/ catalog-shards.ts (used by the landing
                               and /acomodacoes)
-  hold/                       DangerHoldButton/ danger-hold.ts useConfirmClick.ts (the "segure para …" of the
-                              actions with no way back: deleting the account, cancelling a
-                              booking)
+  booking/                    the stay and its controls, shared by the suite page and the TV
+                              booking mode: BookingStage/ SuiteDrawers/ SuiteFacts/ SuiteChooser/
+                              DatePopover/ GuestStepper/ BookingTab/ HoldButton/ PanelContent/
+                              booking-hooks/ useBookingState.ts (the stay)
+                              booking-utils/ booking-view.ts (BookingView) suite-sections.tsx
+                                             booking-state.ts booking-dates.ts calendar-keys.ts
+                                             next-stay.ts (the next-stay texts)
+  hold/                       hold-machine.ts (the one hold machine: HOLD_MS.book 1.2 s,
+                              HOLD_MS.danger 2 s) DangerHoldButton/ useConfirmClick.ts (the
+                              "segure para …" of the actions with no way back: deleting the
+                              account, cancelling a booking)
+  forms/                      AccountField/ FeedbackButton/ RevealButton/ ("Mostrar" a password)
+                              FieldError/ (the role="alert" line) account-rules.ts
+                              form-feedback.ts (the account panel and /dados-da-conta)
+  status-page/                StatusPage/ (the card of the 404 and the error page)
   text/                       VanishText/ (letters that enter and vanish; landing and /acomodacoes)
   site-header/                SiteHeaderLayout/ SiteHeaderMobile/ SiteHeaderMobileAccount/
-                              SiteHeaderDesktop/ SiteHeaderTV/
-                              header-hooks/ ActiveSectionProvider useActiveSection usePillIndicator
+                              SiteHeaderDesktop/ SiteHeaderTv/ SiteHeaderBooking/
+                              ActiveSectionProvider/ (the active section, for the header and
+                              the aside)
+                              header-hooks/ useActiveId useActiveSection usePillIndicator
                                             useHeaderHidden useMenuFocus scroll-to-section
-                              header-utils/ header-items.ts header-routes.ts AccountTabs
+                              header-utils/ header-items.ts header-routes.ts AccountTabs BookingSteps
                                             HeaderAccount HeaderBrand HeaderCta
                                             HeaderIcons HeaderNavList LequeHint SectionLink
-  panels/                     PanelProvider/ SidePanel/
-    settings-panel/           SettingsPanel/ SettingsProvider/
+  panels/                     PanelProvider/ (+ usePanels.ts) SidePanel/
+    settings-panel/           SettingsPanel/ SettingsProvider/ (+ useSettings.ts
+                              useOptionalSettings.ts)
                               settings-sections/ Presets Pointer Letters Graphics Speed Accessibility
                                                  Screen ("Modo TV")
                               settings-controls/ ColorPicker DemoVideo FontPicker PhotoShapePreview
@@ -1010,19 +1065,21 @@ _shared/
                                               settings-script.ts account-settings.ts
                               settings-hooks/ useAccountSettings.ts (Settings + theme ↔ account)
                                               usePhotoLevel.ts ("Gráficos" → sizes + quality)
-    account-panel/            AccountPanel/ AccountField/ AccountPerks/ FeedbackButton/
+                                              usePhotoQuality.ts (the "Gráficos" level)
+    account-panel/            AccountPanel/ AccountPerks/
                               ProfilePhrase/ ProfilePicker/ (cover and photo choice)
-                              NextStay/ (the next-stay reminder, #156)
-                              StaysBlock/ MilosClock/ (the SignedIn blocks, #188)
+                              NextStay/ (the next-stay reminder)
+                              StaysBlock/ MilosClock/ (the SignedIn blocks)
                               account-views/ SignIn SignUp ForgotPassword EmailSent SignedIn
+                                             _account-view.scss (the mixins the four guest
+                                             views share)
                               account-hooks/ useSwapMotion.ts (the soft swaps of SignedIn)
-                              account-utils/ account-fields.ts account-views.ts account-rules.ts
-                                             form-feedback.ts page-turn.ts stays-text.ts
-                                             photo-upload.ts swap-motion.ts next-stay.ts
+                              account-utils/ account-fields.ts account-views.ts page-turn.ts
+                                             stays-text.ts photo-upload.ts swap-motion.ts
                                              social-items.ts (empty)
   settings-capsule/           SettingsCapsule/ ThemeToggle/ SettingsButton/
   smooth-scroll/              SmoothScrollProvider/ (Lenis + ScrollTrigger) keyboard-scroll.ts
-  auth/                       AuthProvider/ (session from GET /api/auth/me; status loading|ready;
+  auth/                       AuthProvider/ (+ useAuth.ts; session from GET /api/auth/me; status loading|ready;
                                              changeName; syncSession: refresh, then /me)
                               GuestAvatar/ ProfileIcon/ auth-utils.ts (Guest + toGuest;
                                                         createdAt from criado_em)
@@ -1032,6 +1089,10 @@ _shared/
                               SiteLoader/ (+ site-loader-script.ts, site-loader-photos.ts, loader-inert.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
                               keyboard.ts pages.ts sun.ts (Milos time, sunrise/sunset)
+                              dates.ts (the hotel's calendar: todayInAthens, dayToUtc,
+                              daysBetween, numericDate, countdownText "Hoje"/"Amanhã"/"Em N dias")
+                              two-digits.ts ("07") link-token.ts + useLinkToken.ts (the
+                              #token= of an e-mail link, kept in sessionStorage for a reload)
                               photo-quality.ts photo-level-script.ts ("Gráficos": photo weight)
                               theme/ theme-switch.ts (the theme change: circle reveal, or the cascade)
                               dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
@@ -1040,10 +1101,13 @@ _shared/
                                       tv-booking-request.ts (a TV page → the booking mode)
                                       spatial-nav.ts useSpatialKeys.ts (the remote's arrows)
                                       useIdleHint.ts (the TV key hint)
+                                      header-cut.ts usePhoneHeader.ts (the phone/desktop cut
+                                      of the header, the same numbers as _breakpoints.scss)
                               data/ places.ts photos.ts day-moments.ts hotel-info.ts
-                                    suite-details.ts place-notes.ts hotel-counts.ts island.ts
+                                    suite-details.ts place-notes.ts island.ts
                                     number-words.ts photo-paths.ts
                               api/ core/ client.ts session-refresh.ts schema.d.ts (generated)
+                                         api-detail.ts (the API's "detail", or a fallback)
                                          types.ts (empty)
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
                                               password reset, me, logout,
@@ -1058,8 +1122,18 @@ _shared/
 _styles/                      GLOBAL SCSS only (see below)
 ```
 
-Import with the alias and the full path to the component file, e.g.
-`@/app/_shared/site-header/SiteHeaderLayout/SiteHeaderLayout`.
+**Imports.** One exception first: the files `next.config.ts` imports
+(`app/_shared/lib/photo-quality.ts` and `data/photo-paths.ts`) use relative
+paths, because Next loads the config with a plain `require` that does not
+know `@/` (`next-config.test.ts` guards it).
+Everywhere else, a file in another folder is always imported with the `@/` alias
+and its full path from `front-end/`, e.g.
+`@/app/_shared/site-header/SiteHeaderLayout/SiteHeaderLayout`. That holds
+going up (never `../`) and going down (a `page.tsx` imports its own
+`*-layout/` component as `@/app/<rota>/…` too). `./` is only for a file in the
+same folder: a component's own `.module.scss`, the file a test tests, a
+provider's hook next to it. The same goes for `vi.mock()` and `import()` in
+tests: the path is the one the code imports.
 
 `public/` holds verbatim assets:
 
@@ -1118,6 +1192,12 @@ Import with the alias and the full path to the component file, e.g.
   (`core/session-refresh.ts`, registered in `client.ts`) turns a `401` into one
   `POST /api/auth/refresh` and repeats the original request, so screens never
   handle an expired token.
+  - **A write that still gets a `401`** (the refresh failed) answers
+    `reason: "signedOut"` instead of the API detail: `createBooking` (the
+    pill opens Entrar), `cancelBooking` ("Sua sessão terminou. Entre de novo
+    para cancelar.") and `requestPixPayment` ("… para pagar."). The other
+    errors read the API's `detail` through `core/api-detail.ts`
+    (`apiDetail(error, fallback)`), shared by `auth.ts` and `payments.ts`.
   - Not for `401`s from `/api/auth/login` (wrong password) or the refresh itself.
   - Concurrent `401`s share one refresh (a single promise).
   - The request is cloned in `onRequest`, because after `fetch` a POST body is
@@ -1188,9 +1268,8 @@ Import with the alias and the full path to the component file, e.g.
     merges them; the API always wins (name, rate, capacity, main photo,
     description, amenities). A code with no details (the old `duna` / `mare` /
     `terraco`) shows only the API fields. No price lives in the front.
-  - Hotel totals (keys, categories, staff): `hotelCounts(types)` in
-    `hotel-counts.ts`. It returns `null` unless every type of the catalogue has
-    details, so the text never shows a wrong count. Never hard-code a total.
+  - Hotel totals (keys, categories, staff): the text writes none. Never
+    hard-code a total; one would have to come from the catalogue.
   - Gallery photos: `photos.ts`.
   - "Sol a sol" moments: `day-moments.ts` (`DAY_START` / `DAY_END` come from
     the first and last moment).
@@ -1251,7 +1330,7 @@ Import with the alias and the full path to the component file, e.g.
       Signed in, its name starts with what it shows ("Olá, Ana. Sua conta,
       Ana Souza"), so voice control finds it by the visible label.
     - The TV look of the shared pieces (brand, links, Reservar) is scoped with
-      the `in-tv-header` mixin (`SiteHeaderTV` marks its root `data-tv-header`),
+      the `in-tv-header` mixin (`SiteHeaderTv` marks its root `data-tv-header`),
       not `on-tv`, so the desktop pill on a TV keeps its own size.
   - Page paths and the booking button: `lib/pages.ts` (`PAGES`, `CTA`).
     Every "Reservar" (header, hero, Suites, Compare, footer) goes to
@@ -1443,6 +1522,8 @@ Import with the alias and the full path to the component file, e.g.
     - `usePhotoLevel(sizes, ref)` gives `PhotoFragment`, `GalleryPaper` and the
       `SuiteViewer` warm-up the `sizes` and `quality` of the level. Until the
       saved Settings arrive it returns the Médio (same HTML as the server).
+      `usePhotoQuality()` gives only the level, for a photo that is not a
+      `next/image` (the Island map).
     - Photos marked `data-photo-level` get the level **before they download**:
       `photo-level-script.ts` rides in the settings `<head>` script and, while
       the HTML streams in, rewrites the `sizes` and `q=` of every lazy marked
@@ -1765,9 +1846,17 @@ Import with the alias and the full path to the component file, e.g.
 - the providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
   `SmoothScrollProvider`, `ActiveSectionProvider`,
   `CatalogProvider`);
-- `LandingScreen`, `BookingScreen`, `BookingDesktop`, `HeaderIcons`,
-  `SectionLink` and `SceneCanvas`;
+- `LandingScreen`, `BookingScreen`, `BookingDesktop`, `HeaderIcons` (a
+  collection of named-export icons, not one component), `SectionLink`,
+  `CurtainLink`, `TvRedirect`, `FieldError` and `SceneCanvas`;
 - plain `.ts` modules.
+
+A component never borrows another one's module: `AccountTabs` has its own
+`AccountTabs.module.scss`, with only the rules it uses. When several modules
+repeat the same block, it goes into a partial of mixins next to them, never
+into a shared class: `account-views/_account-view.scss` holds what Entrar,
+Criar conta, Esqueci a senha and E-mail enviado share, and each module
+`@use "../account-view" as *;`.
 
 **Seams** (`base/_seams.scss`): a section with its own background marks itself
 `data-seam-fill` (the colour in `--seam-fill`, in its module) and gets a
@@ -1777,6 +1866,26 @@ paints a full background. No hard colour change between sections.
 
 Classes are camelCase. SCSS uses nesting that follows the HTML, `&` for states, `$`
 variables and mixins with arguments. Each module `@use`s only what it needs.
+
+- **Tokens, not literals.** A full pill radius is `$pill`
+  (`tools/_variables.scss`), never `999px`. A width that repeats in media
+  queries has a name in `tools/_breakpoints.scss`: `$tablet` (768px),
+  `$header-desktop` (880px), `$header-large-text-max` (1023px), `$desktop`
+  (1100px; `#{$desktop - 1px}` for the band below), `$narrow-desktop-max`
+  (1279px, the narrow computer where the header and the booking capsule get
+  tighter) and `$wide` (2560px).
+- **Comments in SCSS** are `//`: Sass drops them, so they never reach the
+  CSS. Older `/* */` blocks still exist and are fine; a partial of mixins
+  uses only `//`, or its notes would repeat in every module that uses it.
+- **Animate the compositor.** A transition moves `transform`, `translate`,
+  `scale`, `opacity` or colours. A layout property (`width`, `left`,
+  `bottom`, `height`, `padding`, `grid-template-rows`) is animated only
+  where a transform would change the look: a height that follows its content
+  (the `DataCard` and `SuiteDetailsTabs` disclosures), a pill that grows
+  with its text (`BookingSteps`), the hold pills' fill (its rounded ends and
+  the text inside it must not stretch), the glow line of `SuiteDetailsTabs`,
+  the `DetailsPanel` button that rises with the stage arrows, and the
+  `MilosClock` dot (a percentage of the line).
 
 ```
 main.scss                     single entry, imported ONCE from layout.tsx
@@ -1807,6 +1916,22 @@ into the git-ignored `app/_styles/css/`. The app never reads it.
 
 - Components: `PascalCase` folder + `PascalCase.tsx`, **default export**. Plain
   modules: `kebab-case.ts`. Hooks: `useThing.ts`, one per file, named export.
+  - A provider exports its context (`PanelContext`); the hook that reads it
+    lives in its own file beside it (`PanelProvider/usePanels.ts`,
+    `SettingsProvider/useSettings.ts` + `useOptionalSettings.ts`,
+    `AuthProvider/useAuth.ts`, `CatalogProvider/useCatalog.ts`). A test
+    mocks the hook's file, not the provider's.
+  - A route's hooks live in a `*-hooks/` folder beside its `*-layout/`
+    (`minhas-reservas/my-bookings-hooks/`, `dados-da-conta/account-data-hooks/`),
+    as `header-hooks/` does in the header.
+  - A component used by more than one parent lives in the nearest folder they
+    share, never inside one parent's `*-utils/` (`PhotoFragment` sits in
+    `landing-layout/`, beside `LandingMain`, `LandingFooter` and the
+    overlays).
+- `"use client"` goes only on a component that needs it (state, effects,
+  browser APIs, handlers it creates). A component that only passes props
+  through, like `BookingDesktop` and `BookingMobile`, has none: its client
+  parent already brings it into the client bundle.
 - `page.tsx` / `layout.tsx` are server components. Add `"use client"` only for
   state, effects or browser APIs.
 - Routes are the folders of `app/` that have a `page.tsx`. Their UI lives in the
@@ -1826,7 +1951,10 @@ into the git-ignored `app/_styles/css/`. The app never reads it.
   Island cards and pins, the Gallery caption and detail arrows, the TV
   section page, the suite viewer tabs and the account views.
 - Code comments in this folder are written in Portuguese, explaining the *why*.
-  Keep that style. The full rules are in the readability checklist below.
+  Keep that style. A comment never carries project history: no names, dates,
+  issue or review numbers, prototype labels ("opção B", "desenho A"); keep
+  only the technical reason. The full rules are in the readability checklist
+  below.
 
 ## Readability checklist
 
@@ -1847,9 +1975,11 @@ existing files, one file at a time.
   - One `/* */` block in Portuguese above every function, type and non-obvious
     constant. It says *why*, not what the next line does. Example:
     [`keyboard.ts`](app/_shared/lib/keyboard.ts).
-  - Inside a function body, a `//` comment is only for one of two things: a
-    label for a group inside a list, or the reason for a browser-bug
-    workaround. Never repeat what the block above already says.
+  - Inside a function body, a `//` comment is for a label for a group
+    inside a list, the reason for a browser-bug workaround, or a business
+    rule that the code alone does not explain (why a date counts, why a
+    case is skipped). Never repeat what the block above already says.
+  - In SCSS, `//` (see Styles).
 - **Blank lines:** one between top-level declarations and one between the steps
   of a function. Never two in a row.
 - **Extract a function** in two cases:

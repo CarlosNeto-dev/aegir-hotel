@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import { useSpatialKeys } from "@/app/_shared/lib/device/useSpatialKeys";
-import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
-import BookingStage from "@/app/acomodacoes/[codigo]/booking-layout/BookingStage/BookingStage";
-import BookingTab from "@/app/acomodacoes/[codigo]/booking-layout/BookingTab/BookingTab";
-import SuiteDrawers from "@/app/acomodacoes/[codigo]/booking-layout/SuiteDrawers/SuiteDrawers";
-import type { BookingView } from "@/app/acomodacoes/[codigo]/booking-utils/booking-view";
-import TvBookingPanel from "../TvBookingPanel/TvBookingPanel";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import BookingStage from "@/app/_shared/booking/BookingStage/BookingStage";
+import BookingTab from "@/app/_shared/booking/BookingTab/BookingTab";
+import SuiteDrawers from "@/app/_shared/booking/SuiteDrawers/SuiteDrawers";
+import type { BookingView } from "@/app/_shared/booking/booking-utils/booking-view";
+import TvBookingPanel from "@/app/(landing)/landing-tv/TvBookingPanel/TvBookingPanel";
 import styles from "./TvBooking.module.scss";
 
 /*

@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, type CSSProperties } from "react";
-import { useActiveId } from "../../header-hooks/ActiveSectionProvider";
-import { usePillIndicator } from "../../header-hooks/usePillIndicator";
-import { NAV_ITEMS, type NavItem } from "../header-items";
-import SectionLink from "../SectionLink/SectionLink";
+import { useActiveId } from "@/app/_shared/site-header/header-hooks/useActiveId";
+import { usePillIndicator } from "@/app/_shared/site-header/header-hooks/usePillIndicator";
+import { NAV_ITEMS, type NavItem } from "@/app/_shared/site-header/header-utils/header-items";
+import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import styles from "./HeaderNavList.module.scss";
 
 type HeaderNavListProps = {
