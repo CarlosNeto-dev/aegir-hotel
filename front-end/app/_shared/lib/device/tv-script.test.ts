@@ -141,6 +141,24 @@ describe("tvScript", () => {
     expect(marked()).toBe(false);
   });
 
+  it("o aviso do pushState sai depois, fora da troca (o React não aceita atualização dentro dela)", () => {
+    vi.useFakeTimers();
+    fakeDevice({ media: ["(pointer: fine)"] });
+    runScript();
+    const heard = vi.fn();
+    window.addEventListener("aegir:urlchange", heard);
+
+    history.pushState(null, "", "/#tv");
+
+    expect(marked()).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(heard).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener("aegir:urlchange", heard);
+    vi.useRealTimers();
+  });
+
   it("acompanha o voltar e o avançar (popstate)", () => {
     fakeDevice({ media: ["(pointer: fine)"] });
     runScript();

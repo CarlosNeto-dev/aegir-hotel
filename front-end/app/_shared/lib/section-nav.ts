@@ -1,5 +1,6 @@
 import type Lenis from "lenis";
 import { LOADER_DONE } from "../overlays/SiteLoader/site-loader-script";
+import { keepTvPreview } from "./device/tv-booking-request";
 import { pathOf } from "./pages";
 import { ScrollTrigger } from "./gsap";
 import { prefersLessMotion } from "./motion";
@@ -393,9 +394,11 @@ export function goToLanding(label: string, push: (href: string) => void, href = 
  * A troca de página atrás da cortina, para qualquer endereço do site: a ida
  * a / (com ou sem #seção) é a da landing (goToLanding); as outras esperam a
  * página de destino ficar pronta (pageReady). Devolve false quando a troca
- * deve seguir sozinha (sem cortina ou com menos movimento).
+ * deve seguir sozinha (sem cortina ou com menos movimento). Na prévia da TV,
+ * o #tv vai junto (keepTvPreview).
  */
-export function curtainTo(href: string, label: string, navigate: (href: string) => void): boolean {
+export function curtainTo(link: string, label: string, navigate: (href: string) => void): boolean {
+  const href = keepTvPreview(link, window.location.hash);
   const pathname = pathOf(href);
   if (pathname === "/") return goToLanding(label, navigate, href);
   return goToPage(href, label, navigate, () => pageReady(pathname));
@@ -406,7 +409,8 @@ export function curtainTo(href: string, label: string, navigate: (href: string) 
  * este). A cortina desce quando a página de destino fica pronta. Com
  * Ctrl/⌘/Shift/Alt ou outro botão, o link abre em outra aba ou janela, como
  * sempre; na mesma página (só o #hash muda), sem cortina, ou com menos
- * movimento, ele segue como um link comum.
+ * movimento, ele segue como um link comum. Só na prévia da TV o link comum
+ * vira um push com o #tv, porque o href do <a> não o tem.
  */
 export function followWithCurtain(
   event: LinkClick,
@@ -416,5 +420,12 @@ export function followWithCurtain(
 ): void {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (pathOf(href) === window.location.pathname) return;
-  if (curtainTo(href, label, push)) event.preventDefault();
+  if (curtainTo(href, label, push)) {
+    event.preventDefault();
+    return;
+  }
+  const kept = keepTvPreview(href, window.location.hash);
+  if (kept === href) return;
+  event.preventDefault();
+  push(kept);
 }

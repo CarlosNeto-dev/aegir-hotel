@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1292 tests in 146 files) and `next build` pass)
+## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1299 tests in 146 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -1540,6 +1540,16 @@ Import with the alias and the full path to the component file, e.g.
     `hashchange`, `popstate` and that event, so the CSS marker and the hook
     never drift apart. The marker is only rewritten when it changes
     (`section-nav.ts` replaces the hash on every scrolled section).
+  - **The event is deferred.** The wrapper updates the marker at once
+    (`sync()`), but dispatches `URL_CHANGE_EVENT` in a `setTimeout(…, 0)`:
+    Next calls `pushState` inside a `useInsertionEffect`, and a synchronous
+    event would reach `useTvMode`'s `useSyncExternalStore` and schedule an
+    update there ("useInsertionEffect must not schedule updates").
+  - **`#tv` follows the links.** `keepTvPreview(href, hash)` in
+    `tv-booking-request.ts` swaps the link's own hash for `#tv` while the
+    preview is on. `curtainTo` applies it, and `followWithCurtain` pushes the
+    kept address itself when there is no curtain (reduced motion), since the
+    `<a href>` lacks `#tv`. A real TV (user agent) needs none of this.
   - In SCSS (`tools/_breakpoints.scss`): `on-tv` (the marker only),
     `from-wide` (width only, `$wide: 2560px`, a big monitor, never "TV"),
     `wide-not-tv` (the big monitor but not the TV: for a page that already

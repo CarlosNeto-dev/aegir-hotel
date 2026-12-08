@@ -26,6 +26,11 @@ import {
  * - O embrulho é feito aqui, antes do Next. O Next embrulha o history depois
  *   da hidratação e chama o que encontrou, que é o nosso: a corrente fica
  *   Next -> nosso -> o do navegador, e as navegações do Next também avisam.
+ * - A marca muda na hora (sync), mas o aviso sai depois (setTimeout 0): o
+ *   Next chama o pushState dentro de um useInsertionEffect, e o aviso chega
+ *   ao useSyncExternalStore do useTvMode, que pediria uma atualização numa
+ *   fase em que o React não aceita ("useInsertionEffect must not schedule
+ *   updates").
  * - A marca só é escrita quando muda: o section-nav troca o hash a cada
  *   seção rolada, e reescrever o mesmo atributo faria o navegador recalcular
  *   o estilo à toa.
@@ -50,5 +55,5 @@ sync();
 window.addEventListener("hashchange",sync);
 window.addEventListener("popstate",sync);
 window.addEventListener(eventName,sync);
-try{var wrap=function(name){var original=history[name];history[name]=function(){var result=original.apply(this,arguments);try{window.dispatchEvent(new Event(eventName))}catch(e){}return result}};wrap("pushState");wrap("replaceState")}catch(e){}
+try{var wrap=function(name){var original=history[name];history[name]=function(){var result=original.apply(this,arguments);sync();setTimeout(function(){try{window.dispatchEvent(new Event(eventName))}catch(e){}},0);return result}};wrap("pushState");wrap("replaceState")}catch(e){}
 }catch(e){}})(${userAgentSaysTv.toString()},${keysOnly.toString()},${JSON.stringify(TV_USER_AGENT_MARKERS)},${JSON.stringify(PREVIEW_HASH)},${JSON.stringify(URL_CHANGE_EVENT)},${JSON.stringify(TV_OFF_ATTRIBUTE)})`;
