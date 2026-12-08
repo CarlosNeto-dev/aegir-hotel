@@ -51,7 +51,7 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 | `base` | `node:24-bookworm-slim` | o runtime do Node + `pnpm` via Corepack + `WORKDIR /app` — o único lugar onde a versão do Node é definida | não |
 | `debugger` | `base` | `base` + `git`, `curl`, `procps` | dev |
 | `build` | `base` | `pnpm install` + `pnpm run build` → `/app/.next` (saída standalone) | não |
-| `production` | `node:24-bookworm-slim` | **só** o servidor standalone do Next.js (`server.js`) + `.next/static` + `public/`, rodando como `node` na porta `3000` | OK |
+| `production` | `node:24-bookworm-slim` | **só** o servidor standalone do Next.js (`server.js`) + `.next/static` + `public/`, rodando como `node` na porta `3000`; só o `.next/cache` (as fotos redimensionadas do `next/image`) aceita escrita | OK |
 
 - **`debugger`** é o que o Compose e o dev-container usam. É tudo de que o Compose
   precisa no dia a dia.
