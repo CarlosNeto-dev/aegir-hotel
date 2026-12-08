@@ -142,6 +142,12 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 
+# next/image writes the resized photos to .next/cache/images. The copies above
+# belong to root, so only this folder is handed to `node`: without it every
+# request re-encodes the photo (EACCES on mkdir, x-nextjs-cache: MISS), and the
+# app files stay read-only for the server.
+RUN mkdir -p .next/cache && chown node:node .next/cache
+
 # Run as the image's unprivileged user (uid 1000) - matches `debugger` /
 # docker-compose / the dev-container, none of which run the app as root.
 USER node
