@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { getImageProps } from "next/image";
@@ -18,6 +17,7 @@ import {
   IconClose,
 } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import PhotoFragment from "../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
 import styles from "./SuiteViewer.module.scss";
 
@@ -467,10 +467,10 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
                 <b>{formatPrice(suite.nightlyRate)}</b>
                 <span>{TEXT.priceTail}</span>
               </p>
-              <Link href={suitePage(suite.code)} className={styles.book}>
+              <CurtainLink href={suitePage(suite.code)} label={suite.name} className={styles.book}>
                 {TEXT.book}
                 <span className={styles.hidden}>: {suite.name}</span>
-              </Link>
+              </CurtainLink>
             </div>
             {stayRows.length > 0 && (
               <Block title={TEXT.stay}>

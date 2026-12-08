@@ -2,6 +2,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+/* Sem cortina montada (como no jsdom): a troca de página segue direto pelo router. */
+vi.mock("@/app/_shared/lib/section-nav", () => ({ curtainTo: () => false, followWithCurtain: () => undefined }));
+
 const { auth, panels, device, router } = vi.hoisted(() => ({
   auth: {
     guest: null as { name: string; email: string; createdAt: string } | null,

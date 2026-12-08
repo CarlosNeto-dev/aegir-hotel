@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+/* A cortina entre páginas não é o assunto aqui: o CurtainLink vira um <a> comum. */
+vi.mock("@/app/_shared/overlays/CurtainLink/CurtainLink", () => ({
+  default: ({ href, label: _label, replace: _replace, ...rest }: { href: string; label?: string; replace?: boolean } & Record<string, unknown>) => (
+    <a href={href} {...rest} />
+  ),
+}));
 import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
 
 const { confirmPixPayment } = vi.hoisted(() => ({ confirmPixPayment: vi.fn() }));

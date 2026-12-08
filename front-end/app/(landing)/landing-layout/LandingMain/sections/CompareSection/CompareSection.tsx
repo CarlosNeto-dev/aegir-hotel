@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, type CSSProperties } from "react";
 import CatalogStatus from "@/app/_shared/catalog/CatalogStatus/CatalogStatus";
 import type { AccommodationTypesResult } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
@@ -17,6 +16,7 @@ import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { IconChevronLeft, IconChevronRight } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
 import { useInView } from "../../main-hooks/useInView";
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
@@ -503,10 +503,10 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
                       <span className={styles.priceLabel}>Diária</span>
                       <span className={styles.rate}>{formatPrice(type.nightlyRate)}</span>
                     </p>
-                    <Link href={suitePage(type.code)} className={styles.book}>
+                    <CurtainLink href={suitePage(type.code)} label={type.name} className={styles.book}>
                       {CTA.label}
                       <span className={styles.hidden}>: {type.name}</span>
-                    </Link>
+                    </CurtainLink>
                     <div className={styles.more}>
                       <DetailsButton name={type.name} onOpen={() => onOpen(type.code)} />
                     </div>

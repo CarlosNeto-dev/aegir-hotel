@@ -164,6 +164,7 @@ export default function MyBookingsMain() {
       className={styles.root}
       data-empty={empty || undefined}
       data-tv-board={tvBoard || undefined}
+      data-catalog={waiting ? "loading" : "ready"}
     >
       {!tvBoard && <h1 className={styles.title}>{TEXT.title}</h1>}
 

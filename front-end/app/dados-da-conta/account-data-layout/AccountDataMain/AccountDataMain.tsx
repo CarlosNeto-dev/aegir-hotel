@@ -7,6 +7,8 @@ import GuestAvatar from "@/app/_shared/auth/GuestAvatar/GuestAvatar";
 import { tvHomeHref } from "@/app/_shared/lib/device/tv-booking-request";
 import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
+import { pageLabel } from "@/app/_shared/lib/pages";
+import { curtainTo } from "@/app/_shared/lib/section-nav";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { TV_HINTS, guestSince, type CardId, type CardProps } from "../account-data-utils";
 import DeleteCard from "../DeleteCard/DeleteCard";
@@ -67,7 +69,10 @@ export default function AccountDataMain() {
   const since = guest ? guestSince(guest.createdAt) : null;
 
   const closeCard = useCallback(() => setOpenCard(null), []);
-  const goHome = useCallback(() => router.push(tvHomeHref(window.location.hash)), [router]);
+  const goHome = useCallback(() => {
+    const href = tvHomeHref(window.location.hash);
+    if (!curtainTo(href, pageLabel(href), router.push)) router.push(href);
+  }, [router]);
 
   useCardKeys({ enabled: tv && !layer && Boolean(guest), listRef, onBack: closeCard, onExit: goHome });
 

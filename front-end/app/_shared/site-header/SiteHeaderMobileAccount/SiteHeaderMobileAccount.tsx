@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useRef } from "react";
 import { CTA } from "@/app/_shared/lib/pages";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
 import { useMenuFocus } from "../header-hooks/useMenuFocus";
 import { ACCOUNT_TABS } from "../header-utils/header-items";
@@ -64,23 +64,23 @@ export default function SiteHeaderMobileAccount() {
             <ul className={styles.list}>
               {ACCOUNT_TABS.map((tab) => (
                 <li key={tab.id}>
-                  <Link
+                  <CurtainLink
                     href={tab.href}
                     className={styles.item}
                     aria-current={pathname.startsWith(tab.href) ? "page" : undefined}
                     onClick={close}
                   >
                     {tab.label}
-                  </Link>
+                  </CurtainLink>
                 </li>
               ))}
             </ul>
           </nav>
 
           <div className={styles.foot}>
-            <Link href={CTA.href} className={styles.cta} onClick={close}>
+            <CurtainLink href={CTA.href} className={styles.cta} onClick={close}>
               {CTA.label}
-            </Link>
+            </CurtainLink>
           </div>
         </div>
       </div>

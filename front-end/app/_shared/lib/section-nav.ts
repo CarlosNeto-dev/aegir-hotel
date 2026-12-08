@@ -1,5 +1,6 @@
 import type Lenis from "lenis";
 import { LOADER_DONE } from "../overlays/SiteLoader/site-loader-script";
+import { pathOf } from "./pages";
 import { ScrollTrigger } from "./gsap";
 import { prefersLessMotion } from "./motion";
 
@@ -41,11 +42,15 @@ const DONE_GUARD_MS = 2400;
 const READY_GUARD_MS = 8000;
 
 /*
- * Uma página com catálogo está pronta quando ele chegou (com dados ou erro); na
- * landing, é a mesma marca que a tela de carregamento espera. A marca é
- * procurada de 100 em 100 ms.
+ * Uma página está pronta quando o conteúdo dela chegou: o <main> (ou, na TV,
+ * o palco com data-catalog) está no lugar e nenhum catálogo ainda carrega.
+ * Quem busca dados ao abrir (a landing, as acomodações, a suíte, as
+ * reservas) marca data-catalog="loading" até a busca terminar, com dados ou
+ * erro; na landing, é a mesma marca que a tela de carregamento espera. As
+ * marcas são procuradas de 100 em 100 ms.
  */
-const CATALOG_READY = '[data-catalog="ready"]';
+const PAGE_CONTENT = "main, [data-catalog]";
+const CATALOG_LOADING = '[data-catalog="loading"]';
 const READY_POLL_MS = 100;
 
 /*
@@ -284,9 +289,11 @@ export function goToSection(id: string, label: string): boolean {
 }
 
 /*
- * Resolve quando a página `pathname` está no endereço e com o catálogo pronto
- * (a landing, a lista de acomodações e a página da suíte marcam
- * data-catalog="ready" quando a busca termina, com dados ou erro). Olha de
+ * Resolve quando a página `pathname` está no endereço, com o conteúdo no
+ * lugar e sem catálogo carregando (PAGE_CONTENT e CATALOG_LOADING). Se o
+ * endereço sai da página de origem para outro que não o pedido, a página
+ * pedida redirecionou (na TV, /acomodacoes vira a landing): vale a página
+ * aonde ela levou. Olha de
  * tempos em tempos em vez de ouvir o React: quem pede é uma página que já
  * saiu da tela, e a nova não sabe que alguém está esperando. Desiste no prazo
  * da cortina (READY_GUARD_MS): depois dele a cortina já desceu sozinha, e
@@ -294,10 +301,15 @@ export function goToSection(id: string, label: string): boolean {
  */
 export function pageReady(pathname: string): Promise<void> {
   const deadline = Date.now() + READY_GUARD_MS;
+  const origin = window.location.pathname;
 
   return new Promise((resolve) => {
     const check = () => {
-      const arrived = window.location.pathname === pathname && document.querySelector(CATALOG_READY);
+      const here = window.location.pathname;
+      const arrived =
+        (here === pathname || here !== origin) &&
+        document.querySelector(PAGE_CONTENT) !== null &&
+        document.querySelector(CATALOG_LOADING) === null;
       if (arrived || Date.now() >= deadline) {
         resolve();
         return;
@@ -308,7 +320,7 @@ export function pageReady(pathname: string): Promise<void> {
   });
 }
 
-/* A landing no endereço e com o catálogo pronto. */
+/* A landing no endereço e com o catálogo pronto (o <main> dela nasce "loading"). */
 export function landingReady(): Promise<void> {
   return pageReady("/");
 }
@@ -318,7 +330,7 @@ export function landingReady(): Promise<void> {
  * coberta (navigate) e ela só desce quando whenReady() resolve, ou depois de
  * 8 s. Devolve false quando não há cortina ou o movimento está reduzido: aí o
  * link segue sozinho, como um link comum. Um pedido com a cortina no ar é
- * ignorado.
+ * ignorado. Sem cortina, a resposta sai antes de perguntar pelo movimento.
  */
 export function goToPage(
   href: string,
@@ -327,7 +339,7 @@ export function goToPage(
   whenReady: () => Promise<void>,
 ): boolean {
   if (moving) return true;
-  if (prefersLessMotion() || !curtain) return false;
+  if (!curtain || prefersLessMotion()) return false;
 
   moving = true;
 
@@ -369,19 +381,31 @@ export function goToPage(
  * direto numa página de conta veria a cortina descer e a tela de carregamento
  * começar logo em seguida.
  */
-export function goToLanding(label: string, push: (href: string) => void): boolean {
-  const navigate = (href: string) => {
+export function goToLanding(label: string, push: (href: string) => void, href = "/"): boolean {
+  const navigate = (target: string) => {
     document.documentElement.dataset.siteLoader = LOADER_DONE;
-    push(href);
+    push(target);
   };
-  return goToPage("/", label, navigate, landingReady);
+  return goToPage(href, label, navigate, landingReady);
 }
 
 /*
- * Um link para outra página do site, atrás da cortina (entre a lista de
- * acomodações e a página da suíte). A cortina desce quando a página de
- * destino marca o catálogo pronto. Com Ctrl/⌘/Shift/Alt ou outro botão, o
- * link abre em outra aba ou janela, como sempre; sem cortina, ou com menos
+ * A troca de página atrás da cortina, para qualquer endereço do site: a ida
+ * a / (com ou sem #seção) é a da landing (goToLanding); as outras esperam a
+ * página de destino ficar pronta (pageReady). Devolve false quando a troca
+ * deve seguir sozinha (sem cortina ou com menos movimento).
+ */
+export function curtainTo(href: string, label: string, navigate: (href: string) => void): boolean {
+  const pathname = pathOf(href);
+  if (pathname === "/") return goToLanding(label, navigate, href);
+  return goToPage(href, label, navigate, () => pageReady(pathname));
+}
+
+/*
+ * Um link para outra página do site, atrás da cortina (o CurtainLink usa
+ * este). A cortina desce quando a página de destino fica pronta. Com
+ * Ctrl/⌘/Shift/Alt ou outro botão, o link abre em outra aba ou janela, como
+ * sempre; na mesma página (só o #hash muda), sem cortina, ou com menos
  * movimento, ele segue como um link comum.
  */
 export function followWithCurtain(
@@ -391,6 +415,6 @@ export function followWithCurtain(
   push: (href: string) => void,
 ): void {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const [pathname] = href.split("#");
-  if (goToPage(href, label, push, () => pageReady(pathname))) event.preventDefault();
+  if (pathOf(href) === window.location.pathname) return;
+  if (curtainTo(href, label, push)) event.preventDefault();
 }

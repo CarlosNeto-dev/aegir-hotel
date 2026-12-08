@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import { deleteAccount, type DeleteAccountErrors } from "@/app/_shared/lib/api/endpoints/auth";
 import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
 import { tvHomeHref } from "@/app/_shared/lib/device/tv-booking-request";
-import { PAGES } from "@/app/_shared/lib/pages";
+import { PAGES, pageLabel } from "@/app/_shared/lib/pages";
+import { curtainTo } from "@/app/_shared/lib/section-nav";
 import { dangerHoldReducer } from "@/app/_shared/hold/danger-hold";
 import DangerHoldButton from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import DataCard from "../DataCard/DataCard";
 import DataField from "../DataField/DataField";
 import type { CardProps } from "../account-data-utils";
@@ -89,8 +90,12 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
     if (result.ok) {
       dispatch("accepted");
       timer.current = window.setTimeout(() => {
-        router.replace(tvHomeHref(window.location.hash));
-        forgetSession();
+        const href = tvHomeHref(window.location.hash);
+        const leave = (target: string) => {
+          router.replace(target);
+          forgetSession();
+        };
+        if (!curtainTo(href, pageLabel(href), leave)) leave(href);
       }, FAREWELL_MS);
       return;
     }
@@ -136,9 +141,9 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
             {errors.form}
           </p>
           {blocked && (
-            <Link className={styles.link} href={PAGES.myBookings}>
+            <CurtainLink className={styles.link} href={PAGES.myBookings}>
               Ir para Minhas reservas
-            </Link>
+            </CurtainLink>
           )}
         </div>
       )}

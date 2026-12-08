@@ -6,6 +6,7 @@ import type { MouseEvent } from "react";
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
 import { CTA } from "@/app/_shared/lib/pages";
 import { goToLanding } from "@/app/_shared/lib/section-nav";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import styles from "./BookingsEmpty.module.scss";
 
 const TEXT = {
@@ -47,9 +48,9 @@ export default function BookingsEmpty() {
         <p className={styles.sub}>{TEXT.sub}</p>
 
         <div className={styles.actions}>
-          <Link className={styles.primary} href={CTA.href}>
+          <CurtainLink className={styles.primary} href={CTA.href}>
             {TEXT.browse}
-          </Link>
+          </CurtainLink>
           <Link className={styles.secondary} href="/" onClick={handleHotelClick}>
             {TEXT.hotel}
           </Link>

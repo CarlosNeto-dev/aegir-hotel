@@ -36,8 +36,8 @@ você faz aqui é o que roda.
 > computador (setas na foto, três gavetas, a cápsula da estadia com um campo
 > "Datas" e uma aba que sobe para segurar e reservar) e celular (a foto como
 > capa, miniaturas, um painel "Detalhes" com abas e uma barra da estadia). Na
-> TV, as duas páginas levam ao modo reserva da landing. A ida e a volta
-> passam pela cortina da landing. `/minhas-reservas` lista as reservas do hóspede logado:
+> TV, as duas páginas levam ao modo reserva da landing. Toda troca de página
+> passa pela cortina da landing ("Indo para …"). `/minhas-reservas` lista as reservas do hóspede logado:
 > a próxima estadia como uma capa grande, depois "A pagar", "Próximas", "Já
 > passaram" e as canceladas, cada reserva como um bilhete (um cartão-postal na
 > TV) que pode ser cancelado ali mesmo segurando um botão, até 72 horas antes
@@ -110,7 +110,7 @@ front-end/
     │   ├── settings-capsule/            #   cápsula fixa de Tema + Ajustes
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (sessão vinda da API) · GuestAvatar/ · ProfileIcon/ · perfil (frase, capa, foto)
-    │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
+    │   ├── overlays/                    #   SectionCurtain/ · CurtainLink/ (link de página pela cortina) · CustomCursor/ · TouchEffect/ · SiteLoader/ (tela de carregamento)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…,
     │                                    #   spatial-nav + useSpatialKeys: as setas do controle · useIdleHint: a dica das teclas da TV)
@@ -276,7 +276,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-07 | ✅ 1219 testes em 138 arquivos |
+| `pnpm test` | 2026-12-07 | ✅ 1235 testes em 139 arquivos |
 | `pnpm build` | 2026-12-07 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

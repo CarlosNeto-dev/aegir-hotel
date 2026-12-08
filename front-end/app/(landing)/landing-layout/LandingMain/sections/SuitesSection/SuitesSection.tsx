@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import CatalogStatus from "@/app/_shared/catalog/CatalogStatus/CatalogStatus";
 import FactList from "@/app/_shared/catalog/FactList/FactList";
@@ -20,6 +19,7 @@ import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import VanishText from "@/app/_shared/text/VanishText/VanishText";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import styles from "./SuitesSection.module.scss";
 
 type SuitesSectionProps = {
@@ -534,10 +534,10 @@ export default function SuitesSection({ catalog, onOpen }: SuitesSectionProps) {
                 )}
               </div>
               <div className={styles.actions} data-reveal>
-                <Link href={suitePage(suite.code)} className={styles.book}>
+                <CurtainLink href={suitePage(suite.code)} label={suite.name} className={styles.book}>
                   {CTA.label}
                   <span className={styles.hidden}>: {suite.name}</span>
-                </Link>
+                </CurtainLink>
                 <DetailsButton
                   name={suite.name}
                   onOpen={() => onOpen(suite.code)}
