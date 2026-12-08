@@ -1,13 +1,24 @@
-# Contributing to Aegir Hotel
-
-<p>
-  <img alt="CI" src="https://img.shields.io/badge/CI-tag--triggered-2088FF?logo=githubactions&logoColor=white">
-  <img alt="Reviews" src="https://img.shields.io/badge/reviews-CODEOWNERS-24292e?logo=github&logoColor=white">
-  <img alt="Issues" src="https://img.shields.io/badge/issues-forms%20only-0969da?logo=github&logoColor=white">
-  <img alt="Versioning" src="https://img.shields.io/badge/versioning-SemVer%20(v*)-orange">
+<p align="center">
+  <a href="../README.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../front-end/public/brand/logo-dark.svg">
+      <img alt="Aegir" src="../front-end/public/brand/logo-light.svg" width="140">
+    </picture>
+  </a>
 </p>
 
-**Language:** **English** · [Português](CONTRIBUTING.pt-BR.md)
+<h1 align="center">Building Aegir</h1>
+
+<p align="center"><em>How the work on Aegir is planned, reviewed and released.</em></p>
+
+<p align="center"><a href="../README.md">Aegir</a> · <strong>English</strong> · <a href="CONTRIBUTING.pt-BR.md">Português</a></p>
+
+<p align="center">
+  <img alt="CI on tags" src="https://img.shields.io/badge/CI-on%20tags-171614?style=flat-square&logo=githubactions&logoColor=white">
+  <img alt="reviews CODEOWNERS" src="https://img.shields.io/badge/reviews-CODEOWNERS-171614?style=flat-square&logo=github&logoColor=white">
+  <img alt="issues forms only" src="https://img.shields.io/badge/issues-forms%20only-171614?style=flat-square&logo=github&logoColor=white">
+  <img alt="versions SemVer" src="https://img.shields.io/badge/versions-SemVer-171614?style=flat-square">
+</p>
 
 The **single source of truth for the contribution workflow**: dev environment,
 branches, issues, pull requests, versioning and releases. The project overview is
@@ -179,9 +190,9 @@ or format step yet. **That Release is the final, deliverable artifact.**
 
 ## Related docs
 
-[Project overview](../README.md) ·
-[app/](../front-end/README.md) ·
+[Aegir](../README.md) ·
+[front-end/](../front-end/README.md) ·
 [docker/](../docker/README.md) ·
 [.devcontainer/](../.devcontainer/README.md) ·
-[CLAUDE.md](../CLAUDE.md)
-&nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](CONTRIBUTING.pt-BR.md)
+[CLAUDE.md](../CLAUDE.md) ·
+[Português](CONTRIBUTING.pt-BR.md)

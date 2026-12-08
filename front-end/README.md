@@ -1,58 +1,44 @@
-# `front-end/` — the web client
-
-<p>
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15.5-000000?logo=nextdotjs&logoColor=white">
-  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
-  <img alt="Sass" src="https://img.shields.io/badge/SCSS-1.80%2B-CC6699?logo=sass&logoColor=white">
-  <img alt="GSAP" src="https://img.shields.io/badge/GSAP-3-88CE02?logo=greensock&logoColor=black">
+<p align="center">
+  <a href="../README.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../front-end/public/brand/logo-dark.svg">
+      <img alt="Aegir" src="../front-end/public/brand/logo-light.svg" width="140">
+    </picture>
+  </a>
 </p>
 
-**Language:** **English** · [Português](README.pt-BR.md)
+<h1 align="center">The front end</h1>
 
-This folder is the entire front-end. It is **bind-mounted into `/app`** inside the
-container (see [`../docker/README.md`](../docker/README.md)), so anything you do
-here is what runs.
+<p align="center"><em>Behind the walls of Aegir: every room the guest walks through.</em></p>
 
-> **The landing page (`/`) is built.** It has:
-> - a header for phone, tablet/desktop and TV;
-> - main: six sections (Opening, Suites, Compare, Day, Island, Gallery), a side
->   index on desktop and a progress bar on phone and tablet;
-> - a footer, Simple, Helix or Shell, chosen in Settings;
-> - the Settings and Account panels. Sign-in, the session on reload and sign-out
->   use the API (#58), and an expired session is renewed by itself (#57).
->   Password recovery and reset are connected (#60). Sign-up also uses the API
->   (#59) and then opens Sign-in with the e-mail filled in.
->
-> On a TV, or with `#tv` at the end of the address, the landing becomes a curved
-> coverflow driven by the remote (outside production, the Settings "Modo TV"
-> switch turns it on and off). There, "A ilha" is the map full screen, and
-> "Reservar" and the account sit at the top. On the TV you book without
-> leaving the landing: OK on a suite of "Onde dormir" opens the booking mode
-> (a "Sua reserva" panel with the calendar inside it, and the hold-to-book
-> pill in the centre of the screen). `/acomodacoes` is the API catalogue: one
-> suite in focus and a rail of photos to pick from. "Ver a suíte" opens
-> `/acomodacoes/<codigo>`, the suite page on one screen, in two versions:
-> desktop (photo arrows, three drawers, the stay capsule with one "Datas"
-> field and a tab that rises to hold and book) and phone (the photo as a
-> cover, thumbnails, a "Detalhes" panel with tabs and a stay bar). On a TV
-> both pages lead to the landing's booking mode. Every change of page passes
-> under the landing's curtain ("Indo para …"). `/minhas-reservas` lists the signed-in guest's
-> bookings: the next stay as a large cover, then "A pagar", "Próximas", "Já
-> passaram" and the cancelled ones, each booking as a ticket (a postcard on a
-> TV) that can be cancelled in place by holding a button, up to 72 hours
-> before the check-in. `/dados-da-conta` lets the guest
-> change the name, the e-mail and the password, or delete the account by
-> holding a button; the new e-mail counts only
-> after the link sent to it opens `/confirmar-email`. A pending booking is paid there with
-> PIX (a QR code); the QR's link opens `/pix`, which confirms the payment.
-> `/redefinir-senha` is connected to the password-recovery API, and
-> `/ambientes-3d` is switched off until the 3D scenes exist. The header follows
-> the route: the booking steps (Acomodações › the suite) on `/acomodacoes` and
-> `/acomodacoes/<codigo>`, account tabs on `/minhas-reservas` and
-> `/dados-da-conta`, only the brand on `/redefinir-senha`, `/pix` and
-> `/confirmar-email`. See
-> [Current status](#-current-status).
+<p align="center"><a href="../README.md">Aegir</a> · <strong>English</strong> · <a href="README.pt-BR.md">Português</a></p>
+
+<p align="center">
+  <img alt="Next.js 15.5" src="https://img.shields.io/badge/Next.js-15.5-171614?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-171614?style=flat-square&logo=react&logoColor=white">
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-171614?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Sass 1.80+" src="https://img.shields.io/badge/Sass-1.80%2B-171614?style=flat-square&logo=sass&logoColor=white">
+  <img alt="GSAP 3" src="https://img.shields.io/badge/GSAP-3-171614?style=flat-square&logo=greensock&logoColor=white">
+</p>
+
+This folder is the whole website. Inside the container it is bind-mounted at
+`/app` (see [`docker/`](../docker/README.md)), so what you edit here is what runs.
+
+### What lives here
+
+| What the guest sees | Where it is built |
+|---------------------|-------------------|
+| The landing: Abertura, Percurso, Onde dormir, Sol a sol, A ilha and Galeria, a side index on desktop, a progress bar on phone and tablet, and a footer (Simples, Hélice or Concha) chosen in Settings | `app/(landing)/landing-layout/` |
+| The TV: a curved coverflow driven by the remote, with booking inside it (on a TV, or with `#tv` at the end of the address) | `app/(landing)/landing-tv/` |
+| The catalogue and the suite page (`/acomodacoes`, `/acomodacoes/<codigo>`), in a desktop and a phone version, with hold to book | `app/acomodacoes/` |
+| The guest's stays (`/minhas-reservas`): the next stay as a cover, tickets, cancel by holding a button up to 72 h before check-in, PIX | `app/minhas-reservas/` |
+| The account (`/dados-da-conta`): name, e-mail (confirmed at `/confirmar-email`), password, deleting the account | `app/dados-da-conta/` |
+| The pages opened by e-mails and by the PIX code: `/redefinir-senha`, `/confirmar-email`, `/pix` | their route folders |
+| The header by route, the Settings and Account panels, the curtain between pages, the API client | `app/_shared/` |
+
+Sign-in, sign-up, password recovery and the session renewal all use the API.
+`/ambientes-3d` stays switched off until the 3D scenes exist. The state of
+every check is in [Current status](#current-status).
 
 ---
 
@@ -314,9 +300,9 @@ ESLint, Prettier, Stylelint.
 
 ## Related docs
 
-[Project overview](../README.md) ·
+[Aegir](../README.md) ·
 [Contribution workflow](../.github/CONTRIBUTING.md) ·
 [docker/](../docker/README.md) ·
 [.devcontainer/](../.devcontainer/README.md) ·
-[CLAUDE.md](CLAUDE.md)
-&nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](README.pt-BR.md)
+[CLAUDE.md](CLAUDE.md) ·
+[Português](README.pt-BR.md)

@@ -1,11 +1,22 @@
-# `.devcontainer/` — dev-container VS Code / Codespaces
-
-<p>
-  <img alt="Dev Containers" src="https://img.shields.io/badge/Dev%20Containers-via%20compose-007ACC?logo=visualstudiocode&logoColor=white">
-  <img alt="Service" src="https://img.shields.io/badge/servi%C3%A7o-website-2496ED?logo=docker&logoColor=white">
+<p align="center">
+  <a href="../README.pt-BR.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../front-end/public/brand/logo-dark.svg">
+      <img alt="Aegir" src="../front-end/public/brand/logo-light.svg" width="140">
+    </picture>
+  </a>
 </p>
 
-**Idioma:** [English](README.md) · **Português**
+<h1 align="center">A oficina</h1>
+
+<p align="center"><em>Por trás das paredes do Aegir: o editor montado dentro do container, em <code>.devcontainer/</code>.</em></p>
+
+<p align="center"><a href="../README.pt-BR.md">Aegir</a> · <a href="README.md">English</a> · <strong>Português</strong></p>
+
+<p align="center">
+  <img alt="Dev Containers compose" src="https://img.shields.io/badge/Dev%20Containers-compose-171614?style=flat-square&logo=visualstudiocode&logoColor=white">
+  <img alt="service website" src="https://img.shields.io/badge/service-website-171614?style=flat-square&logo=docker&logoColor=white">
+</p>
 
 ```
 .devcontainer/
@@ -80,9 +91,9 @@ seletor no "Reopen in Container".
 
 ## Documentação relacionada
 
-[Visão geral](../README.pt-BR.md) ·
+[Aegir](../README.pt-BR.md) ·
+[front-end/](../front-end/README.pt-BR.md) ·
 [Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
-[app/](../front-end/README.pt-BR.md) ·
 [docker/](../docker/README.pt-BR.md) ·
-[CLAUDE.md](CLAUDE.md)
-&nbsp;&nbsp;|&nbsp;&nbsp; 🇬🇧 [English](README.md)
+[CLAUDE.md](CLAUDE.md) ·
+[English](README.md)

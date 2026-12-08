@@ -1,18 +1,29 @@
-# `docker/` — referência dos containers
-
-<p>
-  <img alt="Imagem base" src="https://img.shields.io/badge/base-node%3A24--bookworm--slim-339933?logo=node.js&logoColor=white">
-  <img alt="Imagem de produção" src="https://img.shields.io/badge/prod-node%3A24--bookworm--slim-339933?logo=node.js&logoColor=white">
-  <img alt="Compose" src="https://img.shields.io/badge/Compose-v2-2496ED?logo=docker&logoColor=white">
+<p align="center">
+  <a href="../README.pt-BR.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../front-end/public/brand/logo-dark.svg">
+      <img alt="Aegir" src="../front-end/public/brand/logo-light.svg" width="140">
+    </picture>
+  </a>
 </p>
 
-**Idioma:** [English](README.md) · **Português**
+<h1 align="center">As fundações</h1>
 
-Definições de containers do projeto — **só front-end** por enquanto.
+<p align="center"><em>Por trás das paredes do Aegir: os containers em <code>docker/</code>.</em></p>
 
-> O início rápido e a tabela de portas ficam no
-> [`README.pt-BR.md`](../README.pt-BR.md) da raiz. Esta página trata só do interior
-> dos containers.
+<p align="center"><a href="../README.pt-BR.md">Aegir</a> · <a href="README.md">English</a> · <strong>Português</strong></p>
+
+<p align="center">
+  <img alt="Node 24 bookworm-slim" src="https://img.shields.io/badge/Node-24%20bookworm--slim-171614?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="Compose v2" src="https://img.shields.io/badge/Compose-v2-171614?style=flat-square&logo=docker&logoColor=white">
+  <img alt="Next.js standalone" src="https://img.shields.io/badge/Next.js-standalone-171614?style=flat-square&logo=nextdotjs&logoColor=white">
+</p>
+
+Os containers em que o site inteiro se apoia: só o front-end. O back-end
+roda a partir do [repositório dele](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas).
+
+> O começo rápido está no [`README.pt-BR.md`](../README.pt-BR.md) da raiz, em
+> "Rode na sua máquina". Esta página trata do interior dos containers.
 
 | Arquivo | Papel |
 |---------|-------|
@@ -20,7 +31,7 @@ Definições de containers do projeto — **só front-end** por enquanto.
 | `docker-compose.yml` | o serviço `website` |
 | `.env.example` | o único lugar para mudar portas e versões; copie para `.env` |
 | `.env` *(local, ignorado pelo git)* | sua cópia do `.env.example`, lida pelo Compose |
-| `docker-compose.override.yml` *(local, ignorado pelo git, opcional)* | acesso à GPU NVIDIA — veja [Override de GPU](#-override-de-gpu-opcional) |
+| `docker-compose.override.yml` *(local, ignorado pelo git, opcional)* | acesso à GPU NVIDIA — veja [Override de GPU](#override-de-gpu-opcional) |
 
 O **contexto de build é a raiz do repositório** (`context: ..` no Compose), então o
 único `.dockerignore` fica lá. Rode os comandos do Compose de dentro de `docker/`,
@@ -160,9 +171,9 @@ Confira dentro do container com `nvidia-smi`. Numa máquina sem isso, use
 
 ## Documentação relacionada
 
-[Visão geral](../README.pt-BR.md) ·
+[Aegir](../README.pt-BR.md) ·
+[front-end/](../front-end/README.pt-BR.md) ·
 [Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
-[app/](../front-end/README.pt-BR.md) ·
 [.devcontainer/](../.devcontainer/README.pt-BR.md) ·
-[CLAUDE.md](CLAUDE.md)
-&nbsp;&nbsp;|&nbsp;&nbsp; 🇬🇧 [English](README.md)
+[CLAUDE.md](CLAUDE.md) ·
+[English](README.md)

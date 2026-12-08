@@ -1,59 +1,44 @@
-# `front-end/` — o cliente web
-
-<p>
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15.5-000000?logo=nextdotjs&logoColor=white">
-  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
-  <img alt="Sass" src="https://img.shields.io/badge/SCSS-1.80%2B-CC6699?logo=sass&logoColor=white">
-  <img alt="GSAP" src="https://img.shields.io/badge/GSAP-3-88CE02?logo=greensock&logoColor=black">
+<p align="center">
+  <a href="../README.pt-BR.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../front-end/public/brand/logo-dark.svg">
+      <img alt="Aegir" src="../front-end/public/brand/logo-light.svg" width="140">
+    </picture>
+  </a>
 </p>
 
-**Idioma:** [English](README.md) · **Português**
+<h1 align="center">O front-end</h1>
 
-Esta pasta é o front-end inteiro. Ela é **montada em `/app`** dentro do container
-(veja [`../docker/README.pt-BR.md`](../docker/README.pt-BR.md)), então tudo o que
-você faz aqui é o que roda.
+<p align="center"><em>Por trás das paredes do Aegir: cada cômodo por onde o hóspede passa.</em></p>
 
-> **A landing (`/`) está pronta.** Ela tem:
-> - um header para celular, tablet/computador e TV;
-> - main: seis seções (Abertura, Suítes, Comparação, Sol a sol, A ilha, Galeria),
->   um índice lateral no computador e uma barra de progresso no celular e no tablet;
-> - um footer, Simples, Hélice ou Concha, escolhido nos Ajustes;
-> - os painéis de Ajustes e de Conta. Entrar, manter a sessão no F5 e Sair usam a
->   API (#58), e a sessão vencida se renova sozinha (#57). Recuperação e
->   redefinição de senha também usam a API (#60). Criar conta usa a API (#59)
->   e depois abre o Entrar com o e-mail preenchido.
->
-> Na TV, ou com `#tv` no fim do endereço, a landing vira um coverflow curvo guiado
-> pelo controle (fora da produção, a chave "Modo TV" dos Ajustes liga e
-> desliga). Nela, "A ilha" é o mapa em tela cheia, e o "Reservar" e a conta
-> ficam no alto. Na TV a reserva acontece sem sair da landing: OK numa suíte
-> de "Onde dormir" abre o modo reserva (um painel "Sua reserva" com o
-> calendário dentro dele, e a pílula de segurar para reservar no centro da
-> tela). `/acomodacoes` é o catálogo da API: uma
-> suíte em foco e um trilho de fotos para escolher. "Ver a suíte" abre
-> `/acomodacoes/<codigo>`, a página da suíte numa tela só, em duas versões:
-> computador (setas na foto, três gavetas, a cápsula da estadia com um campo
-> "Datas" e uma aba que sobe para segurar e reservar) e celular (a foto como
-> capa, miniaturas, um painel "Detalhes" com abas e uma barra da estadia). Na
-> TV, as duas páginas levam ao modo reserva da landing. Toda troca de página
-> passa pela cortina da landing ("Indo para …"). `/minhas-reservas` lista as reservas do hóspede logado:
-> a próxima estadia como uma capa grande, depois "A pagar", "Próximas", "Já
-> passaram" e as canceladas, cada reserva como um bilhete (um cartão-postal na
-> TV) que pode ser cancelado ali mesmo segurando um botão, até 72 horas antes
-> do check-in. `/dados-da-conta` deixa o
-> hóspede trocar o nome, o e-mail e a senha, ou excluir a conta segurando um
-> botão; o e-mail novo só vale depois que
-> o link mandado a ele abre `/confirmar-email`. Uma reserva pendente é paga ali mesmo
-> com PIX (um QR code); o link do QR abre `/pix`, que confirma o pagamento.
-> `/redefinir-senha` está conectada à API de
-> recuperação de senha e `/ambientes-3d` está desligada até as cenas 3D existirem.
-> O header segue a rota: as etapas da reserva (Acomodações › a suíte) em
-> `/acomodacoes` e `/acomodacoes/<codigo>`, abas da conta em `/minhas-reservas`
-> e `/dados-da-conta`, e só a marca em `/redefinir-senha`, `/pix` e
-> `/confirmar-email`.
-> Veja
-> [Estado atual](#-estado-atual).
+<p align="center"><a href="../README.pt-BR.md">Aegir</a> · <a href="README.md">English</a> · <strong>Português</strong></p>
+
+<p align="center">
+  <img alt="Next.js 15.5" src="https://img.shields.io/badge/Next.js-15.5-171614?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-171614?style=flat-square&logo=react&logoColor=white">
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-171614?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Sass 1.80+" src="https://img.shields.io/badge/Sass-1.80%2B-171614?style=flat-square&logo=sass&logoColor=white">
+  <img alt="GSAP 3" src="https://img.shields.io/badge/GSAP-3-171614?style=flat-square&logo=greensock&logoColor=white">
+</p>
+
+Esta pasta é o site inteiro. Dentro do container ela é montada em `/app`
+(veja [`docker/`](../docker/README.pt-BR.md)), então o que você edita aqui é o que roda.
+
+### O que mora aqui
+
+| O que o hóspede vê | Onde é construído |
+|--------------------|-------------------|
+| A landing: Abertura, Percurso, Onde dormir, Sol a sol, A ilha e Galeria, um índice lateral no computador, uma barra de progresso no celular e no tablet, e um rodapé (Simples, Hélice ou Concha) escolhido nos Ajustes | `app/(landing)/landing-layout/` |
+| A TV: um coverflow curvo no controle remoto, com a reserva dentro dele (numa TV, ou com `#tv` no fim do endereço) | `app/(landing)/landing-tv/` |
+| O catálogo e a página da suíte (`/acomodacoes`, `/acomodacoes/<codigo>`), numa versão de computador e outra de celular, com segurar para reservar | `app/acomodacoes/` |
+| As estadias do hóspede (`/minhas-reservas`): a próxima estadia como capa, bilhetes, cancelar segurando um botão até 72 h antes do check-in, PIX | `app/minhas-reservas/` |
+| A conta (`/dados-da-conta`): nome, e-mail (confirmado em `/confirmar-email`), senha, excluir a conta | `app/dados-da-conta/` |
+| As páginas que os e-mails e o código PIX abrem: `/redefinir-senha`, `/confirmar-email`, `/pix` | as pastas das rotas |
+| O header por rota, os painéis de Ajustes e de Conta, a cortina entre as páginas, o cliente da API | `app/_shared/` |
+
+Entrar, criar conta, recuperar a senha e renovar a sessão usam a API.
+`/ambientes-3d` fica desligada até as cenas 3D existirem. O estado de cada
+verificação está em [Estado atual](#estado-atual).
 
 ---
 
@@ -315,9 +300,9 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 
 ## Documentação relacionada
 
-[Visão geral](../README.pt-BR.md) ·
+[Aegir](../README.pt-BR.md) ·
 [Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
 [docker/](../docker/README.pt-BR.md) ·
 [.devcontainer/](../.devcontainer/README.pt-BR.md) ·
-[CLAUDE.md](CLAUDE.md)
-&nbsp;&nbsp;|&nbsp;&nbsp; 🇬🇧 [English](README.md)
+[CLAUDE.md](CLAUDE.md) ·
+[English](README.md)
