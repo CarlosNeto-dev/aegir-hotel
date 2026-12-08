@@ -1,11 +1,22 @@
-# `.devcontainer/` — VS Code / Codespaces dev-container
-
-<p>
-  <img alt="Dev Containers" src="https://img.shields.io/badge/Dev%20Containers-compose--based-007ACC?logo=visualstudiocode&logoColor=white">
-  <img alt="Service" src="https://img.shields.io/badge/service-website-2496ED?logo=docker&logoColor=white">
+<p align="center">
+  <a href="../README.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../front-end/public/brand/logo-dark.svg">
+      <img alt="Aegir" src="../front-end/public/brand/logo-light.svg" width="140">
+    </picture>
+  </a>
 </p>
 
-**Language:** **English** · [Português](README.pt-BR.md)
+<h1 align="center">The workshop</h1>
+
+<p align="center"><em>Behind the walls of Aegir: the editor set up inside the container, in <code>.devcontainer/</code>.</em></p>
+
+<p align="center"><a href="../README.md">Aegir</a> · <strong>English</strong> · <a href="README.pt-BR.md">Português</a></p>
+
+<p align="center">
+  <img alt="Dev Containers compose" src="https://img.shields.io/badge/Dev%20Containers-compose-171614?style=flat-square&logo=visualstudiocode&logoColor=white">
+  <img alt="service website" src="https://img.shields.io/badge/service-website-171614?style=flat-square&logo=docker&logoColor=white">
+</p>
 
 ```
 .devcontainer/
@@ -80,9 +91,9 @@ container, it gets a sibling folder and the editor shows a picker on
 
 ## Related docs
 
-[Project overview](../README.md) ·
+[Aegir](../README.md) ·
+[front-end/](../front-end/README.md) ·
 [Contribution workflow](../.github/CONTRIBUTING.md) ·
-[app/](../front-end/README.md) ·
 [docker/](../docker/README.md) ·
-[CLAUDE.md](CLAUDE.md)
-&nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](README.pt-BR.md)
+[CLAUDE.md](CLAUDE.md) ·
+[Português](README.pt-BR.md)
