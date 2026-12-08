@@ -37,6 +37,11 @@ Agent notes for the container setup. Root guidance: [`../CLAUDE.md`](../CLAUDE.m
     separately, because standalone bundles neither of the last two.
   - It runs `node server.js` as the `node` user, on the `PORT`/`HOSTNAME` env vars
     (`WEB_PROD_PORT`, default `3000`).
+  - The copies belong to root; only `.next/cache` is created and handed to
+    `node`, because `next/image` writes the resized photos there. Without it
+    every image request re-encodes the photo (`EACCES` on `mkdir`,
+    `x-nextjs-cache: MISS` every time), and a small server takes 1-2 s per
+    thumbnail. The app files stay read-only for the server.
   - Its HEALTHCHECK `fetch`es `http://127.0.0.1:$PORT`.
 - **Ports flow** from `.env` → compose `args` → Dockerfile `ARG`/`EXPOSE`. Only
   `WEB_DEV_PORT` (5173) is published; `WEB_PROD_PORT` (3000) is for a manual

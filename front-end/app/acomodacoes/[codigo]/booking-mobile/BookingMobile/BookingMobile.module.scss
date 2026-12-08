@@ -20,7 +20,8 @@
   --stage-arrows-bottom: calc(var(--thumbs-bottom) + var(--thumbs-height) + 1.4rem);
   container-type: size;
   position: relative;
-  height: 100svh;
+  height: 100vh; // navegador sem dvh fica com esta
+  height: 100dvh;
 
   // O painel da reserva ("Ajustar") aberto toma a capa: as setas, o
   // "Detalhes" e as miniaturas somem (cada um lê --cover-controls como
