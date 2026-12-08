@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -36,8 +36,24 @@ function send() {
   return screen.getByRole("button", { name: "Enviar o link" });
 }
 
+/*
+ * O "deu certo" fica na tela um instante (successDelay) e o cartão fecha com
+ * um timer: o relógio falso anda esse tempo de uma vez, sem depender da
+ * velocidade da máquina.
+ */
+const FAKE_TIMERS: Parameters<typeof vi.useFakeTimers>[0] = {
+  toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
+};
+
+async function later(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.clearAllMocks();
 });
 
@@ -119,27 +135,24 @@ describe("EmailCard", () => {
   });
 
   it("pedido aceito (204), o cartão fecha, o e-mail de hoje fica e o aviso diz onde olhar", async () => {
+    vi.useFakeTimers(FAKE_TIMERS);
     requestEmailChange.mockResolvedValue({ ok: true });
     openCard();
     type("Novo e-mail", " nova@exemplo.com ");
     type("Senha atual", "Antiga#1");
     fireEvent.click(send());
 
-    await waitFor(
-      () =>
-        expect(screen.getByRole("status").textContent).toBe(
-          "Se nova@exemplo.com puder ser usado, o link chega lá e vale por 30 minutos. Até lá, o e-mail atual continua valendo.",
-        ),
-      { timeout: 3000 },
+    await later(3000);
+    expect(screen.getByRole("status").textContent).toBe(
+      "Se nova@exemplo.com puder ser usado, o link chega lá e vale por 30 minutos. Até lá, o e-mail atual continua valendo.",
     );
-    /* O formulário sai só depois que o cartão fecha (um timer do DataCard):
-       sob carga, ele ainda está na tela quando o aviso aparece. */
-    await waitFor(() => expect(screen.queryByLabelText("Novo e-mail")).toBeNull(), { timeout: 3000 });
+    expect(screen.queryByLabelText("Novo e-mail")).toBeNull();
     expect(screen.getByText("ana@exemplo.com")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Alterar o e-mail" }));
   });
 
   it("um envio de cada vez: o segundo clique enquanto espera não chama a API de novo", async () => {
+    vi.useFakeTimers(FAKE_TIMERS);
     let finish: (value: { ok: true }) => void = () => {};
     requestEmailChange.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     openCard();
@@ -153,7 +166,9 @@ describe("EmailCard", () => {
     expect(requestEmailChange).toHaveBeenCalledTimes(1);
     expect(button.textContent).toContain("Enviando…");
     finish({ ok: true });
-    await waitFor(() => expect(screen.getByRole("status").textContent).not.toBe(""), { timeout: 3000 });
+    await later(3000);
+    expect(screen.getByRole("status").textContent).not.toBe("");
+    expect(requestEmailChange).toHaveBeenCalledTimes(1);
   });
 
   it("no computador há Mostrar e Cancelar; na TV, nenhum dos dois", () => {

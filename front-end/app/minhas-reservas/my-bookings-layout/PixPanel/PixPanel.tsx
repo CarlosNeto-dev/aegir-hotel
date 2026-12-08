@@ -19,6 +19,7 @@ const TEXT = {
   total: "Total",
   howTo: "Leia o QR code com o celular para confirmar o pagamento.",
   link: "Abrir o link do pagamento",
+  newTab: "(abre em outra aba)",
   paid: "Já paguei",
   checking: "Conferindo…",
 } as const;
@@ -65,6 +66,9 @@ export default function PixPanel({ flow, withLink = true, canCheck = true, withT
           {withLink && (
             <a className={styles.link} href={payment.link} target="_blank" rel="noopener">
               {TEXT.link}
+              {/* A aba nova não surpreende quem não a vê abrir: o leitor de tela ouve o aviso. */}
+              {" "}
+              <span className={styles.hidden}>{TEXT.newTab}</span>
             </a>
           )}
         </div>

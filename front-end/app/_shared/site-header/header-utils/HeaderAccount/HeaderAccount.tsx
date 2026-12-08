@@ -19,7 +19,8 @@ type HeaderAccountProps = {
 /*
  * O círculo da conta: só o ícone (visitante) ou a inicial (depois do login).
  * Com o mouse ou o foco do teclado, abre para a esquerda e mostra "Entrar"
- * ou "Olá, nome". O nome inteiro fica no aria-label.
+ * ou "Olá, nome". O aria-label começa pelo mesmo texto (quem fala o que vê,
+ * no controle por voz, acha o botão) e traz o nome inteiro.
  */
 export default function HeaderAccount({ variant = "header", className = "" }: HeaderAccountProps) {
   const pathname = usePathname();
@@ -37,7 +38,7 @@ export default function HeaderAccount({ variant = "header", className = "" }: He
       aria-haspopup="dialog"
       aria-controls={ACTIONS.account.controls}
       aria-expanded={layer === "account"}
-      aria-label={guest ? `Sua conta, ${guest.name}` : `${ACTIONS.account.label} na sua conta`}
+      aria-label={guest ? `Olá, ${firstName(guest.name)}. Sua conta, ${guest.name}` : `${ACTIONS.account.label} na sua conta`}
       onClick={() => toggle("account")}
     >
       <span className={styles.label} aria-hidden="true">

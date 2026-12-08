@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1299 tests in 146 files) and `next build` pass)
+## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1471 tests in 162 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -45,6 +45,9 @@ before claiming the production image is green.
     - a refused submit nudges only the first marked field 6px
       (`AccountField` `nudge`), and the status line says "Atenção: confira
       os campos marcados.";
+    - the password "Mostrar" of `AccountField` keeps one name ("Mostrar
+      senha", the field in a hidden span) and only `aria-pressed` changes
+      (ink and a full underline when on);
     - `FeedbackButton` runs a light around its border while the API answers
       (after 150 ms) and draws a check on success. The view changes only
       after the check (`account-utils/form-feedback.ts`). Sign-in holds its
@@ -273,6 +276,10 @@ before claiming the production image is green.
     are `aria-disabled` (`SuiteRail busy`), so the pause is visible; a
     refused key press does not move the focus (the focus follows the active
     suite, not the key).
+  - A visually hidden `role="status"` in `SuiteRail` says the new suite and
+    its place ("Suíte Falésia com Piscina, 2 de 6") on each switch, not on
+    load. The big photo of `SuiteFeature` has the caption as `alt` (only
+    the top layer), like the suite page.
   - `SuiteRail`: "0N / 0T" with a progress line, round arrows ("Suíte
     anterior" / "Próxima suíte", `aria-disabled` at the ends, no wrap-around:
     `stepIndex`), and one photo button per type, with only its name (the
@@ -296,7 +303,10 @@ before claiming the production image is green.
     landing, Booking mode).
   - The `h1` "Acomodações" is visually hidden; the suite name is the `h2`.
     Loading, empty and error (with "Tentar novamente") come from
-    `CatalogStatus`.
+    `CatalogStatus`. While loading, `AccommodationsSkeleton` holds the same
+    boxes (photo, text, rail) in ink at 6% with a slow shine (still with
+    less motion), and the status text stays for screen readers only, so the
+    page never pops in at once.
 - **`/acomodacoes/<codigo>`:** the suite page (#173, redone in #175),
   `[codigo]/page.tsx` (`await params`). One screen, no scroll, in two
   versions (a TV goes to the TV landing, see below):
@@ -309,6 +319,11 @@ before claiming the production image is green.
   - `BookingScreen` picks the version: the phone (`MOBILE_QUERY`, `(max-width: 879px)`, the `$header-desktop` cut) →
     `BookingMobile`; else `BookingDesktop`. No flash: the suite renders
     only after the catalogue arrives, when the width is already known.
+    Before that, `BookingSkeleton` draws the dark stage, the title band and
+    the capsule (phone: the thumbnails and the stay bar); the status text
+    stays for screen readers only. On a phone the skeleton already carries
+    `data-booking-mobile`, so the header and the Settings capsule take their
+    final shape before the data (they used to change when it arrived).
   - The three detail parts come from one source,
     `booking-utils/suite-sections.tsx` (`suiteSections`: `title` and `hint`
     for the drawers, a shorter `tabLabel` for the phone tabs). The facts are
@@ -370,7 +385,8 @@ before claiming the production image is green.
     the dividers are a short `::before` in the middle of the `gap`. No price
     anywhere until the stay is valid. The menu (`SuiteChooser`) is a panel:
     names on the left in cascade, the pointed suite's photo on the right
-    (`aria-hidden`), no price. The capsule sits in a fixed dock; its anchor
+    (`aria-hidden`), no price. Each option is described
+    (`aria-describedby`) by the same facts line the preview shows. The capsule sits in a fixed dock; its anchor
     has the capsule's width, so the tab behind it follows that width
     without measuring.
   - `DatePopover` is one calendar for both dates. It always opens at the
@@ -386,7 +402,11 @@ before claiming the production image is green.
     the TV panel (`[data-booking-tv]`) it has no card of its own, larger
     days, and the range ends in ink with paper text (the dark theme's CTA
     colour vanished on the dark glass).
-  - On phones (`below-header-desktop`, CSS only) the capsule is a bar:
+    Days inside the stay carry a short line under the number (not only the
+    tint) and ", na estadia" in their label. A mouse down inside the
+    calendar that is not on a day keeps the focus inside (and focuses the
+    button by hand): Safari and Firefox on macOS do not focus a clicked
+    button, and the month arrows used to close it.  - On phones (`below-header-desktop`, CSS only) the capsule is a bar:
     "Sua estadia" (the name is already the page title) with "Escolha as
     datas" or the nights and total, and "Ajustar". "Ajustar" opens the
     sheet: the whole `.layer` is the modal dialog (`useModalFocus`, with
@@ -418,12 +438,28 @@ before claiming the production image is green.
     hidden "Reserva solicitada." in its live region tells screen readers.
     The `alive` effect sets the flag on mount too, so React's StrictMode
     double mount in `next dev` does not drop the 201. 409 or an error: red (`--color-error-fill`), shake
-    and `navigator.vibrate`, back to rest after `FAILED_MS` (2.6 s). A 401
+    and `navigator.vibrate`; the pill goes back to rest after `FAILED_MS`
+    (2.6 s), but the reason stays in the summary until the guest presses
+    again or changes the stay. While the request is out, `BookingTab` pins
+    that pill (`pinned`): changing the dates or guests (or clearing them)
+    does not re-create it, so the 201 reaches it and the tab stays up; a
+    success for a stay the guest already changed stays green (on the old
+    summary) until the next change. A 401
     returns to rest and opens Entrar. Signed out, the first press opens
     Entrar (no hold). The pill state is reborn per stay (`key`), so a new
     date after a success can book again. On the TV the pill speaks of the
     remote: "Segure OK para reservar", or "Entrar para reservar" when
-    nobody is signed in (OK then opens Entrar). With `infoSlot` (the TV),
+    nobody is signed in (OK then opens Entrar). Who cannot hold (screen
+    reader, voice control, switch access) sends a bare click with no
+    pointer or key press before it: the first such click turns the pill to
+    "Confirme · Toque de novo" (name "Confirme. Toque de novo para
+    reservar", starting with the visible text for voice control, a
+    `role="status"` says it), and a second one within `CONFIRM_MS` (5 s)
+    sends as if the pill filled; otherwise it returns to rest
+    (`_shared/hold/useConfirmClick.ts`, shared with `DangerHoldButton`).
+    The click that ends a real hold or tap (600 ms after our press or
+    release) never counts. In `done`, a bare click also opens Minhas
+    reservas. With `infoSlot` (the TV),
     the summary goes to that node by portal, only while the tab is up.
   - The dates start empty, and the dates and guests survive a suite change.
     A code that does not exist opens the first suite of the catalogue
@@ -499,7 +535,9 @@ before claiming the production image is green.
     the same one as deleting the account, with `CANCEL_LABELS`): "Sem volta
     · Segure para cancelar" ("Segure OK para cancelar" on TV), 2 s, Enter
     or Space as the keyboard way, "Soltar antes não cancela." Its name
-    carries the suite and dates (`context`). Under it, a line says what
+    carries the suite and dates (`context`). A `cancelBooking` that throws
+    counts as a refusal ("Não foi possível cancelar a reserva. Tente de
+    novo."), so the pill never stays on "Cancelando…". Under it, a line says what
     happens (`cancelNote`): `CONFIRMADA` "Cancelando até <17 de dezembro>,
     às 15h, o valor total é reembolsado."; `PENDENTE` "Ainda não foi paga:
     não há valor a reembolsar." This refund wording depends on the back-end
@@ -545,7 +583,7 @@ before claiming the production image is green.
     (an SVG data URL from the API, on a light plate in both themes, so a
     phone can read it), "Leia o QR code com o celular para confirmar o
     pagamento.", "Já paguei" and the link itself ("Abrir o link do
-    pagamento", new tab). The ticket already shows the total twice, so
+    pagamento", new tab, with a visually hidden "(abre em outra aba)"). The ticket already shows the total twice, so
     the panel does not repeat it (`withTotal={false}`); the TV back face,
     which hides the details, shows it. `PixPanel` takes its parent's full
     width (no `container-type`: inside the TV back's centred flex, an
@@ -652,14 +690,26 @@ before claiming the production image is green.
       circle. "Sem volta · Segure para excluir" ("Segure OK para excluir"
       on TV); 2 s (`HOLD_MS` in `_shared/hold/danger-hold.ts`, the same
       table as `hold-machine.ts`). Pointer, Enter or Space hold; releasing
-      early goes back. The gesture is the `aria-describedby` hint; a
+      early goes back. A bare click (screen reader, voice, switch) asks
+      for confirmation ("Toque de novo", `data-confirm`, announced; the
+      name "Sem volta. Toque de novo para {verb}" starts with the visible
+      text) and a
+      second one within 5 s acts (`useConfirmClick`, as in `HoldButton`).
+      The small line is never under 1.3rem. The gesture is the
+      `aria-describedby` hint; a
       `role="status"` says "Segurando… Solte para desistir.", "Excluindo a
       conta…", "Conta excluída.". The label shrinks with the pill
       (`min(2.3rem, …)`), so it fits at 360px. Its sizes, letters and ring
       follow `--hold-w`, `--hold-h`, `--hold-c` (and `--hold-tv-*` on TV),
       and the rest tone `--hold-tone`, set by whoever uses it.
-    - An empty password says "Informe a senha atual." and focuses the
-      field (no request). Sending locks the card (no closing).
+    - While the password is empty, a grey line under the field says
+      "Informe a senha para continuar." and the pill reads it
+      (`aria-describedby`), before any gesture; it leaves when the
+      password is typed or the field error shows. An empty password says
+      "Informe a senha atual." and focuses the field (no request).
+      Sending locks the card (no closing). A send that throws counts as
+      a refusal ("Não foi possível excluir a conta agora…"), so the pill
+      never stays on "Excluindo…" and the card unlocks.
       `POST /api/conta/excluir` with `{ senha_atual }` (`deleteAccount`):
       204 shows "Até logo · Conta excluída", then after 1.4 s
       `router.replace` to `/` (keeps `#tv`) and `useAuth().forgetSession()`
@@ -699,7 +749,20 @@ before claiming the production image is green.
   read the QR code. The token comes in the query (`?token=…`; `page.tsx`
   reads the `searchParams` Promise of Next 15, and the first value wins
   when it repeats). No sign-in: the token is the credential, and whoever
-  pays may be on another device. Nothing happens on load: "Confirmar
+  pays may be on another device. On load `PixMain` removes `token` from
+  the address bar (`history.replaceState`, keeping the other parameters,
+  the hash and the state), like `/confirmar-email`. Before that it saves
+  the token in `sessionStorage` (`aegir:pix-token`, this tab only, gone
+  when the tab closes), so a reload, a reopened tab or Back (all reach
+  `/pix` without `?token=`, and `page.tsx` passes `""`) can still pay.
+  With an empty prop the first render is a neutral `checking` step (the
+  same on server and client, no hydration mismatch), then the effect
+  picks the saved token or "Link de pagamento inválido." without moving
+  the focus. A new link in the same tab replaces the saved token. If the
+  browser blocks storage, nothing is saved and a reload shows the link as
+  invalid. Every route sends `Referrer-Policy: same-origin` (`headers()` in
+  `next.config.ts`), so the link never leaks to another site in the
+  `Referer`. Nothing happens on load: "Confirmar
   pagamento" sends `POST /api/pagamentos/pix/confirmar`
   (`confirmPixPayment`), so a chat app's link preview never pays by
   mistake. A 200 shows "Pagamento confirmado.", the suite, the dates and
@@ -707,7 +770,9 @@ before claiming the production image is green.
   de pagamento inválido."; a 409 shows the API detail; both without a
   button, because it would do nothing. A network error keeps the button
   to try again. The focus moves to the new sentence. The same card as
-  `/redefinir-senha` (`PixMain`), larger on wide screens and the TV
+  `/redefinir-senha` (`PixMain`; the three link pages pin the card near
+  the top, not centred, so it grows downward instead of jumping up when
+  its content changes), larger on wide screens and the TV
   (84rem, title 7.2rem); the header is only the brand, and
   Ajustes has the pointer and the accessibility. Not indexed. The old
   `/pagamentos` placeholder (and its "Pagamentos" tab) is gone: paying
@@ -744,6 +809,14 @@ before claiming the production image is green.
     appears on `/pix`, `/redefinir-senha` or `/confirmar-email`.
   - It shows on **every visit and every reload (F5)**. Nothing is kept in
     `sessionStorage`.
+  - While it covers the page, everything behind it is `inert`
+    (`loader-inert.ts`: its siblings and its parents' siblings up to
+    `<body>`, the header included), so Tab cannot reach what nobody sees.
+    `finish` (also on `HARD_STOP_MS`) and the unmount remove only what it
+    marked. A `MutationObserver` drops from that list any element whose
+    `inert` someone else wrote meanwhile (React's `inert` prop), so the
+    release never erases what React wants. Portals opened later are not
+    covered.
   - When it finishes, it sets `html[data-site-loader="done"]` (`LOADER_DONE` in
     `site-loader-script.ts`). `ScrollCue` waits for that mark. On an internal
     navigation back to `/`, without a reload, the loader does not show again.
@@ -779,10 +852,6 @@ before claiming the production image is green.
   - `account-utils/social-items.ts`;
   - the `ambientes-3d` components and SCSS;
   - the `page.module.scss` file of `redefinir-senha`.
-- **Leftover empty folders, not tracked by git, safe to delete:**
-  `_shared/settings-dock/`, `_shared/theme-toggle/`,
-  `_shared/panels/settings-panel/SettingsButton/`. The real `SettingsButton` and
-  `ThemeToggle` live in `_shared/settings-capsule/`.
 
 **Installed:** `next 15.5`, `react`/`react-dom` 19, `sass`, `typescript` 5,
 `@types/*`, `gsap 3` + `@gsap/react 2` (ScrollTrigger, `useGSAP`), `lenis 1`,
@@ -828,6 +897,13 @@ react-three-fiber / drei, and the component-test extras (`@vitejs/plugin-react`,
   true })` test: the first value is the server one, and `console.error` is
   never called (it catches React errors such as an unstable snapshot; the
   hook renders no HTML, so there is no markup mismatch to warn about).
+- Never wait on a real timer (`waitFor(…, { timeout: 3000 })` over
+  `successDelay`, a hold, a lock): switch to `vi.useFakeTimers` (only the
+  timers the code uses, e.g. `toFake: ["setTimeout", "clearTimeout"]`) and
+  advance with `await act(async () => { await vi.advanceTimersByTimeAsync(ms) })`.
+  Fake timers make `waitFor` hang, so assert directly after advancing. A test
+  whose dates must stay inside the booking window fixes the clock
+  (`toFake: ["Date"]` + `vi.setSystemTime`) for the whole file.
 - Not unit-tested (check them in the browser): GSAP timelines, ScrollTrigger,
   the SiteLoader flight, the TV coverflow and anything that needs real layout.
   jsdom returns zero-sized boxes, so such tests would pass falsely.
@@ -881,12 +957,13 @@ ambientes-3d/                 switched off (no page.tsx), scaffold for the 3D ro
                               [ambiente]/ _r3f/SceneCanvas/ ambients-layout/AmbientsMain/
                               (SceneControls SceneInfo SceneLayout SceneTopBar), all empty
 acomodacoes/                  /acomodacoes           (accommodations-layout/AccommodationsMain/
+                                                      AccommodationsSkeleton/
                                                       TvRedirect/ (on a TV, to the TV landing))
   [codigo]/                   /acomodacoes/<codigo>  the suite page:
     booking-layout/           BookingMain/ (state) BookingScreen/ (picks the version)
                               BookingDesktop/ BookingStage/ SuiteDrawers/ SuiteFacts/
                               BookingCapsule/ SuiteChooser/ DatePopover/ GuestStepper/
-                              BookingTab/ HoldButton/ PanelContent/
+                              BookingTab/ HoldButton/ PanelContent/ BookingSkeleton/
     booking-mobile/           BookingMobile/ SuiteThumbs/ DetailsPanel/ SuiteDetailsTabs/
     booking-utils/            booking-view.ts (BookingView) suite-sections.tsx booking-state.ts
                               booking-dates.ts calendar-keys.ts hold-machine.ts
@@ -911,7 +988,7 @@ redefinir-senha/              /redefinir-senha       (reset-password-layout/Rese
 _shared/
   catalog/                    FactList/ CatalogStatus/ catalog-shards.ts (used by the landing
                               and /acomodacoes)
-  hold/                       DangerHoldButton/ danger-hold.ts (the "segure para …" of the
+  hold/                       DangerHoldButton/ danger-hold.ts useConfirmClick.ts (the "segure para …" of the
                               actions with no way back: deleting the account, cancelling a
                               booking)
   text/                       VanishText/ (letters that enter and vanish; landing and /acomodacoes)
@@ -952,7 +1029,7 @@ _shared/
                               guest-profile.ts profile-store.ts profile-catalog.ts
                               useGuestProfile.ts
   overlays/                   SectionCurtain/ CurtainLink/ CustomCursor/ TouchEffect/
-                              SiteLoader/ (+ site-loader-script.ts, site-loader-photos.ts)
+                              SiteLoader/ (+ site-loader-script.ts, site-loader-photos.ts, loader-inert.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
                               keyboard.ts pages.ts sun.ts (Milos time, sunrise/sunset)
                               photo-quality.ts photo-level-script.ts ("Gráficos": photo weight)
@@ -1029,7 +1106,14 @@ Import with the alias and the full path to the component file, e.g.
   - `client.POST("/api/auth/login", { body: { email, senha } })`.
   - A wrong path or a missing required field is a TypeScript error.
 - **Errors.** It does not throw on an HTTP error: check `error` or
-  `response.status`. It throws only when the network fails.
+  `response.status`. It throws only when the network fails or the request
+  times out.
+- **Timeout.** `client.ts` passes `withTimeout()` (`core/timed-fetch.ts`) as
+  the client's `fetch`: after `REQUEST_TIMEOUT_MS` (15 s) without the
+  response headers, the request aborts with a `TimeoutError`, which every
+  endpoint's `catch` already turns into its network message. The caller's
+  own `signal` still aborts. The refresh middleware uses the same `fetch`
+  (`options.fetch`), so it has the timeout too.
 - **Session refresh (#57).** The access cookie lasts 5 minutes. A middleware
   (`core/session-refresh.ts`, registered in `client.ts`) turns a `401` into one
   `POST /api/auth/refresh` and repeats the original request, so screens never
@@ -1044,11 +1128,21 @@ Import with the alias and the full path to the component file, e.g.
     `AccountPanel` opens Entrar with "Sua sessão terminou…".
   - **Session hint.** `AuthProvider` asks `/me` on load only when
     `localStorage["session"]` is `"1"` (`hasSessionHint` / `setSessionHint`
-    in `auth/auth-utils.ts`). It is set after a sign-in or a `/me` that
-    returns a user, and cleared on sign-out, on `/me` without a user and on
-    session expiry. It holds no secret: the API still decides. A visitor who
+    in `auth/auth-utils.ts`). It is set after a sign-in, and cleared on
+    sign-out, on account deletion and on session expiry (the refresh
+    answered `401`). It holds no secret: the API still decides. A visitor who
     never signed in makes no `/me` call, so the console shows no `401`s.
     Without storage, it asks every time.
+  - **`/me` on load.** `fetchSessionUser()` returns the user (200), `null`
+    (401: no session) or **rejects** (no network, timeout, 5xx: the API
+    could not be asked). Either way without a user the site shows the
+    visitor and becomes `ready` (it never hangs), but the hint stays: only
+    the expired-session notice clears it. A `401` from `/me` alone is not
+    proof (the refresh may have failed on the network), and a signed-in
+    guest who reloads while the API is down is not forgotten. `signIn`
+    treats a `/me` that fails like one without a user ("Não foi possível
+    abrir a sua sessão…"); `syncSession` keeps the guest; `signOut` clears
+    the guest even when `logout` rejects.
   - No token is ever read or stored in JavaScript.
   - Tests build their own client with an absolute `baseUrl` and a fake `fetch`
     (Node's `Request` rejects relative URLs).
@@ -1121,7 +1215,10 @@ Import with the alias and the full path to the component file, e.g.
       step is a dimmed, unclickable "Sua suíte"; on a suite page it is the
       suite name, read from the catalogue (`useAccommodationTypes`), or "Sua
       suíte" while it loads or for an unknown code. The current step has
-      `aria-current="page"` and the sliding pill (`usePillIndicator`). Where
+      `aria-current="page"` and the sliding pill (`usePillIndicator`; it
+      turns its transition on, `data-pill-ready`, only after the first real
+      measure, so on a new page it appears in place instead of sliding from
+      the left). Where
       the mobile header would show, only the brand and the current step stay;
       on a suite page there the name leaves (it is the page title) and
       "Acomodações" becomes a round glass "‹" back button (4.6rem, like the
@@ -1151,6 +1248,8 @@ Import with the alias and the full path to the component file, e.g.
     - `brand` (`/redefinir-senha`, `/pix`, `/confirmar-email`): only AEGIR, no tabs, CTA or account.
     - The account circle (`HeaderAccount`) shows on `/` exactly and on the
       `account` and `booking` routes (`showsAccount`), never on `brand`.
+      Signed in, its name starts with what it shows ("Olá, Ana. Sua conta,
+      Ana Souza"), so voice control finds it by the visible label.
     - The TV look of the shared pieces (brand, links, Reservar) is scoped with
       the `in-tv-header` mixin (`SiteHeaderTV` marks its root `data-tv-header`),
       not `on-tv`, so the desktop pill on a TV keeps its own size.
@@ -1222,8 +1321,14 @@ Import with the alias and the full path to the component file, e.g.
     booking tab): the browser never focuses them, and counting one as first
     or last let Tab escape.
   - Scroll: `holdScroll(true)` in `section-nav.ts` stops Lenis and sets
-    `overflow: hidden` on `<html>`. `SmoothScrollProvider` checks `isHeld()`,
-    so a panel that closes meanwhile does not restart the page scroll.
+    `overflow: hidden` on `<html>`. It is a counter: each `true` needs its
+    `false`, and only the last release restarts the page, so a dialog that
+    closes over another does not free the page under it.
+    `SmoothScrollProvider` checks `isHeld()`, so a panel that closes
+    meanwhile does not restart the page scroll. It also follows
+    `(prefers-reduced-motion: reduce), (hover: none)` live
+    (`useMediaQuery`): turning reduce motion on destroys Lenis at once,
+    turning it off brings it back.
 - **Island** (`LandingMain/sections/IslandSection/`, `#ilha`, between Day and
   Gallery): Milos on a relief map (`public/photos/map-milos-{light,dark}.webp`,
   Web Mercator, 3600 px), with the spots of `island.ts`. The map credit is
@@ -1314,6 +1419,9 @@ Import with the alias and the full path to the component file, e.g.
     30 copies per frame and dropped frames.
   - Tab into a stacked copy jumps the scene to the open table first.
   - `GalleryDetail/` opens by portal with `useModalFocus` and `holdScroll`.
+    Unmounting kills its photo and caption tweens whole (`tween.kill()`;
+    `killTweensOf` with several targets left an unstarted tween and its
+    `onComplete` alive), and the close callback checks it is still mounted.
     The copy flies from its place and back; arrows and swipe change photo.
     `returnFocus` sends the focus to the photo that is open at close time
     (not the one that opened it).
@@ -1327,7 +1435,11 @@ Import with the alias and the full path to the component file, e.g.
       2026-12-08). `photoSizes()` scales a `sizes` with
       `calc(<width> * factor)` so the browser picks the file of that density.
       `next.config.ts` lists the three qualities in `images.qualities` (any
-      other `q` answers 400) and serves AVIF first, then WebP.
+      other `q` answers 400) and serves only WebP (`formats:
+      ["image/webp"]`), cached for 30 days (`minimumCacheTTL: 2592000`):
+      on a small server AVIF encoding is slow, and the `public/` photos
+      never change without changing name. WebP costs the visitor about
+      20% more bytes.
     - `usePhotoLevel(sizes, ref)` gives `PhotoFragment`, `GalleryPaper` and the
       `SuiteViewer` warm-up the `sizes` and `quality` of the level. Until the
       saved Settings arrive it returns the Médio (same HTML as the server).
@@ -1413,7 +1525,12 @@ Import with the alias and the full path to the component file, e.g.
     whenReady)` covers the screen, changes the route under it and keeps it
     closed (the `hold` promise) until `whenReady()` resolves, 8 s at most.
     Without a curtain or with reduced motion it returns `false` and the link
-    goes on as a plain link. `goToLanding(label, push)` is the trip to `/`:
+    goes on as a plain link. A page request while a curtain is moving is
+    not dropped: it returns `true` and is kept (only the last one) until the
+    curtain ends, then runs (behind a new curtain, or by `navigate` when
+    there is none). The same target as the moving curtain, or a target that
+    is already the current page by then, is skipped. A section request
+    while moving is still ignored. `goToLanding(label, push)` is the trip to `/`:
     it waits for `landingReady()` (the landing at `/` with
     `[data-catalog="ready"]`) and marks the loader done first. Used by
     "Conhecer o hotel" on the empty `/minhas-reservas`: in `next dev` the
@@ -1451,7 +1568,10 @@ Import with the alias and the full path to the component file, e.g.
   ends. The math lives in plain `.ts` files (`story-layout.ts`,
   `closing-layout.ts`), so the components only read state and write styles.
 - **The phone hero** (`placeCompactHero` in `story-layout.ts`): the text
-  wins over the photo. The photo shrinks first, down to `HERO_FLOOR` (100 px,
+  wins over the photo. Before the JS measures, the CSS gives the slot a
+  starting height close to the result (70% of the text width plus the gaps,
+  capped by the screen height, never below the floor), so the text below
+  does not jump when the measure arrives. The photo shrinks first, down to `HERO_FLOOR` (100 px,
   `heroImageHeight`, tested); only when even the floor does not fit does the
   hero drop the lead (`data-tight="lead"`), then the Descobrir button. Below
   640px of height the CSS still hides the lead on purpose.
@@ -1596,8 +1716,11 @@ Import with the alias and the full path to the component file, e.g.
     arrow). ▲ at the top goes back to the arc. At 1920x1080 and 960x540
     (proportional, `--u`), Normal text fits on every page; Grande and Maior
     scroll;
-  - the key hint hides on the first key or touch and returns after 6 s
-    idle (`useIdleHint`, as on the suite page).
+  - the key hint never leaves and is not `aria-hidden` (`data-tv-hint`):
+    the first key or touch only quiets it (`data-quiet`, 70%) and 6 s idle
+    brings it back (`useIdleHint`). With a side panel open it says
+    "▲▼ mover · OK escolher · Voltar fecha". The focused arc card has a
+    paper outline with a dark halo, so it shows on any photo.
 - **TV chapter data.** `tv-chapters.ts` shows every fact and highlight.
   `freshNote` drops a place's foot note when any part of it repeats a fact
   (the whole value, or only hours the fact already shows). The

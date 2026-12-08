@@ -3,7 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import { deleteAccount, type DeleteAccountErrors } from "@/app/_shared/lib/api/endpoints/auth";
+import {
+  deleteAccount,
+  type DeleteAccountErrors,
+  type DeleteAccountResult,
+} from "@/app/_shared/lib/api/endpoints/auth";
 import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
 import { tvHomeHref } from "@/app/_shared/lib/device/tv-booking-request";
 import { PAGES, pageLabel } from "@/app/_shared/lib/pages";
@@ -29,6 +33,15 @@ const FACTS = [
 
 const MISSING_PASSWORD = "Informe a senha atual.";
 
+/*
+ * Dito antes do gesto, junto da pílula: sem isso, quem segura com a senha
+ * vazia só descobre depois que segurar não começou.
+ */
+const PASSWORD_FIRST = "Informe a senha para continuar.";
+
+/* A mesma frase da recusa sem motivo da API (endpoints/auth.ts). */
+const DELETE_FAILED = "Não foi possível excluir a conta agora. Tente de novo.";
+
 type DeleteFormProps = {
   tv: boolean;
   onCancel: () => void;
@@ -39,8 +52,9 @@ type DeleteFormProps = {
 /*
  * O formulário do cartão 04: os fatos, o aviso das reservas não pagas (a
  * contagem vem da lista de reservas, sem endpoint novo), a senha atual e a
- * pílula de segurar. Sem a senha, segurar não começa: o aviso vai para o
- * campo. Cheia, a pílula envia; 204 mostra "Conta excluída", e depois o
+ * pílula de segurar. Sem a senha, uma linha embaixo do campo já diz que ela
+ * falta (e a pílula a lê no aria-describedby); segurar assim não começa, e o
+ * aviso vai para o campo. Cheia, a pílula envia; 204 mostra "Conta excluída", e depois o
  * site esquece a sessão (a API já apagou os cookies) e vai para o início
  * com replace, para o Voltar do navegador não trazer a página da conta. 403
  * fica no campo, 409 mostra a frase da API como veio e o caminho para
@@ -59,6 +73,9 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
   const [blocked, setBlocked] = useState(false);
   const pending = pendingNotice(data?.filter((booking) => booking.status === "PENDENTE").length ?? 0);
   const waiting = state === "sending" || state === "done";
+  /* Com o erro do campo na tela, o aviso já está dito: não repete. */
+  const needsPassword = !password && !errors.currentPassword;
+  const firstId = `${id}-first`;
 
   useEffect(() => {
     passwordRef.current?.focus();
@@ -85,7 +102,10 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
 
   async function send(): Promise<void> {
     onLock(true);
-    const result = await deleteAccount(password);
+    // Um erro que escapasse daqui deixaria a pílula em "Excluindo…" e o cartão travado.
+    const result = await deleteAccount(password).catch(
+      (): DeleteAccountResult => ({ ok: false, sessionEnded: false, blocked: false, errors: { form: DELETE_FAILED } }),
+    );
 
     if (result.ok) {
       dispatch("accepted");
@@ -133,6 +153,11 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
           inputRef={passwordRef}
           onChange={changePassword}
         />
+        {needsPassword && (
+          <p id={firstId} className={styles.first}>
+            {PASSWORD_FIRST}
+          </p>
+        )}
       </div>
 
       {errors.form && (
@@ -154,6 +179,7 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
           dispatch={dispatch}
           tv={tv}
           labels={DELETE_LABELS}
+          describedBy={needsPassword ? firstId : undefined}
           canStart={canStart}
           onFilled={send}
         />

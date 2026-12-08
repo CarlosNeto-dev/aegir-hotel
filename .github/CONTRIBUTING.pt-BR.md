@@ -106,8 +106,9 @@ e [`../.devcontainer/README.pt-BR.md`](../.devcontainer/README.pt-BR.md).
 2. Um mantenedor aplica labels e adiciona a issue ao
    [board do GitHub Projects](https://github.com/users/CarlosNeto-dev/projects/3)
    (`To do` → `In Progress` → `In Review` → `Done`; `Canceled` para trabalho
-   descartado). Os formulários ainda não colocam a issue no board sozinhos: a
-   chave `projects:` deles está comentada.
+   descartado). O formulário de tarefa coloca a issue no board sozinho
+   (`projects:` no `task.yml`); os de bug e de feature não, porque a chave
+   `projects:` deles está comentada.
 3. Pegue um card em **To do**, se atribua, mova para **In Progress**.
 4. Seu PR fecha a issue: coloque `Closes #<id>` na descrição. O merge move o card
    para **Done** automaticamente.
@@ -144,7 +145,7 @@ git push -u origin feature/1234-cena-lobby
   usam **"Create a merge commit"**. Um squash ali faz as duas branches divergirem.
 - Atualize a documentação — `README.md` **e** `README.pt-BR.md` — no mesmo PR.
 - Rode [`scripts/check-docs.sh`](../scripts/check-docs.sh) se mexeu em algum
-  diagrama Mermaid.
+  `.md`: ele confere os links locais, além dos diagramas Mermaid.
 
 **Mensagens de commit** — [Conventional Commits](https://www.conventionalcommits.org):
 `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`, `ci:` … Use `!` para
@@ -181,10 +182,12 @@ git push upstream v1.2.0        # ← único gatilho do GitHub Actions
 na `main`; uma tag de pré-release também pode estar em `release/*`) → `quality` (lê
 `NODE_VERSION` de `docker/.env.example`, `pnpm install` (`node_modules` plano, hoisted),
 depois typecheck · test · `pnpm audit` (só avisa) · build, e o bundle standalone do
-Next.js é zipado e testado (descompactado, o `server.js` precisa responder)) →
+Next.js é zipado e testado (descompactado, o `server.js` precisa responder, fotos inclusive)) →
 `release` (`gh release create` com notas geradas e o `aegir-hotel-<tag>.zip`
 anexado). Se o typecheck, os testes ou o build falharem, o release não sai. Ainda não
-há passo de lint nem de format. **Esse Release é o artefato final entregável.**
+há passo de lint nem de format. **Esse Release é o artefato final entregável.** O zip
+roda só em **Linux x64**: a biblioteca nativa de imagens (`sharp`) dentro dele é
+compilada para o runner da CI, então as fotos quebram em Windows, macOS ou ARM.
 
 ---
 

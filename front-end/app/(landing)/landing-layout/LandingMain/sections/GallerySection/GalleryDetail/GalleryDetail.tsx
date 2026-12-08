@@ -120,6 +120,25 @@ export default function GalleryDetail({ index, getSource, onAway, onStep, onClos
 
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
 
+  /*
+   * Os tweens da foto e da legenda vivem fora do React. Se a página sai no
+   * meio de um voo, eles seguiriam rodando e o onComplete chamaria setState
+   * e onClosed num componente que já foi embora. As cópias entram com o
+   * portal (depende do host), então os elementos são guardados aqui. Cada
+   * tween morre inteiro (kill sem alvo): killTweensOf com vários alvos só
+   * tira as propriedades de um tween que ainda não começou, e o onComplete
+   * dele continuaria marcado.
+   */
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    const targets = [printRef.current, textRef.current].filter((el) => el !== null);
+    return () => {
+      alive.current = false;
+      if (targets.length > 0) gsap.getTweensOf(targets).forEach((tween) => tween.kill());
+    };
+  }, [host]);
+
   useModalFocus({
     open,
     root: rootRef,
@@ -163,6 +182,7 @@ export default function GalleryDetail({ index, getSource, onAway, onStep, onClos
     }
 
     const finish = () => {
+      if (!alive.current) return;
       setClosing(false);
       onAway(null);
       gsap.set([print, textRef.current], { clearProps: "all" });

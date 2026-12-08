@@ -133,7 +133,7 @@ describe("MyBookingsTv", () => {
 
     expect(activeCard().querySelector("[data-side]")?.getAttribute("data-side")).toBe("back");
     expect(screen.getByRole("img", { name: "QR code do pagamento PIX" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Abrir o link do pagamento" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Abrir o link do pagamento/ })).toBeNull();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Já paguei" }));

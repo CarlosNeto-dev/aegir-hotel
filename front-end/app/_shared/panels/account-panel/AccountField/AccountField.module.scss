@@ -41,6 +41,16 @@
       right: 2.8rem;
       font-size: 2rem;
     }
+
+    // Ligado, o Mostrar fica na tinta, com o sublinhado cheio: o nome não muda, o estado aparece aqui.
+    &[aria-pressed="true"] {
+      color: var(--color-ink);
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  .subject {
+    @include visually-hidden;
   }
 
   .control:has(.reveal) .input {

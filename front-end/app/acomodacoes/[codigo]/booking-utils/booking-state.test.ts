@@ -151,3 +151,31 @@ describe("canBook", () => {
     expect(canBook({ ...valid, checkOut: "2026-12-10" }, 2, today)).toBe(false);
   });
 });
+
+describe("bordas", () => {
+  const today = "2026-12-06";
+
+  it("canBook aceita exatamente 30 noites", () => {
+    expect(canBook({ checkIn: "2026-12-10", checkOut: "2027-01-09", guests: 2 }, 2, today)).toBe(true);
+  });
+
+  it("canBook aceita a chegada exatamente 365 dias depois de hoje", () => {
+    expect(canBook({ checkIn: "2027-12-06", checkOut: "2027-12-08", guests: 2 }, 2, today)).toBe(true);
+  });
+
+  it("uma chegada nova antes da saída guardada mantém a saída", () => {
+    const stay: Stay = { checkIn: "2026-12-10", checkOut: "2026-12-14", guests: 2 };
+    expect(pickDate(stay, "checkIn", "2026-12-08")).toEqual({ ...stay, checkIn: "2026-12-08" });
+  });
+
+  it("estimateTotal com a saída no dia da chegada, ou antes dela, não dá total", () => {
+    expect(estimateTotal({ checkIn: "2026-12-10", checkOut: "2026-12-10", guests: 2 }, 8700)).toBeNull();
+    expect(estimateTotal({ checkIn: "2026-12-10", checkOut: "2026-12-09", guests: 2 }, 8700)).toBeNull();
+  });
+
+  it("na saída, o próprio dia da chegada fica livre: tocá-lo recomeça a estadia por ele", () => {
+    const stay: Stay = { checkIn: "2026-12-10", checkOut: null, guests: 2 };
+    expect(dayDisabled("checkOut", "2026-12-10", stay, today)).toBe(false);
+    expect(pickDate(stay, "checkOut", "2026-12-10")).toEqual({ ...stay, checkIn: "2026-12-10", checkOut: null });
+  });
+});

@@ -74,6 +74,15 @@ export default function SuiteFeature({ suites, active }: SuiteFeatureProps) {
     });
   }, [src, shard]);
 
+  /* A legenda da foto (a mesma da página da suíte); só a camada de cima a diz, as de baixo estão saindo. */
+  function captionOf(photo: string): string {
+    for (const view of suites) {
+      const found = view.photos.find((item) => item.src === photo);
+      if (found) return found.caption;
+    }
+    return "";
+  }
+
   /* A camada nova terminou de assentar (e não uma animação de dentro dela). */
   function settle(event: AnimationEvent<HTMLDivElement>, id: number) {
     if (event.animationName.includes("photo-settle")) dispatch({ type: "settled", id });
@@ -82,8 +91,9 @@ export default function SuiteFeature({ suites, active }: SuiteFeatureProps) {
   return (
     <section className={styles.root} aria-labelledby={NAME_ID}>
       <div className={styles.photo}>
-        {layers.map((layer) => {
+        {layers.map((layer, index) => {
           const image = photoProps(layer.src);
+          const top = index === layers.length - 1;
           return (
             <div
               key={layer.id}
@@ -97,7 +107,7 @@ export default function SuiteFeature({ suites, active }: SuiteFeatureProps) {
                 src={image.src}
                 srcSet={image.srcSet}
                 sizes={image.sizes}
-                alt=""
+                alt={top ? captionOf(layer.src) : ""}
                 decoding="async"
                 fetchPriority={layer.id === 0 ? "high" : undefined}
               />

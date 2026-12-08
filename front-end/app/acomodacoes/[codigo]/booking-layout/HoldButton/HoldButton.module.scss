@@ -114,11 +114,23 @@
     }
   }
 
+  // Esperando o segundo toque de quem não segura: o círculo pulsa junto do texto.
+  &[data-confirm] .dot {
+    @include motion-ok {
+      animation: pulse 1s ease-in-out infinite;
+    }
+  }
+
   &[data-nudge] .dot {
     @include motion-ok {
       animation: nudge 0.45s var(--ease);
     }
   }
+}
+
+// O pedido de confirmação, para o leitor de tela.
+.spoken {
+  @include visually-hidden;
 }
 
 // O mesmo texto nas duas camadas, no mesmo lugar: o escuro só "pinta" por cima.
@@ -135,10 +147,11 @@
   white-space: nowrap;
 
   small {
-    font: 500 1.1rem/1 var(--font-mono);
+    // 1.3rem: o mínimo que se lê na pílula do celular; o tom (0.8) segue o contraste.
+    font: 500 1.3rem/1 var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    opacity: 0.66;
+    opacity: 0.8;
   }
 
   strong {

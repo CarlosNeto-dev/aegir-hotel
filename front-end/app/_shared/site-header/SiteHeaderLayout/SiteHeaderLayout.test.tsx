@@ -3,11 +3,19 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { path } = vi.hoisted(() => ({ path: { current: "/" } }));
+const { path, header } = vi.hoisted(() => ({
+  path: { current: "/" },
+  header: { hidden: false, locked: null as boolean | null },
+}));
 
 vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
 vi.mock("../../panels/PanelProvider/PanelProvider", () => ({ usePanels: () => ({ layer: null }) }));
-vi.mock("../header-hooks/useHeaderHidden", () => ({ useHeaderHidden: () => false }));
+vi.mock("../header-hooks/useHeaderHidden", () => ({
+  useHeaderHidden: (_ref: unknown, locked: boolean) => {
+    header.locked = locked;
+    return header.hidden;
+  },
+}));
 
 /* Cada peça vira uma etiqueta: aqui o assunto é qual peça aparece em cada rota. */
 function stub(name: string) {
@@ -26,7 +34,12 @@ vi.mock("../header-utils/HeaderAccount/HeaderAccount", () => stub("account"));
 
 import SiteHeaderLayout from "./SiteHeaderLayout";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  path.current = "/";
+  header.hidden = false;
+  header.locked = null;
+});
 
 function pieces() {
   return Array.from(screen.getByRole("banner").querySelectorAll("[data-testid]"), (element) =>
@@ -40,12 +53,29 @@ describe("SiteHeaderLayout", () => {
     ["/acomodacoes", "booking", ["booking"]],
     ["/acomodacoes/villa-enseada", "booking", ["booking"]],
     ["/minhas-reservas", "account", ["desktop:account", "mobile-account"]],
+    ["/dados-da-conta", "account", ["desktop:account", "mobile-account"]],
     ["/redefinir-senha", "brand", ["brand"]],
+    ["/pix", "brand", ["brand"]],
+    ["/confirmar-email", "brand", ["brand"]],
   ])("em %s usa a versão %s", (pathname, version, expected) => {
     path.current = pathname;
     const { container } = render(<SiteHeaderLayout />);
 
     expect(container.firstElementChild?.getAttribute("data-version")).toBe(version);
     expect(pieces()).toEqual(expected);
+  });
+
+  it("sem painel aberto, o header pode sumir e marca data-hidden", () => {
+    header.hidden = true;
+    const { container } = render(<SiteHeaderLayout />);
+
+    expect(header.locked).toBe(false);
+    expect(container.firstElementChild?.hasAttribute("data-hidden")).toBe(true);
+  });
+
+  it("à vista, o header não leva data-hidden", () => {
+    const { container } = render(<SiteHeaderLayout />);
+
+    expect(container.firstElementChild?.hasAttribute("data-hidden")).toBe(false);
   });
 });

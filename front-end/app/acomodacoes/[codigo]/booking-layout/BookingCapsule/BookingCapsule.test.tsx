@@ -47,12 +47,20 @@ function day(date: string): HTMLElement {
   return cell;
 }
 
+/*
+ * Todos os testes rodam num dia fixo: as datas de exemplo (julho de 2027)
+ * precisam estar dentro da janela de reserva (até 365 dias de hoje) em
+ * qualquer dia em que a suíte rodar.
+ */
 beforeEach(() => {
   vi.stubGlobal("matchMedia", fakeMatchMedia);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-07-01T12:00:00Z"));
 });
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   // O jsdom não tem scrollIntoView: os testes que o usam põem um falso.
   delete (Element.prototype as Partial<Element>).scrollIntoView;
 });
@@ -125,15 +133,6 @@ describe("BookingCapsule", () => {
   });
 
   describe("um só calendário para a chegada e a saída", () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(new Date("2027-07-01T12:00:00Z"));
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
     it("escolhida a chegada, o mesmo calendário continua aberto, agora na saída", () => {
       render(<LiveCapsule />);
       fireEvent.click(screen.getByRole("button", { name: /Datas/ }));

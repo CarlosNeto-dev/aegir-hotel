@@ -42,7 +42,7 @@ On **Reopen in Container**:
    (`pnpm install && pnpm run dev …`) runs as-is, so the dev server comes up
    **on its own**, nothing to type.
 2. The editor opens an integrated terminal in `/app` for anything else you
-   need (git, linting, one-off scripts).
+   need (git, one-off scripts).
 
 Forwarded port: `5173` (Next dev) — matching `docker/.env`.
 
@@ -52,10 +52,8 @@ Forwarded port: `5173` (Next dev) — matching `docker/.env`.
 
 | Extension | For |
 |-----------|-----|
-| `dbaeumer.vscode-eslint` | linting |
 | `esbenp.prettier-vscode` | formatting (format-on-save) |
 | `glenn2223.live-sass` | optional standalone SCSS → CSS compilation |
-| `stylelint.vscode-stylelint` | SCSS linting |
 | `ms-azuretools.vscode-docker` | Docker / Compose tooling |
 | `slevesque.shader` | GLSL syntax (future r3f shaders) |
 

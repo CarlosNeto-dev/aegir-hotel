@@ -19,6 +19,9 @@ export const CANCEL_LABELS: DangerHoldLabels = {
   spokenDone: "Reserva cancelada.",
 };
 
+/* A mesma frase da recusa sem motivo da API (endpoints/bookings.ts). */
+const CANCEL_FAILED = "Não foi possível cancelar a reserva. Tente de novo.";
+
 /* Tudo o que a capa, o bilhete e o postal precisam para cancelar. */
 export type CancelFlow = {
   /* A pílula aparece: pendente ou confirmada, antes de começar e dentro do prazo. */
@@ -74,7 +77,10 @@ export function useCancelFlow(
     inFlight.current = true;
 
     try {
-      const result = await cancelBooking(booking.id);
+      // Um erro que escapasse daqui deixaria a pílula em "Cancelando…" para sempre.
+      const result = await cancelBooking(booking.id).catch(
+        (): CancelBookingResult => ({ ok: false, message: CANCEL_FAILED }),
+      );
       if (result.ok) {
         dispatch("accepted");
         onCancelled?.();

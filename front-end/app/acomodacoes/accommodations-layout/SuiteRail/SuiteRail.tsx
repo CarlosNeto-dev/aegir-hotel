@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import { shardPath } from "@/app/_shared/lib/data/places";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
@@ -33,6 +33,9 @@ export default function SuiteRail({ suites, active, onSelect, busy = false }: Su
   const total = suites.length;
   const atStart = active === 0;
   const atEnd = active === total - 1;
+  /* O que o leitor de tela ouve na troca; vazio ao abrir, para não falar por cima da página. */
+  const [spoken, setSpoken] = useState("");
+  const shownFirst = useRef(active);
 
   /*
    * A suíte ativa mudou:
@@ -41,6 +44,14 @@ export default function SuiteRail({ suites, active, onSelect, busy = false }: Su
    *   entre trocas), o foco fica onde estava;
    * - no celular o trilho rola de lado: a foto ativa vem para o meio.
    */
+  /* A troca é anunciada (nome e posição), como as paradas do mapa da ilha. */
+  useEffect(() => {
+    if (active === shownFirst.current) return;
+    shownFirst.current = -1;
+    const suite = suites[active];
+    if (suite) setSpoken(`${suite.name}, ${active + 1} de ${total}`);
+  }, [active]);
+
   useEffect(() => {
     const list = listRef.current;
     const button = buttonsRef.current[active];
@@ -100,6 +111,10 @@ export default function SuiteRail({ suites, active, onSelect, busy = false }: Su
           </button>
         </div>
       </div>
+
+      <p className={styles.spoken} role="status">
+        {spoken}
+      </p>
 
       <ul ref={listRef} className={styles.list} aria-label="Suítes">
         {suites.map((suite, index) => (

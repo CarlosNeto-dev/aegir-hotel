@@ -316,8 +316,19 @@ export default function TvLanding() {
           </section>
         )}
 
-        <p className={styles.hint} aria-hidden="true" data-hidden={hintShown ? undefined : ""}>
-          {inBooking ? (
+        {/*
+          A linha das teclas fica sempre na tela e para o leitor de tela: a
+          primeira tecla só a aquieta (data-quiet), e o tempo parado a acende.
+          Com um painel aberto, ela diz como fechar.
+        */}
+        <p className={styles.hint} data-tv-hint="" data-quiet={hintShown ? undefined : ""}>
+          {layer ? (
+            <>
+              <span>▲▼ mover</span>
+              <span>OK escolher</span>
+              <span>Voltar fecha</span>
+            </>
+          ) : inBooking ? (
             <>
               <span>▲▼◀▶ mover</span>
               <span>OK escolher</span>

@@ -1,0 +1,78 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// Os mesmos tons do palco (BookingStage): o fundo escuro da foto e o claro
+// do título, que valem nos dois temas.
+$stage: #0a0908;
+$light: #f6f2ec;
+
+@include skeleton-keyframes;
+
+// O palco inteiro, como o da suíte: cobre a tela, atrás do header.
+.root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: $stage;
+}
+
+// A faixa do nome, no lugar e na altura do título do palco.
+.title {
+  position: absolute;
+  top: 11rem;
+  left: 50%;
+  width: min(60%, 64rem);
+  translate: -50% 0;
+  border-radius: 0.8rem;
+  @include fluid(height, 5.2rem, 10.4rem, 16rem);
+  @include skeleton-block($light);
+}
+
+// A cápsula da estadia no computador: a pílula no pé da tela.
+.bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(#{$settings-room} + env(safe-area-inset-bottom));
+  width: min(100% - 2 * var(--gutter), 72rem);
+  height: 6.4rem;
+  translate: -50% 0;
+  border-radius: $pill;
+  @include skeleton-block($light);
+}
+
+// No celular: as três miniaturas e a barra da estadia de ponta a ponta,
+// nas mesmas medidas da capa (BookingMobile).
+.root[data-booking-mobile] {
+  --thumb-w: min((100vw - 2 * var(--gutter) - 1.6rem) / 3, 12rem);
+
+  .bar {
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(1.2rem + env(safe-area-inset-bottom));
+    width: auto;
+    height: 5.6rem;
+    translate: none;
+  }
+}
+
+.thumbs {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(9.6rem + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+
+  > span {
+    width: var(--thumb-w);
+    aspect-ratio: 3 / 2;
+    border-radius: 0.6rem;
+    @include skeleton-block($light, 10%);
+  }
+
+  @media (max-height: 540px) {
+    display: none;
+  }
+}

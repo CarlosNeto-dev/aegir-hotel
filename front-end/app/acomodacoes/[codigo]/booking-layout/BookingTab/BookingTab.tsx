@@ -13,7 +13,7 @@ import { PAGES, pageLabel } from "@/app/_shared/lib/pages";
 import { curtainTo } from "@/app/_shared/lib/section-nav";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { canBook, estimateTotal, type Stay } from "../../booking-utils/booking-state";
-import { FAILED_MS, holdReducer } from "../../booking-utils/hold-machine";
+import { FAILED_MS, holdReducer, type HoldState } from "../../booking-utils/hold-machine";
 import HoldButton, { type HoldText } from "../HoldButton/HoldButton";
 import styles from "./BookingTab.module.scss";
 
@@ -63,33 +63,47 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/* Uma estadia com a sua chave: a pílula nasce de novo quando a chave muda. */
+type Visible = { key: string; chosen: Chosen };
+
+/*
+ * A pílula que não pode sumir: a que envia, e a que reservou uma estadia que
+ * a pessoa já trocou. doneFor é a estadia da tela quando o 201 chegou;
+ * trocar de novo devolve a pílula da estadia nova.
+ */
+type Pinned = Visible & { doneFor?: string };
+
 /*
  * A pílula de uma estadia. Ela nasce de novo (key) a cada estadia: trocar a
- * data depois de um sucesso permite reservar outra vez, e uma resposta que
- * chega depois da troca é descartada (alive).
+ * data depois de um sucesso permite reservar outra vez. Enquanto envia, a
+ * aba a segura (onState), para a resposta chegar a quem pediu; a bandeira
+ * alive só protege da página que saiu.
  */
 function StayPill({
   suite,
   chosen,
   up,
   infoSlot,
+  onState,
 }: {
   suite: SuiteView;
   chosen: Chosen;
   up: boolean;
   infoSlot?: HTMLElement | null;
+  onState: (state: HoldState) => void;
 }) {
   const { guest, status } = useAuth();
   const { openAccountView } = usePanels();
   const router = useRouter();
   const tv = useTvMode();
   const [state, dispatch] = useReducer(holdReducer, "idle");
-  const [refusal, setRefusal] = useState<Refusal>("unavailable");
+  /* O motivo da recusa fica no resumo até a pessoa tentar de novo; só a pílula volta ao repouso. */
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
   const alive = useRef(true);
 
   const nights = estimateTotal(chosen, suite.nightlyRate);
   const price = nights ? formatPrice(nights.total) : "";
-  const failed = REFUSALS[refusal];
+  const failed = REFUSALS[refusal ?? "error"];
   const restTop = !tv ? REST_TOP : status === "ready" && !guest ? SIGN_IN_TOP : TV_REST_TOP;
 
   const full = {
@@ -101,7 +115,7 @@ function StayPill({
 
   const info = (
     <p className={styles.info} aria-live="polite">
-      {state === "failed" ? (
+      {refusal ? (
         <>
           <span className={styles.label}>{failed.label}</span>
           <span className={styles.text}>{failed.text}</span>
@@ -135,9 +149,18 @@ function StayPill({
     return () => clearTimeout(timer);
   }, [state]);
 
-  /* Sem login, o primeiro toque abre o entrar; com a sessão ainda carregando, nada. */
+  /* Conta à aba cada troca de estado (só a troca: a função nasce de novo a cada render). */
+  useEffect(() => {
+    onState(state);
+  }, [state]);
+
+  /*
+   * Sem login, o primeiro toque abre o entrar; com a sessão ainda carregando,
+   * nada. Começar de novo é tentar de novo: o motivo da recusa sai.
+   */
   function canStart(): boolean {
     if (status === "ready" && !guest) openAccountView("signIn");
+    if (guest) setRefusal(null);
     return Boolean(guest);
   }
 
@@ -195,18 +218,42 @@ function StayPill({
  * botão morto na tela. Apagar uma data a faz descer de novo.
  */
 export default function BookingTab({ suite, stay, today, infoSlot }: BookingTabProps) {
-  const up = canBook(stay, suite.capacity, today);
-  const chosen = up && stay.checkIn && stay.checkOut ? { ...stay, checkIn: stay.checkIn, checkOut: stay.checkOut } : null;
+  const valid = canBook(stay, suite.capacity, today);
+  const chosen = valid && stay.checkIn && stay.checkOut ? { ...stay, checkIn: stay.checkIn, checkOut: stay.checkOut } : null;
   const key = chosen ? `${suite.code}|${chosen.checkIn}|${chosen.checkOut}|${chosen.guests}` : "none";
-  const [last, setLast] = useState<{ key: string; chosen: Chosen } | null>(chosen && { key, chosen });
+  const [last, setLast] = useState<Visible | null>(chosen && { key, chosen });
+  const [pinned, setPinned] = useState<Pinned | null>(null);
 
   /* Descendo, a aba guarda a última estadia, para o texto não sumir no meio da animação. */
   if (chosen && last?.key !== key) setLast({ key, chosen });
-  const visible = chosen ? { key, chosen } : last;
+
+  /*
+   * Trocar as datas ou os hóspedes enquanto o pedido vai não troca a pílula:
+   * o 201 tem de chegar a ela, senão a reserva ficaria pendente sem ninguém
+   * saber. Aceita a estadia antiga, a pílula verde fica até a próxima troca.
+   */
+  if (pinned?.doneFor !== undefined && pinned.doneFor !== key) setPinned(null);
+  const visible = pinned ?? (chosen ? { key, chosen } : last);
+  const up = valid || pinned !== null;
+
+  function handleState(self: Visible, state: HoldState): void {
+    if (state === "sending") setPinned(self);
+    else if (state === "done") setPinned((pin) => (pin?.key === self.key && pin.key !== key ? { ...pin, doneFor: key } : null));
+    else setPinned((pin) => (pin?.key === self.key ? null : pin));
+  }
 
   return (
     <div className={styles.root} data-up={up || undefined} data-theme-piece="" inert={!up}>
-      {visible && <StayPill key={visible.key} suite={suite} chosen={visible.chosen} up={up} infoSlot={infoSlot} />}
+      {visible && (
+        <StayPill
+          key={visible.key}
+          suite={suite}
+          chosen={visible.chosen}
+          up={up}
+          infoSlot={infoSlot}
+          onState={(state) => handleState(visible, state)}
+        />
+      )}
     </div>
   );
 }

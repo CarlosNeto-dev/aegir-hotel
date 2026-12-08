@@ -33,6 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   screenMode.tv = false;
+  catalog.error = false;
 });
 
 describe("BookingMain", () => {
@@ -50,6 +51,50 @@ describe("BookingMain", () => {
     render(<BookingMain initialCode="villa-enseada" />);
 
     expect(screen.getByRole("main").getAttribute("data-catalog")).toBe("loading");
+  });
+
+  /*
+   * Antes do catálogo, um esqueleto do palco ocupa o lugar (a página não
+   * aparece de uma vez), e o texto continua no status para o leitor de tela.
+   */
+  it("enquanto carrega, mostra o esqueleto do palco e mantém o status", () => {
+    Object.assign(catalog, { data: null, loading: true });
+    const { container } = render(<BookingMain initialCode="villa-enseada" />);
+
+    expect(screen.getByRole("status").textContent).toBe("Carregando as suítes…");
+    const skeleton = container.querySelector<HTMLElement>("[data-skeleton]");
+    expect(skeleton?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  /*
+   * O header e a cápsula dos Ajustes leem data-booking-mobile. Se a marca só
+   * chega com o catálogo, o header troca de forma na frente da pessoa.
+   */
+  it("no celular, a marca data-booking-mobile já vem com o esqueleto", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...fakeMatchMedia(),
+      matches: query === "(max-width: 879px)",
+    }));
+    Object.assign(catalog, { data: null, loading: true });
+    const { container } = render(<BookingMain initialCode="villa-enseada" />);
+
+    expect(container.querySelector("[data-skeleton][data-booking-mobile]")).toBeTruthy();
+  });
+
+  it("no computador, o esqueleto vem sem a marca do celular", () => {
+    Object.assign(catalog, { data: null, loading: true });
+    const { container } = render(<BookingMain initialCode="villa-enseada" />);
+
+    expect(container.querySelector("[data-skeleton]")).toBeTruthy();
+    expect(container.querySelector("[data-booking-mobile]")).toBeNull();
+  });
+
+  it("com erro, sem esqueleto: só a mensagem e o tentar de novo", () => {
+    Object.assign(catalog, { data: null, loading: false, error: true });
+    const { container } = render(<BookingMain initialCode="villa-enseada" />);
+
+    expect(container.querySelector("[data-skeleton]")).toBeNull();
+    expect(screen.getByRole("alert")).toBeTruthy();
   });
 
   it("quando o catálogo chega (mesmo vazio ou com erro), marca pronto", () => {

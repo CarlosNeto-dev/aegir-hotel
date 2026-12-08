@@ -2,6 +2,7 @@
 
 import Lenis from "lenis";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMediaQuery } from "../../lib/device/useMediaQuery";
 import { gsap, ScrollTrigger } from "../../lib/gsap";
 import { isHeld, setLenis } from "../../lib/section-nav";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
@@ -26,9 +27,15 @@ export default function SmoothScrollProvider({
   const [lenis, setInstance] = useState<Lenis | null>(null);
   const enabled = ready && settings.smoothScroll;
   const { textSize, font, letters, photoShape, footer } = settings;
+  /*
+   * Acompanha a preferência ao vivo: quem liga "reduzir movimento" no
+   * sistema com a página aberta perde a rolagem suave na hora, sem recarregar.
+   */
+  const noSmooth = useMediaQuery(NO_SMOOTH_QUERY);
 
   useEffect(() => {
-    if (!enabled || window.matchMedia(NO_SMOOTH_QUERY).matches) return;
+    // Pergunta também agora: na hidratação o useMediaQuery ainda diz false.
+    if (!enabled || noSmooth || window.matchMedia(NO_SMOOTH_QUERY).matches) return;
 
     const instance = new Lenis({ lerp: 0.1, allowNestedScroll: true });
     const tick = (time: number) => instance.raf(time * 1000);
@@ -46,7 +53,7 @@ export default function SmoothScrollProvider({
       setLenis(null);
       setInstance(null);
     };
-  }, [enabled]);
+  }, [enabled, noSmooth]);
 
   useEffect(() => {
     if (!lenis) return;

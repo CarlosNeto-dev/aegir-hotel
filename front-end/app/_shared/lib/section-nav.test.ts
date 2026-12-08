@@ -213,15 +213,123 @@ describe("goToPage", () => {
     expect(released).toBe(true);
   });
 
-  it("ignora um segundo pedido enquanto a cortina está no ar", async () => {
+  it("o mesmo pedido de novo, com a cortina no ar, não troca de página duas vezes", async () => {
     fakeWindow();
     const { goToPage, setCurtain } = await freshModule();
     const curtain = vi.fn();
     setCurtain(curtain);
+    const again = vi.fn();
 
-    goToPage("/", "O hotel", vi.fn(), () => Promise.resolve());
-    expect(goToPage("/", "O hotel", vi.fn(), () => Promise.resolve())).toBe(true);
+    goToPage("/minhas-reservas", "Minhas reservas", vi.fn(), () => Promise.resolve());
+    expect(goToPage("/minhas-reservas", "Minhas reservas", again, () => Promise.resolve())).toBe(true);
     expect(curtain).toHaveBeenCalledTimes(1);
+
+    const [, jump, done] = curtain.mock.calls[0] as [string, () => void, () => void];
+    jump();
+    done();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(curtain).toHaveBeenCalledTimes(1);
+    expect(again).not.toHaveBeenCalled();
+  });
+
+  it("outro pedido com a cortina no ar não se perde: segue quando ela termina", async () => {
+    fakeWindow();
+    const { goToPage, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    const second = vi.fn();
+
+    goToPage("/acomodacoes", "Acomodações", vi.fn(), () => Promise.resolve());
+    expect(goToPage("/minhas-reservas", "Minhas reservas", second, () => Promise.resolve())).toBe(true);
+    expect(curtain).toHaveBeenCalledTimes(1);
+    expect(second).not.toHaveBeenCalled();
+
+    const [, jump, done] = curtain.mock.calls[0] as [string, () => void, () => void];
+    jump();
+    done();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(curtain).toHaveBeenCalledTimes(2);
+    expect(curtain.mock.calls[1][0]).toBe("Minhas reservas");
+    (curtain.mock.calls[1][1] as () => void)();
+    expect(second).toHaveBeenCalledWith("/minhas-reservas");
+  });
+
+  it("o pedido guardado segue sem cortina quando ela saiu nesse meio-tempo", async () => {
+    fakeWindow();
+    const { goToPage, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    const unmount = setCurtain(curtain);
+    const second = vi.fn();
+
+    goToPage("/acomodacoes", "Acomodações", vi.fn(), () => Promise.resolve());
+    goToPage("/", "O hotel", second, () => Promise.resolve());
+    window.history.replaceState(null, "", "/acomodacoes");
+
+    const [, jump, done] = curtain.mock.calls[0] as [string, () => void, () => void];
+    jump();
+    unmount();
+    done();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(second).toHaveBeenCalledWith("/");
+  });
+
+  it("só o último pedido guardado vale", async () => {
+    fakeWindow();
+    const { goToPage, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    const older = vi.fn();
+    const newer = vi.fn();
+
+    goToPage("/acomodacoes", "Acomodações", vi.fn(), () => Promise.resolve());
+    goToPage("/pix", "Pagamento", older, () => Promise.resolve());
+    goToPage("/minhas-reservas", "Minhas reservas", newer, () => Promise.resolve());
+
+    const [, jump, done] = curtain.mock.calls[0] as [string, () => void, () => void];
+    jump();
+    done();
+    await vi.advanceTimersByTimeAsync(0);
+    (curtain.mock.calls[1][1] as () => void)();
+
+    expect(curtain).toHaveBeenCalledTimes(2);
+    expect(older).not.toHaveBeenCalled();
+    expect(newer).toHaveBeenCalledWith("/minhas-reservas");
+  });
+});
+
+describe("holdScroll", () => {
+  it("conta quem segura: a página só solta quando o último diálogo fecha", async () => {
+    const { holdScroll, isHeld, setLenis } = await freshModule();
+    const lenis = { stop: vi.fn(), start: vi.fn() };
+    setLenis(lenis as unknown as Parameters<typeof setLenis>[0]);
+
+    holdScroll(true);
+    holdScroll(true);
+    holdScroll(false);
+
+    expect(isHeld()).toBe(true);
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(lenis.start).not.toHaveBeenCalled();
+
+    holdScroll(false);
+
+    expect(isHeld()).toBe(false);
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(lenis.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("um soltar a mais não deixa a conta negativa", async () => {
+    const { holdScroll, isHeld } = await freshModule();
+
+    holdScroll(false);
+    holdScroll(true);
+
+    expect(isHeld()).toBe(true);
+    holdScroll(false);
+    expect(isHeld()).toBe(false);
   });
 });
 

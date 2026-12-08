@@ -88,4 +88,12 @@
       opacity 0.3s linear;
     pointer-events: none;
   }
+
+  /*
+   * Até a primeira medida (usePillIndicator liga data-pill-ready), a pílula
+   * nasce no lugar em vez de deslizar do canto esquerdo.
+   */
+  &:not([data-pill-ready]) .indicator {
+    transition: none;
+  }
 }

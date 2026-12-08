@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { CHECK_IN, CHECK_OUT } from "@/app/_shared/lib/data/hotel-info";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import {
@@ -141,6 +141,19 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
     onClose(true);
   }
 
+  /*
+   * Um clique dentro do calendário que não é num dia não pode tirar o foco
+   * dele: o Safari e o Firefox do Mac não dão foco ao botão clicado, o foco
+   * iria para a página e o calendário fecharia nas setas do mês. O botão
+   * recebe o foco à mão; um dia recebe pelo próprio clique.
+   */
+  function handleMouseDown(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-day]")) return;
+    event.preventDefault();
+    target.closest("button")?.focus({ preventScroll: true });
+  }
+
   /* O foco saiu do calendário (Tab, clique fora): fecha, sem devolver o foco. */
   function handleBlur(event: FocusEvent): void {
     if (!root.current?.contains(event.relatedTarget as Node | null)) onClose(false);
@@ -154,6 +167,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
       aria-label={field === "checkIn" ? "Escolher a chegada" : "Escolher a saída"}
       onKeyDown={handleKey}
       onBlur={handleBlur}
+      onMouseDown={handleMouseDown}
     >
       <p className={styles.step}>{field === "checkIn" ? "Escolha a chegada" : "Escolha a saída"}</p>
 
@@ -207,6 +221,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
                 const end = day === stay.checkOut;
                 const shownAsEnd = day === shownEnd;
                 const between = Boolean(stay.checkIn && shownEnd && day > stay.checkIn && day < shownEnd);
+                const inStay = Boolean(stay.checkIn && stay.checkOut && day > stay.checkIn && day < stay.checkOut);
 
                 return (
                   <td
@@ -218,7 +233,7 @@ export default function DatePopover({ field, stay, today, onPick, onClose }: Dat
                     tabIndex={day === focused ? 0 : -1}
                     aria-selected={start || end}
                     aria-disabled={dayDisabled(field, day, stay, today) || undefined}
-                    aria-label={`${formatShortDate(day)}${start ? ", chegada" : ""}${end ? ", saída" : ""}`}
+                    aria-label={`${formatShortDate(day)}${start ? ", chegada" : ""}${end ? ", saída" : ""}${inStay ? ", na estadia" : ""}`}
                     onMouseEnter={() => setHovered(day)}
                     onClick={() => pick(day)}
                     onKeyDown={(event) => handleDayKey(event, day)}

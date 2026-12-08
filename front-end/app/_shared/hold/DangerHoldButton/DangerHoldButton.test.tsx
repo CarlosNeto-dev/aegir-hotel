@@ -152,3 +152,89 @@ describe("DangerHoldButton", () => {
     expect(pill().getAttribute("data-state")).toBe("idle");
   });
 });
+
+/* Leitor de tela, voz e acionadores mandam só o clique, sem apertar antes. */
+describe("DangerHoldButton sem segurar", () => {
+  it("um clique sem aperto pede confirmação, na pílula, no nome e no anúncio", () => {
+    const onFilled = vi.fn();
+    render(<Harness onFilled={onFilled} context="Suíte Falésia" />);
+
+    fireEvent.click(pill());
+
+    expect(onFilled).not.toHaveBeenCalled();
+    expect(pill().hasAttribute("data-confirm")).toBe(true);
+    expect(pill().textContent).toContain("Toque de novo");
+    // O nome começa pelo texto visível, para o controle por voz achar o botão pelo que vê.
+    expect(pill().getAttribute("aria-label")).toBe("Sem volta. Toque de novo para apagar: Suíte Falésia");
+    expect(screen.getByRole("status").textContent).toBe("Toque de novo em até 5 segundos para apagar.");
+  });
+
+  it("o segundo clique faz a ação, uma vez só", () => {
+    const onFilled = vi.fn();
+    render(<Harness onFilled={onFilled} />);
+
+    fireEvent.click(pill());
+    fireEvent.click(pill());
+    fireEvent.click(pill());
+
+    expect(onFilled).toHaveBeenCalledTimes(1);
+    expect(pill().getAttribute("data-state")).toBe("sending");
+    expect(pill().hasAttribute("data-confirm")).toBe(false);
+  });
+
+  it("sem o segundo clique em 5 s, volta ao repouso", () => {
+    const onFilled = vi.fn();
+    render(<Harness onFilled={onFilled} />);
+
+    fireEvent.click(pill());
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    expect(pill().hasAttribute("data-confirm")).toBe(false);
+    expect(pill().textContent).toContain("Segure para apagar");
+    expect(screen.getByRole("status").textContent).toBe("");
+
+    fireEvent.click(pill());
+    expect(onFilled).not.toHaveBeenCalled();
+  });
+
+  it("segurar de verdade ainda envia, e o clique que fecha o gesto não pede confirmação", () => {
+    const onFilled = vi.fn();
+    render(<Harness onFilled={onFilled} />);
+
+    fireEvent.pointerDown(pill(), { pointerId: 1 });
+    act(() => {
+      vi.advanceTimersByTime(HOLD_MS);
+    });
+    fireEvent.pointerUp(pill(), { pointerId: 1 });
+    fireEvent.click(pill());
+
+    expect(onFilled).toHaveBeenCalledTimes(1);
+    expect(pill().hasAttribute("data-confirm")).toBe(false);
+  });
+
+  it("um toque rápido de mouse continua sendo só a dica de segurar", () => {
+    const onFilled = vi.fn();
+    render(<Harness onFilled={onFilled} />);
+
+    fireEvent.pointerDown(pill(), { pointerId: 1 });
+    fireEvent.pointerUp(pill(), { pointerId: 1 });
+    fireEvent.click(pill());
+
+    expect(pill().hasAttribute("data-confirm")).toBe(false);
+    expect(pill().hasAttribute("data-nudge")).toBe(true);
+    expect(onFilled).not.toHaveBeenCalled();
+  });
+
+  it("sem poder começar, o clique não pede confirmação", () => {
+    const onFilled = vi.fn();
+    render(<Harness canStart={() => false} onFilled={onFilled} />);
+
+    fireEvent.click(pill());
+    fireEvent.click(pill());
+
+    expect(pill().hasAttribute("data-confirm")).toBe(false);
+    expect(onFilled).not.toHaveBeenCalled();
+  });
+});

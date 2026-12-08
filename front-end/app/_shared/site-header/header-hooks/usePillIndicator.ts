@@ -22,6 +22,17 @@ export function usePillIndicator(
       root.style.setProperty("--ind-x", `${link?.offsetLeft ?? 0}px`);
       root.style.setProperty("--ind-w", `${link?.offsetWidth ?? 0}px`);
       root.style.setProperty("--ind-o", link ? "1" : "0");
+
+      /*
+       * A transição só liga depois da primeira posição real (link com
+       * largura). Sem isso a pílula vinha deslizando do x=0 a cada página.
+       * Ler offsetWidth força o navegador a aplicar a posição sem transição
+       * antes de o sinal ligá-la; o CSS (data-pill-ready) faz o resto.
+       */
+      if (link && link.offsetWidth > 0 && root.dataset.pillReady !== "true") {
+        void root.offsetWidth;
+        root.dataset.pillReady = "true";
+      }
     };
 
     /*

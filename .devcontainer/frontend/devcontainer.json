@@ -37,10 +37,8 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
         "glenn2223.live-sass",
-        "stylelint.vscode-stylelint",
         "ms-azuretools.vscode-docker",
         "slevesque.shader"
       ],

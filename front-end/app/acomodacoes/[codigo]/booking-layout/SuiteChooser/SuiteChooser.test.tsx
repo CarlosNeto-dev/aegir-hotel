@@ -32,6 +32,16 @@ function renderChooser(onPick = vi.fn(), onClose = vi.fn()) {
 afterEach(cleanup);
 
 describe("SuiteChooser", () => {
+  it("cada opção é descrita pelos fatos (área, hóspedes), que a prévia só mostra", () => {
+    renderChooser();
+    const options = screen.getAllByRole("option");
+
+    for (const option of options) {
+      const facts = document.getElementById(option.getAttribute("aria-describedby") ?? "");
+      expect(facts?.textContent).toBe("Até 2");
+    }
+  });
+
   it("não mostra preço em nenhuma opção", () => {
     const { container } = renderChooser();
 

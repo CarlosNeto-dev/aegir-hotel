@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +59,21 @@ function openCard() {
   return screen.getByRole("textbox", { name: "Nome" }) as HTMLInputElement;
 }
 
+/*
+ * O "deu certo" fica na tela um instante (successDelay) e o cartão fecha com
+ * um timer: o relógio falso anda esse tempo de uma vez, sem depender da
+ * velocidade da máquina.
+ */
+const FAKE_TIMERS: Parameters<typeof vi.useFakeTimers>[0] = {
+  toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
+};
+
+async function later(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
 beforeEach(() => {
   localStorage.setItem("session", "1");
   api.fetchSessionUser.mockResolvedValue(USER);
@@ -66,6 +81,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   localStorage.clear();
   vi.clearAllMocks();
 });
@@ -101,13 +117,16 @@ describe("NameCard", () => {
   it("salvo, o nome novo aparece no cartão e no resto do site sem recarregar", async () => {
     api.changeName.mockResolvedValue({ ok: true, user: { ...USER, nome: "Ana Souza" } });
     const card = await renderCard();
+    vi.useFakeTimers(FAKE_TIMERS);
     fireEvent.change(openCard(), { target: { value: " Ana Souza " } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar o nome" }));
 
-    await waitFor(() => expect(screen.getByTestId("elsewhere").textContent).toBe("Ana Souza"));
+    await later(0);
+    expect(screen.getByTestId("elsewhere").textContent).toBe("Ana Souza");
     expect(api.changeName).toHaveBeenCalledWith(" Ana Souza ");
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Nome salvo."), { timeout: 3000 });
+    await later(3000);
+    expect(screen.getByRole("status").textContent).toBe("Nome salvo.");
     const toggle = screen.getByRole("button", { name: "Alterar o nome" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(toggle);

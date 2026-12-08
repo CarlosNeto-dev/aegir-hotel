@@ -101,7 +101,8 @@ export default function AccountField({
             aria-pressed={visible}
             onClick={() => setVisible((current) => !current)}
           >
-            {visible ? "Ocultar" : "Mostrar"}
+            {/* O nome fica fixo ("Mostrar senha"): ligado ou não, quem diz é o aria-pressed. */}
+            Mostrar <span className={styles.subject}>{label.toLowerCase()}</span>
           </button>
         )}
       </div>
