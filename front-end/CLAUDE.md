@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1246 tests in 141 files) and `next build` pass)
+## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1292 tests in 146 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -845,7 +845,8 @@ layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR"
                               <meta name="google" content="notranslate"> (a phone translator rewrote the
                               text before hydration and the page crashed), color-scheme "light dark"
                               (both themes exist, so forced dark modes stay off), three inline
-                              <head> scripts (theme + settings + TV marker), a <noscript> style that hides
+                              <head> scripts (theme + settings, with the photo-weight
+                              script riding along + TV marker), a <noscript> style that hides
                               the loader, every provider, global SCSS
 favicon.ico apple-icon.png    the site icon, a Greek hippocampus (Next adds the <link> tags itself).
 icon.svg                      The .ico holds 16/32/48 px on a paper disc (visible on light and dark
@@ -931,6 +932,7 @@ _shared/
                               settings-utils/ settings-options.ts settings-routes.ts
                                               settings-script.ts account-settings.ts
                               settings-hooks/ useAccountSettings.ts (Settings + theme ↔ account)
+                                              usePhotoLevel.ts ("Gráficos" → sizes + quality)
     account-panel/            AccountPanel/ AccountField/ AccountPerks/ FeedbackButton/
                               ProfilePhrase/ ProfilePicker/ (cover and photo choice)
                               NextStay/ (the next-stay reminder, #156)
@@ -950,9 +952,10 @@ _shared/
                               guest-profile.ts profile-store.ts profile-catalog.ts
                               useGuestProfile.ts
   overlays/                   SectionCurtain/ CurtainLink/ CustomCursor/ TouchEffect/
-                              SiteLoader/ (+ site-loader-script.ts)
+                              SiteLoader/ (+ site-loader-script.ts, site-loader-photos.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
                               keyboard.ts pages.ts sun.ts (Milos time, sunrise/sunset)
+                              photo-quality.ts photo-level-script.ts ("Gráficos": photo weight)
                               theme/ theme-switch.ts (the theme change: circle reveal, or the cascade)
                               dialog/ useModalFocus.ts (inert outside, Tab trap, Esc, focus back)
                               device/ pointer-kind.ts usePointerKind.ts useTvMode.ts
@@ -1317,6 +1320,32 @@ Import with the alias and the full path to the component file, e.g.
 - **Settings** live in `settings-options.ts` (options, defaults, presets).
   - `settings-script.ts` applies them as `data-*` attributes on `<html>`: once
     inline in `<head>` (no flash), and again by `SettingsProvider` on every change.
+  - "Gráficos" (Leve, Médio, Pesado) also sets the **photo weight**
+    (`photoQuality`, `data-photo-quality`), never the design or the motion:
+    - `lib/photo-quality.ts`: quality 50 / 75 / 80 and a density cap of
+      1.5x / 2x / the screen's (1x looked soft on phones; Neto's call,
+      2026-12-08). `photoSizes()` scales a `sizes` with
+      `calc(<width> * factor)` so the browser picks the file of that density.
+      `next.config.ts` lists the three qualities in `images.qualities` (any
+      other `q` answers 400) and serves AVIF first, then WebP.
+    - `usePhotoLevel(sizes, ref)` gives `PhotoFragment`, `GalleryPaper` and the
+      `SuiteViewer` warm-up the `sizes` and `quality` of the level. Until the
+      saved Settings arrive it returns the Médio (same HTML as the server).
+    - Photos marked `data-photo-level` get the level **before they download**:
+      `photo-level-script.ts` rides in the settings `<head>` script and, while
+      the HTML streams in, rewrites the `sizes` and `q=` of every lazy marked
+      `<img>`. React then writes the same text (the same `scaleSizes`), so
+      nothing downloads twice. A photo that already started at Médio stays on
+      it until the level changes.
+    - The loader slices get their `srcset` from `site-loader-photos.ts`, an
+      inline script right after them (no `<img>` preload in `<head>`).
+    - The Island map (`islandMapSrc(file, level, phone)`): on the phone
+      (`ISLAND_PHONE`, read once with the mode) every level uses the optimizer
+      at 2048 px with its own quality; off the phone, Leve does (q50) and
+      Médio and Pesado use the full 3600 px file. Both maps are lazy; the
+      current theme's comes first.
+    - It stays on the device (not in `ACCOUNT_KEYS`). Old saves without it
+      get the level of the preset they matched (`readSettings`).
   - They are saved in `localStorage["settings"]` (`SETTINGS_KEY`).
   - The theme is separate: `localStorage["theme"]`, applied by the inline
     theme script in `layout.tsx`. With nothing saved, it follows the system

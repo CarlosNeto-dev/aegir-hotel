@@ -117,6 +117,23 @@ describe("loadSettings com Ajustes salvos", () => {
     expect(settings.font).toBe("easy");
   });
 
+  it("dá a quem salvou antes do peso das fotos o nível do preset que tinha", () => {
+    save({ ...DEFAULT_SETTINGS, ...PRESETS.light, photoQuality: undefined });
+    expect(loadSettings().photoQuality).toBe("light");
+
+    save({ ...DEFAULT_SETTINGS, ...PRESETS.heavy, photoQuality: undefined });
+    expect(loadSettings().photoQuality).toBe("heavy");
+
+    save({ ...DEFAULT_SETTINGS, ...PRESETS.medium, photoQuality: undefined });
+    expect(loadSettings().photoQuality).toBe("medium");
+  });
+
+  it("não troca um peso de fotos já salvo", () => {
+    save({ ...DEFAULT_SETTINGS, letters: true, photoQuality: "light" });
+
+    expect(loadSettings().photoQuality).toBe("light");
+  });
+
   it('apaga o antigo "progressBar", que saiu dos Ajustes', () => {
     save({ progressBar: false, font: "easy" });
 
@@ -159,6 +176,7 @@ describe("applySettings", () => {
     expect(root.getAttribute("data-photo-shape")).toBe(DEFAULT_SETTINGS.photoShape);
     expect(root.getAttribute("data-footer")).toBe(DEFAULT_SETTINGS.footer);
     expect(root.getAttribute("data-font")).toBe(DEFAULT_SETTINGS.font);
+    expect(root.getAttribute("data-photo-quality")).toBe(DEFAULT_SETTINGS.photoQuality);
   });
 
   it("liga e desliga cada chave sem valor (letras, contraste, foco forte)", () => {
@@ -194,6 +212,14 @@ describe("settingsScript", () => {
 
     expect(root.dataset.font).toBe("modern");
     expect(root.dataset.speed).toBe("fast");
+  });
+
+  it("marca o peso das fotos no <html> antes da primeira pintura", () => {
+    save({ ...DEFAULT_SETTINGS, ...PRESETS.light });
+
+    new Function(settingsScript)();
+
+    expect(document.documentElement.dataset.photoQuality).toBe("light");
   });
 
   it("migra Ajustes antigos sem depender de nenhum import", () => {

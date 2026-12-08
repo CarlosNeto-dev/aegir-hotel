@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { getPlace, HOTEL, photoSrc, type PlaceId } from "@/app/_shared/lib/data/places";
 import { gsap } from "@/app/_shared/lib/gsap";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { LOADER_PHOTO_ATTR, loaderPhotosScript } from "./site-loader-photos";
 import { LOADER_DONE, LOADER_RUNNING } from "./site-loader-script";
 import styles from "./SiteLoader.module.scss";
 
@@ -92,6 +92,29 @@ const CAPTION_HOTEL = "Um hotel";
  */
 const SCROLL_KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"]);
 const BLOCK: AddEventListenerOptions = { capture: true, passive: false };
+
+/* Nada muda depois: o useSyncExternalStore só separa o HTML do servidor (e a hidratação) do resto. */
+function noChanges(): () => void {
+  return () => {};
+}
+
+/*
+ * Uma foto da tela de carregamento: só o endereço do arquivo, sem src. O
+ * script que vem depois das fotos dá o srcset no peso de "Gráficos"
+ * (site-loader-photos.ts). Os atributos que ele põe não existem no React:
+ * suppressHydrationWarning evita o aviso da hidratação por eles.
+ */
+function LoaderPhoto({ src }: { src: string }) {
+  return (
+    <img
+      className={styles.photo}
+      {...{ [LOADER_PHOTO_ATTR]: src }}
+      alt=""
+      decoding="async"
+      suppressHydrationWarning
+    />
+  );
+}
 
 /* Prende um valor entre 0 e 1. */
 function clamp01(value: number) {
@@ -230,6 +253,7 @@ export default function SiteLoader() {
   const countRef = useRef<HTMLSpanElement>(null);
   const captionRef = useRef<HTMLParagraphElement>(null);
   const [gone, setGone] = useState(false);
+  const fromServer = useSyncExternalStore(noChanges, () => false, () => true);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -567,17 +591,19 @@ export default function SiteLoader() {
             data-slice=""
             style={{ "--slice": index } as CSSProperties}
           >
-            <Image className={styles.photo} src={photoSrc(place.photo)} alt="" fill sizes="100vw" loading="eager" />
+            <LoaderPhoto src={photoSrc(place.photo)} />
             <div className={styles.hotel} data-slice-hotel="">
-              <Image className={styles.photo} src={photoSrc(HOTEL.photo)} alt="" fill sizes="100vw" loading="eager" />
+              <LoaderPhoto src={photoSrc(HOTEL.photo)} />
             </div>
           </div>
         ))}
       </div>
 
       <div ref={flyRef} className={styles.fly} aria-hidden="true">
-        <Image className={styles.photo} src={photoSrc(HOTEL.photo)} alt="" fill sizes="100vw" priority />
+        <LoaderPhoto src={photoSrc(HOTEL.photo)} />
       </div>
+
+      {fromServer && <script dangerouslySetInnerHTML={{ __html: loaderPhotosScript }} />}
 
       <span ref={countRef} className={styles.count} aria-hidden="true">
         000

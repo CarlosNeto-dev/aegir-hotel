@@ -1,3 +1,5 @@
+import type { PhotoQualityId } from "@/app/_shared/lib/photo-quality";
+
 /*
  * As opções de cada ajuste, na ordem em que o painel as mostra. Os tipos dos
  * ids saem das próprias listas, mais abaixo.
@@ -63,7 +65,7 @@ export const PRESET_OPTIONS = [
   {
     id: "light",
     label: "Leve",
-    summary: "Para aparelhos mais simples: sem efeitos e com a página mais rápida.",
+    summary: "Para aparelhos mais simples: sem efeitos, fotos mais leves e a página mais rápida.",
   },
   {
     id: "medium",
@@ -73,7 +75,7 @@ export const PRESET_OPTIONS = [
   {
     id: "heavy",
     label: "Pesado",
-    summary: "Rolagem suave e o efeito das letras.",
+    summary: "Rolagem suave, o efeito das letras e as fotos na qualidade máxima.",
   },
 ] as const;
 
@@ -169,13 +171,15 @@ export type Settings = {
   footer: FooterId;
   font: FontId;
   photoShape: PhotoShapeId;
+  /* O peso dos arquivos das fotos (lib/photo-quality.ts). Só a predefinição muda; fica no aparelho. */
+  photoQuality: PhotoQualityId;
 } & Record<GraphicsId, boolean> &
   Record<SwitchId, boolean>;
 
 /* O que uma predefinição decide. O resto fica como a pessoa deixou (applyPreset). */
 export type PresetValues = Pick<
   Settings,
-  "cursor" | "letters" | "photoShape" | "smoothScroll" | "speed"
+  "cursor" | "letters" | "photoShape" | "smoothScroll" | "speed" | "photoQuality"
 >;
 
 export const PRESETS: Record<PresetId, PresetValues> = {
@@ -185,6 +189,7 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     photoShape: "rounded",
     smoothScroll: false,
     speed: "fast",
+    photoQuality: "light",
   },
   medium: {
     cursor: "system",
@@ -192,6 +197,7 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     photoShape: "rounded",
     smoothScroll: true,
     speed: "normal",
+    photoQuality: "medium",
   },
   heavy: {
     cursor: "system",
@@ -199,6 +205,7 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     photoShape: "rounded",
     smoothScroll: true,
     speed: "normal",
+    photoQuality: "heavy",
   },
 };
 

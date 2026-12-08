@@ -18,6 +18,8 @@ import {
 } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
+import { usePhotoLevel, type PhotoLevel } from "@/app/_shared/panels/settings-panel/settings-hooks/usePhotoLevel";
+import { useOptionalSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
 import PhotoFragment from "../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
 import styles from "./SuiteViewer.module.scss";
 
@@ -120,15 +122,18 @@ function shotsOf(suite: SuiteView | null | undefined, room: string): SuiteView["
  * poucos segundos vira um aviso no console, e estas fotos só são usadas
  * quando a pessoa abre a suíte (às vezes nunca).
  */
-function warm(src: string): void {
-  if (warmed.has(src)) return;
-  warmed.add(src);
+function warm(src: string, level: PhotoLevel): void {
+  // O mesmo arquivo em outro nível de "Gráficos" é outro pedido.
+  const key = `${src}|${level.sizes}|${level.quality}`;
+  if (warmed.has(key)) return;
+  warmed.add(key);
 
   const { props } = getImageProps({
     src,
     alt: "",
     fill: true,
-    sizes: VIEW_SIZES,
+    sizes: level.sizes,
+    quality: level.quality,
     unoptimized: /^https?:\/\//.test(src),
   });
   const image = new Image();
@@ -255,6 +260,10 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
   const [photoAt, setPhotoAt] = useState(0);
   const [leaving, setLeaving] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
+  // O arquivo que as PhotoFragment do visualizador vão pedir, no peso de "Gráficos".
+  // Sem os Ajustes salvos ainda, nada é pré-aquecido: seria o arquivo de outro nível.
+  const { sizes: viewSizes, quality: viewQuality } = usePhotoLevel(VIEW_SIZES);
+  const levelReady = useOptionalSettings()?.ready ?? true;
   const [status, setStatus] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -309,14 +318,17 @@ export default function SuiteViewer({ suites, code, onChange, onClose }: SuiteVi
    * carregamento espera o catálogo): abrir ou trocar de suíte não pisca.
    */
   useEffect(() => {
-    suites.forEach((item) => item.photos[0] && warm(item.photos[0].src));
-  }, [suites]);
+    if (!levelReady) return;
+    const level = { sizes: viewSizes, quality: viewQuality };
+    suites.forEach((item) => item.photos[0] && warm(item.photos[0].src, level));
+  }, [suites, levelReady, viewSizes, viewQuality]);
 
   /* Aberta, as outras fotos desta suíte também vêm antes do clique. */
   useEffect(() => {
-    if (!open) return;
-    suites.find((item) => item.code === shownCode)?.photos.forEach((photo) => warm(photo.src));
-  }, [open, shownCode, suites]);
+    if (!open || !levelReady) return;
+    const level = { sizes: viewSizes, quality: viewQuality };
+    suites.find((item) => item.code === shownCode)?.photos.forEach((photo) => warm(photo.src, level));
+  }, [open, shownCode, suites, levelReady, viewSizes, viewQuality]);
 
   useModalFocus({ open, root: rootRef, panel: panelRef, initial: closeRef, onClose });
 

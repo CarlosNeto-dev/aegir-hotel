@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tvScript } from "./_shared/lib/device/tv-script";
+import { photoLevelScript } from "./_shared/lib/photo-level-script";
+import { loaderPhotosScript } from "./_shared/overlays/SiteLoader/site-loader-photos";
 import { settingsScript } from "./_shared/panels/settings-panel/settings-utils/settings-script";
 
 /*
@@ -36,5 +38,13 @@ describe("scripts do <head>", () => {
 
   it("o tvScript usa só JavaScript antigo", () => {
     expect(modernParts(tvScript)).toEqual([]);
+  });
+
+  it("o script do peso das fotos (vai junto do settingsScript) usa só JavaScript antigo", () => {
+    expect(modernParts(photoLevelScript)).toEqual([]);
+  });
+
+  it("o script das fotos da tela de carregamento usa só JavaScript antigo", () => {
+    expect(modernParts(loaderPhotosScript)).toEqual([]);
   });
 });
