@@ -4,6 +4,12 @@
 // O texto sobre a foto fica claro nos dois temas, como no lembrete do painel.
 $light: #fbf9f5;
 
+// O vermelho de erro do tema escuro (--color-error do _root): legível sobre a foto.
+$error-on-photo: #f08a80;
+
+// A sombra das letras sobre a foto, para uma foto clara não apagar o texto.
+$photo-shadow: 0 0.1rem 1.6rem rgba(10, 9, 8, 0.5);
+
 /*
  * A base é o bilhete do celular (P3): foto com o nome por cima, o corpo com
  * os dias grandes e o canhoto picotado. Do desktop para cima vale o desenho
@@ -11,8 +17,11 @@ $light: #fbf9f5;
  * esquerda.
  */
 .root {
+  --hold-w: min(32rem, 100cqi);
   position: relative;
   display: grid;
+  // minmax(0): nada de dentro (a pílula, as datas) alarga a coluna além do bilhete.
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     "photo"
     "body"
@@ -28,7 +37,11 @@ $light: #fbf9f5;
     border-color: var(--color-line-strong);
   }
 
+  // A pílula de cancelar cresce com o resto do bilhete nas telas grandes.
   @include wide-or-tv {
+    --hold-w: min(44rem, 100cqi);
+    --hold-h: 8.4rem;
+    --hold-c: 6.6rem;
     border-radius: 3.2rem;
   }
 }
@@ -260,8 +273,10 @@ $light: #fbf9f5;
   }
 }
 
-// O canhoto: o picote é a borda tracejada de cima.
+// O canhoto: o picote é a borda tracejada de cima. É um container: a pílula
+// de cancelar mede a largura dele (100cqi), não a da tela.
 .stub {
+  container-type: inline-size;
   display: flex;
   grid-area: stub;
   flex-wrap: wrap;
@@ -281,32 +296,48 @@ $light: #fbf9f5;
   color: var(--color-ink);
 }
 
+// O PIX (na pendente) e a pílula de cancelar, lado a lado quando cabem.
 .cancel {
   display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-}
-
-.prompt {
-  @include copy;
-  color: var(--color-ink);
-}
-
-.actions {
-  display: flex;
   flex-wrap: wrap;
-  gap: 1.2rem;
+  align-items: flex-start;
+  gap: 1.2rem 1.6rem;
 }
 
 // O pill-button ocupa a largura toda (serve aos painéis); aqui fica do tamanho do texto.
-.action {
-  @include pill-button(outline);
-  width: auto;
-}
-
-.confirm {
+.pay {
   @include pill-button;
   width: auto;
+  min-height: var(--hold-h, 6.4rem);
+}
+
+// A pílula e, embaixo, o que acontece ao cancelar (o prazo do reembolso).
+.hold {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.note,
+.closed {
+  max-width: 32rem;
+  color: var(--color-grey);
+  font: 400 1.3rem/1.45 var(--font-body);
+
+  @include wide-or-tv {
+    max-width: 44rem;
+    font-size: 2rem;
+  }
+}
+
+// Depois do prazo, a frase fica no lugar da pílula, com a mesma voz do resumo.
+.closed {
+  color: var(--color-ink);
+  font-size: 1.45rem;
+
+  @include wide-or-tv {
+    font-size: 2.2rem;
+  }
 }
 
 .error {
@@ -405,18 +436,23 @@ $light: #fbf9f5;
 
 @include from-desktop {
   /*
-   * A capa: a foto inteira, o status e a contagem em cima, o nome, os dias
-   * e o cancelamento embaixo. O texto é claro nos dois temas, e as cores
-   * dos botões trocam aqui para ficarem legíveis sobre a foto.
+   * A capa: a foto inteira, o "Aguardando pagamento" em cima (só na
+   * pendente), o nome, os dias e o cancelamento embaixo. O texto é claro
+   * nos dois temas, e as cores dos botões trocam aqui para ficarem legíveis
+   * sobre a foto. O vermelho de erro é o do tema escuro (claro sobre a foto
+   * escurecida), na pílula e nos avisos; o vermelho escuro do tema claro
+   * sumia na foto.
    */
   .root[data-cover] {
     --color-ink: #{$light};
-    --color-grey: rgba(246, 242, 236, 0.82);
+    --color-grey: rgba(246, 242, 236, 0.9);
     --color-line: rgba(246, 242, 236, 0.45);
     --color-line-strong: rgba(246, 242, 236, 0.45);
     --color-cta: #{$light};
     --color-cta-text: #171614;
     --color-cta-hover: #e8e2d8;
+    --color-error: #{$error-on-photo};
+    --hold-tone: #{$error-on-photo};
     grid-template-rows: auto 1fr auto auto auto;
     grid-template-areas:
       "meta"
@@ -434,10 +470,68 @@ $light: #fbf9f5;
       inset: 0;
       height: auto;
 
+      // O véu: mais escuro embaixo e à esquerda, onde fica o texto, e leve
+      // em cima (só a pendente tem texto lá). O mesmo nos dois temas: o
+      // texto é claro nos dois.
       &::after {
         background:
-          linear-gradient(to top, rgba(10, 9, 8, 0.78), rgba(10, 9, 8, 0) 60%),
-          linear-gradient(to bottom, rgba(10, 9, 8, 0.45), rgba(10, 9, 8, 0) 30%);
+          linear-gradient(
+            to top,
+            rgba(10, 9, 8, 0.88) 0%,
+            rgba(10, 9, 8, 0.62) 32%,
+            rgba(10, 9, 8, 0) 70%
+          ),
+          linear-gradient(to right, rgba(10, 9, 8, 0.5), rgba(10, 9, 8, 0) 62%),
+          linear-gradient(to bottom, rgba(10, 9, 8, 0.32), rgba(10, 9, 8, 0) 24%);
+      }
+    }
+
+    .kicker,
+    .name,
+    .days,
+    .summary,
+    .note,
+    .closed,
+    .error,
+    .status,
+    .metaTotal {
+      text-shadow: $photo-shadow;
+    }
+
+    // As letras pequenas sobem um degrau sobre a foto.
+    .kicker,
+    .dayLabel,
+    .nights {
+      @include fluid(font-size, 1.2rem, 1.35rem, 2.2rem);
+    }
+
+    .dayWeek,
+    .summary {
+      @include fluid(font-size, 1.6rem, 1.75rem, 2.8rem);
+    }
+
+    .summary {
+      font-weight: 400;
+    }
+
+    .note {
+      font-size: 1.5rem;
+    }
+
+    .closed,
+    .error {
+      font-size: 1.6rem;
+      font-weight: 500;
+    }
+
+    @include wide-or-tv {
+      .note {
+        font-size: 2.2rem;
+      }
+
+      .closed,
+      .error {
+        font-size: 2.4rem;
       }
     }
 

@@ -8,11 +8,12 @@ import { deleteAccount, type DeleteAccountErrors } from "@/app/_shared/lib/api/e
 import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
 import { tvHomeHref } from "@/app/_shared/lib/device/tv-booking-request";
 import { PAGES } from "@/app/_shared/lib/pages";
+import { dangerHoldReducer } from "@/app/_shared/hold/danger-hold";
+import DangerHoldButton from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
 import DataCard from "../DataCard/DataCard";
 import DataField from "../DataField/DataField";
-import DeleteHoldButton from "../DeleteHoldButton/DeleteHoldButton";
 import type { CardProps } from "../account-data-utils";
-import { FAILED_MS, FAREWELL_MS, deleteHoldReducer, pendingNotice } from "../delete-hold";
+import { DELETE_LABELS, FAILED_MS, FAREWELL_MS, pendingNotice } from "../delete-hold";
 import styles from "./DeleteCard.module.scss";
 
 /*
@@ -51,7 +52,7 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
   const { data } = useBookings();
   const passwordRef = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
-  const [state, dispatch] = useReducer(deleteHoldReducer, "idle");
+  const [state, dispatch] = useReducer(dangerHoldReducer, "idle");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<DeleteAccountErrors>({});
   const [blocked, setBlocked] = useState(false);
@@ -143,7 +144,14 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
       )}
 
       <div className={styles.actions}>
-        <DeleteHoldButton state={state} dispatch={dispatch} tv={tv} canStart={canStart} onFilled={send} />
+        <DangerHoldButton
+          state={state}
+          dispatch={dispatch}
+          tv={tv}
+          labels={DELETE_LABELS}
+          canStart={canStart}
+          onFilled={send}
+        />
 
         {!tv && (
           <button

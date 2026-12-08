@@ -39,8 +39,9 @@ você faz aqui é o que roda.
 > TV, as duas páginas levam ao modo reserva da landing. A ida e a volta
 > passam pela cortina da landing. `/minhas-reservas` lista as reservas do hóspede logado:
 > a próxima estadia como uma capa grande, depois "A pagar", "Próximas", "Já
-> passaram" e as canceladas, cada reserva como um bilhete que pode ser
-> cancelado ali mesmo (cartões-postais na TV). `/dados-da-conta` deixa o
+> passaram" e as canceladas, cada reserva como um bilhete (um cartão-postal na
+> TV) que pode ser cancelado ali mesmo segurando um botão, até 72 horas antes
+> do check-in. `/dados-da-conta` deixa o
 > hóspede trocar o nome, o e-mail e a senha, ou excluir a conta segurando um
 > botão; o e-mail novo só vale depois que
 > o link mandado a ele abre `/confirmar-email`. Uma reserva pendente é paga ali mesmo
@@ -97,13 +98,14 @@ front-end/
     ├── dados-da-conta/                  # /dados-da-conta (troca do nome, do e-mail e da senha, exclusão da conta, via API)
     ├── minhas-reservas/                 # /minhas-reservas (as reservas do hóspede, vindas da API)
     │   └── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
-    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · useCancelFlow · usePixFlow · my-bookings-utils
+    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · useCancelFlow · cancel-deadline · usePixFlow · my-bookings-utils
     ├── pix/                             # /pix (o link do PIX: confirma o pagamento, via API)
     ├── redefinir-senha/                 # /redefinir-senha (redefinição via API)
     ├── _shared/                         # compartilhado por todas as rotas
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ Booking/ · header-hooks/ · header-utils/
     │   ├── catalog/                     #   CatalogStatus/ · FactList/ · catalog-shards (landing e /acomodacoes)
     │   ├── text/                        #   VanishText/ (texto que entra e sai letra por letra ou palavra por palavra)
+    │   ├── hold/                        #   DangerHoldButton/ · danger-hold (segurar para confirmar: excluir a conta, cancelar uma reserva)
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ (também guardados na conta, quando logado) · account-panel/
     │   ├── settings-capsule/            #   cápsula fixa de Tema + Ajustes
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
@@ -274,7 +276,7 @@ obsoleto no Next 15.5.
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-07 | ✅ 1199 testes em 136 arquivos |
+| `pnpm test` | 2026-12-07 | ✅ 1219 testes em 138 arquivos |
 | `pnpm build` | 2026-12-07 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |

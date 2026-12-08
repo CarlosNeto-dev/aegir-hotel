@@ -80,6 +80,9 @@ describe("DeleteCard", () => {
     expect(text).not.toMatch(/apagamos seus dados|anonimizamos|removemos tudo/i);
     expect(screen.getByLabelText("Senha atual")).toBeTruthy();
     expect(pill().textContent).toContain("Sem volta");
+    expect(pill().textContent).toContain("Segure para excluir");
+    const hint = document.getElementById(pill().getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe("Segure o botão, ou Enter ou Espaço, por 2 segundos. Soltar antes não exclui.");
   });
 
   it("com reservas não pagas na lista, diz quantas serão canceladas; sem elas, nada", () => {

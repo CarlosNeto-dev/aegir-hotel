@@ -7,7 +7,7 @@
   flex-direction: column;
   align-items: flex-start;
 
-  // Na TV a pílula fica no centro do cartão (#216).
+  // Na TV a pílula fica no centro de quem a usa (#216).
   @include on-tv {
     align-items: center;
   }
@@ -15,14 +15,18 @@
 
 // A pílula na cor de erro: o contorno e o texto em vermelho no repouso; a
 // camada que cresce é o vermelho cheio, com o texto claro por cima. --p é o
-// progresso (0 a 1), escrito pelo DeleteHoldButton a cada quadro. A largura
-// segue o cartão (o container do DataCard): no celular de 360px ela cabe.
+// progresso (0 a 1), escrito pelo DangerHoldButton a cada quadro. A largura
+// segue o container de quem usa (o cartão da conta, o bilhete): no celular
+// de 360px ela cabe. Quem usa pode trocar as medidas (--hold-w, --hold-h,
+// --hold-c e, na TV, --hold-tv-*) e o tom do repouso (--hold-tone), sem
+// tocar no resto: as letras, o ícone e o anel seguem a altura e o círculo.
 .pill {
   --p: 0;
-  --w: min(32rem, 100cqi - 5.6rem);
-  --h: 6.4rem;
-  --c: 5rem;
-  --pad: 0.7rem;
+  --w: var(--hold-w, min(32rem, 100cqi - 5.6rem));
+  --h: var(--hold-h, 6.4rem);
+  --c: var(--hold-c, 5rem);
+  --pad: calc(var(--h) * 0.11);
+  --tone: var(--hold-tone, var(--color-error));
   position: relative;
   flex: none;
   width: var(--w);
@@ -32,40 +36,32 @@
   border: 0;
   border-radius: $pill;
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--color-error);
-  color: var(--color-error);
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+  color: var(--tone);
   cursor: pointer;
   text-align: left;
   user-select: none;
   touch-action: none;
   -webkit-touch-callout: none;
 
+  // Na TV, a pílula grande do cartão sozinho (10rem e 8rem dão os mesmos
+  // 3.6rem e 1.8rem de antes); a frase não encolhe pela largura.
   @include on-tv {
-    --w: 60rem;
-    --h: 10rem;
-    --c: 8rem;
-    --pad: 1.1rem;
+    --w: var(--hold-tv-w, 60rem);
+    --h: var(--hold-tv-h, 10rem);
+    --c: var(--hold-tv-c, 8rem);
 
     .text {
-      gap: 1rem;
-      padding-left: 4rem;
+      gap: calc(var(--h) * 0.1);
+      padding-left: calc(var(--h) * 0.4);
 
       small {
-        font-size: 1.8rem;
+        font-size: calc(var(--h) * 0.18);
       }
 
       strong {
-        font-size: 3.6rem;
+        font-size: calc(var(--h) * 0.36);
       }
-    }
-
-    .dot {
-      font-size: 3.4rem;
-    }
-
-    .ring {
-      inset: 0.6rem;
-      mask: radial-gradient(circle, transparent 2.95rem, #000 3.05rem);
     }
   }
 
@@ -77,7 +73,7 @@
     cursor: progress;
   }
 
-  // Cheia (excluindo, excluída, recusada), a camada cobre a pílula até a borda.
+  // Cheia (enviando, aceita, recusada), a camada cobre a pílula até a borda.
   &[data-state="sending"],
   &[data-state="done"],
   &[data-state="failed"] {
@@ -109,22 +105,24 @@
   left: 0;
   display: grid;
   align-content: center;
-  gap: 0.6rem;
+  gap: calc(var(--h) * 0.094);
   width: var(--w);
-  padding-left: 2.8rem;
+  padding-left: calc(var(--h) * 0.44);
   white-space: nowrap;
 
   small {
-    font: 500 1.1rem/1 var(--font-mono);
+    font: 500 calc(var(--h) * 0.172) / 1 var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     opacity: 0.8;
   }
 
   // A frase cabe entre o recuo e o círculo: na pílula estreita do celular
-  // (≈ 26rem) ela encolhe; a partir de ≈ 29rem fica nos 2.3rem.
+  // (≈ 26rem) ela encolhe; a partir de ≈ 31rem fica nos 2.3rem (com a
+  // altura de sempre, 6.4rem). A conta cabe a frase mais longa, "Segure
+  // para cancelar".
   strong {
-    font: 400 min(2.3rem, (var(--w) - 8.6rem) / 8.9) / 1 var(--font-title);
+    font: 400 min(var(--h) * 0.36, (var(--w) - 8.6rem) / 9.6) / 1 var(--font-title);
   }
 }
 
@@ -164,7 +162,7 @@
   place-items: center;
   width: var(--c);
   height: 100%;
-  font: 500 2.2rem/1 var(--font-body);
+  font: 500 calc(var(--h) * 0.344) / 1 var(--font-body);
 
   @include motion-ok {
     transition: width 0.25s var(--ease);
@@ -174,10 +172,10 @@
 // O anel do progresso em volta do círculo, só enquanto segura.
 .ring {
   position: absolute;
-  inset: 0.4rem;
+  inset: calc(var(--c) * 0.08);
   border-radius: 50%;
   background: conic-gradient(currentcolor calc(var(--p) * 360deg), transparent 0);
-  mask: radial-gradient(circle, transparent 1.85rem, #000 1.9rem);
+  mask: radial-gradient(circle, transparent calc(var(--c) * 0.37), #000 calc(var(--c) * 0.37 + 0.05rem));
   opacity: 0.85;
 }
 

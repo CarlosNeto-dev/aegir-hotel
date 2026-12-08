@@ -34,8 +34,9 @@ Current state (checked 2026-12-07):
   landing's booking mode.
 - `/minhas-reservas` lists the signed-in guest's bookings from the API (#154):
   the next stay as a cover, then "A pagar", "Próximas", "Já passaram" and the
-  cancelled ones, each a ticket that can be cancelled in place (only the 3
-  most recent cancelled show; the others open under "Ver as outras N"). On a
+  cancelled ones, each a ticket that can be cancelled in place by holding a
+  button, up to 72 h before the check-in (only the 3 most recent cancelled
+  show; the others open under "Ver as outras N"). On a
   TV they are postcards on a table. A pending booking is paid there with PIX
   (#170): a QR code under the ticket, "Já paguei" checks the API.
 - `/dados-da-conta` lets the signed-in guest change the name, the e-mail

@@ -39,8 +39,9 @@ here is what runs.
 > both pages lead to the landing's booking mode. Going there and back passes
 > under the landing's curtain. `/minhas-reservas` lists the signed-in guest's
 > bookings: the next stay as a large cover, then "A pagar", "Próximas", "Já
-> passaram" and the cancelled ones, each booking as a ticket that can be
-> cancelled in place (postcards on a TV). `/dados-da-conta` lets the guest
+> passaram" and the cancelled ones, each booking as a ticket (a postcard on a
+> TV) that can be cancelled in place by holding a button, up to 72 hours
+> before the check-in. `/dados-da-conta` lets the guest
 > change the name, the e-mail and the password, or delete the account by
 > holding a button; the new e-mail counts only
 > after the link sent to it opens `/confirmar-email`. A pending booking is paid there with
@@ -96,13 +97,14 @@ front-end/
     ├── dados-da-conta/                  # /dados-da-conta (change the name, the e-mail and the password, delete the account, via API)
     ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
     │   └── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
-    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · useCancelFlow · usePixFlow · my-bookings-utils
+    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · useCancelFlow · cancel-deadline · usePixFlow · my-bookings-utils
     ├── pix/                             # /pix (the PIX link: confirms the payment, via API)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
     │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ Booking/ · header-hooks/ · header-utils/
     │   ├── catalog/                     #   CatalogStatus/ · FactList/ · catalog-shards (landing and /acomodacoes)
     │   ├── text/                        #   VanishText/ (text that comes and goes letter by letter or word by word)
+    │   ├── hold/                        #   DangerHoldButton/ · danger-hold (hold to confirm: delete the account, cancel a booking)
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ (also kept in the account when signed in) · account-panel/
     │   ├── settings-capsule/            #   fixed Theme + Settings capsule
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
@@ -274,7 +276,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (test files included) |
-| `pnpm test` | 2026-12-07 | ✅ 1199 tests in 136 files |
+| `pnpm test` | 2026-12-07 | ✅ 1219 tests in 138 files |
 | `pnpm build` | 2026-12-07 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

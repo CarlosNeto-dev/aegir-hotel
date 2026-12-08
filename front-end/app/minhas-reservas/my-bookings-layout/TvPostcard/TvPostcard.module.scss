@@ -295,8 +295,7 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
   gap: 1.6rem;
 }
 
-.action,
-.danger {
+.action {
   @include row-center;
   gap: 1.4rem;
   min-height: 5.6rem;
@@ -324,26 +323,28 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-.danger {
-  border-color: var(--color-error);
-  color: var(--color-error);
-
-  &:focus-visible {
-    background: var(--color-error);
-    color: var(--color-paper);
-  }
+// A pílula de cancelar (a mesma de excluir a conta), na altura das outras
+// ações: a medida de TV dela (60rem x 10rem) é para um cartão sozinho.
+.hold {
+  --hold-tv-w: 44rem;
+  --hold-tv-h: 6.4rem;
+  --hold-tv-c: 5rem;
 }
 
-.prompt,
+.holdNote,
+.closed,
 .error {
   flex-basis: 100%;
   font: 400 1.8rem/1.5 var(--font-body);
   text-align: center;
 }
 
-.prompt {
+.holdNote {
+  color: var(--color-grey);
+}
+
+.closed {
   color: var(--color-ink);
-  outline: none;
 }
 
 .error {

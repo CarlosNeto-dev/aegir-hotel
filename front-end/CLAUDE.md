@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1199 tests in 136 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1219 tests in 138 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -464,7 +464,16 @@ before claiming the production image is green.
     and cancel. The count ("Em 11 dias") only shows on a `CONFIRMADA` that
     has not started. The ticket's shape follows container queries in `em`
     (a `rem` inside a container query is the browser's 16px, not the
-    page's 10px).
+    page's 10px). The stub is a container too: the cancel pill measures it
+    (`--hold-w: min(32rem, 100cqi)`, 44rem and taller on wide screens).
+  - The cover (`cover`) has no "Confirmada" chip and no count ("Hoje",
+    "Em 11 dias"): the photo stays clean. A `PENDENTE` cover keeps
+    "Aguardando pagamento" and the total, because they ask for an action.
+    On the desktop cover the text sits on a scrim darker at the bottom and
+    on the left (the same in both themes, the text is light in both), with
+    a soft text shadow and the small texts one step bigger. Errors and the
+    pill's rest tone use the dark theme's red (`#f08a80`) there: the light
+    theme's dark red disappeared on the photo.
   - Pages of 10 by cursor: "Carregar mais" appends the next one. Signed out,
     it offers "Entrar" (the panel); after sign-in the list loads without a
     reload, and a late answer from another account is dropped. Loading,
@@ -484,14 +493,27 @@ before claiming the production image is green.
     answer may predate the cancel). `generation` drops stale answers;
     `account` changes only with the account, so a late cancel never
     touches another account's list.
-  - Cancel (`useCancelFlow`, one per ticket or postcard): `PENDENTE` and
-    `CONFIRMADA` bookings can be cancelled with an inline confirmation. Both
-    ask "Cancelar a reserva: <nome>?" (the name after a colon, so names like
-    "Pavilhão da Praia" read well). Only `CONFIRMADA` adds "Até
-    ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado."
-    (`CANCEL_HOURS` = 72). This refund wording depends on the back-end
+  - Cancel (`useCancelFlow`, one per ticket or postcard): holding is the
+    confirmation. `PENDENTE` and `CONFIRMADA` bookings that have not
+    started show the destructive hold pill (`_shared/hold/DangerHoldButton`,
+    the same one as deleting the account, with `CANCEL_LABELS`): "Sem volta
+    · Segure para cancelar" ("Segure OK para cancelar" on TV), 2 s, Enter
+    or Space as the keyboard way, "Soltar antes não cancela." Its name
+    carries the suite and dates (`context`). Under it, a line says what
+    happens (`cancelNote`): `CONFIRMADA` "Cancelando até <17 de dezembro>,
+    às 15h, o valor total é reembolsado."; `PENDENTE` "Ainda não foi paga:
+    não há valor a reembolsar." This refund wording depends on the back-end
     change that refunds up to 72 hours being deployed before a release.
-    The API decides eligibility. A 200 replaces the booking in the list
+  - The deadline (`cancel-deadline.ts`, pure and tested) mirrors the API
+    (`reservas/domain.py`): 15:00 Europe/Athens on the check-in day minus
+    `CANCEL_HOURS` (72) real hours, so near a DST change it falls at 14h
+    or 16h in Athens. It applies only to `CONFIRMADA`, and like the API it
+    is passed only when now > deadline. Past it, the pill is not offered:
+    "O prazo para cancelar terminou em <6 de dezembro>, às 15h." stands in
+    its place. The API still decides: a 409 that comes anyway (the deadline
+    passed with the page open) shows its detail as an alert, the pill reads
+    "Não cancelada · Veja o aviso" and goes back to rest after 2.6 s
+    (`FAILED_MS`). A 200 replaces the booking in the list
     (it moves to the cancelled ones; a cover from a page not loaded yet is
     added), while 404/409 show the API detail and ask `/proxima` again.
     After a cancel, the status line says "Reserva cancelada: <nome>." and
@@ -621,16 +643,21 @@ before claiming the production image is green.
     Ajustes.", "O hotel mantém seu nome, e-mail e o histórico das suas
     reservas."), then, when the first page of `useBookings` has PENDENTE
     bookings, "Você tem N reservas não pagas; elas serão canceladas."
-    (`pendingNotice`), Senha atual ("Mostrar") and `DeleteHoldButton`.
-    - `DeleteHoldButton` is a clone of the booking `HoldButton` (that one
-      is untouched), in the error colour: outline and text at rest, the
-      `--color-error-fill` layer grows from the circle. "Sem volta ·
-      Segure para excluir" ("Segure OK para excluir" on TV); 2 s
-      (`HOLD_MS` in `delete-hold.ts`, the same table as `hold-machine.ts`).
-      Pointer, Enter or Space hold; releasing early goes back. The gesture
-      is the `aria-describedby` hint; a `role="status"` says "Segurando…
-      Solte para desistir.", "Excluindo a conta…", "Conta excluída.". The
-      label shrinks with the pill (`min(2.3rem, …)`), so it fits at 360px.
+    (`pendingNotice`), Senha atual ("Mostrar") and the hold pill.
+    - The pill is `_shared/hold/DangerHoldButton` (shared with cancelling
+      a booking; `delete-hold.ts` keeps only `DELETE_LABELS`,
+      `FAREWELL_MS` and `pendingNotice`). It is a clone of the booking
+      `HoldButton` (that one is untouched), in the error colour: outline
+      and text at rest, the `--color-error-fill` layer grows from the
+      circle. "Sem volta · Segure para excluir" ("Segure OK para excluir"
+      on TV); 2 s (`HOLD_MS` in `_shared/hold/danger-hold.ts`, the same
+      table as `hold-machine.ts`). Pointer, Enter or Space hold; releasing
+      early goes back. The gesture is the `aria-describedby` hint; a
+      `role="status"` says "Segurando… Solte para desistir.", "Excluindo a
+      conta…", "Conta excluída.". The label shrinks with the pill
+      (`min(2.3rem, …)`), so it fits at 360px. Its sizes, letters and ring
+      follow `--hold-w`, `--hold-h`, `--hold-c` (and `--hold-tv-*` on TV),
+      and the rest tone `--hold-tone`, set by whoever uses it.
     - An empty password says "Informe a senha atual." and focuses the
       field (no request). Sending locks the card (no closing).
       `POST /api/conta/excluir` with `{ senha_atual }` (`deleteAccount`):
@@ -867,11 +894,11 @@ minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBooki
                                                       BookingsEmpty/ (the postcard)
                                                       PixPanel/
                                                       + my-bookings-utils.ts useCancelFlow.ts
-                                                      usePixFlow.ts)
+                                                      cancel-deadline.ts usePixFlow.ts)
 dados-da-conta/               /dados-da-conta        (account-data-layout/AccountDataMain/
                                                       DataCard/ DataField/ NameCard/
                                                       EmailCard/ PasswordCard/ PasswordRules/
-                                                      DeleteCard/ DeleteHoldButton/
+                                                      DeleteCard/
                                                       CardActions/ useCardKeys.ts
                                                       + account-data-utils.ts delete-hold.ts)
 pix/                          /pix                   (pix-layout/PixMain/)
@@ -880,6 +907,9 @@ redefinir-senha/              /redefinir-senha       (reset-password-layout/Rese
 _shared/
   catalog/                    FactList/ CatalogStatus/ catalog-shards.ts (used by the landing
                               and /acomodacoes)
+  hold/                       DangerHoldButton/ danger-hold.ts (the "segure para …" of the
+                              actions with no way back: deleting the account, cancelling a
+                              booking)
   text/                       VanishText/ (letters that enter and vanish; landing and /acomodacoes)
   site-header/                SiteHeaderLayout/ SiteHeaderMobile/ SiteHeaderMobileAccount/
                               SiteHeaderDesktop/ SiteHeaderTV/
