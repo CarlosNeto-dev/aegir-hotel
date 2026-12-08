@@ -145,4 +145,29 @@ describe("DataCard", () => {
     expect(body().hasAttribute("data-expanded")).toBe(true);
     expect(screen.getByRole("textbox", { name: "Rascunho" })).toBeTruthy();
   });
+
+  it("um cartão de ação diz a própria ação (Excluir) e marca o tom de erro", () => {
+    render(
+      <ul>
+        <DataCard
+          number="04"
+          label="Excluir conta"
+          titleId="titulo-04"
+          subject="a conta"
+          action="Excluir"
+          tone="danger"
+          value="Sem volta"
+          open={false}
+          hidden={false}
+          status=""
+          onToggle={() => {}}
+        >
+          <Draft />
+        </DataCard>
+      </ul>,
+    );
+
+    expect(screen.getByRole("button", { name: "Excluir a conta" })).toBeTruthy();
+    expect(screen.getByRole("listitem").getAttribute("data-tone")).toBe("danger");
+  });
 });

@@ -1,0 +1,204 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  // Na TV a pílula fica no centro do cartão (#216).
+  @include on-tv {
+    align-items: center;
+  }
+}
+
+// A pílula na cor de erro: o contorno e o texto em vermelho no repouso; a
+// camada que cresce é o vermelho cheio, com o texto claro por cima. --p é o
+// progresso (0 a 1), escrito pelo DeleteHoldButton a cada quadro. A largura
+// segue o cartão (o container do DataCard): no celular de 360px ela cabe.
+.pill {
+  --p: 0;
+  --w: min(32rem, 100cqi - 5.6rem);
+  --h: 6.4rem;
+  --c: 5rem;
+  --pad: 0.7rem;
+  position: relative;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: $pill;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--color-error);
+  color: var(--color-error);
+  cursor: pointer;
+  text-align: left;
+  user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+
+  @include on-tv {
+    --w: 60rem;
+    --h: 10rem;
+    --c: 8rem;
+    --pad: 1.1rem;
+
+    .text {
+      gap: 1rem;
+      padding-left: 4rem;
+
+      small {
+        font-size: 1.8rem;
+      }
+
+      strong {
+        font-size: 3.6rem;
+      }
+    }
+
+    .dot {
+      font-size: 3.4rem;
+    }
+
+    .ring {
+      inset: 0.6rem;
+      mask: radial-gradient(circle, transparent 2.95rem, #000 3.05rem);
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  // Cheia (excluindo, excluída, recusada), a camada cobre a pílula até a borda.
+  &[data-state="sending"],
+  &[data-state="done"],
+  &[data-state="failed"] {
+    --pad: 0rem;
+
+    .dot {
+      width: var(--h);
+    }
+  }
+
+  &[data-state="sending"] .dot {
+    @include motion-ok {
+      animation: pulse 1s ease-in-out infinite;
+    }
+  }
+
+  &[data-nudge] .dot {
+    @include motion-ok {
+      animation: nudge 0.45s var(--ease);
+    }
+  }
+}
+
+// O mesmo texto nas duas camadas, no mesmo lugar: o vermelho só "pinta" por cima.
+.text {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  width: var(--w);
+  padding-left: 2.8rem;
+  white-space: nowrap;
+
+  small {
+    font: 500 1.1rem/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  // A frase cabe entre o recuo e o círculo: na pílula estreita do celular
+  // (≈ 26rem) ela encolhe; a partir de ≈ 29rem fica nos 2.3rem.
+  strong {
+    font: 400 min(2.3rem, (var(--w) - 8.6rem) / 8.9) / 1 var(--font-title);
+  }
+}
+
+// A camada que nasce do círculo e cresce para a esquerda.
+.fill {
+  position: absolute;
+  top: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  width: calc(var(--c) + (var(--w) - var(--c) - 2 * var(--pad)) * var(--p));
+  overflow: hidden;
+  border-radius: $pill;
+  background: var(--color-error-fill);
+  color: var(--color-on-fill);
+
+  @include motion-ok {
+    transition:
+      top 0.25s var(--ease),
+      right 0.25s var(--ease),
+      bottom 0.25s var(--ease);
+  }
+
+  .text {
+    top: calc(-1 * var(--pad));
+    right: calc(-1 * var(--pad));
+    bottom: calc(-1 * var(--pad));
+    left: auto;
+    transition: inherit;
+  }
+}
+
+.dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--c);
+  height: 100%;
+  font: 500 2.2rem/1 var(--font-body);
+
+  @include motion-ok {
+    transition: width 0.25s var(--ease);
+  }
+}
+
+// O anel do progresso em volta do círculo, só enquanto segura.
+.ring {
+  position: absolute;
+  inset: 0.4rem;
+  border-radius: 50%;
+  background: conic-gradient(currentcolor calc(var(--p) * 360deg), transparent 0);
+  mask: radial-gradient(circle, transparent 1.85rem, #000 1.9rem);
+  opacity: 0.85;
+}
+
+// O gesto explicado e o passo de agora: só para o leitor de tela.
+.hint,
+.spoken {
+  @include visually-hidden;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes nudge {
+  25% {
+    translate: -0.6rem 0;
+  }
+
+  60% {
+    translate: 0.4rem 0;
+  }
+}

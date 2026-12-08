@@ -54,6 +54,7 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
   changeName: (name: string) => Promise<NameChangeFailure | null>;
   syncSession: () => Promise<void>;
+  forgetSession: () => void;
 };
 
 const SESSION_LOST = "Não foi possível abrir a sua sessão. Tente de novo.";
@@ -161,9 +162,20 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     if (user) setGuest(toGuest(user));
   }, []);
 
+  /*
+   * A conta foi excluída (/dados-da-conta): a API já apagou os cookies, então
+   * não há logout a pedir. O site vira visitante na hora, sem o aviso de
+   * "Sua sessão terminou", porque foi a própria pessoa que encerrou.
+   */
+  const forgetSession = useCallback(() => {
+    guestRef.current = null;
+    setSessionHint(false);
+    setGuest(null);
+  }, []);
+
   const value = useMemo(
-    () => ({ guest, status, sessionEndings, signIn, signOut, changeName, syncSession }),
-    [guest, status, sessionEndings, signIn, signOut, changeName, syncSession],
+    () => ({ guest, status, sessionEndings, signIn, signOut, changeName, syncSession, forgetSession }),
+    [guest, status, sessionEndings, signIn, signOut, changeName, syncSession, forgetSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

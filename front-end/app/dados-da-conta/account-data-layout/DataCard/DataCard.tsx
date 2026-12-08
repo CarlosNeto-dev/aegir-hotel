@@ -16,6 +16,10 @@ type DataCardProps = {
   label: string;
   titleId: string;
   subject: string;
+  /* A palavra do botão fechado: "Alterar", ou a ação do cartão ("Excluir", no 04). */
+  action?: string;
+  /* danger: o cartão 04, separado dos outros e na cor de erro. */
+  tone?: "danger";
   value: ReactNode;
   valueKind?: "text" | "dots";
   open: boolean;
@@ -77,6 +81,8 @@ export default function DataCard({
   label,
   titleId,
   subject,
+  action = "Alterar",
+  tone,
   value,
   valueKind = "text",
   open,
@@ -139,7 +145,7 @@ export default function DataCard({
   }
 
   return (
-    <li ref={rootRef} className={styles.root} data-open={open || undefined} hidden={hidden}>
+    <li ref={rootRef} className={styles.root} data-open={open || undefined} data-tone={tone} hidden={hidden}>
       <div className={styles.head}>
         <h2 id={titleId} className={styles.label}>
           <span aria-hidden="true">{number} · </span>
@@ -163,7 +169,7 @@ export default function DataCard({
             "Fechar"
           ) : (
             <>
-              Alterar <span className={styles.subject}>{subject}</span>
+              {action} <span className={styles.subject}>{subject}</span>
             </>
           )}
           <span className={styles.chevron} aria-hidden="true" />

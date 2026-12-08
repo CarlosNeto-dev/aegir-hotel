@@ -84,6 +84,17 @@ export type ConfirmEmailResult =
   | { ok: false; reason: "invalid" }
   | { ok: false; reason: "taken" | "failed"; message: string };
 
+/*
+ * A exclusão da conta (/dados-da-conta, cartão 04) só tem a senha atual.
+ * blocked é o 409: há uma reserva paga por vir, e a frase da API (que diz
+ * qual e como liberar) vai no formulário como veio.
+ */
+export type DeleteAccountErrors = Partial<Record<"currentPassword" | "form", string>>;
+
+export type DeleteAccountResult =
+  | { ok: true }
+  | { ok: false; sessionEnded: boolean; blocked: boolean; errors: DeleteAccountErrors };
+
 type ValidationDetail = components["schemas"]["ValidationErrorDetail"];
 
 const LOGIN_FALLBACK = "Não foi possível entrar agora. Tente de novo.";
@@ -106,6 +117,13 @@ const WRONG_PASSWORD = "Senha atual incorreta.";
 
 const SESSION_ENDED = "Sua sessão terminou. Entre de novo para salvar.";
 
+const SESSION_ENDED_DELETE = "Sua sessão terminou. Entre de novo para excluir a conta.";
+
+const DELETE_ACCOUNT_FALLBACK = "Não foi possível excluir a conta agora. Tente de novo.";
+
+/* O 409 da exclusão, se a API não mandar a frase dela (que cita a reserva). */
+const PAID_BOOKING_AHEAD = "Há uma reserva paga por vir. Cancele-a antes de excluir a conta.";
+
 const EMAIL_TAKEN = "E-mail já cadastrado.";
 
 const OFFLINE_MESSAGE = "Sem conexão com o servidor. Tente de novo.";
@@ -126,6 +144,11 @@ const PASSWORD_CHANGE_FIELDS: Readonly<Record<string, PasswordChangeField>> = {
 /* Os campos do pedido de troca de e-mail, com os nomes da tela. */
 const EMAIL_CHANGE_FIELDS: Readonly<Record<string, EmailChangeField>> = {
   email: "email",
+  senha_atual: "currentPassword",
+};
+
+/* O campo da exclusão da conta, com o nome da tela. */
+const DELETE_ACCOUNT_FIELDS: Readonly<Record<string, "currentPassword">> = {
   senha_atual: "currentPassword",
 };
 
@@ -388,6 +411,46 @@ export async function confirmEmailChange(token: string): Promise<ConfirmEmailRes
     return { ok: false, reason: "failed", message: CONFIRM_EMAIL_FALLBACK };
   } catch {
     return { ok: false, reason: "failed", message: OFFLINE_MESSAGE };
+  }
+}
+
+/*
+ * Excluir a conta com a senha atual. No 204 a API já apagou os cookies da
+ * sessão: quem chama só limpa o estado do site. As reservas não pagas são
+ * canceladas pela API; uma reserva paga por vir recusa com 409.
+ */
+export async function deleteAccount(senhaAtual: string): Promise<DeleteAccountResult> {
+  const failure = (errors: DeleteAccountErrors, extra?: { sessionEnded?: boolean; blocked?: boolean }) => ({
+    ok: false as const,
+    sessionEnded: extra?.sessionEnded ?? false,
+    blocked: extra?.blocked ?? false,
+    errors,
+  });
+
+  try {
+    const { error, response } = await client.POST("/api/conta/excluir", {
+      body: { senha_atual: senhaAtual },
+    });
+
+    if (response.status === 204) return { ok: true };
+
+    if (response.status === 403) {
+      return failure({ currentPassword: typeof error?.detail === "string" ? error.detail : WRONG_PASSWORD });
+    }
+
+    if (response.status === 409) {
+      return failure({ form: typeof error?.detail === "string" ? error.detail : PAID_BOOKING_AHEAD }, { blocked: true });
+    }
+
+    if (response.status === 401) return failure({ form: SESSION_ENDED_DELETE }, { sessionEnded: true });
+
+    if (response.status === 422 && error?.detail) {
+      return failure(fieldErrors(error.detail, "form", DELETE_ACCOUNT_FIELDS));
+    }
+
+    return failure({ form: DELETE_ACCOUNT_FALLBACK });
+  } catch {
+    return failure({ form: OFFLINE_MESSAGE });
   }
 }
 

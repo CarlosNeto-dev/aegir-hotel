@@ -29,16 +29,24 @@ const USER = {
 const handle: {
   changeName: ((name: string) => Promise<NameChangeFailure | null>) | null;
   syncSession: (() => Promise<void>) | null;
+  forgetSession: (() => void) | null;
 } = {
   changeName: null,
   syncSession: null,
+  forgetSession: null,
 };
 
 function Reader() {
-  const { guest, status, changeName, syncSession } = useAuth();
+  const { guest, status, sessionEndings, changeName, syncSession, forgetSession } = useAuth();
   handle.changeName = changeName;
   handle.syncSession = syncSession;
-  return <p data-testid="guest">{status === "ready" ? (guest ? `${guest.name}|${guest.createdAt}` : "visitante") : "…"}</p>;
+  handle.forgetSession = forgetSession;
+  return (
+    <>
+      <p data-testid="guest">{status === "ready" ? (guest ? `${guest.name}|${guest.createdAt}` : "visitante") : "…"}</p>
+      <p data-testid="endings">{sessionEndings}</p>
+    </>
+  );
 }
 
 async function renderSignedIn() {
@@ -125,5 +133,18 @@ describe("AuthProvider", () => {
 
     expect(api.refreshSession).not.toHaveBeenCalled();
     expect(api.fetchSessionUser).not.toHaveBeenCalled();
+  });
+
+  it("forgetSession (a conta excluída) vira visitante na hora, sem logout nem aviso de sessão terminada", async () => {
+    await renderSignedIn();
+
+    act(() => {
+      handle.forgetSession!();
+    });
+
+    expect(screen.getByTestId("guest").textContent).toBe("visitante");
+    expect(localStorage.getItem("session")).toBeNull();
+    expect(api.logout).not.toHaveBeenCalled();
+    expect(screen.getByTestId("endings").textContent).toBe("0");
   });
 });

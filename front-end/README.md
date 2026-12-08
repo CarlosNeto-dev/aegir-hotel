@@ -41,7 +41,8 @@ here is what runs.
 > bookings: the next stay as a large cover, then "A pagar", "Próximas", "Já
 > passaram" and the cancelled ones, each booking as a ticket that can be
 > cancelled in place (postcards on a TV). `/dados-da-conta` lets the guest
-> change the name, the e-mail and the password; the new e-mail counts only
+> change the name, the e-mail and the password, or delete the account by
+> holding a button; the new e-mail counts only
 > after the link sent to it opens `/confirmar-email`. A pending booking is paid there with
 > PIX (a QR code); the QR's link opens `/pix`, which confirms the payment.
 > `/redefinir-senha` is connected to the password-recovery API, and
@@ -92,7 +93,7 @@ front-end/
     │       ├── booking-mobile/          #     BookingMobile/ · SuiteThumbs/ · DetailsPanel/ · SuiteDetailsTabs/
     │       └── booking-utils/           #     useBookingState (the stay, also the TV) · booking-view · suite-sections · booking-state …
     ├── confirmar-email/                 # /confirmar-email (the e-mail change link: confirms the new e-mail, via API)
-    ├── dados-da-conta/                  # /dados-da-conta (change the name, the e-mail and the password, via API)
+    ├── dados-da-conta/                  # /dados-da-conta (change the name, the e-mail and the password, delete the account, via API)
     ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
     │   └── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
     │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · useCancelFlow · usePixFlow · my-bookings-utils
@@ -273,7 +274,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (test files included) |
-| `pnpm test` | 2026-12-07 | ✅ 1164 tests in 133 files |
+| `pnpm test` | 2026-12-07 | ✅ 1195 tests in 136 files |
 | `pnpm build` | 2026-12-07 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
