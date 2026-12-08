@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1164 tests in 133 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1169 tests in 133 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -444,6 +444,12 @@ before claiming the production image is green.
       and a grid of tickets; an empty group renders nothing), and the
       "Canceladas" list at the end, always open (`CancelledList`, one grey
       line per booking);
+    - in that list only the 3 most recent show; the others fold under them
+      behind "Ver as outras N" ("Ver a outra" for one), animated with the
+      same 0fr → 1fr fold (instant with reduced motion), and open the same
+      button reads "Mostrar só as 3 recentes". "Recent" is the API order
+      (`GET /api/reservas` answers newest booking first; there is no
+      cancellation date). Up to 3, no button;
     - phone and tablet: every booking is a ticket (the cover too), and the
       cancelled ones fold into a "N canceladas" button (APG disclosure,
       animated);
