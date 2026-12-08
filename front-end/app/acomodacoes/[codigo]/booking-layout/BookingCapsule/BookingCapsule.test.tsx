@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import type { Stay } from "../../booking-utils/booking-state";
+import type { Stay } from "@/app/_shared/booking/booking-utils/booking-state";
 import BookingCapsule from "./BookingCapsule";
 
 /* jsdom não tem matchMedia, e o GSAP o lê ao ser importado: o falso entra antes do import e de novo a cada teste. */
 const fakeMatchMedia = vi.hoisted(() => {
   const fake = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} });
-  globalThis.matchMedia = fake as unknown as typeof matchMedia;
+  vi.stubGlobal("matchMedia", fake);
   return fake;
 });
 
@@ -70,7 +70,7 @@ describe("BookingCapsule", () => {
     const { container } = renderCapsule(noDates);
 
     expect(container.textContent).not.toMatch(/R\$|por noite/);
-    expect(screen.getByText("Escolha as datas")).toBeTruthy();
+    screen.getByText("Escolha as datas");
   });
 
   it("no celular, a barra diz 'Sua estadia' e não repete o nome da suíte", () => {
@@ -84,7 +84,7 @@ describe("BookingCapsule", () => {
   it("com a estadia, a barra do celular mostra noites e total", () => {
     renderCapsule(threeNights);
 
-    expect(screen.getByText("3 noites · R$ 26.100")).toBeTruthy();
+    screen.getByText("3 noites · R$ 26.100");
   });
 
   it("no celular, a reserva aberta é um dialog que leva a aba junto (o segurar fica ao alcance)", () => {
@@ -166,11 +166,11 @@ describe("BookingCapsule", () => {
     it("reaberto com as datas, começa pela chegada e segue para a saída", () => {
       render(<LiveCapsule start={threeNights} />);
       fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
-      expect(screen.getByRole("dialog", { name: "Escolher a chegada" })).toBeTruthy();
+      screen.getByRole("dialog", { name: "Escolher a chegada" });
 
       fireEvent.click(day("2027-07-10"));
 
-      expect(screen.getByRole("dialog", { name: "Escolher a saída" })).toBeTruthy();
+      screen.getByRole("dialog", { name: "Escolher a saída" });
     });
 
     it("com o mouse num dia depois da chegada, o intervalo aparece antes do clique", () => {
@@ -212,7 +212,7 @@ describe("BookingCapsule", () => {
     renderCapsule(noDates);
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("group", { name: "Sua reserva" })).toBeTruthy();
+    screen.getByRole("group", { name: "Sua reserva" });
   });
 
   it("o total não mora mais na cápsula: ele vai para a aba", () => {

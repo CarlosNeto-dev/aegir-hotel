@@ -1,7 +1,6 @@
 "use client";
 
-import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
-import { MOBILE_QUERY } from "../BookingScreen/BookingScreen";
+import { usePhoneHeader } from "@/app/_shared/lib/device/usePhoneHeader";
 import styles from "./BookingSkeleton.module.scss";
 
 /*
@@ -16,7 +15,7 @@ import styles from "./BookingSkeleton.module.scss";
  * carregando é o status do BookingMain.
  */
 export default function BookingSkeleton() {
-  const mobile = useMediaQuery(MOBILE_QUERY);
+  const mobile = usePhoneHeader();
 
   return (
     <div

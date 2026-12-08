@@ -7,8 +7,9 @@ import { shardPath } from "@/app/_shared/lib/data/places";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { IconChevronLeft, IconChevronRight } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
-import { stepIndex } from "../accommodations-utils";
+import { stepIndex } from "@/app/acomodacoes/accommodations-layout/accommodations-utils";
 import styles from "./SuiteRail.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 type SuiteRailProps = {
   suites: readonly SuiteView[];
@@ -17,11 +18,6 @@ type SuiteRailProps = {
   /* Uma troca em andamento: as setas redondas ficam paradas (aria-disabled), e a pessoa vê por quê. */
   busy?: boolean;
 };
-
-/* "01", "06": o número da suíte com dois dígitos, como no contador. */
-function twoDigits(value: number): string {
-  return String(value).padStart(2, "0");
-}
 
 /*
  * A escolha da suíte: o contador com a barra, as setas redondas e as seis

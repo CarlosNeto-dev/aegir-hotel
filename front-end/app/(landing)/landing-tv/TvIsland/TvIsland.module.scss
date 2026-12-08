@@ -1,3 +1,4 @@
+@use "tools/variables" as *;
 @use "tools/mixins" as *;
 
 // "A ilha" na TV: o mapa ocupa o quadro 16:9 inteiro; o cartão do lugar fica
@@ -39,13 +40,12 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   }
 }
 
-// O mapa no tamanho nativo da imagem; a câmera só muda o transform.
+// O mapa no tamanho nativo da imagem (largura e altura vêm de ISLAND.map,
+// pelo style, como na seção da landing); a câmera só muda o transform.
 .world {
   position: absolute;
   top: 0;
   left: 0;
-  width: 3600px;
-  height: 2408px;
   transform-origin: 0 0;
 }
 
@@ -303,7 +303,7 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   align-self: flex-start;
   padding: calc(0.4 * var(--u)) calc(0.9 * var(--u));
   border: 1px solid var(--color-line);
-  border-radius: 999px;
+  border-radius: $pill;
   font: 600 calc(calc(0.75 * var(--u)) * var(--tv-text)) / 1 var(--font-mono);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -379,7 +379,7 @@ $soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
   height: calc(2 * var(--u));
   padding: 0 calc(0.5 * var(--u));
   border: calc(0.1 * var(--u)) solid var(--color-ink);
-  border-radius: 999px;
+  border-radius: $pill;
   background: var(--color-paper);
   color: var(--color-ink);
   font: 600 calc(0.75 * var(--u)) / 1 var(--font-mono);

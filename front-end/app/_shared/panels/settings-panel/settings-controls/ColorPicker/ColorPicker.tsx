@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import {
   COLOR_OPTIONS,
   type ColorId,
-} from "../../settings-utils/settings-options";
+} from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import styles from "./ColorPicker.module.scss";
 
 type ColorPickerProps = {

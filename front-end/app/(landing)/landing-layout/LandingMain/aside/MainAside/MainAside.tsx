@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { useActiveId } from "@/app/_shared/site-header/header-hooks/ActiveSectionProvider";
+import { useActiveId } from "@/app/_shared/site-header/header-hooks/useActiveId";
 import { READING_LINE } from "@/app/_shared/site-header/header-hooks/useActiveSection";
 import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
 import { onScrollFrame } from "@/app/_shared/lib/scroll-frame";
 import { anchorTop } from "@/app/_shared/lib/section-nav";
-import { twoDigits } from "../../main-utils/two-digits";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 import { lightAt } from "./aside-light";
 import styles from "./MainAside.module.scss";
 

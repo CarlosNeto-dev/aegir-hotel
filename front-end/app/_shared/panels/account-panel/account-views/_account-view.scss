@@ -1,0 +1,64 @@
+@use "tools/breakpoints" as *;
+
+// Os blocos que as telas de visitante da conta (Entrar, Criar conta,
+// Esqueci a senha, E-mail enviado) repetem iguais. São mixins, e não
+// classes, para cada CSS Module continuar com as próprias classes e incluir
+// só o que a tela usa.
+
+// A coluna da tela, com o respiro de cima e de baixo.
+@mixin view-root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3.2rem;
+  padding-block: 2.4rem;
+
+  @include wide-or-tv {
+    gap: 5.6rem;
+    padding-block: 4rem;
+  }
+}
+
+@mixin view-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+
+  @include wide-or-tv {
+    gap: 3.2rem;
+  }
+}
+
+// A frase de abertura, em cinza e com a linha curta.
+@mixin view-intro {
+  max-width: 38ch;
+  color: var(--color-grey);
+  font: 400 1.4rem/1.55 var(--font-body);
+
+  @include wide-or-tv {
+    font-size: 2.4rem;
+  }
+}
+
+// O pé que leva à outra tela ("Ainda não tem conta?"), separado por um fio.
+@mixin view-switch {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding-top: 2.4rem;
+  border-top: 1px solid var(--color-line);
+
+  p {
+    color: var(--color-grey);
+    font: 400 1.3rem/1.4 var(--font-body);
+
+    @include wide-or-tv {
+      font-size: 2.2rem;
+    }
+  }
+
+  @include wide-or-tv {
+    gap: 2rem;
+    padding-top: 4rem;
+  }
+}

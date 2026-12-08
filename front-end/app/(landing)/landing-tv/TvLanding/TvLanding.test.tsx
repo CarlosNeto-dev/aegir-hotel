@@ -11,19 +11,19 @@ const { toggle, panels, catalog, booking } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
-vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => ({ layer: panels.layer, toggle }),
 }));
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => ({ guest: null, status: "ready" }),
 }));
-vi.mock("../../landing-layout/CatalogProvider/CatalogProvider", () => ({
+vi.mock("@/app/_shared/catalog/CatalogProvider/useCatalog", () => ({
   useCatalog: () => ({ data: catalog.data, error: null, loading: catalog.loading, retry: () => {} }),
 }));
 // O arco, as páginas das seções e o modo reserva usam GSAP e a API; aqui
 // importa só quem o TvLanding desenha e o que ele passa.
-vi.mock("../TvArc/TvArc", () => ({ default: () => <div data-arc="" /> }));
-vi.mock("../TvSection/TvSection", () => ({
+vi.mock("@/app/(landing)/landing-tv/TvArc/TvArc", () => ({ default: () => <div data-arc="" /> }));
+vi.mock("@/app/(landing)/landing-tv/TvSection/TvSection", () => ({
   default: ({
     chapter,
     index,
@@ -42,8 +42,8 @@ vi.mock("../TvSection/TvSection", () => ({
     </div>
   ),
 }));
-vi.mock("../TvIsland/TvIsland", () => ({ default: () => <div data-island="" /> }));
-vi.mock("../TvBooking/TvBooking", () => ({
+vi.mock("@/app/(landing)/landing-tv/TvIsland/TvIsland", () => ({ default: () => <div data-island="" /> }));
+vi.mock("@/app/(landing)/landing-tv/TvBooking/TvBooking", () => ({
   default: ({ suite }: { suite: { code: string } }) => (
     <div data-tv-booking="" data-code={suite.code}>
       <button type="button" aria-expanded={booking.expanded}>
@@ -111,8 +111,8 @@ describe("TvLanding", () => {
   it("no início, mostra Reservar e a conta", () => {
     renderWithCapsule();
 
-    expect(screen.getByRole("button", { name: "Reservar" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Entrar na sua conta" })).toBeTruthy();
+    screen.getByRole("button", { name: "Reservar" });
+    screen.getByRole("button", { name: "Entrar na sua conta" });
   });
 
   it("▲ sobe para Reservar, e ▶ anda por Reservar, conta, Tema e Ajustes", () => {

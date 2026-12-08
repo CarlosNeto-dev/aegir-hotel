@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
+import { useCatalog } from "@/app/_shared/catalog/CatalogProvider/useCatalog";
 import { PAGES } from "@/app/_shared/lib/pages";
 import { followWithCurtain } from "@/app/_shared/lib/section-nav";
-import { usePillIndicator } from "../../header-hooks/usePillIndicator";
-import { bookingStep } from "../header-routes";
-import navStyles from "../HeaderNavList/HeaderNavList.module.scss";
+import { usePillIndicator } from "@/app/_shared/site-header/header-hooks/usePillIndicator";
+import { bookingStep } from "@/app/_shared/site-header/header-utils/header-routes";
+import navStyles from "@/app/_shared/site-header/header-utils/HeaderNavList/HeaderNavList.module.scss";
 import styles from "./BookingSteps.module.scss";
 
 /* O nome da etapa enquanto a suíte não foi escolhida ou o nome não chegou. */
@@ -25,14 +25,15 @@ const PENDING = "Sua suíte";
  * No celular, na página da suíte, o nome sai do header (ele já é o título da
  * página) e "Acomodações" vira só um "‹" redondo, antes da marca: o voltar.
  * O texto continua lá para o leitor de tela (visually-hidden).
- * O nome vem do catálogo da API (o nome só existe lá). Enquanto ele não
+ * O nome vem do catálogo da API (o nome só existe lá), a mesma busca da
+ * página (CatalogProvider, no layout raiz). Enquanto ele não
  * chega, ou se o código não existe, a etapa diz "Sua suíte": nunca o nome
  * de outra suíte.
  */
 export default function BookingSteps() {
   const pathname = usePathname();
   const router = useRouter();
-  const { data } = useAccommodationTypes();
+  const { data } = useCatalog();
   const rootRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLLIElement>(null);
   const current = bookingStep(pathname);

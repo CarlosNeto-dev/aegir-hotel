@@ -6,14 +6,14 @@ import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { prefersLessMotion, sceneRun, scrollPace } from "@/app/_shared/lib/motion";
 import { setAnchor } from "@/app/_shared/lib/section-nav";
-import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
 import { CTA } from "@/app/_shared/lib/pages";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
-import { fitText, type FitLevel } from "../../main-utils/fit-text";
-import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
+import { fitText, type FitLevel } from "@/app/(landing)/landing-layout/LandingMain/main-utils/fit-text";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
 import VanishText from "@/app/_shared/text/VanishText/VanishText";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
-import JourneySection from "../JourneySection/JourneySection";
+import JourneySection from "@/app/(landing)/landing-layout/LandingMain/sections/JourneySection/JourneySection";
 import {
   CLOSING_MESSAGE,
   HERO_TEXT,

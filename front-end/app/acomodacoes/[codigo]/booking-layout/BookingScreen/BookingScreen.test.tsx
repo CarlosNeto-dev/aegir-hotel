@@ -2,9 +2,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import type { BookingView } from "../../booking-utils/booking-view";
+import type { BookingView } from "@/app/_shared/booking/booking-utils/booking-view";
 
-const device = vi.hoisted(() => ({ narrow: false }));
+const device = vi.hoisted(() => ({ narrow: false, band: false, textSize: "normal" }));
 
 function stub(name: string) {
   return {
@@ -14,10 +14,14 @@ function stub(name: string) {
   };
 }
 
-vi.mock("../BookingDesktop/BookingDesktop", () => stub("desktop"));
-vi.mock("../../booking-mobile/BookingMobile/BookingMobile", () => stub("mobile"));
+vi.mock("@/app/_shared/panels/settings-panel/SettingsProvider/useOptionalSettings", () => ({
+  useOptionalSettings: () => ({ settings: { textSize: device.textSize } }),
+}));
+vi.mock("@/app/acomodacoes/[codigo]/booking-layout/BookingDesktop/BookingDesktop", () => stub("desktop"));
+vi.mock("@/app/acomodacoes/[codigo]/booking-mobile/BookingMobile/BookingMobile", () => stub("mobile"));
 
-import BookingScreen, { MOBILE_QUERY } from "./BookingScreen";
+import { LARGE_TEXT_BAND_QUERY, PHONE_QUERY } from "@/app/_shared/lib/device/header-cut";
+import BookingScreen from "./BookingScreen";
 
 const view: BookingView = {
   suite: { code: "suite-falesia", name: "Suíte Falésia" } as SuiteView,
@@ -32,7 +36,7 @@ const view: BookingView = {
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === MOBILE_QUERY && device.narrow,
+    matches: (query === PHONE_QUERY && device.narrow) || (query === LARGE_TEXT_BAND_QUERY && device.band),
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
@@ -40,7 +44,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  device.narrow = false;
+  Object.assign(device, { narrow: false, band: false, textSize: "normal" });
 });
 
 describe("BookingScreen", () => {
@@ -48,14 +52,31 @@ describe("BookingScreen", () => {
     device.narrow = true;
     render(<BookingScreen {...view} />);
 
-    expect(screen.getByTestId("mobile")).toBeTruthy();
+    screen.getByTestId("mobile");
     expect(screen.queryByTestId("desktop")).toBeNull();
   });
 
   it("no resto mostra a do computador", () => {
     render(<BookingScreen {...view} />);
 
-    expect(screen.getByTestId("desktop")).toBeTruthy();
+    screen.getByTestId("desktop");
+  });
+
+  it("de 880 a 1023 px com texto Grande ou Maior, mostra a do celular junto com o header", () => {
+    Object.assign(device, { band: true, textSize: "large" });
+    render(<BookingScreen {...view} />);
+    screen.getByTestId("mobile");
+    cleanup();
+
+    Object.assign(device, { band: true, textSize: "larger" });
+    render(<BookingScreen {...view} />);
+    screen.getByTestId("mobile");
+  });
+
+  it("de 880 a 1023 px com texto normal, a do computador", () => {
+    Object.assign(device, { band: true, textSize: "normal" });
+    render(<BookingScreen {...view} />);
+    screen.getByTestId("desktop");
   });
 
   it("a árvore escolhida recebe a mesma estadia e a mesma foto", () => {

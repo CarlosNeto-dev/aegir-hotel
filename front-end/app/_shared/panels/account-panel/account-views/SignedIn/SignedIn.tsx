@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import type { AccountView } from "../../account-utils/account-views";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import type { AccountView } from "@/app/_shared/panels/account-panel/account-utils/account-views";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import type { CoverChoice, ProfileChange } from "@/app/_shared/auth/guest-profile";
 import GuestAvatar from "@/app/_shared/auth/GuestAvatar/GuestAvatar";
 import { AUTO_COVER } from "@/app/_shared/auth/profile-catalog";
@@ -14,13 +14,13 @@ import { useRecentBookings } from "@/app/_shared/lib/api/hooks/useRecentBookings
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
 import { PAGES, pageLabel } from "@/app/_shared/lib/pages";
 import { curtainTo } from "@/app/_shared/lib/section-nav";
-import { usePanels } from "../../../PanelProvider/PanelProvider";
-import { useSwapMotion } from "../../account-hooks/useSwapMotion";
-import MilosClock from "../../MilosClock/MilosClock";
-import NextStay from "../../NextStay/NextStay";
-import ProfilePhrase from "../../ProfilePhrase/ProfilePhrase";
-import ProfilePicker, { type PickerMode } from "../../ProfilePicker/ProfilePicker";
-import StaysBlock from "../../StaysBlock/StaysBlock";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { useSwapMotion } from "@/app/_shared/panels/account-panel/account-hooks/useSwapMotion";
+import MilosClock from "@/app/_shared/panels/account-panel/MilosClock/MilosClock";
+import NextStay from "@/app/_shared/panels/account-panel/NextStay/NextStay";
+import ProfilePhrase from "@/app/_shared/panels/account-panel/ProfilePhrase/ProfilePhrase";
+import ProfilePicker, { type PickerMode } from "@/app/_shared/panels/account-panel/ProfilePicker/ProfilePicker";
+import StaysBlock from "@/app/_shared/panels/account-panel/StaysBlock/StaysBlock";
 import styles from "./SignedIn.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
@@ -68,11 +68,10 @@ function Cover({ choice }: { choice: CoverChoice }) {
 }
 
 /*
- * A conta de quem entrou, como no protótipo escolhido (04, "Tudo no
- * centro"): a capa, a foto de perfil no meio da borda dela, o nome e a
- * frase. Embaixo, os blocos do #188 (A3): as reservas, Dados da conta, o
- * relógio de Milos ocupando a sobra e a barra Sair. Não há bloco de
- * Pagamentos: o PIX mora em cada reserva pendente (#170). A capa
+ * A conta de quem entrou, tudo no centro: a capa, a foto de perfil no meio
+ * da borda dela, o nome e a frase. Embaixo, os blocos: as reservas, Dados
+ * da conta, o relógio de Milos ocupando a sobra e a barra Sair. Não há
+ * bloco de Pagamentos: o PIX mora em cada reserva pendente. A capa
  * e a foto abrem a escolha no lugar dos blocos. O perfil vem da conta, na
  * API (useGuestProfile).
  */
@@ -190,7 +189,7 @@ export default function SignedIn({ onNavigate }: ViewProps) {
               <div className={styles.blocks}>
                 <StaysBlock recent={recent} nextId={nextBooking?.id ?? null} onOpen={openBookings} onExplore={() => goTo(PAGES.accommodations)} />
 
-                {/* Dados da conta tem página (#214) e leva até ela. */}
+                {/* Dados da conta tem página e leva até ela. */}
                 <button type="button" className={`${styles.block} ${styles.door}`} onClick={() => goTo(PAGES.accountData)}>
                   <span className={styles.blockLabel}>
                     <Icon d={ICONS.account} />

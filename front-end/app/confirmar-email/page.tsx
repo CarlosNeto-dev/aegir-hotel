@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ConfirmEmailMain from "./confirm-email-layout/ConfirmEmailMain/ConfirmEmailMain";
+import ConfirmEmailMain from "@/app/confirmar-email/confirm-email-layout/ConfirmEmailMain/ConfirmEmailMain";
 
 /* O link da troca de e-mail: só serve a quem o recebeu, não à busca. */
 export const metadata: Metadata = {

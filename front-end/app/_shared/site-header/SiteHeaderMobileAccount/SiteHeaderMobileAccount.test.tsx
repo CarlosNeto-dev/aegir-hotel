@@ -19,12 +19,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/minhas-reservas",
 }));
 
-vi.mock("../../panels/PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => ({ layer: panels.layer, open, close }),
 }));
 
 /* A marca rola até a seção com o GSAP, que pede o matchMedia já na importação; aqui ela não é o assunto. */
-vi.mock("../header-utils/HeaderBrand/HeaderBrand", () => ({ default: () => null }));
+vi.mock("@/app/_shared/site-header/header-utils/HeaderBrand/HeaderBrand", () => ({ default: () => null }));
 
 import SiteHeaderMobileAccount from "./SiteHeaderMobileAccount";
 

@@ -46,7 +46,6 @@ import { foldsCards, ISLAND_PHONE, type IslandMode } from "./island-mode";
  * O componente rende todo o HTML; o motor só acha os nós pelos data-il-*.
  */
 
-
 /*
  * Um nome do mapa (porto, aeroporto, baía, mar, lugares) ou o selo do hotel:
  * o tamanho medido no measure() e se está escondido agora.

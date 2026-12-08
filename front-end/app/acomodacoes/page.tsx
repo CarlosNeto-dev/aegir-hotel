@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import AccommodationsMain from "./accommodations-layout/AccommodationsMain/AccommodationsMain";
+import AccommodationsMain from "@/app/acomodacoes/accommodations-layout/AccommodationsMain/AccommodationsMain";
 
 export const metadata: Metadata = {
   title: "Acomodações",

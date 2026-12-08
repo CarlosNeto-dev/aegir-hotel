@@ -3,7 +3,6 @@
 import {
   createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -19,7 +18,7 @@ import {
   refreshSession,
   type FieldErrors,
 } from "@/app/_shared/lib/api/endpoints/auth";
-import { hasSessionHint, setSessionHint, toGuest, type Guest } from "../auth-utils";
+import { hasSessionHint, setSessionHint, toGuest, type Guest } from "@/app/_shared/auth/auth-utils";
 
 /*
  * "loading" enquanto a primeira pergunta à API ("quem está logado?") não
@@ -46,7 +45,7 @@ export type NameChangeFailure = { sessionEnded: boolean; errors: FieldErrors };
  * conta quantas vezes a sessão de alguém logado terminou sozinha (o refresh
  * foi recusado); o painel da conta observa esse número para abrir o Entrar.
  */
-type AuthContextValue = {
+export type AuthContextValue = {
   guest: Guest | null;
   status: AuthStatus;
   sessionEndings: number;
@@ -59,7 +58,7 @@ type AuthContextValue = {
 
 const SESSION_LOST = "Não foi possível abrir a sua sessão. Tente de novo.";
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 /*
  * A sessão do site inteiro. Os cookies HttpOnly guardam o login, e o
@@ -194,16 +193,4 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-/*
- * A sessão para qualquer componente. Fora do AuthProvider é erro de
- * montagem, então falha alto em vez de devolver um visitante falso.
- */
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth precisa estar dentro do AuthProvider");
-  }
-  return context;
 }

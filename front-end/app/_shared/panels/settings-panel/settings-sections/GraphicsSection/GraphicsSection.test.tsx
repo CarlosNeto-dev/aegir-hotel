@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_SETTINGS } from "../../settings-utils/settings-options";
+import { DEFAULT_SETTINGS } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 
-vi.mock("../../SettingsProvider/SettingsProvider", () => ({
+vi.mock("@/app/_shared/panels/settings-panel/SettingsProvider/useSettings", () => ({
   useSettings: () => ({ settings: DEFAULT_SETTINGS, update: () => {} }),
 }));
 

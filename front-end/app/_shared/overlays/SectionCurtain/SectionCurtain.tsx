@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gsap } from "../../lib/gsap";
-import { setCurtain } from "../../lib/section-nav";
+import { gsap } from "@/app/_shared/lib/gsap";
+import { setCurtain } from "@/app/_shared/lib/section-nav";
 import styles from "./SectionCurtain.module.scss";
 
 /*

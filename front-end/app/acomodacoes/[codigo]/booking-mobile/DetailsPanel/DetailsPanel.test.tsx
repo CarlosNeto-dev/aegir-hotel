@@ -62,8 +62,8 @@ describe("DetailsPanel", () => {
     expect(panel().hasAttribute("inert")).toBe(false);
     const inside = within(panel());
     expect(inside.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["A suíte", "O que tem", "Percurso"]);
-    expect(inside.getByRole("button", { name: /Tema/ })).toBeTruthy();
-    expect(inside.getByRole("button", { name: "Ajustes" })).toBeTruthy();
+    inside.getByRole("button", { name: /Tema/ });
+    inside.getByRole("button", { name: "Ajustes" });
   });
 
   it("não repete a sinopse", () => {

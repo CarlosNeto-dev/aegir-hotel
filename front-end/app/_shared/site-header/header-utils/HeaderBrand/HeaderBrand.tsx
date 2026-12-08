@@ -1,5 +1,5 @@
-import { BRAND } from "../header-items";
-import SectionLink from "../SectionLink/SectionLink";
+import { BRAND } from "@/app/_shared/site-header/header-utils/header-items";
+import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import styles from "./HeaderBrand.module.scss";
 
 /*

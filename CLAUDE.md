@@ -152,7 +152,7 @@ docker compose down
 - Import alias: `@/` → the `front-end/` root (e.g. `@/app/_shared/…`).
 - Styles: `Foo.module.scss` beside `Foo.tsx`; globals only in `app/_styles/`.
   - The global sheet is `app/_styles/main.scss`, imported once in `app/layout.tsx`
-    (`./_styles/main.scss`).
+    (`@/app/_styles/main.scss`).
   - Next compiles SCSS natively (`sass` package).
   - `next.config.ts` sets `sassOptions.includePaths` to `app/_styles`, so any
     module can `@use "tools/variables" as *;`.

@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import SettingsButton from "@/app/_shared/settings-capsule/SettingsButton/SettingsButton";
 import ThemeToggle from "@/app/_shared/settings-capsule/ThemeToggle/ThemeToggle";
-import SuiteDetailsTabs from "../SuiteDetailsTabs/SuiteDetailsTabs";
+import SuiteDetailsTabs from "@/app/acomodacoes/[codigo]/booking-mobile/SuiteDetailsTabs/SuiteDetailsTabs";
 import styles from "./DetailsPanel.module.scss";
 
 /* A folga entre o fim do título e o topo do painel aberto. */

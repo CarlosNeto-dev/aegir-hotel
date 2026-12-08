@@ -1,10 +1,10 @@
 "use client";
 
-import DemoVideo from "../../settings-controls/DemoVideo/DemoVideo";
-import FontPicker from "../../settings-controls/FontPicker/FontPicker";
-import SettingSwitch from "../../settings-controls/SettingSwitch/SettingSwitch";
-import { useSettings } from "../../SettingsProvider/SettingsProvider";
-import { demoVideo } from "../../settings-utils/settings-options";
+import DemoVideo from "@/app/_shared/panels/settings-panel/settings-controls/DemoVideo/DemoVideo";
+import FontPicker from "@/app/_shared/panels/settings-panel/settings-controls/FontPicker/FontPicker";
+import SettingSwitch from "@/app/_shared/panels/settings-panel/settings-controls/SettingSwitch/SettingSwitch";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
+import { demoVideo } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import styles from "./LettersSection.module.scss";
 
 /*

@@ -16,7 +16,8 @@ const { api } = vi.hoisted(() => ({
 
 vi.mock("@/app/_shared/lib/api/endpoints/auth", () => api);
 
-import AuthProvider, { useAuth } from "./AuthProvider";
+import AuthProvider from "./AuthProvider";
+import { useAuth } from "./useAuth";
 
 const USER = {
   id: "0b6f6f0e-0000-4000-8000-000000000001",

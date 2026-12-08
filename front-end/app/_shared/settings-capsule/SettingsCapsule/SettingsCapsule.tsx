@@ -1,8 +1,8 @@
 "use client";
 
-import { usePanels } from "../../panels/PanelProvider/PanelProvider";
-import SettingsButton from "../SettingsButton/SettingsButton";
-import ThemeToggle from "../ThemeToggle/ThemeToggle";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import SettingsButton from "@/app/_shared/settings-capsule/SettingsButton/SettingsButton";
+import ThemeToggle from "@/app/_shared/settings-capsule/ThemeToggle/ThemeToggle";
 import styles from "./SettingsCapsule.module.scss";
 
 /*

@@ -1,5 +1,5 @@
-import BookingSteps from "../header-utils/BookingSteps/BookingSteps";
-import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
+import BookingSteps from "@/app/_shared/site-header/header-utils/BookingSteps/BookingSteps";
+import HeaderBrand from "@/app/_shared/site-header/header-utils/HeaderBrand/HeaderBrand";
 import styles from "./SiteHeaderBooking.module.scss";
 
 /*

@@ -1,5 +1,5 @@
-import { client } from "../core/client";
-import type { components } from "../core/schema";
+import { client } from "@/app/_shared/lib/api/core/client";
+import type { components } from "@/app/_shared/lib/api/core/schema";
 
 type ApiAppearance = components["schemas"]["Aparencia"];
 

@@ -3,7 +3,7 @@
 import {
   TEXT_SIZE_OPTIONS,
   type TextSizeId,
-} from "../../settings-utils/settings-options";
+} from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import styles from "./TextSizePicker.module.scss";
 
 type TextSizePickerProps = {

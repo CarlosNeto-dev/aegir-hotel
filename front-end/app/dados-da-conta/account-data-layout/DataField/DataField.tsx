@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type Ref } from "react";
+import FieldError from "@/app/_shared/forms/FieldError/FieldError";
+import RevealButton from "@/app/_shared/forms/RevealButton/RevealButton";
 import styles from "./DataField.module.scss";
 
 /*
@@ -30,8 +32,8 @@ type DataFieldProps = {
 
 /*
  * O campo de Dados da conta: as mesmas peças dos formulários da conta (a
- * caixa input-box, o erro form-error com "!" e role="alert", lido junto com
- * o campo pelo aria-describedby), com o rótulo mono do protótipo.
+ * caixa input-box, o "Mostrar" de RevealButton e o erro de FieldError, lido
+ * junto com o campo pelo aria-describedby), com o rótulo em mono.
  */
 export default function DataField({
   id,
@@ -79,27 +81,19 @@ export default function DataField({
         />
 
         {password && revealable && (
-          <button
-            type="button"
+          <RevealButton
             className={styles.reveal}
-            aria-pressed={visible}
-            onClick={() => setVisible((current) => !current)}
-          >
-            Mostrar
-            {label && (
-              <>
-                {" "}
-                <span className={styles.subject}>{label.toLowerCase()}</span>
-              </>
-            )}
-          </button>
+            pressed={visible}
+            onToggle={() => setVisible((current) => !current)}
+            subject={label?.toLowerCase()}
+          />
         )}
       </div>
 
       {error && (
-        <p id={errorId} className={styles.error} role="alert">
+        <FieldError id={errorId} className={styles.error}>
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

@@ -2,7 +2,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import PanelProvider, { usePanels } from "./PanelProvider";
+import PanelProvider from "./PanelProvider";
+import { usePanels } from "./usePanels";
 
 function wrapper({ children }: { children: ReactNode }) {
   return createElement(PanelProvider, null, children);

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
-vi.mock("../core/client", () => ({
+vi.mock("@/app/_shared/lib/api/core/client", () => ({
   client: { GET: get, POST: post },
 }));
 
@@ -133,6 +133,16 @@ describe("fetchBookings", () => {
         ok: false,
         message: "Não foi possível cancelar a reserva. Tente de novo.",
         status,
+      });
+    });
+
+    it("401 depois da renovação é sessão que terminou, como na reserva", async () => {
+      post.mockResolvedValue({ error: { detail: "Não autenticado." }, response: { status: 401 } });
+
+      expect(await cancelBooking(API_BOOKING.id)).toEqual({
+        ok: false,
+        reason: "signedOut",
+        message: "Sua sessão terminou. Entre de novo para cancelar.",
       });
     });
 

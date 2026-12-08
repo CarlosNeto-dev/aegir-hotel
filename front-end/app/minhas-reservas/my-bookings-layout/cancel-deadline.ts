@@ -1,16 +1,14 @@
 import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
-import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
-import { MONTH_NAMES } from "@/app/_shared/lib/dates";
+import { CANCEL_HOURS, CHECK_IN_HOUR, HOTEL_ZONE } from "@/app/_shared/lib/data/hotel-info";
+import { dayParts, MONTH_NAMES } from "@/app/_shared/lib/dates";
 
 /*
  * O prazo de cancelamento, a mesma conta da API (iesp-backend,
- * reservas/domain.py): o check-in é às 15h no fuso do hotel (Europe/Athens)
+ * reservas/domain.py): o check-in é às CHECK_IN_HOUR no fuso do hotel (HOTEL_ZONE)
  * do dia da chegada; o prazo é esse instante menos CANCEL_HOURS horas. A
  * API só aplica o prazo à confirmada (a pendente cancela até começar) e
  * recusa quando agora > prazo (no instante exato ainda pode).
  */
-const HOTEL_ZONE = "Europe/Athens";
-const CHECK_IN_HOUR = 15;
 const HOUR_MS = 60 * 60 * 1000;
 
 const ZONE_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -53,8 +51,8 @@ function athensOffset(at: number): number {
  * ou às 16h de Atenas.
  */
 export function cancelDeadline(checkIn: string): Date {
-  const [year, month, day] = checkIn.split("-").map(Number);
-  const wall = Date.UTC(year, month - 1, day, CHECK_IN_HOUR);
+  const { year, month, date } = dayParts(checkIn);
+  const wall = Date.UTC(year, month - 1, date, CHECK_IN_HOUR);
   const guess = wall - athensOffset(wall);
   const checkInAt = wall - athensOffset(guess);
   return new Date(checkInAt - CANCEL_HOURS * HOUR_MS);
@@ -74,8 +72,7 @@ export function deadlineLabel(deadline: Date): string {
 
 /*
  * A frase embaixo da pílula: o que acontece ao cancelar. Na confirmada, até
- * quando o valor volta (decisão do Neto na revisão do #178, agora com a
- * data); na pendente, que não há o que devolver.
+ * quando o valor volta, com a data; na pendente, que não há o que devolver.
  */
 export function cancelNote(booking: Booking): string {
   if (booking.status !== "CONFIRMADA") return "Ainda não foi paga: não há valor a reembolsar.";

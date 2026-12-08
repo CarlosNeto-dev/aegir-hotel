@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import BookingMain from "./booking-layout/BookingMain/BookingMain";
+import BookingMain from "@/app/acomodacoes/[codigo]/booking-layout/BookingMain/BookingMain";
 import { codeFromAddress } from "@/app/_shared/lib/pages";
 
 type PageProps = {

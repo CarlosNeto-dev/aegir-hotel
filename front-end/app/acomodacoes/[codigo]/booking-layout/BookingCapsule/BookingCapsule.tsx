@@ -1,17 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { usePhoneHeader } from "@/app/_shared/lib/device/usePhoneHeader";
 import { useModalFocus } from "@/app/_shared/lib/dialog/useModalFocus";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { plural } from "@/app/_shared/lib/data/number-words";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 import { holdScroll } from "@/app/_shared/lib/section-nav";
-import { formatStayRange } from "../../booking-utils/booking-dates";
-import { estimateTotal, nextDateStep, pickDate, type Stay } from "../../booking-utils/booking-state";
-import DatePopover, { type DateField } from "../DatePopover/DatePopover";
-import GuestStepper from "../GuestStepper/GuestStepper";
-import SuiteChooser from "../SuiteChooser/SuiteChooser";
+import { formatStayRange } from "@/app/_shared/booking/booking-utils/booking-dates";
+import { estimateTotal, nextDateStep, pickDate, type Stay } from "@/app/_shared/booking/booking-utils/booking-state";
+import DatePopover, { type DateField } from "@/app/_shared/booking/DatePopover/DatePopover";
+import GuestStepper from "@/app/_shared/booking/GuestStepper/GuestStepper";
+import SuiteChooser from "@/app/_shared/booking/SuiteChooser/SuiteChooser";
 import styles from "./BookingCapsule.module.scss";
 
 type BookingCapsuleProps = {
@@ -26,9 +28,6 @@ type BookingCapsuleProps = {
 
 /* O popover aberto: a lista de suítes, o calendário ou nenhum. */
 type Open = "suite" | "dates" | null;
-
-/* A folha do celular fecha sozinha quando a tela passa a mostrar a cápsula inteira. */
-const DESKTOP_QUERY = "(min-width: 880px)";
 
 /*
  * As setas ← → andam entre os campos da cápsula, como numa barra de
@@ -66,6 +65,8 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
   const [open, setOpen] = useState<Open>(null);
   const [step, setStep] = useState<DateField>("checkIn");
   const [sheet, setSheet] = useState(false);
+  const phone = usePhoneHeader();
+  const wasPhone = useRef(phone);
   const fields = useRef<Partial<Record<Exclude<Open, null>, HTMLButtonElement | null>>>({});
   const layer = useRef<HTMLDivElement>(null);
   const popover = useRef<HTMLDivElement>(null);
@@ -99,15 +100,18 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
     if (!sheet) return;
     holdScroll(true);
 
-    const query = window.matchMedia(DESKTOP_QUERY);
-    const closeOnDesktop = (event: MediaQueryListEvent) => event.matches && closeSheet();
-    query.addEventListener("change", closeOnDesktop);
+    return () => holdScroll(false);
+  }, [sheet]);
 
-    return () => {
-      holdScroll(false);
-      query.removeEventListener("change", closeOnDesktop);
-    };
-  }, [sheet, closeSheet]);
+  /*
+   * A folha do celular fecha sozinha quando a tela passa a mostrar a cápsula
+   * inteira: na virada do celular para o computador (o mesmo corte do
+   * header, usePhoneHeader), não a cada desenho.
+   */
+  useEffect(() => {
+    if (wasPhone.current && !phone && sheet) closeSheet();
+    wasPhone.current = phone;
+  }, [sheet, phone, closeSheet]);
 
   /*
    * Na folha, o calendário (ou a lista) abre embaixo do campo e, num celular
@@ -164,7 +168,7 @@ export default function BookingCapsule({ suite, suites, stay, onSuite, onStay, t
           <span className={styles.label}>Sua estadia</span>
           <span className={styles.rate}>
             {estimate
-              ? `${estimate.nights} ${estimate.nights === 1 ? "noite" : "noites"} · ${formatPrice(estimate.total)}`
+              ? `${plural(estimate.nights, "noite", "noites")} · ${formatPrice(estimate.total)}`
               : "Escolha as datas"}
           </span>
         </p>

@@ -1,3 +1,5 @@
+// Relativo de propósito: o next.config.ts importa este arquivo, e o Next carrega
+// a config com um require simples, que não entende o atalho @/.
 import { photoSrc } from "./data/photo-paths";
 
 /*

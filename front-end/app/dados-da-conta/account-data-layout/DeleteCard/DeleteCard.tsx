@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import {
   deleteAccount,
   type DeleteAccountErrors,
@@ -12,17 +12,17 @@ import { useBookings } from "@/app/_shared/lib/api/hooks/useBookings";
 import { tvHomeHref } from "@/app/_shared/lib/device/tv-booking-request";
 import { PAGES, pageLabel } from "@/app/_shared/lib/pages";
 import { curtainTo } from "@/app/_shared/lib/section-nav";
-import { dangerHoldReducer } from "@/app/_shared/hold/danger-hold";
+import { holdReducer } from "@/app/_shared/hold/hold-machine";
 import DangerHoldButton from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
-import DataCard from "../DataCard/DataCard";
-import DataField from "../DataField/DataField";
-import type { CardProps } from "../account-data-utils";
-import { DELETE_LABELS, FAILED_MS, FAREWELL_MS, pendingNotice } from "../delete-hold";
+import DataCard from "@/app/dados-da-conta/account-data-layout/DataCard/DataCard";
+import DataField from "@/app/dados-da-conta/account-data-layout/DataField/DataField";
+import type { CardProps } from "@/app/dados-da-conta/account-data-layout/account-data-utils";
+import { DELETE_LABELS, FAILED_MS, FAREWELL_MS, pendingNotice } from "@/app/dados-da-conta/account-data-layout/delete-hold";
 import styles from "./DeleteCard.module.scss";
 
 /*
- * O que a exclusão faz, nesta ordem e com este texto (#216). Nada de
+ * O que a exclusão faz, nesta ordem e com este texto. Nada de
  * "apagamos seus dados": o hotel mantém o nome, o e-mail e o histórico.
  */
 const FACTS = [
@@ -67,7 +67,7 @@ function DeleteForm({ tv, onCancel, onLock }: DeleteFormProps) {
   const { data } = useBookings();
   const passwordRef = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
-  const [state, dispatch] = useReducer(dangerHoldReducer, "idle");
+  const [state, dispatch] = useReducer(holdReducer, "idle");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<DeleteAccountErrors>({});
   const [blocked, setBlocked] = useState(false);

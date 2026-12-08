@@ -16,10 +16,10 @@ const { auth, panels, device, router } = vi.hoisted(() => ({
   router: { push: vi.fn() },
 }));
 
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => auth,
 }));
-vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => panels,
 }));
 vi.mock("@/app/_shared/lib/device/useTvMode", () => ({
@@ -42,7 +42,7 @@ vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({
 vi.mock("@/app/_shared/lib/api/hooks/useBookings", () => ({ useBookings: () => ({ data: [] }) }));
 
 import { deleteAccount } from "@/app/_shared/lib/api/endpoints/auth";
-import { HOLD_MS } from "../delete-hold";
+import { HOLD_MS } from "@/app/dados-da-conta/account-data-layout/delete-hold";
 import AccountDataMain from "./AccountDataMain";
 
 const ANA = { name: "Ana Lima", email: "ana@exemplo.com", createdAt: "2025-03-10T12:00:00Z" };
@@ -105,8 +105,8 @@ describe("AccountDataMain sem login", () => {
     auth.guest = null;
     render(<AccountDataMain />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Dados da conta" })).toBeTruthy();
-    expect(screen.getByText("Entre para ver e alterar os seus dados.")).toBeTruthy();
+    screen.getByRole("heading", { level: 1, name: "Dados da conta" });
+    screen.getByText("Entre para ver e alterar os seus dados.");
     expect(screen.queryByRole("list", { name: "Seus dados" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
@@ -130,8 +130,8 @@ describe("AccountDataMain logado", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(headings).toEqual(["01 · Nome", "02 · E-mail", "03 · Senha", "04 · Excluir conta"]);
     expect(toggle("Excluir a conta").closest("li")?.getAttribute("data-tone")).toBe("danger");
-    expect(screen.getByTestId("avatar")).toBeTruthy();
-    expect(screen.getByText("Hóspede desde março de 2025")).toBeTruthy();
+    screen.getByTestId("avatar");
+    screen.getByText("Hóspede desde março de 2025");
   });
 
   it("sem uma data de cadastro que se leia, a linha some", () => {
@@ -330,7 +330,7 @@ describe("AccountDataMain na TV", () => {
       expect(hint.hasAttribute("data-hidden")).toBe(false);
 
       fireEvent.click(toggle("Alterar o nome"));
-      expect(screen.getByText("fechar sem salvar")).toBeTruthy();
+      screen.getByText("fechar sem salvar");
     } finally {
       vi.useRealTimers();
     }

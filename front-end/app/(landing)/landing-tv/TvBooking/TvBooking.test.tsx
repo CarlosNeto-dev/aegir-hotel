@@ -20,18 +20,18 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => true }));
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => mocks.auth,
 }));
-vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => ({ layer: null, openAccountView: mocks.openAccountView }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/app/_shared/lib/api/endpoints/bookings", () => ({ createBooking: mocks.createBooking }));
-vi.mock("@/app/acomodacoes/[codigo]/booking-layout/BookingStage/BookingStage", () => ({
+vi.mock("@/app/_shared/booking/BookingStage/BookingStage", () => ({
   default: () => <div data-stage="" />,
 }));
-vi.mock("@/app/acomodacoes/[codigo]/booking-layout/SuiteDrawers/SuiteDrawers", () => ({
+vi.mock("@/app/_shared/booking/SuiteDrawers/SuiteDrawers", () => ({
   default: () => <div data-drawers="" />,
 }));
 
@@ -108,7 +108,7 @@ describe("TvBooking", () => {
     const panel = screen.getByRole("region", { name: "Sua reserva" });
     const pill = screen.getByRole("button", { name: /Segure OK para reservar/ });
 
-    expect(within(panel).getByText("3 noites · 2 hóspedes")).toBeTruthy();
+    within(panel).getByText("3 noites · 2 hóspedes");
     expect(panel.contains(pill)).toBe(false);
   });
 

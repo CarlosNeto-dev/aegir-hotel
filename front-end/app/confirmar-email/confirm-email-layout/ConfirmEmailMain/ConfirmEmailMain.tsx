@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import { confirmEmailChange } from "@/app/_shared/lib/api/endpoints/auth";
 import { PAGES } from "@/app/_shared/lib/pages";
-import { readRecoveryToken } from "@/app/redefinir-senha/reset-password-layout/reset-password-utils";
+import { forgetLinkToken } from "@/app/_shared/lib/link-token";
+import { useLinkToken } from "@/app/_shared/lib/useLinkToken";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import styles from "./ConfirmEmailMain.module.scss";
 
@@ -18,6 +19,9 @@ type ViewState =
   | { step: "ask"; error: string | null }
   | { step: "done" }
   | { step: "final"; error: string; hint: string };
+
+/* Onde o token do link fica na aba, para um reload não perdê-lo. */
+const TOKEN_KEY = "aegir:email-token";
 
 const TEXT = {
   eyebrow: "Aegir · Milos",
@@ -43,39 +47,22 @@ const TEXT = {
  * uma prévia do link numa conversa não confirmar por engano.
  *
  * O token vem no fragmento (#), que o navegador não manda ao servidor; ele
- * é lido uma vez e sai da barra de endereço (a mesma leitura de
- * /redefinir-senha). Confirmado, o syncSession renova a sessão deste
+ * é lido uma vez e sai da barra de endereço, guardado na aba para um reload
+ * (useLinkToken, a mesma leitura de /redefinir-senha). Confirmado, o syncSession renova a sessão deste
  * aparelho, se houver uma, para o site mostrar o e-mail novo.
  */
 export default function ConfirmEmailMain() {
   const { syncSession } = useAuth();
-  const [token, setToken] = useState<string | null>(null);
+  const token = useLinkToken(TOKEN_KEY);
   const [view, setView] = useState<ViewState>({ step: "ask", error: null });
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const feedbackRef = useRef<HTMLParagraphElement>(null);
   const firstView = useRef(view);
-  /* undefined = o link ainda não foi lido; null = foi lido e não tinha token. */
-  const linkTokenRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    // No Strict Mode (dev) o React roda este efeito duas vezes, e a primeira
-    // apaga o #token da URL: a segunda reaproveita o que já foi lido.
-    if (linkTokenRef.current === undefined) {
-      linkTokenRef.current = readRecoveryToken(window.location.hash);
-      if (window.location.hash) {
-        window.history.replaceState(
-          window.history.state,
-          "",
-          `${window.location.pathname}${window.location.search}`,
-        );
-      }
-    }
-
-    const linkToken = linkTokenRef.current;
-    setToken(linkToken);
-    if (!linkToken) setView({ step: "final", error: TEXT.incomplete, hint: TEXT.incompleteHint });
-  }, []);
+    if (token === null) setView({ step: "final", error: TEXT.incomplete, hint: TEXT.incompleteHint });
+  }, [token]);
 
   useEffect(() => {
     if (view === firstView.current) return;
@@ -90,9 +77,11 @@ export default function ConfirmEmailMain() {
     try {
       const result = await confirmEmailChange(token);
       if (result.ok) {
+        forgetLinkToken(TOKEN_KEY);
         setView({ step: "done" });
         void syncSession();
       } else if (result.reason === "invalid") {
+        forgetLinkToken(TOKEN_KEY);
         setView({ step: "final", error: TEXT.invalid, hint: TEXT.invalidHint });
       } else if (result.reason === "taken") {
         setView({ step: "final", error: result.message, hint: TEXT.takenHint });

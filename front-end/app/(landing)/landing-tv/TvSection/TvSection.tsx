@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import TvArc from "../TvArc/TvArc";
-import type { TvChapter } from "../tv-chapters";
-import { watchScrollEdges } from "../tv-scroll";
+import TvArc from "@/app/(landing)/landing-tv/TvArc/TvArc";
+import type { TvChapter } from "@/app/(landing)/landing-tv/tv-chapters";
+import { watchScrollEdges } from "@/app/(landing)/landing-tv/tv-scroll";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 import styles from "./TvSection.module.scss";
 
 type TvSectionProps = {
@@ -117,7 +118,7 @@ export default function TvSection({ chapter, number, index, onChoose, action }: 
       </div>
 
       <p className={styles.counter} aria-hidden="true">
-        {String(number).padStart(2, "0")} · {chapter.label} · {index + 1} de {chapter.items.length}
+        {twoDigits(number)} · {chapter.label} · {index + 1} de {chapter.items.length}
       </p>
 
       <div className={styles.strip}>

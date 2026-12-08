@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { demoVideo } from "../../settings-utils/settings-options";
-import DemoVideo from "../DemoVideo/DemoVideo";
+import { demoVideo } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
+import DemoVideo from "@/app/_shared/panels/settings-panel/settings-controls/DemoVideo/DemoVideo";
 import styles from "./ShapePicker.module.scss";
 
 type ShapeOption<Id extends string> = { id: Id; label: string };

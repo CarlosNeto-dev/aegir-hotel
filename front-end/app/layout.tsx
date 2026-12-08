@@ -10,22 +10,24 @@ import {
   Playfair_Display,
 } from "next/font/google";
 import type { ReactNode } from "react";
-import AuthProvider from "./_shared/auth/AuthProvider/AuthProvider";
-import { tvScript } from "./_shared/lib/device/tv-script";
-import CustomCursor from "./_shared/overlays/CustomCursor/CustomCursor";
-import SectionCurtain from "./_shared/overlays/SectionCurtain/SectionCurtain";
-import { loaderNoScript } from "./_shared/overlays/SiteLoader/site-loader-script";
-import TouchEffect from "./_shared/overlays/TouchEffect/TouchEffect";
-import AccountPanel from "./_shared/panels/account-panel/AccountPanel/AccountPanel";
-import PanelProvider from "./_shared/panels/PanelProvider/PanelProvider";
-import SettingsPanel from "./_shared/panels/settings-panel/SettingsPanel/SettingsPanel";
-import SettingsProvider from "./_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
-import { settingsScript } from "./_shared/panels/settings-panel/settings-utils/settings-script";
-import SettingsCapsule from "./_shared/settings-capsule/SettingsCapsule/SettingsCapsule";
-import SmoothScrollProvider from "./_shared/smooth-scroll/SmoothScrollProvider/SmoothScrollProvider";
-import ActiveSectionProvider from "./_shared/site-header/header-hooks/ActiveSectionProvider";
-import SiteHeaderLayout from "./_shared/site-header/SiteHeaderLayout/SiteHeaderLayout";
-import "./_styles/main.scss";
+import AuthProvider from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import CatalogProvider from "@/app/_shared/catalog/CatalogProvider/CatalogProvider";
+import { tvScript } from "@/app/_shared/lib/device/tv-script";
+import { PAGES } from "@/app/_shared/lib/pages";
+import CustomCursor from "@/app/_shared/overlays/CustomCursor/CustomCursor";
+import SectionCurtain from "@/app/_shared/overlays/SectionCurtain/SectionCurtain";
+import { loaderNoScript } from "@/app/_shared/overlays/SiteLoader/site-loader-script";
+import TouchEffect from "@/app/_shared/overlays/TouchEffect/TouchEffect";
+import AccountPanel from "@/app/_shared/panels/account-panel/AccountPanel/AccountPanel";
+import PanelProvider from "@/app/_shared/panels/PanelProvider/PanelProvider";
+import SettingsPanel from "@/app/_shared/panels/settings-panel/SettingsPanel/SettingsPanel";
+import SettingsProvider from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
+import { settingsScript } from "@/app/_shared/panels/settings-panel/settings-utils/settings-script";
+import SettingsCapsule from "@/app/_shared/settings-capsule/SettingsCapsule/SettingsCapsule";
+import SmoothScrollProvider from "@/app/_shared/smooth-scroll/SmoothScrollProvider/SmoothScrollProvider";
+import ActiveSectionProvider from "@/app/_shared/site-header/ActiveSectionProvider/ActiveSectionProvider";
+import SiteHeaderLayout from "@/app/_shared/site-header/SiteHeaderLayout/SiteHeaderLayout";
+import "@/app/_styles/main.scss";
 
 /*
  * As fontes padrão, servidas pelo next/font como variáveis CSS (--font-*-web),
@@ -169,14 +171,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <PanelProvider>
               <SmoothScrollProvider>
                 <ActiveSectionProvider>
-                  <SiteHeaderLayout />
-                  {children}
-                  <SettingsCapsule />
-                  <SettingsPanel />
-                  <AccountPanel />
-                  <SectionCurtain />
-                  <CustomCursor />
-                  <TouchEffect />
+                  {/* O catálogo das páginas da reserva, uma busca para a página e o header. */}
+                  <CatalogProvider onlyUnder={PAGES.accommodations}>
+                    <SiteHeaderLayout />
+                    {children}
+                    <SettingsCapsule />
+                    <SettingsPanel />
+                    <AccountPanel />
+                    <SectionCurtain />
+                    <CustomCursor />
+                    <TouchEffect />
+                  </CatalogProvider>
                 </ActiveSectionProvider>
               </SmoothScrollProvider>
             </PanelProvider>

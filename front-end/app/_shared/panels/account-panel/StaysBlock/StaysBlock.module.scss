@@ -2,9 +2,9 @@
 @use "tools/mixins" as *;
 
 /*
- * O bloco largo do painel. O texto fica logo abaixo do rótulo (sem vazio
- * no meio, a queixa do Neto com os cards antigos) e a pilha de fotos à
- * direita. Só o relógio, abaixo, estica.
+ * O bloco largo do painel. O texto fica logo abaixo do rótulo (sem um
+ * vazio no meio do cartão) e a pilha de fotos à direita. Só o relógio,
+ * abaixo, estica.
  */
 .root {
   display: flex;

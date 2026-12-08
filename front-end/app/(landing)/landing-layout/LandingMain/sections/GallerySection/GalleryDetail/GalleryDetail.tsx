@@ -13,8 +13,9 @@ import {
   IconChevronRight,
   IconClose,
 } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
-import GalleryPaper from "../GalleryPaper/GalleryPaper";
+import GalleryPaper from "@/app/(landing)/landing-layout/LandingMain/sections/GallerySection/GalleryPaper/GalleryPaper";
 import styles from "./GalleryDetail.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 /* Quem representa a foto na página agora: a cópia na mesa ou na grade. */
 export type DetailSource = {
@@ -53,11 +54,6 @@ const TEXT = {
   prev: "Anterior",
   next: "Próxima",
 } as const;
-
-/* Dois dígitos no contador ("07 / 30"). */
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
 
 /* O centro e a largura da cópia na tela, com a rotação que ela tem. */
 function rectOf(source: DetailSource) {
@@ -322,7 +318,7 @@ export default function GalleryDetail({ index, getSource, onAway, onStep, onClos
         <div ref={panelRef} className={styles.panel}>
           <div className={styles.bar}>
             <span className={styles.count}>
-              {pad(at + 1)} / {pad(COUNT)}
+              {twoDigits(at + 1)} / {twoDigits(COUNT)}
             </span>
             <button ref={backRef} type="button" className={styles.back} onClick={onClose}>
               <IconClose />

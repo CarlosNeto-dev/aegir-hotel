@@ -65,7 +65,7 @@ describe("DataCard", () => {
     const toggle = screen.getByRole("button", { name: "Fechar" });
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Ana Lima").closest("[aria-hidden='true']")).not.toBeNull();
-    expect(screen.getByRole("textbox", { name: "Rascunho" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Rascunho" });
   });
 
   it("sem transição (menos movimento), fechar tira o formulário na hora", () => {
@@ -83,7 +83,7 @@ describe("DataCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Alterar o nome" }));
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
 
-    expect(screen.getByLabelText("Rascunho")).toBeTruthy();
+    screen.getByLabelText("Rascunho");
     expect(body().hasAttribute("inert")).toBe(true);
     expect(body().getAttribute("aria-hidden")).toBe("true");
     expect(screen.queryByRole("textbox", { name: "Rascunho" })).toBeNull();
@@ -103,7 +103,7 @@ describe("DataCard", () => {
     act(() => {
       vi.advanceTimersByTime(400);
     });
-    expect(screen.getByLabelText("Rascunho")).toBeTruthy();
+    screen.getByLabelText("Rascunho");
 
     act(() => {
       vi.advanceTimersByTime(300);
@@ -143,7 +143,7 @@ describe("DataCard", () => {
     await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
     expect(body().hasAttribute("data-expanded")).toBe(true);
-    expect(screen.getByRole("textbox", { name: "Rascunho" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Rascunho" });
   });
 
   it("um cartão de ação diz a própria ação (Excluir) e marca o tom de erro", () => {
@@ -167,7 +167,7 @@ describe("DataCard", () => {
       </ul>,
     );
 
-    expect(screen.getByRole("button", { name: "Excluir a conta" })).toBeTruthy();
+    screen.getByRole("button", { name: "Excluir a conta" });
     expect(screen.getByRole("listitem").getAttribute("data-tone")).toBe("danger");
   });
 });

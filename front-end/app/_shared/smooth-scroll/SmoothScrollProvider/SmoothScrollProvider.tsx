@@ -2,12 +2,12 @@
 
 import Lenis from "lenis";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useMediaQuery } from "../../lib/device/useMediaQuery";
-import { gsap, ScrollTrigger } from "../../lib/gsap";
-import { isHeld, setLenis } from "../../lib/section-nav";
-import { usePanels } from "../../panels/PanelProvider/PanelProvider";
-import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
-import { startKeyboardScroll } from "../keyboard-scroll";
+import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
+import { gsap, ScrollTrigger } from "@/app/_shared/lib/gsap";
+import { isHeld, setLenis } from "@/app/_shared/lib/section-nav";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
+import { startKeyboardScroll } from "@/app/_shared/smooth-scroll/keyboard-scroll";
 
 /* Com menos movimento pedido, ou sem mouse (hover: none), fica a rolagem do navegador. */
 const NO_SMOOTH_QUERY = "(prefers-reduced-motion: reduce), (hover: none)";

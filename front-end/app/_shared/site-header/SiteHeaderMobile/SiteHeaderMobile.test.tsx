@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NAV_ITEMS } from "../header-utils/header-items";
+import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 
 const { route, push, nav } = vi.hoisted(() => ({
   route: { pathname: "/" },
@@ -35,9 +35,9 @@ vi.mock("@/app/_shared/overlays/CurtainLink/CurtainLink", () => ({
 }));
 
 /* A marca não é o assunto aqui. */
-vi.mock("../header-utils/HeaderBrand/HeaderBrand", () => ({ default: () => null }));
+vi.mock("@/app/_shared/site-header/header-utils/HeaderBrand/HeaderBrand", () => ({ default: () => null }));
 
-import PanelProvider from "../../panels/PanelProvider/PanelProvider";
+import PanelProvider from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import SiteHeaderMobile from "./SiteHeaderMobile";
 
 const FIRST = NAV_ITEMS[0];
@@ -92,6 +92,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   document.documentElement.style.overflow = "";
+  delete (Element.prototype as Partial<Element>).setPointerCapture;
 });
 
 describe("SiteHeaderMobile", () => {

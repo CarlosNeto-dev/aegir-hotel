@@ -1,9 +1,9 @@
 "use client";
 
-import { initials, type Guest } from "../auth-utils";
-import { iconFamily } from "../profile-catalog";
-import ProfileIcon from "../ProfileIcon/ProfileIcon";
-import { useGuestProfile } from "../useGuestProfile";
+import { initials, type Guest } from "@/app/_shared/auth/auth-utils";
+import { iconFamily } from "@/app/_shared/auth/profile-catalog";
+import ProfileIcon from "@/app/_shared/auth/ProfileIcon/ProfileIcon";
+import { useGuestProfile } from "@/app/_shared/auth/useGuestProfile";
 import styles from "./GuestAvatar.module.scss";
 
 type GuestAvatarProps = {

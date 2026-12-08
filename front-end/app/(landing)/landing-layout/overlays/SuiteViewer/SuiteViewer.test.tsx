@@ -18,7 +18,7 @@ import SuiteViewer from "./SuiteViewer";
  */
 const fakeMatchMedia = vi.hoisted(() => {
   const fake = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} });
-  window.matchMedia = fake as unknown as typeof window.matchMedia;
+  vi.stubGlobal("matchMedia", fake);
   return fake;
 });
 

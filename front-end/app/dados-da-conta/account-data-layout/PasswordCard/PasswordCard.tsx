@@ -2,13 +2,13 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { changePassword, type PasswordChangeErrors } from "@/app/_shared/lib/api/endpoints/auth";
-import { checkPassword } from "@/app/_shared/panels/account-panel/account-utils/account-rules";
-import { successDelay, type FeedbackPhase } from "@/app/_shared/panels/account-panel/account-utils/form-feedback";
-import CardActions from "../CardActions/CardActions";
-import DataCard from "../DataCard/DataCard";
-import DataField from "../DataField/DataField";
-import type { CardProps } from "../account-data-utils";
-import PasswordRules from "../PasswordRules/PasswordRules";
+import { checkPassword } from "@/app/_shared/forms/account-rules";
+import { successDelay, type FeedbackPhase } from "@/app/_shared/forms/form-feedback";
+import CardActions from "@/app/dados-da-conta/account-data-layout/CardActions/CardActions";
+import DataCard from "@/app/dados-da-conta/account-data-layout/DataCard/DataCard";
+import DataField from "@/app/dados-da-conta/account-data-layout/DataField/DataField";
+import type { CardProps } from "@/app/dados-da-conta/account-data-layout/account-data-utils";
+import PasswordRules from "@/app/dados-da-conta/account-data-layout/PasswordRules/PasswordRules";
 import styles from "./PasswordCard.module.scss";
 
 type PasswordFormProps = {

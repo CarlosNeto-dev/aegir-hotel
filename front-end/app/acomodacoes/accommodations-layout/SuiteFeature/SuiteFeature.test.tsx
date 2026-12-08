@@ -98,7 +98,7 @@ describe("SuiteFeature", () => {
       rerender(<SuiteFeature suites={SUITES} active={active} />);
       const named = container.querySelectorAll("#suite-feature-name");
       expect(named).toHaveLength(1);
-      expect(screen.getByRole("region", { name })).toBeTruthy();
+      screen.getByRole("region", { name });
     }
   });
 

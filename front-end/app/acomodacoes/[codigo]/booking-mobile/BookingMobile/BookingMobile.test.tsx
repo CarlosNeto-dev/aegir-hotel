@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PanelProvider from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import type { AccommodationType } from "@/app/_shared/lib/api/endpoints/accommodations";
 import { withDetails } from "@/app/_shared/lib/data/suite-details";
-import type { BookingView } from "../../booking-utils/booking-view";
+import type { BookingView } from "@/app/_shared/booking/booking-utils/booking-view";
 import BookingMobile from "./BookingMobile";
 
 /* jsdom não tem matchMedia, e o GSAP o lê ao ser importado: o falso entra antes do import e de novo a cada teste. */
 const fakeMatchMedia = vi.hoisted(() => {
   const fake = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} });
-  globalThis.matchMedia = fake as unknown as typeof matchMedia;
+  vi.stubGlobal("matchMedia", fake);
   return fake;
 });
 
@@ -112,6 +112,6 @@ describe("BookingMobile", () => {
   it("a página do celular se marca para o CSS do Tema e dos Ajustes", () => {
     const { container } = render(<BookingMobile {...view()} />);
 
-    expect(container.querySelector("[data-booking-mobile]")).toBeTruthy();
+    expect(container.querySelector("[data-booking-mobile]")).not.toBeNull();
   });
 });

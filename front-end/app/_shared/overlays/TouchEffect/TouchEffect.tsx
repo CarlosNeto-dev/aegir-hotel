@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
 import styles from "./TouchEffect.module.scss";
 
 /* Quanto tempo a marca de um toque fica na página antes de ser removida. */

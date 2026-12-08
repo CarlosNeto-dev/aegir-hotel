@@ -2,8 +2,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Preferences } from "@/app/_shared/lib/api/endpoints/preferences";
-import { deviceChoices } from "../settings-utils/account-settings";
-import { DEFAULT_SETTINGS, type Settings } from "../settings-utils/settings-options";
+import { deviceChoices } from "@/app/_shared/panels/settings-panel/settings-utils/account-settings";
+import { DEFAULT_SETTINGS, type Settings } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 
 const { auth, fetchPreferences, changePreferences } = vi.hoisted(() => ({
   auth: { guest: null as { email: string } | null },
@@ -11,7 +11,7 @@ const { auth, fetchPreferences, changePreferences } = vi.hoisted(() => ({
   changePreferences: vi.fn(),
 }));
 
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => auth,
 }));
 

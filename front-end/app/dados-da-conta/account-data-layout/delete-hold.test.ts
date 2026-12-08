@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DELETE_LABELS, pendingNotice } from "./delete-hold";
-
-describe("DELETE_LABELS", () => {
-  it("fala de excluir a conta, sem volta", () => {
-    expect(DELETE_LABELS.verb).toBe("excluir");
-    expect(DELETE_LABELS.keeps).toBe("Soltar antes não exclui.");
-    expect(DELETE_LABELS.done).toBe("Conta excluída");
-  });
-});
+import { pendingNotice } from "./delete-hold";
 
 describe("pendingNotice", () => {
   it("sem reservas não pagas, nada a dizer", () => {

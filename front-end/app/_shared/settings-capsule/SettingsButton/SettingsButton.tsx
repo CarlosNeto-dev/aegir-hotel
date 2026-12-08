@@ -1,8 +1,8 @@
 "use client";
 
-import { usePanels } from "../../panels/PanelProvider/PanelProvider";
-import { ACTIONS } from "../../site-header/header-utils/header-items";
-import { IconSettings } from "../../site-header/header-utils/HeaderIcons/HeaderIcons";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { ACTIONS } from "@/app/_shared/site-header/header-utils/header-items";
+import { IconSettings } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
 import styles from "./SettingsButton.module.scss";
 
 /* Abre e fecha o painel de Ajustes. O aria-expanded diz se ele está aberto. */

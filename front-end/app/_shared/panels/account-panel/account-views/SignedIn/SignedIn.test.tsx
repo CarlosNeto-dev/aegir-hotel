@@ -19,11 +19,11 @@ vi.mock("@/app/_shared/lib/api/endpoints/appearance", () => api);
 
 const { close, push } = vi.hoisted(() => ({ close: vi.fn(), push: vi.fn() }));
 
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => ({ guest: GUEST }),
 }));
 
-vi.mock("../../../PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => ({ close, layer: "account" }),
 }));
 
@@ -58,7 +58,7 @@ vi.mock("@/app/_shared/lib/api/hooks/useRecentBookings", () => ({
 }));
 
 /* O relógio tem os próprios testes; aqui basta saber onde ele está. */
-vi.mock("../../MilosClock/MilosClock", () => ({
+vi.mock("@/app/_shared/panels/account-panel/MilosClock/MilosClock", () => ({
   default: () => createElement("div", { "data-testid": "milos-clock" }),
 }));
 
@@ -123,12 +123,12 @@ describe("SignedIn", () => {
   it("mostra o nome e os blocos, sem resumo inventado", () => {
     expect(screen.getAllByText("Ana Souza").length).toBeGreaterThan(0);
     for (const label of ["Minhas reservas", "Dados da conta", "Sair"]) {
-      expect(screen.getByText(label)).toBeTruthy();
+      screen.getByText(label);
     }
-    // O PIX mora em cada reserva pendente (#170): não há bloco de Pagamentos.
+    // O PIX mora em cada reserva pendente: não há bloco de Pagamentos.
     expect(screen.queryByText("Pagamentos")).toBeNull();
     expect(screen.queryByText(/próxima|passada|pagos?/)).toBeNull();
-    expect(screen.getByTestId("milos-clock")).toBeTruthy();
+    screen.getByTestId("milos-clock");
   });
 
   it("pede as reservas recentes só com o painel da conta aberto", () => {
@@ -136,7 +136,7 @@ describe("SignedIn", () => {
   });
 
   it("Dados da conta resume o que a página tem hoje, sem expor o e-mail", () => {
-    expect(screen.getByText("Nome, e-mail, senha")).toBeTruthy();
+    screen.getByText("Nome, e-mail, senha");
     expect(screen.getAllByText("Ana Souza")).toHaveLength(1);
     expect(screen.queryByText(/ana@email\.com/)).toBeNull();
   });
@@ -173,7 +173,7 @@ describe("SignedIn", () => {
     await renderWithRecent({ bookings: list, more: false });
 
     const block = screen.getByRole("button", { name: /^Minhas reservas: 5 reservas/ });
-    expect(screen.getByText("A última: Suíte Falésia")).toBeTruthy();
+    screen.getByText("A última: Suíte Falésia");
     expect(block.querySelectorAll("img")).toHaveLength(3);
 
     fireEvent.click(block);
@@ -186,8 +186,8 @@ describe("SignedIn", () => {
     await renderWithRecent({ bookings: list, more: false });
 
     expect(screen.queryByText(/A última/)).toBeNull();
-    expect(screen.getByText("Suíte Falésia e Villa Enseada")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Minhas reservas: 2 reservas, em Suíte Falésia e Villa Enseada$/ })).toBeTruthy();
+    screen.getByText("Suíte Falésia e Villa Enseada");
+    screen.getByRole("button", { name: /^Minhas reservas: 2 reservas, em Suíte Falésia e Villa Enseada$/ });
   });
 
   it("sem reservas convida para a primeira e leva às acomodações", async () => {
@@ -204,7 +204,7 @@ describe("SignedIn", () => {
   it("a foto de perfil abre a escolha no lugar dos blocos, do relógio e do Sair", () => {
     openAvatarPicker();
 
-    expect(screen.getByRole("heading", { name: "Trocar foto de perfil" })).toBeTruthy();
+    screen.getByRole("heading", { name: "Trocar foto de perfil" });
     expect(screen.queryByText("Minhas reservas")).toBeNull();
     expect(screen.queryByTestId("milos-clock")).toBeNull();
     expect(screen.queryByText("Sair")).toBeNull();
@@ -242,7 +242,7 @@ describe("SignedIn", () => {
     fireEvent.keyDown(screen.getByRole("radio", { name: "Lua" }), { key: "Escape" });
 
     expect(screen.queryByRole("heading", { name: "Trocar foto de perfil" })).toBeNull();
-    expect(screen.getByText("Minhas reservas")).toBeTruthy();
+    screen.getByText("Minhas reservas");
     expect(panelEsc).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Trocar foto de perfil" }));
     document.removeEventListener("keydown", panelEsc);
@@ -283,7 +283,7 @@ describe("a frase do perfil", () => {
     fireEvent.keyDown(input, { key: "Escape" });
 
     expect(api.changeAppearance).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Escrever uma frase no perfil" })).toBeTruthy();
+    screen.getByRole("button", { name: "Escrever uma frase no perfil" });
     expect(panelEsc).not.toHaveBeenCalled();
     document.removeEventListener("keydown", panelEsc);
   });
@@ -297,7 +297,7 @@ describe("a frase do perfil", () => {
       fireEvent.submit(input.form as HTMLFormElement);
     });
 
-    expect(screen.getByRole("button", { name: "Escrever uma frase no perfil" })).toBeTruthy();
+    screen.getByRole("button", { name: "Escrever uma frase no perfil" });
     expect(screen.getByRole("alert").textContent).toBe("Não deu para salvar a frase. Tente de novo.");
   });
 });

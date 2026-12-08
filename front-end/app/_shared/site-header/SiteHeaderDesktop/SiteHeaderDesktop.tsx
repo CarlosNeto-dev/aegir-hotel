@@ -1,7 +1,7 @@
-import AccountTabs from "../header-utils/AccountTabs/AccountTabs";
-import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
-import HeaderCta from "../header-utils/HeaderCta/HeaderCta";
-import HeaderNavList from "../header-utils/HeaderNavList/HeaderNavList";
+import AccountTabs from "@/app/_shared/site-header/header-utils/AccountTabs/AccountTabs";
+import HeaderBrand from "@/app/_shared/site-header/header-utils/HeaderBrand/HeaderBrand";
+import HeaderCta from "@/app/_shared/site-header/header-utils/HeaderCta/HeaderCta";
+import HeaderNavList from "@/app/_shared/site-header/header-utils/HeaderNavList/HeaderNavList";
 import styles from "./SiteHeaderDesktop.module.scss";
 
 type SiteHeaderDesktopProps = {

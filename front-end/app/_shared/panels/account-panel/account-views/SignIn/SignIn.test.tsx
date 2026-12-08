@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /* Só o login da sessão é falso: o resto do formulário roda de verdade. */
 const { signIn } = vi.hoisted(() => ({ signIn: vi.fn() }));
 
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => ({ signIn }),
 }));
 

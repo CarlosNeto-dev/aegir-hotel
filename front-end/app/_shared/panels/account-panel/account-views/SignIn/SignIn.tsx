@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import AccountField from "../../AccountField/AccountField";
-import AccountPerks from "../../AccountPerks/AccountPerks";
-import FeedbackButton from "../../FeedbackButton/FeedbackButton";
-import { SIGN_IN_FIELDS } from "../../account-utils/account-fields";
-import { checkEmail } from "../../account-utils/account-rules";
-import type { AccountView } from "../../account-utils/account-views";
-import { FEEDBACK, successDelay, type FeedbackPhase } from "../../account-utils/form-feedback";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
+import AccountField from "@/app/_shared/forms/AccountField/AccountField";
+import AccountPerks from "@/app/_shared/panels/account-panel/AccountPerks/AccountPerks";
+import FeedbackButton from "@/app/_shared/forms/FeedbackButton/FeedbackButton";
+import { SIGN_IN_FIELDS } from "@/app/_shared/panels/account-panel/account-utils/account-fields";
+import { checkEmail } from "@/app/_shared/forms/account-rules";
+import type { AccountView } from "@/app/_shared/panels/account-panel/account-utils/account-views";
+import { FEEDBACK, successDelay, type FeedbackPhase } from "@/app/_shared/forms/form-feedback";
 import styles from "./SignIn.module.scss";
 
 /*
@@ -59,10 +59,15 @@ function localErrors(email: string, password: string): SignInErrors {
   return found;
 }
 
+/* O primeiro campo marcado: é ele que recebe o foco e desliza. */
+function firstMarked(errors: SignInErrors): SignInField | undefined {
+  return SIGN_IN_FIELDS.find(({ name }) => errors.both || errors[name])?.name;
+}
+
 /* Depois de um envio recusado, o foco vai para o primeiro campo marcado. */
 function focusFirstError(form: HTMLFormElement, errors: SignInErrors): void {
-  const field = SIGN_IN_FIELDS.find(({ name }) => errors.both || errors[name as SignInField]);
-  const input = field && form.elements.namedItem(field.name);
+  const name = firstMarked(errors);
+  const input = name && form.elements.namedItem(name);
   if (input instanceof HTMLInputElement) input.focus();
 }
 
@@ -79,7 +84,7 @@ export default function SignIn({ onNavigate, onHold, initialEmail }: ViewProps) 
   const doneTimer = useRef(0);
   const waiting = phase === "busy" || phase === "success";
   const hasErrors = Boolean(errors.email || errors.password || errors.form || errors.both);
-  const firstMarked = SIGN_IN_FIELDS.find(({ name }) => errors.both || errors[name as SignInField])?.name;
+  const marked = firstMarked(errors);
 
   useEffect(() => () => window.clearTimeout(doneTimer.current), []);
 
@@ -144,20 +149,17 @@ export default function SignIn({ onNavigate, onHold, initialEmail }: ViewProps) 
   return (
     <div className={styles.root}>
       <form className={styles.form} noValidate onSubmit={handleSubmit}>
-        {SIGN_IN_FIELDS.map((field) => {
-          const name = field.name as SignInField;
-          return (
-            <AccountField
-              key={field.name}
-              {...field}
-              defaultValue={name === "email" ? initialEmail : undefined}
-              error={errors[name]}
-              invalid={errors.both}
-              nudge={name === firstMarked ? attempt : 0}
-              onInput={() => handleInput(name)}
-            />
-          );
-        })}
+        {SIGN_IN_FIELDS.map((field) => (
+          <AccountField
+            key={field.name}
+            {...field}
+            defaultValue={field.name === "email" ? initialEmail : undefined}
+            error={errors[field.name]}
+            invalid={errors.both}
+            nudge={field.name === marked ? attempt : 0}
+            onInput={() => handleInput(field.name)}
+          />
+        ))}
 
         {errors.form && (
           <p className={styles.error} role="alert">

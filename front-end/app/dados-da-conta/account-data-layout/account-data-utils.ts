@@ -1,8 +1,9 @@
+import { HOTEL_ZONE } from "@/app/_shared/lib/data/hotel-info";
 import { MONTH_NAMES } from "@/app/_shared/lib/dates";
 
 /*
  * Os cartões da página, na ordem da tela, numerados em sequência: 01 Nome,
- * 02 E-mail, 03 Senha e 04 Excluir conta (#216), por último.
+ * 02 E-mail, 03 Senha e 04 Excluir conta, por último.
  */
 export type CardId = "name" | "email" | "password" | "delete";
 
@@ -22,7 +23,7 @@ export type CardProps = {
 export type KeyHint = { keys: string; action: string };
 
 /*
- * A dica de teclas da TV (protótipo A, "Canhotos"): com tudo fechado, as
+ * A dica de teclas da TV: com tudo fechado, as
  * setas andam entre os cartões; com um aberto, entre os campos dele, e o
  * Voltar fecha sem salvar.
  */
@@ -50,7 +51,7 @@ export function guestSince(createdAt: string): string | null {
   if (Number.isNaN(date.getTime())) return null;
 
   const [year, month] = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Athens",
+    timeZone: HOTEL_ZONE,
     year: "numeric",
     month: "2-digit",
   })

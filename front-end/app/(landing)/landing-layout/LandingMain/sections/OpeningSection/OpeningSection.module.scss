@@ -165,7 +165,7 @@ $compact: 699px;
     @include kicker;
 
     // A linha do lugar ("Costa sudoeste de Milos · Cíclades, Grécia") quebra em duas: com a altura 1 do kicker, as linhas encostavam.
-    @media (max-width: 1099px) {
+    @media (max-width: #{$desktop - 1px}) {
       line-height: 1.5;
     }
   }

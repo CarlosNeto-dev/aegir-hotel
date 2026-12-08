@@ -14,7 +14,8 @@ const { api } = vi.hoisted(() => ({
 
 vi.mock("@/app/_shared/lib/api/endpoints/auth", () => api);
 
-import AuthProvider, { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import AuthProvider from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import NameCard from "./NameCard";
 
 const USER = {
@@ -91,7 +92,7 @@ describe("NameCard", () => {
     const card = await renderCard();
 
     expect(card.getByRole("heading", { name: "Nome" }).textContent).toBe("01 · Nome");
-    expect(card.getByText("Ana Lima")).toBeTruthy();
+    card.getByText("Ana Lima");
     expect(screen.getByRole("button", { name: "Alterar o nome" }).getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -130,7 +131,7 @@ describe("NameCard", () => {
     const toggle = screen.getByRole("button", { name: "Alterar o nome" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(toggle);
-    expect(card.getByText("Ana Souza")).toBeTruthy();
+    card.getByText("Ana Souza");
     expect(api.fetchSessionUser).toHaveBeenCalledTimes(1);
   });
 
@@ -141,7 +142,7 @@ describe("NameCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar o nome" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("Nome inválido.");
-    expect(screen.getByRole("textbox", { name: "Nome" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Nome" });
     expect(screen.getByTestId("elsewhere").textContent).toBe("Ana Lima");
   });
 
@@ -168,6 +169,6 @@ describe("NameCard", () => {
     openCard();
 
     expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Salvar o nome" })).toBeTruthy();
+    screen.getByRole("button", { name: "Salvar o nome" });
   });
 });

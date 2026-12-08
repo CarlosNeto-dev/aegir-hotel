@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import type { Stay } from "@/app/acomodacoes/[codigo]/booking-utils/booking-state";
+import type { Stay } from "@/app/_shared/booking/booking-utils/booking-state";
 import TvBookingPanel from "./TvBookingPanel";
 
 const cliff: SuiteView = {
@@ -59,24 +59,26 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  // O jsdom não tem scrollIntoView: o teste que o usa põe um falso.
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
 });
 
 describe("TvBookingPanel", () => {
   it("tem as linhas na ordem: suíte, datas e hóspedes", () => {
     render(<LivePanel />);
 
-    expect(screen.getByRole("heading", { name: "Sua reserva" })).toBeTruthy();
+    screen.getByRole("heading", { name: "Sua reserva" });
     const rows = Array.from(document.querySelectorAll("[data-tv-row]")).map(
       (row) => row.querySelector("[data-row-label]")?.textContent,
     );
     expect(rows).toEqual(["Suíte", "Datas", "Hóspedes"]);
-    expect(screen.getByRole("button", { name: /Suíte Falésia/ })).toBeTruthy();
+    screen.getByRole("button", { name: /Suíte Falésia/ });
   });
 
   it("sem datas, pede as datas e não mostra preço", () => {
     render(<LivePanel />);
 
-    expect(screen.getByText("Escolha as datas para ver o total.")).toBeTruthy();
+    screen.getByText("Escolha as datas para ver o total.");
     expect(document.body.textContent).not.toMatch(/R\$/);
   });
 
@@ -144,7 +146,6 @@ describe("TvBookingPanel", () => {
     fireEvent.click(row(/Datas/));
 
     expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "nearest" }));
-    delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
   it("clicar na linha da data aberta fecha a sanfona, e ela não volta", async () => {

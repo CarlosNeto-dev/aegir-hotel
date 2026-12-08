@@ -5,14 +5,6 @@
 /* Celular estreito: daqui para baixo, o botão Menu fica mais compacto. */
 $narrow: 419px;
 
-/*
- * O componente lê o corte daqui (styles.headerDesktop) para fechar o menu
- * quando a pílula de computador aparece, sem repetir o 880 no JavaScript.
- */
-:export {
-  headerDesktop: $header-desktop;
-}
-
 .root {
   display: flex;
   align-items: center;
@@ -28,7 +20,7 @@ $narrow: 419px;
    * Com texto Grande ou Maior, o header de computador não cabe até 1023px:
    * fica o do celular.
    */
-  @media (min-width: $header-desktop) and (max-width: 1023px) {
+  @media (min-width: $header-desktop) and (max-width: $header-large-text-max) {
     :global(:root[data-text-size="large"]) &,
     :global(:root[data-text-size="larger"]) & {
       display: flex;

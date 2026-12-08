@@ -2,9 +2,10 @@
 @use "tools/mixins" as *;
 
 // As informações práticas em abas: só uma lista por vez, em duas colunas
-// compactas a partir de 880px, com rótulo e valor na mesma linha. Antes eram
-// quatro listas lado a lado (até 23 linhas com divisórias).
-$two-columns: 880px;
+// compactas a partir do corte do header de computador ($header-desktop), com
+// rótulo e valor na mesma linha. Antes eram quatro listas lado a lado (até 23
+// linhas com divisórias).
+$two-columns: $header-desktop;
 
 .root {
   display: flex;

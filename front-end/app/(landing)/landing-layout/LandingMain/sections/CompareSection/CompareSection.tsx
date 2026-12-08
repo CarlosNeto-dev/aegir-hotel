@@ -14,14 +14,15 @@ import { CTA, suitePage } from "@/app/_shared/lib/pages";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
 import { IconChevronLeft, IconChevronRight } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
-import { useInView } from "../../main-hooks/useInView";
+import { useInView } from "@/app/(landing)/landing-layout/LandingMain/main-hooks/useInView";
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
-import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
-import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
+import DetailsButton from "@/app/(landing)/landing-layout/LandingMain/main-utils/DetailsButton/DetailsButton";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
+import SectionHeading from "@/app/(landing)/landing-layout/LandingMain/main-utils/SectionHeading/SectionHeading";
 import { compareRows } from "./compare-rows";
 import styles from "./CompareSection.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 type CompareSectionProps = {
   catalog: AccommodationTypesResult;
@@ -70,11 +71,6 @@ const THUMB_RATIO = 2.6;
 
 /* Espera o redimensionamento parar por este tempo antes de decidir se remonta a fila. */
 const RESIZE_MS = 200;
-
-/* "01", "02": o número de cada cartão e do contador. */
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
 
 /* A curva suave de 0 a 1 (smoothstep): o cartão sobe devagar perto do foco. */
 function smooth(value: number): number {
@@ -130,7 +126,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
         fill.style.transform = `scaleX(${clamp(progress).toFixed(4)})`;
         if (index === activeIndex) return;
         activeIndex = index;
-        count.textContent = `${pad(index + 1)} / ${pad(total)}`;
+        count.textContent = `${twoDigits(index + 1)} / ${twoDigits(total)}`;
         slots.forEach((slot, position) => slot.toggleAttribute("data-active", position === index));
       };
 
@@ -321,7 +317,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
 
         track.scrollTo({ left: slots[index].offsetLeft - padLeft, behavior: prefersLessMotion() ? "auto" : "smooth" });
         if (moveFocus) slots[index].querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
-        live.textContent = `${pad(index + 1)} / ${pad(total)}: ${types[index]?.name ?? ""}`;
+        live.textContent = `${twoDigits(index + 1)} / ${twoDigits(total)}: ${types[index]?.name ?? ""}`;
       };
 
       const onArrow = (event: MouseEvent) => {
@@ -483,7 +479,7 @@ export default function CompareSection({ catalog, onOpen }: CompareSectionProps)
                   </span>
                   <div className={styles.cardHead}>
                     <span className={styles.kicker}>
-                      {pad(index + 1)}
+                      {twoDigits(index + 1)}
                       {type.details && ` · ${type.details.kicker}`}
                     </span>
                     <h3 id={`compare-${type.code}`} className={styles.name}>

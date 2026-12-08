@@ -16,7 +16,7 @@ const { confirmEmailChange, auth } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({ confirmEmailChange }));
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({ useAuth: () => auth }));
 
 import ConfirmEmailMain from "./ConfirmEmailMain";
 
@@ -44,6 +44,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.sessionStorage.clear();
   window.history.replaceState(null, "", "/");
 });
 
@@ -51,9 +52,9 @@ describe("ConfirmEmailMain", () => {
   it("abrir o link não confirma sozinho: pede o clique e tira o token da barra de endereço", () => {
     openLink("#token=abc.123");
 
-    expect(screen.getByRole("heading", { level: 1, name: "Confirmar e-mail" })).toBeTruthy();
-    expect(screen.getByText("Confirme para o novo endereço passar a ser o acesso à sua conta.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Confirmar o e-mail" })).toBeTruthy();
+    screen.getByRole("heading", { level: 1, name: "Confirmar e-mail" });
+    screen.getByText("Confirme para o novo endereço passar a ser o acesso à sua conta.");
+    screen.getByRole("button", { name: "Confirmar o e-mail" });
     expect(confirmEmailChange).not.toHaveBeenCalled();
     expect(window.location.hash).toBe("");
   });
@@ -67,7 +68,7 @@ describe("ConfirmEmailMain", () => {
     expect(confirmEmailChange).toHaveBeenCalledTimes(1);
     const done = screen.getByText("E-mail alterado.");
     expect(document.activeElement).toBe(done);
-    expect(screen.getByText("Daqui em diante, entre com o e-mail novo.")).toBeTruthy();
+    screen.getByText("Daqui em diante, entre com o e-mail novo.");
     expect(auth.syncSession).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: "Ver dados da conta" }).getAttribute("href")).toBe("/dados-da-conta");
     expect(screen.queryByRole("button", { name: "Confirmar o e-mail" })).toBeNull();
@@ -81,7 +82,7 @@ describe("ConfirmEmailMain", () => {
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toBe("Este link não vale mais: ele vence em 30 minutos e só funciona uma vez.");
     expect(document.activeElement).toBe(alert);
-    expect(screen.getByText("Peça outro no cartão E-mail, em Dados da conta.")).toBeTruthy();
+    screen.getByText("Peça outro no cartão E-mail, em Dados da conta.");
     expect(screen.getByRole("link", { name: "Ir para Dados da conta" }).getAttribute("href")).toBe("/dados-da-conta");
     expect(screen.queryByRole("button", { name: "Confirmar o e-mail" })).toBeNull();
     expect(auth.syncSession).not.toHaveBeenCalled();
@@ -93,8 +94,8 @@ describe("ConfirmEmailMain", () => {
     await confirm();
 
     expect(screen.getByRole("alert").textContent).toBe("E-mail já cadastrado.");
-    expect(screen.getByText("Esse endereço já é de outra conta. Peça a troca para outro e-mail, em Dados da conta.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ir para Dados da conta" })).toBeTruthy();
+    screen.getByText("Esse endereço já é de outra conta. Peça a troca para outro e-mail, em Dados da conta.");
+    screen.getByRole("link", { name: "Ir para Dados da conta" });
     expect(screen.queryByRole("button", { name: "Confirmar o e-mail" })).toBeNull();
   });
 
@@ -113,14 +114,25 @@ describe("ConfirmEmailMain", () => {
     await confirm();
     expect(confirmEmailChange).toHaveBeenCalledTimes(2);
     expect(confirmEmailChange).toHaveBeenLastCalledWith("abc.123");
-    expect(screen.getByText("E-mail alterado.")).toBeTruthy();
+    screen.getByText("E-mail alterado.");
+  });
+
+  it("um reload depois de o token sair do endereço ainda confirma (o token fica na aba)", async () => {
+    confirmEmailChange.mockResolvedValue({ ok: true });
+    openLink("#token=abc.123");
+    cleanup();
+
+    openLink("");
+    screen.getByRole("button", { name: "Confirmar o e-mail" });
+    await confirm();
+    expect(confirmEmailChange).toHaveBeenCalledWith("abc.123");
   });
 
   it("sem token no link: diz que está incompleto e não chama a API", () => {
     openLink("");
 
     expect(screen.getByRole("alert").textContent).toBe("Link incompleto. Abra de novo o link que chegou no e-mail novo.");
-    expect(screen.getByRole("link", { name: "Ir para Dados da conta" })).toBeTruthy();
+    screen.getByRole("link", { name: "Ir para Dados da conta" });
     expect(screen.queryByRole("button", { name: "Confirmar o e-mail" })).toBeNull();
     expect(confirmEmailChange).not.toHaveBeenCalled();
   });

@@ -5,7 +5,7 @@ import { useEffect, useReducer, useRef, type AnimationEvent, type CSSProperties 
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import { shardPath } from "@/app/_shared/lib/data/places";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import SuiteText from "../SuiteText/SuiteText";
+import SuiteText from "@/app/acomodacoes/accommodations-layout/SuiteText/SuiteText";
 import { photoLayers } from "./photo-layers";
 import styles from "./SuiteFeature.module.scss";
 

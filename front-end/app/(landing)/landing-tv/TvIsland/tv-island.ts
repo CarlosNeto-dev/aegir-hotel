@@ -4,12 +4,12 @@ import {
   overviewCamera,
   type Camera,
   type Free,
-} from "../../landing-layout/LandingMain/sections/IslandSection/island-camera";
+} from "@/app/(landing)/landing-layout/LandingMain/sections/IslandSection/island-camera";
 import {
   boxOf,
   IMG_PER_UNIT,
   WORLD,
-} from "../../landing-layout/LandingMain/sections/IslandSection/island-map";
+} from "@/app/(landing)/landing-layout/LandingMain/sections/IslandSection/island-map";
 
 /*
  * As contas da ilha na TV, sem DOM. O mundo (coordenadas, caminhos) e o voo

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HOLD_MS } from "@/app/_shared/hold/danger-hold";
+import { HOLD_MS } from "@/app/_shared/hold/hold-machine";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 
 const { auth, panels, bookings, nextStay, screenMode, payments } = vi.hoisted(() => ({
@@ -28,10 +28,10 @@ const { auth, panels, bookings, nextStay, screenMode, payments } = vi.hoisted(()
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => auth,
 }));
-vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => panels,
 }));
 vi.mock("@/app/_shared/lib/section-nav", () => ({
@@ -149,7 +149,7 @@ describe("MyBookingsMain estados", () => {
   it("sem reservas, mostra o postal vazio", () => {
     show([]);
 
-    expect(screen.getByText("Você ainda não tem reservas.")).toBeTruthy();
+    screen.getByText("Você ainda não tem reservas.");
   });
 
   it("a região status fica sempre no HTML", () => {
@@ -220,17 +220,17 @@ describe("MyBookingsMain cancelamento", () => {
     const pill = screen.getByRole("button", { name: new RegExp(`^Segure para cancelar: ${name}`) });
     fireEvent.keyDown(pill, { key: "Enter" });
     await act(async () => {
-      vi.advanceTimersByTime(HOLD_MS);
+      vi.advanceTimersByTime(HOLD_MS.danger);
     });
   }
 
   it("cada pílula diz de qual suíte é, e o reembolso só na confirmada", () => {
     show([NEXT, TO_PAY], NEXT);
 
-    expect(screen.getByRole("button", { name: /^Segure para cancelar: Villa Enseada/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Segure para cancelar: Suíte Falésia/ })).toBeTruthy();
-    expect(screen.getByText("Ainda não foi paga: não há valor a reembolsar.")).toBeTruthy();
-    expect(screen.getByText("Cancelando até 17 de dezembro, às 15h, o valor total é reembolsado.")).toBeTruthy();
+    screen.getByRole("button", { name: /^Segure para cancelar: Villa Enseada/ });
+    screen.getByRole("button", { name: /^Segure para cancelar: Suíte Falésia/ });
+    screen.getByText("Ainda não foi paga: não há valor a reembolsar.");
+    screen.getByText("Cancelando até 17 de dezembro, às 15h, o valor total é reembolsado.");
     expect(screen.getAllByText(/é reembolsado/)).toHaveLength(1);
   });
 
@@ -280,7 +280,7 @@ describe("MyBookingsMain cancelamento", () => {
     show([late], late);
 
     expect(screen.queryByRole("button", { name: /Segure para cancelar/ })).toBeNull();
-    expect(screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.")).toBeTruthy();
+    screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.");
     expect(bookings.cancelBooking).not.toHaveBeenCalled();
   });
 
@@ -347,7 +347,7 @@ describe("MyBookingsMain PIX", () => {
 
     await payAndCheck();
 
-    expect(screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.")).toBeTruthy();
+    screen.getByText("Ainda não recebemos o pagamento. Confirme pelo link e tente de novo.");
     expect(nextStay.calls.at(-1)).toEqual([true, 0]);
   });
 });
@@ -373,6 +373,6 @@ describe("MyBookingsMain na TV", () => {
     screenMode.tv = true;
     show([]);
 
-    expect(screen.getByText("Você ainda não tem reservas.")).toBeTruthy();
+    screen.getByText("Você ainda não tem reservas.");
   });
 });

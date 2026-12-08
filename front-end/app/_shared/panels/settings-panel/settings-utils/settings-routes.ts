@@ -157,7 +157,7 @@ const ROUTES = [
 ] as const satisfies readonly (RouteSettings & { match: (pathname: string) => boolean })[];
 
 /*
- * A chave "Modo TV" é só para testar (decisão do Neto, 2026-12-06): no
+ * A chave "Modo TV" é só para testar: no
  * build de produção a seção "Tela" some, e uma TV de verdade fica sempre
  * em TV. No next dev e nos testes ela aparece; o #tv funciona sempre.
  */

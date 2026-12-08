@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import nextConfig from "../../../next.config";
+import nextConfig from "@/next.config";
 
 /*
  * O next.config.ts fica fora de app/, onde o Vitest procura testes; este
@@ -16,5 +17,15 @@ describe("next.config", () => {
     const all = rules.find((rule) => rule.source === "/:path*");
 
     expect(all?.headers).toContainEqual({ key: "Referrer-Policy", value: "same-origin" });
+  });
+
+  it("os arquivos que a config importa não usam o atalho @/", () => {
+    const files = ["./photo-quality.ts", "./data/photo-paths.ts"];
+
+    for (const file of files) {
+      const source = readFileSync(new URL(file, import.meta.url), "utf8");
+
+      expect(source).not.toMatch(/from "@\//);
+    }
   });
 });

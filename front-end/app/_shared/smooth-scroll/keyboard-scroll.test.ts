@@ -10,7 +10,7 @@ const { ticker } = vi.hoisted(() => ({
   ticker: { add: vi.fn(), remove: vi.fn() },
 }));
 
-vi.mock("../lib/gsap", () => ({ gsap: { ticker } }));
+vi.mock("@/app/_shared/lib/gsap", () => ({ gsap: { ticker } }));
 
 import { startKeyboardScroll } from "./keyboard-scroll";
 

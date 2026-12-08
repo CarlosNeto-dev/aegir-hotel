@@ -4,18 +4,13 @@ import { usePathname } from "next/navigation";
 import { useId, useRef } from "react";
 import { CTA } from "@/app/_shared/lib/pages";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
-import { usePanels } from "../../panels/PanelProvider/PanelProvider";
-import { useMenuFocus } from "../header-hooks/useMenuFocus";
-import { ACCOUNT_TABS } from "../header-utils/header-items";
-import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
-import { IconClose, IconMenu } from "../header-utils/HeaderIcons/HeaderIcons";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { useMenuFocus } from "@/app/_shared/site-header/header-hooks/useMenuFocus";
+import { ACCOUNT_TABS } from "@/app/_shared/site-header/header-utils/header-items";
+import HeaderBrand from "@/app/_shared/site-header/header-utils/HeaderBrand/HeaderBrand";
+import { IconClose, IconMenu } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
+import { DESKTOP_HEADER_QUERY } from "@/app/_shared/lib/device/header-cut";
 import styles from "./SiteHeaderMobileAccount.module.scss";
-
-/*
- * A largura em que o menu fecha sozinho: o $header-desktop do SCSS, vindo
- * pelo :export do módulo, como no SiteHeaderMobile.
- */
-const DESKTOP_HEADER_QUERY = `(min-width: ${styles.headerDesktop})`;
 
 /*
  * O header do celular nas páginas da conta. O leque de cartões é das seções

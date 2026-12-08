@@ -39,8 +39,8 @@ describe("ShapePicker", () => {
       />,
     );
 
-    expect(screen.getByRole("radio", { name: "Bolinha" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Anel" })).toBeTruthy();
+    screen.getByRole("radio", { name: "Bolinha" });
+    screen.getByRole("radio", { name: "Anel" });
     expect(screen.getAllByRole("button", { name: "Tocar a demonstração" })).toHaveLength(2);
   });
 });

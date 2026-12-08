@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Booking } from "../endpoints/bookings";
+import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
 
 const { auth, fetchNextBooking, onReturn } = vi.hoisted(() => ({
   auth: { guest: null as { email: string } | null },
@@ -9,11 +9,11 @@ const { auth, fetchNextBooking, onReturn } = vi.hoisted(() => ({
   onReturn: { refresh: null as (() => void) | null },
 }));
 
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => auth,
 }));
 
-vi.mock("../endpoints/bookings", () => ({ fetchNextBooking }));
+vi.mock("@/app/_shared/lib/api/endpoints/bookings", () => ({ fetchNextBooking }));
 
 // A volta à aba, sem relógio: o teste chama a função que o hook entregou.
 vi.mock("./useRefreshOnReturn", () => ({

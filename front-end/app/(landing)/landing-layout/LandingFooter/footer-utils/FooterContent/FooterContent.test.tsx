@@ -9,15 +9,15 @@ vi.mock("@/app/_shared/overlays/CurtainLink/CurtainLink", () => ({
   ),
 }));
 
-vi.mock("../../../CatalogProvider/CatalogProvider", () => ({
+vi.mock("@/app/_shared/catalog/CatalogProvider/useCatalog", () => ({
   useCatalog: () => ({ data: undefined }),
 }));
 
-vi.mock("../../../LandingMain/main-utils/PhotoFragment/PhotoFragment", () => ({
+vi.mock("@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment", () => ({
   default: () => null,
 }));
 
-vi.mock("../FooterInfo/FooterInfo", () => ({ default: () => null }));
+vi.mock("@/app/(landing)/landing-layout/LandingFooter/footer-utils/FooterInfo/FooterInfo", () => ({ default: () => null }));
 vi.mock("@/app/_shared/site-header/header-utils/SectionLink/SectionLink", () => ({
   default: () => null,
 }));
@@ -30,8 +30,6 @@ describe("FooterContent", () => {
   it("shows the shared cancellation window in its closing copy", () => {
     render(<FooterContent />);
 
-    expect(
-      screen.getByText(/cancelamento sem custo até 72 horas antes do check-in/),
-    ).toBeTruthy();
+    screen.getByText(/cancelamento sem custo até 72 horas antes do check-in/);
   });
 });

@@ -1,9 +1,10 @@
-import { MONTH_NAMES } from "./dates";
+import { HOTEL_ZONE } from "@/app/_shared/lib/data/hotel-info";
+import { dayAndMonth, dayParts } from "./dates";
+import { twoDigits } from "./two-digits";
 
 /* Onde o hotel fica, em graus: Milos, nas Cíclades. */
 export const MILOS = { lat: 36.73, lon: 24.43 };
 
-const ZONE = "Europe/Athens";
 const DEG = Math.PI / 180;
 
 /* Os dias da semana, fixos como os meses, para o texto não variar com o navegador. */
@@ -12,7 +13,7 @@ const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "
 /* As partes de um instante no relógio de Atenas, em números. */
 function athensParts(instant: Date): { year: number; month: number; date: number; minutes: number } {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: ZONE,
+    timeZone: HOTEL_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -47,7 +48,7 @@ function athensOffset(year: number, month: number, date: number): number {
  * refração e o raio do sol, como as tabelas de nascer do sol.
  */
 export function sunTimes(day: string, place: { lat: number; lon: number } = MILOS): { sunrise: number; sunset: number } {
-  const [year, month, date] = day.split("-").map(Number);
+  const { year, month, date } = dayParts(day);
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
   const dayOfYear = (Date.UTC(year, month - 1, date) - Date.UTC(year, 0, 1)) / 86_400_000 + 1;
 
@@ -93,19 +94,18 @@ export type MilosNow = { day: string; minutes: number; weekday: string; dayLabel
 export function milosNow(now: Date = new Date()): MilosNow {
   const { year, month, date, minutes } = athensParts(now);
   const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, date)).getUTCDay()];
-  const pad = (value: number) => String(value).padStart(2, "0");
+  const day = `${year}-${twoDigits(month)}-${twoDigits(date)}`;
 
   return {
-    day: `${year}-${pad(month)}-${pad(date)}`,
+    day,
     minutes,
     weekday,
-    dayLabel: `${weekday}, ${date} ${MONTH_NAMES[month - 1].slice(0, 3).toLowerCase()}`,
+    dayLabel: `${weekday}, ${dayAndMonth(day)}`,
   };
 }
 
 /* Minutos do dia como "HH:MM". */
 export function clockText(minutes: number): string {
   const whole = ((Math.round(minutes) % 1440) + 1440) % 1440;
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${pad(Math.floor(whole / 60))}:${pad(whole % 60)}`;
+  return `${twoDigits(Math.floor(whole / 60))}:${twoDigits(whole % 60)}`;
 }

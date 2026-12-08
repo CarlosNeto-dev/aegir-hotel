@@ -83,13 +83,13 @@ describe("PixMain", () => {
     cleanup();
 
     render(<PixMain token="" />);
-    expect(screen.getByText("Link de pagamento inválido.")).toBeTruthy();
+    screen.getByText("Link de pagamento inválido.");
   });
 
   it("sem token e sem nada guardado, a frase de link inválido não rouba o foco ao abrir", () => {
     render(<PixMain token="" />);
 
-    expect(screen.getByText("Link de pagamento inválido.")).toBeTruthy();
+    screen.getByText("Link de pagamento inválido.");
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -119,15 +119,15 @@ describe("PixMain", () => {
   it("com token, mostra o título e o botão, e não pergunta nada antes do clique", () => {
     render(<PixMain token="abc" />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Pagamento PIX" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Confirmar pagamento" })).toBeTruthy();
+    screen.getByRole("heading", { level: 1, name: "Pagamento PIX" });
+    screen.getByRole("button", { name: "Confirmar pagamento" });
     expect(confirmPixPayment).not.toHaveBeenCalled();
   });
 
   it("sem token, diz que o link é inválido e não oferece um botão que não faria nada", () => {
     render(<PixMain token="" />);
 
-    expect(screen.getByText("Link de pagamento inválido.")).toBeTruthy();
+    screen.getByText("Link de pagamento inválido.");
     expect(screen.queryByRole("button", { name: "Confirmar pagamento" })).toBeNull();
   });
 
@@ -140,8 +140,8 @@ describe("PixMain", () => {
     expect(confirmPixPayment).toHaveBeenCalledWith("abc");
     const done = screen.getByText("Pagamento confirmado.");
     expect(document.activeElement).toBe(done);
-    expect(screen.getByText("Suíte Falésia")).toBeTruthy();
-    expect(screen.getByText("20 → 24 dez · R$ 34.800")).toBeTruthy();
+    screen.getByText("Suíte Falésia");
+    screen.getByText("20 → 24 dez · R$ 34.800");
     expect(screen.getByRole("link", { name: "Ver minhas reservas" }).getAttribute("href")).toBe("/minhas-reservas");
     expect(screen.queryByRole("button", { name: "Confirmar pagamento" })).toBeNull();
   });
@@ -177,7 +177,7 @@ describe("PixMain", () => {
     await confirm();
 
     expect(screen.getByRole("alert").textContent).toBe("Não foi possível confirmar o pagamento. Tente de novo.");
-    expect(screen.getByRole("button", { name: "Confirmar pagamento" })).toBeTruthy();
+    screen.getByRole("button", { name: "Confirmar pagamento" });
   });
 
   it("dois cliques seguidos confirmam uma vez só", async () => {

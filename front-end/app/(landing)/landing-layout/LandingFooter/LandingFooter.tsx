@@ -1,9 +1,9 @@
 "use client";
 
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
-import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
-import FooterContent from "./footer-utils/FooterContent/FooterContent";
-import FooterFragments from "./FooterFragments/FooterFragments";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
+import FooterContent from "@/app/(landing)/landing-layout/LandingFooter/footer-utils/FooterContent/FooterContent";
+import FooterFragments from "@/app/(landing)/landing-layout/LandingFooter/FooterFragments/FooterFragments";
 import styles from "./LandingFooter.module.scss";
 
 /*
