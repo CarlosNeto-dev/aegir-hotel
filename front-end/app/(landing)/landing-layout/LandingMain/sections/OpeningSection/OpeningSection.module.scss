@@ -175,11 +175,15 @@ $compact: 699px;
     @include display(4.2rem, 7.2rem, 12.8rem);
   }
 
+  // No celular, a foto do hotel vem depois do título: a costa, o título, a
+  // foto, o texto e os botões. Só a ordem na tela muda (order); o leitor de
+  // tela segue o HTML, porque o espaço e a foto são decorativos.
   .heroSlot {
     display: none;
 
     @media (max-width: $compact) {
       display: block;
+      order: 1;
       margin-block: -1.6rem;
     }
   }
@@ -187,6 +191,10 @@ $compact: 699px;
   .lead {
     max-width: 40ch;
     @include copy;
+
+    @media (max-width: $compact) {
+      order: 2;
+    }
 
     @media (max-width: $compact) and (max-height: 640px) {
       display: none;
@@ -197,6 +205,10 @@ $compact: 699px;
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
+
+    @media (max-width: $compact) {
+      order: 2;
+    }
 
     @include from-wide {
       gap: 2rem;
@@ -254,11 +266,16 @@ $compact: 699px;
     height: 100%;
   }
 
-  // Só aparece no movimento reduzido, quando não há roda: a foto do hotel embaixo do texto.
+  // Só aparece no movimento reduzido, quando não há roda: a foto do hotel
+  // embaixo do texto (no celular, depois do título, como na cena).
   .heroPhoto {
     display: none;
     width: 100%;
     aspect-ratio: 1 / 0.7;
+
+    @media (max-width: $compact) {
+      order: 1;
+    }
   }
 
   .messages {

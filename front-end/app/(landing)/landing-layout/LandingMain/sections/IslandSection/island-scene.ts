@@ -111,6 +111,9 @@ const QUICK_CARD_MS = 670;
 /* A tela larga do SCSS: o cartão à esquerda, de cima a baixo. */
 const WIDE = "(min-width: 1100px), (min-width: 768px) and (min-aspect-ratio: 5 / 4)";
 
+/* No celular, o painel muda para a altura do cartão novo junto com a troca. */
+const PANEL_S = 0.5;
+
 /* As teclas que rolam a página: no meio do voo de um clique, elas o cancelam. */
 const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
 
@@ -393,6 +396,11 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     if (!W || !H) return false;
     state.W = W;
     state.H = H;
+    // Mede com o painel na altura natural (a do cartão mais alto): o mapa, o
+    // índice e o cartão ficam medidos no pior caso; a altura do cartão da vez
+    // volta no fim (fitPanel).
+    gsap.killTweensOf(cardsBox!);
+    cardsBox!.style.removeProperty("height");
 
     if (pinned) {
       const s = stage!.getBoundingClientRect();
@@ -449,9 +457,12 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       card.removeAttribute("data-clamp");
       card.style.removeProperty("--il-lines");
     });
-    if (pinned && cardsBox!.scrollHeight > cardsBox!.clientHeight + 1) {
+    // A pergunta é a altura de cada cartão, e não o scrollHeight do painel: no
+    // celular o cartão alto sobra para cima (alinhado embaixo), e o que sobra
+    // para cima não entra no scrollHeight.
+    const room = cardsBox!.clientHeight;
+    if (pinned && cards.some((card) => card.offsetHeight > room + 1)) {
       if (window.matchMedia(WIDE).matches) root.setAttribute("data-fit", "tight");
-      const room = cardsBox!.clientHeight;
       cards.forEach((card) => {
         if (card.offsetHeight <= room) return;
         card.setAttribute("data-fit", "tight");
@@ -508,7 +519,26 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       indexNav!.setAttribute("data-compact", "");
       if (crowded()) indexList!.setAttribute("data-overflow", "");
     }
+    fitPanel(false);
     return true;
+  }
+
+  /*
+   * No celular, os cartões dividem a mesma célula, e o painel teria sempre a
+   * altura do mais alto: um cartão curto deixava um vão entre o índice e ele.
+   * O painel segue a altura do cartão da vez; na troca, ela anda junto com o
+   * cartão (o índice desce ou sobe com ela). Na tela larga, nada muda.
+   */
+  function fitPanel(animate: boolean) {
+    const card = cards[state.card];
+    gsap.killTweensOf(cardsBox!);
+    if (!pinned || !card || window.matchMedia(WIDE).matches) {
+      cardsBox!.style.removeProperty("height");
+      return;
+    }
+    const height = card.offsetHeight;
+    if (animate) gsap.to(cardsBox!, { height, duration: PANEL_S, ease: "power3.inOut" });
+    else gsap.set(cardsBox!, { height });
   }
 
   // ---- quadro --------------------------------------------------------------
@@ -852,6 +882,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       gsap.killTweensOf(cards);
       cards.forEach((card) => card !== incoming && gsap.set(card, { autoAlpha: 0, y: 0 }));
       gsap.fromTo(incoming, { autoAlpha: 0, y: 14 * direction }, { autoAlpha: 1, y: 0, duration: 0.55, ease: "expo.out" });
+      fitPanel(true);
       return;
     }
     if (!animate || from === -1) {
@@ -859,6 +890,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       gsap.set(cards, { autoAlpha: 0, y: 0 });
       gsap.set(incoming, { autoAlpha: 1 });
       if (from !== -1) cards[from].removeAttribute("data-shown");
+      fitPanel(false);
       return;
     }
 
@@ -877,6 +909,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       },
     });
     gsap.fromTo(incoming, { autoAlpha: 0, y: 14 * direction }, { autoAlpha: 1, y: 0, duration: 0.55, delay: 0.12, ease: "expo.out" });
+    fitPanel(true);
   }
 
   /* Entra no passo: o número, o índice, o cartão e os caminhos acompanham. */
@@ -1302,7 +1335,8 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     badge.tween?.kill();
     trigger?.kill(true);
     tween?.kill();
-    gsap.killTweensOf([...cards, ...routeNodes, ...allPaths]);
+    gsap.killTweensOf([...cards, ...routeNodes, ...allPaths, cardsBox]);
+    cardsBox.style.removeProperty("height");
     root.style.removeProperty("--il-run");
     root.removeAttribute("data-narrow");
     root.removeAttribute("data-fit");

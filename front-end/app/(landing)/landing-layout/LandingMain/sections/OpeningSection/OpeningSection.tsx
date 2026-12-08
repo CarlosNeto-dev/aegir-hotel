@@ -201,8 +201,11 @@ export default function OpeningSection() {
           stage.style.setProperty("--text-top", px(frame.text.top));
           const room = frame.height - frame.text.top - frame.text.bottom;
           return places.reduce((worst, place) => {
-            const content = place.firstElementChild;
-            if (!(content instanceof HTMLElement)) return worst;
+            // O texto pelo atributo, não pela posição: o primeiro filho do
+            // lugar é a foto do movimento reduzido (display: none, 0 px), e
+            // medir ela fazia todo texto "caber" e passar da tela.
+            const content = place.querySelector<HTMLElement>("[data-place-text]");
+            if (!content) return worst;
             fitText(place, content, room, floor);
             return Math.max(worst, content.offsetHeight - room);
           }, 0);

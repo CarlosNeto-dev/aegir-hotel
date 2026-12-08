@@ -841,7 +841,10 @@ component folders (`PascalCase`, each with `Name.tsx` + `Name.module.scss`), fil
 functions, props, SCSS classes, and route groups such as `(landing)`.
 
 ```
-layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR">, three inline
+layout.tsx                    root layout: fonts (next/font), <html lang="pt-BR" translate="no"> plus
+                              <meta name="google" content="notranslate"> (a phone translator rewrote the
+                              text before hydration and the page crashed), color-scheme "light dark"
+                              (both themes exist, so forced dark modes stay off), three inline
                               <head> scripts (theme + settings + TV marker), a <noscript> style that hides
                               the loader, every provider, global SCSS
 favicon.ico apple-icon.png    the site icon, a Greek hippocampus (Next adds the <link> tags itself).
@@ -1250,6 +1253,14 @@ Import with the alias and the full path to the component file, e.g.
     lines. The cards panel never scrolls inside (`overflow: hidden`), so a
     swipe always moves the scene. On the phone the photo is a small square
     beside the title.
+  - On the phone the cards share one grid cell, so the panel would always be
+    as tall as the tallest card. `fitPanel` (`island-scene.ts`) gives it the
+    height of the card shown, tweened with the swap (instant on a jump), so
+    the index sits right above the card. `measure()` clears that height
+    first: the map, the index and the name blockers are measured at the
+    tallest card, and the fit asks each card's height (a taller hidden card
+    overflows upward, which `scrollHeight` does not count). Wide screens
+    keep the natural height.
   - A click on a number or the index flies there (van Wijk) and moves the
     page with it, frame by frame (`scrollNow` in `section-nav.ts`); wheel,
     touch or a scroll key hands control back to the scroll in 600 ms.
