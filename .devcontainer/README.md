@@ -1,11 +1,11 @@
-# 🧩 `.devcontainer/` — VS Code / Codespaces dev-container
+# `.devcontainer/` — VS Code / Codespaces dev-container
 
 <p>
   <img alt="Dev Containers" src="https://img.shields.io/badge/Dev%20Containers-compose--based-007ACC?logo=visualstudiocode&logoColor=white">
   <img alt="Service" src="https://img.shields.io/badge/service-website-2496ED?logo=docker&logoColor=white">
 </p>
 
-**🌐 Language:** **English** · [Português](README.pt-BR.md)
+**Language:** **English** · [Português](README.pt-BR.md)
 
 ```
 .devcontainer/
@@ -78,11 +78,11 @@ container, it gets a sibling folder and the editor shows a picker on
 
 ---
 
-## 🧭 Related docs
+## Related docs
 
-[🏠 Project overview](../README.md) ·
-[🤝 Contribution workflow](../.github/CONTRIBUTING.md) ·
-[🎨 app/](../front-end/README.md) ·
-[🐳 docker/](../docker/README.md) ·
-[🤖 CLAUDE.md](CLAUDE.md)
+[Project overview](../README.md) ·
+[Contribution workflow](../.github/CONTRIBUTING.md) ·
+[app/](../front-end/README.md) ·
+[docker/](../docker/README.md) ·
+[CLAUDE.md](CLAUDE.md)
 &nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](README.pt-BR.md)

@@ -1,4 +1,4 @@
-# 🤝 Contributing to Aegir Hotel
+# Contributing to Aegir Hotel
 
 <p>
   <img alt="CI" src="https://img.shields.io/badge/CI-tag--triggered-2088FF?logo=githubactions&logoColor=white">
@@ -7,7 +7,7 @@
   <img alt="Versioning" src="https://img.shields.io/badge/versioning-SemVer%20(v*)-orange">
 </p>
 
-**🌐 Language:** **English** · [Português](CONTRIBUTING.pt-BR.md)
+**Language:** **English** · [Português](CONTRIBUTING.pt-BR.md)
 
 The **single source of truth for the contribution workflow**: dev environment,
 branches, issues, pull requests, versioning and releases. The project overview is
@@ -17,7 +17,7 @@ in the root [`README.md`](../README.md).
 
 ---
 
-## 📁 What's in `.github/`
+## What's in `.github/`
 
 | Path | Purpose |
 |------|---------|
@@ -28,7 +28,7 @@ in the root [`README.md`](../README.md).
 
 ---
 
-## 1 · 🧰 Set up your environment
+## 1 · Set up your environment
 
 The **only** supported workflow is the dev-container.
 
@@ -54,15 +54,15 @@ and production get. See [`../docker/README.md`](../docker/README.md) and
 
 ---
 
-## 2 · 🌿 Branches
+## 2 · Branches
 
 `main` = production (tagged). `develop` = integration. Everything else branches
 off `develop` and merges back into it.
 
 | Branch | Purpose | Branches from | Merges into | Protected |
 |--------|---------|---------------|-------------|-----------|
-| `main` | production; every commit is releasable and tagged | — | — | ✅ |
-| `develop` | integration of finished work | `main` | `main` (via a release PR) | ✅ |
+| `main` | production; every commit is releasable and tagged | — | — | yes |
+| `develop` | integration of finished work | `main` | `main` (via a release PR) | yes |
 | `feature/<slug>` | one issue's feature work | `develop` | `develop` | — |
 | `fix/<slug>` | non-urgent bug fix | `develop` | `develop` | — |
 | `chore/<slug>` | tooling / deps / docs | `develop` | `develop` | — |
@@ -84,7 +84,7 @@ off `develop` and merges back into it.
 
 ---
 
-## 3 · 🧩 Issues & GitHub Projects
+## 3 · Issues & GitHub Projects
 
 <!-- diagram (stateDiagram-v2) removed on request — to be re-added later -->
 
@@ -103,7 +103,7 @@ off `develop` and merges back into it.
 
 ---
 
-## 4 · 🔁 Pull requests — fork → review → merge
+## 4 · Pull requests — fork → review → merge
 
 <!-- diagram (sequenceDiagram) removed on request — to be re-added later -->
 
@@ -141,7 +141,7 @@ breaking change.
 
 ---
 
-## 5 · 🏷️ Versioning & release
+## 5 · Versioning & release
 
 [SemVer](https://semver.org): `MAJOR.MINOR.PATCH`, tag prefix `v`
 (pre-releases: `v1.2.0-rc.1`).
@@ -177,11 +177,11 @@ or format step yet. **That Release is the final, deliverable artifact.**
 
 ---
 
-## 🧭 Related docs
+## Related docs
 
-[🏠 Project overview](../README.md) ·
-[🎨 app/](../front-end/README.md) ·
-[🐳 docker/](../docker/README.md) ·
-[🧩 .devcontainer/](../.devcontainer/README.md) ·
-[🤖 CLAUDE.md](../CLAUDE.md)
+[Project overview](../README.md) ·
+[app/](../front-end/README.md) ·
+[docker/](../docker/README.md) ·
+[.devcontainer/](../.devcontainer/README.md) ·
+[CLAUDE.md](../CLAUDE.md)
 &nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](CONTRIBUTING.pt-BR.md)

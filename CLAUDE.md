@@ -90,7 +90,7 @@ Current state (checked 2026-12-07):
   (Portuguese, a full mirror). Edit **both** in the same change. `.github/` is the
   exception: its two docs are `CONTRIBUTING.md` and `CONTRIBUTING.pt-BR.md`.
 - Every folder also has a `CLAUDE.md` (English, agent-facing, this format).
-- Every folder README ends with a **🧭 Related docs** nav. It links the siblings
+- Every folder README ends with a **Related docs** nav. It links the siblings
   and the other language. Keep it present and correct.
 - **Never create `.github/README.md`.** GitHub's README precedence is `.github/` →
   root → `docs/`, so a `.github/README.md` silently replaces the root README as the

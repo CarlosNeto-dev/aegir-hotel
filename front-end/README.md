@@ -1,4 +1,4 @@
-# 🎨 `front-end/` — the web client
+# `front-end/` — the web client
 
 <p>
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15.5-000000?logo=nextdotjs&logoColor=white">
@@ -8,13 +8,13 @@
   <img alt="GSAP" src="https://img.shields.io/badge/GSAP-3-88CE02?logo=greensock&logoColor=black">
 </p>
 
-**🌐 Language:** **English** · [Português](README.pt-BR.md)
+**Language:** **English** · [Português](README.pt-BR.md)
 
 This folder is the entire front-end. It is **bind-mounted into `/app`** inside the
 container (see [`../docker/README.md`](../docker/README.md)), so anything you do
 here is what runs.
 
-> ✅ **The landing page (`/`) is built.** It has:
+> **The landing page (`/`) is built.** It has:
 > - a header for phone, tablet/desktop and TV;
 > - main: six sections (Opening, Suites, Compare, Day, Island, Gallery), a side
 >   index on desktop and a progress bar on phone and tablet;
@@ -56,7 +56,7 @@ here is what runs.
 
 ---
 
-## 🗂️ Folder structure
+## Folder structure
 
 Everything lives in `app/`. Folders starting with `_` are **private** (never
 routes), and `(name)` is a **route group** (not in the URL). **Only folders that
@@ -123,7 +123,7 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
 `_shared/lib/api/endpoints/chat.ts`,
 `account-utils/social-items.ts`, and the components of `ambientes-3d`.
 
-### 📐 Structure rules
+### Structure rules
 
 1. **Routes are the folders of `app/` that have a `page.tsx`.** Keep it thin and
    import the UI from the sibling `*-layout` folder (e.g. `landing-layout/LandingMain`).
@@ -178,7 +178,7 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
 
 ---
 
-## 📺 TV landing
+## TV landing
 
 - **When it appears.** `LandingScreen` decides which landing to show. On a TV
   (detected by `lib/device/tv-detect.ts` from the user agent, or because only the
@@ -213,7 +213,7 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
 
 ---
 
-## 💅 SCSS
+## SCSS
 
 - **Global:** `app/_styles/main.scss`, imported **once** in `app/layout.tsx`.
 - **Scoped:** `Thing.module.scss` next to `Thing.tsx`
@@ -232,7 +232,7 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
 
 ---
 
-## 🚀 Running
+## Running
 
 ```bash
 cd ../docker
@@ -271,18 +271,18 @@ deprecated in Next 15.5.
 
 ---
 
-## 🩺 Current status
+## Current status
 
 | Check | Last verified | Result |
 |-------|---------------|--------|
-| `pnpm typecheck` | 2026-12-08 | ✅ (test files included) |
-| `pnpm test` | 2026-12-08 | ✅ 1292 tests in 146 files |
-| `pnpm build` | 2026-12-08 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
-| Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
-| Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |
-| `/api` proxy in development | 2026-11-29 | ✅ `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |
-| Loading screen: no hydration error, reduced motion, no JavaScript | 2026-11-15 | ✅ |
-| Landing on phone, tablet, desktop and TV, light/dark, text Normal/Large/Larger | 2026-11-14 | ✅ no horizontal page scroll (the suite comparison scrolls inside itself on phones, on purpose) |
+| `pnpm typecheck` | 2026-12-08 | OK (test files included) |
+| `pnpm test` | 2026-12-08 | 1292 tests in 146 files |
+| `pnpm build` | 2026-12-08 | routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
+| Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | `/` 200 · `/ambientes-3d` 404 |
+| Hot reload in Docker | 2026-11-13 | `WATCHPACK_POLLING=true` in compose |
+| `/api` proxy in development | 2026-11-29 | `/api/health` answers the backend's `{"status":"ok"}`; `next build` has no rewrites |
+| Loading screen: no hydration error, reduced motion, no JavaScript | 2026-11-15 | OK |
+| Landing on phone, tablet, desktop and TV, light/dark, text Normal/Large/Larger | 2026-11-14 | no horizontal page scroll (the suite comparison scrolls inside itself on phones, on purpose) |
 
 The loading screen appears on **every visit and every reload**. It does not appear
 again when you come back to `/` through an internal link.
@@ -296,7 +296,7 @@ ESLint, Prettier, Stylelint.
 
 ---
 
-## 🧭 Conventions
+## Conventions
 
 - **Components:** `PascalCase.tsx`, default export. Plain modules
   (`header-items.ts`, `photos.ts`): `kebab-case.ts`.
@@ -312,11 +312,11 @@ ESLint, Prettier, Stylelint.
 
 ---
 
-## 🧭 Related docs
+## Related docs
 
-[🏠 Project overview](../README.md) ·
-[🤝 Contribution workflow](../.github/CONTRIBUTING.md) ·
-[🐳 docker/](../docker/README.md) ·
-[🧩 .devcontainer/](../.devcontainer/README.md) ·
-[🤖 CLAUDE.md](CLAUDE.md)
+[Project overview](../README.md) ·
+[Contribution workflow](../.github/CONTRIBUTING.md) ·
+[docker/](../docker/README.md) ·
+[.devcontainer/](../.devcontainer/README.md) ·
+[CLAUDE.md](CLAUDE.md)
 &nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](README.pt-BR.md)

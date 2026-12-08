@@ -1,229 +1,151 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="front-end/public/brand/logo-dark.svg">
-    <img alt="Aegir: a hippocampus, half horse and half fish" src="front-end/public/brand/logo-light.svg" width="360">
+    <img alt="Aegir: a hippocampus, half horse and half fish" src="front-end/public/brand/logo-light.svg" width="300">
   </picture>
 </p>
 
-# 🏨 Aegir Hotel
+<h3 align="center">A hotel on the cliffs of Milos, where the Aegean is the only neighbour.</h3>
 
-<p>
-  <img alt="Node" src="https://img.shields.io/badge/Node-24.x-339933?logo=node.js&logoColor=white">
-  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-000000?logo=next.js&logoColor=white">
-  <img alt="Sass" src="https://img.shields.io/badge/SCSS-1.80%2B-CC6699?logo=sass&logoColor=white">
-  <img alt="GSAP" src="https://img.shields.io/badge/GSAP-3-88CE02?logo=greensock&logoColor=black">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose%20v2-2496ED?logo=docker&logoColor=white">
-  <img alt="License" src="https://img.shields.io/badge/License-MIT-yellow.svg">
-  <img alt="Status" src="https://img.shields.io/badge/status-landing%20pronta-blue">
+<p align="center"><strong>English</strong> · <a href="README.pt-BR.md">Português</a></p>
+
+<p align="center">
+  <img alt="The hotel on the cliff at sunset" src=".github/assets/readme/landing.jpg" width="100%">
 </p>
 
-**🌐 Language:** **English** · [Português](README.pt-BR.md)
+---
+
+## Arrive
+
+On the south-west coast of Milos, in the Cyclades, the road ends where the
+cliff begins. Aegir sits on that edge: white walls, volcanic rock and the
+sea below, in every shade the day gives it.
+
+The site is told like a short film. You arrive, walk the grounds, choose
+where to sleep, live one day from sunrise to sunset, cross the island and
+leave through a gallery of what you saw.
 
 ---
 
-## 📖 Overview
+## Sleep
 
-Aegir Hotel is a **front-end** web project built with **Next.js (App Router) +
-React + TypeScript + SCSS Modules**. It is animated with **GSAP + ScrollTrigger**,
-smooth-scrolled with **Lenis** and managed with **pnpm**. Everything runs inside
-Docker, so any machine gets the exact same toolchain with a single command.
+<p align="center">
+  <img alt="Where to sleep: one suite at a time, with its photo and facts" src=".github/assets/readme/suites.jpg" width="100%">
+</p>
 
-Planned for later, and already accounted for in the stack and the container setup:
-**react-three-fiber / three.js** 3D scenes, **Blender**-exported assets, a
-**database**, and **Python** tooling for the asset/data pipeline.
+Six suites, shown one at a time, each with the facts that matter before you
+choose: the space inside and out, how many guests it holds, the bath and
+the pool.
 
-> ℹ️ **Current state:**
-> - The landing page (`/`) is built: header, main and footer, plus the Settings
->   and Account panels.
-> - On a TV (or with `#tv` at the end of the address) the landing becomes a curved
->   coverflow, so nobody has to scroll a long page with a remote.
-> - `/acomodacoes` is the catalogue from the API: one suite in focus and a rail
->   of photos to pick from. "Ver a suíte" opens `/acomodacoes/<codigo>`, the
->   suite page on one screen: the photo with arrows, three drawers with the
->   details and the stay capsule (dates, guests). When the stay is valid, a
->   tab rises from the capsule: hold it to book.
-> - `/minhas-reservas` lists the signed-in guest's bookings. A pending booking
->   is paid there with PIX: a QR code whose link opens `/pix`.
-> - `/dados-da-conta` lets the signed-in guest change the name, the e-mail and
->   the password. A new e-mail counts only after the guest opens the link sent
->   to it, which lands on `/confirmar-email`.
-> - `/redefinir-senha` handles password resets through the recovery API.
-> - `/ambientes-3d` is switched off until the 3D scenes exist.
->
-> Details in [`front-end/README.md`](front-end/README.md).
-> Aegir is a fictional hotel made for an academic project.
+Open one and it fills the screen. The details unfold like drawers, the stay
+waits at the bottom, and when the dates are right a tab rises: **hold it to
+book.**
+
+<p align="center">
+  <img alt="The suite page: the photo full screen, the details and the stay" src=".github/assets/readme/suite-page.jpg" width="100%">
+</p>
 
 ---
 
-## 🧱 Tech stack
+## Explore the island
 
-| Area | Choice | Notes |
-|------|--------|-------|
-| Runtime | Node.js `24.x` | set in `docker/.env.example` (`NODE_VERSION`), copied to `docker/.env` |
-| UI | React `19` + TypeScript `5` | |
-| Styling | SCSS Modules (`sass`) | Next compiles it natively; `glenn2223.live-sass` is optional |
-| Animation | GSAP `3` (ScrollTrigger) + Lenis `1` | `@gsap/react` for the `useGSAP` hook |
-| Framework | Next.js `15` (App Router) | dev server + Fast Refresh |
-| Package manager | pnpm | via Corepack; version pinned in `front-end/package.json` |
-| Containers | Docker + Compose v2 | multi-stage image |
-| 3D *(future)* | react-three-fiber, three.js, Blender assets | |
-| Pipeline *(future)* | Python (asset/data tooling), a database | not in the containers yet |
-| Tests | Vitest `5` + jsdom + Testing Library | `pnpm test` inside the `website` container |
+<p align="center">
+  <img alt="A relief map of Milos with a camera that flies between places" src=".github/assets/readme/island.jpg" width="100%">
+</p>
 
----
+Milos as a relief map. The scroll flies a camera from the white rocks of
+Sarakiniko to the fishing village of Mandrakia and the ancient theatre, and
+every stop shows how far it is from your door.
 
-## 🗂️ Repository layout
-
-```
-aegir-hotel/
-├── .github/
-│   ├── CONTRIBUTING.md · CONTRIBUTING.pt-BR.md   # 📘 THE workflow guide (branches · issues · PRs · release)
-│   ├── CLAUDE.md                      # agent notes for CI / templates
-│   ├── CODEOWNERS                     # required reviewers per path (5-person roster)
-│   ├── ISSUE_TEMPLATE/                # bug / feature / task forms (GitHub Projects)
-│   ├── PULL_REQUEST_TEMPLATE.md
-│   └── workflows/release.yml          # CI — runs ONLY on a v*.*.* tag
-├── .devcontainer/
-│   ├── frontend/devcontainer.json     # VS Code / Codespaces dev-container (reuses compose)
-│   └── README.md · README.pt-BR.md · CLAUDE.md
-├── front-end/                         # the web client — bind-mounted into the container
-│   ├── public/                        # static assets served as-is (photos, videos, scenes)
-│   ├── next.config.ts · tsconfig.json · package.json · pnpm-workspace.yaml
-│   ├── app/                           # routes + _shared/ (shared) + _styles/ (global SCSS)
-│   │                                  # one folder per component: Foo/Foo.tsx + Foo/Foo.module.scss
-│   └── README.md · README.pt-BR.md · CLAUDE.md
-├── docker/
-│   ├── Dockerfile.frontend            # multi-stage: base → debugger → build → production
-│   ├── docker-compose.yml             # service: website (Next dev server)
-│   ├── .env.example                   # every port & version knob (copy to .env)
-│   └── README.md · README.pt-BR.md · CLAUDE.md
-├── scripts/check-docs.sh              # validates every Mermaid diagram + local links
-├── LICENSE                            # MIT
-├── .dockerignore · .gitignore · .gitattributes
-├── README.md · README.pt-BR.md
-└── CLAUDE.md                          # notes for the Claude Code agent
-```
-
-Every folder ships an English `README.md` **and** a `README.pt-BR.md`, plus a
-`CLAUDE.md` with agent-facing notes.
+<p align="center">
+  <img alt="The island on a phone: the map with the numbers and a folded card" src=".github/assets/readme/island-phone.jpg" width="260">
+</p>
+<p align="center"><sub>On a phone the map stays and each place opens like a drawer.</sub></p>
 
 ---
 
-## 🚀 Quick start
+## Book, pay, come back
 
-**Requirements:** Docker Desktop (or Docker Engine + Compose v2). Nothing else is
-installed on the host, not even Node.
+- **Book in one gesture.** Pick the dates and the guests, then hold to confirm.
+- **Pay with PIX.** A QR code under the ticket; "Já paguei" checks it for you.
+- **Your stays in one place.** The next trip as a cover, then what is due,
+  what is coming and what has passed. Plans change: cancel by holding a
+  button, up to 72 hours before check-in.
+- **Your account, your rules.** Change your name, e-mail or password, or
+  delete the account, from one page.
+
+---
+
+## From the sofa
+
+<p align="center">
+  <img alt="TV mode: the landing as a curved row of cards, driven by a remote" src=".github/assets/readme/tv.jpg" width="100%">
+</p>
+
+On a TV the long page turns into a curved row of postcards, driven by the
+remote. Choose a suite and book it without leaving the sofa.
+
+---
+
+## Made to be comfortable
+
+- **Your pace.** Smooth scrolling you can slow down, and a calm version for
+  anyone who prefers less motion.
+- **Your eyes.** Light or dark theme, larger text, other fonts, high
+  contrast, a clearer focus ring and cursor.
+- **Your connection.** "Gráficos" (Light, Medium, Heavy) sets how heavy the
+  photos are. On a phone the whole landing costs about 0.6 MB on Light.
+- **Your screen.** From a 360 px phone to a 4K monitor and the living-room TV.
+
+---
+
+## Behind the walls
+
+Aegir is a **Next.js 15** and **React 19** front end in **TypeScript** and
+SCSS Modules. Motion comes from **GSAP** with ScrollTrigger and smooth
+scrolling from **Lenis**. Bookings, payments and accounts come from a
+separate [FastAPI back-end](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas).
+1292 Vitest tests guard it, and everything runs in Docker.
+
+<details>
+<summary><strong>Run it on your machine</strong></summary>
+
+<br>
+
+You need Docker Desktop (or Docker Engine with Compose v2). Nothing else.
 
 ```bash
-git clone <this-repo> aegir-hotel
+git clone https://github.com/CarlosNeto-dev/aegir-hotel.git
 cd aegir-hotel/docker
 cp .env.example .env
-
 docker compose up --build
 ```
 
-| URL | What |
-|-----|------|
-| <http://localhost:5173> | the website (Next.js dev server, Fast Refresh) |
+Open <http://localhost:5173>.
 
-```bash
-docker compose down          # stop
-```
+- The landing works on its own. Booking and the account pages need the
+  back-end on port `8000`; Next forwards `/api/*` to it in development.
+- Commands, the container and the GPU override:
+  [`docker/README.md`](docker/README.md) and
+  [`front-end/README.md`](front-end/README.md).
+- The workflow (branches, pull requests, releases):
+  [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md).
 
-The container internals, the multi-stage build, the hot-reload walkthrough and the
-optional GPU override live in [`docker/README.md`](docker/README.md).
-
-### 🔌 Talking to the backend (optional, development only)
-
-The backend is a separate project (FastAPI, another repo), and this repo does not
-start it. In development, Next forwards `/api/*` to it, so the browser stays on one
-origin (the backend has no CORS).
-
-1. Start the backend on port `8000` (follow its own CONTRIBUTING).
-2. Start the website: `docker compose up --build` (or `pnpm dev` without Docker).
-3. Open <http://localhost:5173/api/health>. It should answer `{"status":"ok"}`.
-
-`API_URL` is the backend address. Its default is `http://localhost:8000`. In Docker,
-Compose sets it to `http://host.docker.internal:8000`, because `localhost` inside the
-container is the container itself. The production build has no forwarding.
-
-In the backend's `.env`, set `AUTH_ORIGIN=http://localhost:5173` (the website, not
-the backend), so the password-reset link opens `/redefinir-senha`.
+</details>
 
 ---
 
-## 💻 Local development without Docker (optional)
+<p align="center"><sub>Aegir is not a real hotel. It is a website made for an academic project; the photos, suites and prices are part of the story.</sub></p>
 
-This needs Node `24.x` and Corepack on the host.
-
-```bash
-cd front-end && corepack enable && pnpm install && pnpm dev
-```
-
-The Docker path is the supported one. Without Docker, `API_URL` is not needed: the
-default `http://localhost:8000` already points to the backend on the host.
+<p align="center"><sub><a href="LICENSE">MIT</a> © 2026 Carlos Neto</sub></p>
 
 ---
 
-## 🔌 Ports
+## Related docs
 
-The ports are defined once in `docker/.env`, and the Dockerfile, Compose and the
-dev-container reuse them.
-
-| Var | Default | Purpose |
-|-----|---------|---------|
-| `WEB_DEV_PORT` | `5173` | Next.js dev server |
-| `API_URL` | `http://host.docker.internal:8000` | backend that `/api/*` is forwarded to (development only) |
-
----
-
-## 🤝 Contributing
-
-The **entire contribution workflow** lives in one place: the dev environment, the
-branch model, issues & GitHub Projects, pull requests, versioning and the release
-pipeline.
-
-### → [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) · [Português](.github/CONTRIBUTING.pt-BR.md)
-
-In short:
-
-1. work on a fork and branch off `develop`;
-2. open a PR and get a [CODEOWNERS](.github/CODEOWNERS) review from Neto;
-3. a `v*.*.*` tag on `main` triggers
-   [the release workflow](.github/workflows/release.yml), which publishes a GitHub
-   Release.
-
----
-
-## 📚 Documentation map
-
-| File | Contents |
-|------|----------|
-| `README.md` · [`README.pt-BR.md`](README.pt-BR.md) | project overview (this page) |
-| [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) · [pt-BR](.github/CONTRIBUTING.pt-BR.md) | **the workflow guide**: environment, branches, issues, PRs, releases |
-| [`front-end/README.md`](front-end/README.md) · [pt-BR](front-end/README.pt-BR.md) | folder structure, structure rules, SCSS, scripts, current status |
-| [`docker/README.md`](docker/README.md) · [pt-BR](docker/README.pt-BR.md) | images, Compose, hot-reload workflow, GPU override, troubleshooting |
-| [`.devcontainer/README.md`](.devcontainer/README.md) · [pt-BR](.devcontainer/README.pt-BR.md) | the VS Code dev-container |
-| [`CLAUDE.md`](CLAUDE.md) | conventions for the Claude Code agent |
-
-[`scripts/check-docs.sh`](scripts/check-docs.sh) validates every local link and
-any Mermaid diagram.
-
----
-
-## 📄 License
-
-[MIT](LICENSE) © 2026 Carlos Neto
-
----
-
-## 🧭 Related docs
-
-[🌐 front-end/](front-end/README.md) ·
-[🤝 Contribution workflow](.github/CONTRIBUTING.md) ·
-[🐳 docker/](docker/README.md) ·
-[🧩 .devcontainer/](.devcontainer/README.md) ·
-[🤖 CLAUDE.md](CLAUDE.md)
-&nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](README.pt-BR.md)
+[front-end/](front-end/README.md) ·
+[Contribution workflow](.github/CONTRIBUTING.md) ·
+[docker/](docker/README.md) ·
+[.devcontainer/](.devcontainer/README.md) ·
+[CLAUDE.md](CLAUDE.md) ·
+[Português](README.pt-BR.md)

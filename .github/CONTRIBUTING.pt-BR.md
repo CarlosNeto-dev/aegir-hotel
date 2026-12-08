@@ -1,4 +1,4 @@
-# 🤝 Contribuindo com o Aegir Hotel
+# Contribuindo com o Aegir Hotel
 
 <p>
   <img alt="CI" src="https://img.shields.io/badge/CI-por%20tag-2088FF?logo=githubactions&logoColor=white">
@@ -7,7 +7,7 @@
   <img alt="Versioning" src="https://img.shields.io/badge/versionamento-SemVer%20(v*)-orange">
 </p>
 
-**🌐 Idioma:** [English](CONTRIBUTING.md) · **Português**
+**Idioma:** [English](CONTRIBUTING.md) · **Português**
 
 A **fonte única da verdade do fluxo de contribuição**: ambiente de dev, branches,
 issues, pull requests, versionamento e releases. A visão geral do projeto está no
@@ -17,7 +17,7 @@ issues, pull requests, versionamento e releases. A visão geral do projeto está
 
 ---
 
-## 📁 O que tem em `.github/`
+## O que tem em `.github/`
 
 | Caminho | Finalidade |
 |---------|------------|
@@ -28,7 +28,7 @@ issues, pull requests, versionamento e releases. A visão geral do projeto está
 
 ---
 
-## 1 · 🧰 Prepare seu ambiente
+## 1 · Prepare seu ambiente
 
 O **único** fluxo suportado é o dev-container.
 
@@ -54,15 +54,15 @@ e [`../.devcontainer/README.pt-BR.md`](../.devcontainer/README.pt-BR.md).
 
 ---
 
-## 2 · 🌿 Branches
+## 2 · Branches
 
 `main` = produção (com tag). `develop` = integração. Todo o resto sai de
 `develop` e volta para `develop`.
 
 | Branch | Finalidade | Sai de | Volta para | Protegida |
 |--------|-----------|--------|------------|-----------|
-| `main` | produção; todo commit é "releasável" e recebe tag | — | — | ✅ |
-| `develop` | integração do trabalho concluído | `main` | `main` (via PR de release) | ✅ |
+| `main` | produção; todo commit é "releasável" e recebe tag | — | — | sim |
+| `develop` | integração do trabalho concluído | `main` | `main` (via PR de release) | sim |
 | `feature/<slug>` | funcionalidade de uma issue | `develop` | `develop` | — |
 | `fix/<slug>` | correção de bug não urgente | `develop` | `develop` | — |
 | `chore/<slug>` | ferramentas / deps / docs | `develop` | `develop` | — |
@@ -84,7 +84,7 @@ e [`../.devcontainer/README.pt-BR.md`](../.devcontainer/README.pt-BR.md).
 
 ---
 
-## 3 · 🧩 Issues & GitHub Projects
+## 3 · Issues & GitHub Projects
 
 <!-- diagram (stateDiagram-v2) removed on request — to be re-added later -->
 
@@ -103,7 +103,7 @@ e [`../.devcontainer/README.pt-BR.md`](../.devcontainer/README.pt-BR.md).
 
 ---
 
-## 4 · 🔁 Pull requests — fork → revisão → merge
+## 4 · Pull requests — fork → revisão → merge
 
 <!-- diagram (sequenceDiagram) removed on request — to be re-added later -->
 
@@ -141,7 +141,7 @@ mudança que quebra compatibilidade.
 
 ---
 
-## 5 · 🏷️ Versionamento & release
+## 5 · Versionamento & release
 
 [SemVer](https://semver.org): `MAJOR.MINOR.PATCH`, prefixo de tag `v`
 (pré-lançamentos: `v1.2.0-rc.1`).
@@ -177,11 +177,11 @@ há passo de lint nem de format. **Esse Release é o artefato final entregável.
 
 ---
 
-## 🧭 Documentação relacionada
+## Documentação relacionada
 
-[🏠 Visão geral](../README.pt-BR.md) ·
-[🎨 app/](../front-end/README.pt-BR.md) ·
-[🐳 docker/](../docker/README.pt-BR.md) ·
-[🧩 .devcontainer/](../.devcontainer/README.pt-BR.md) ·
-[🤖 CLAUDE.md](../CLAUDE.md)
+[Visão geral](../README.pt-BR.md) ·
+[app/](../front-end/README.pt-BR.md) ·
+[docker/](../docker/README.pt-BR.md) ·
+[.devcontainer/](../.devcontainer/README.pt-BR.md) ·
+[CLAUDE.md](../CLAUDE.md)
 &nbsp;&nbsp;|&nbsp;&nbsp; 🇬🇧 [English](CONTRIBUTING.md)

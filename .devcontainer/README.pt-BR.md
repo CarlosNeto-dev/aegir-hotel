@@ -1,11 +1,11 @@
-# 🧩 `.devcontainer/` — dev-container VS Code / Codespaces
+# `.devcontainer/` — dev-container VS Code / Codespaces
 
 <p>
   <img alt="Dev Containers" src="https://img.shields.io/badge/Dev%20Containers-via%20compose-007ACC?logo=visualstudiocode&logoColor=white">
   <img alt="Service" src="https://img.shields.io/badge/servi%C3%A7o-website-2496ED?logo=docker&logoColor=white">
 </p>
 
-**🌐 Idioma:** [English](README.md) · **Português**
+**Idioma:** [English](README.md) · **Português**
 
 ```
 .devcontainer/
@@ -78,11 +78,11 @@ seletor no "Reopen in Container".
 
 ---
 
-## 🧭 Documentação relacionada
+## Documentação relacionada
 
-[🏠 Visão geral](../README.pt-BR.md) ·
-[🤝 Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
-[🎨 app/](../front-end/README.pt-BR.md) ·
-[🐳 docker/](../docker/README.pt-BR.md) ·
-[🤖 CLAUDE.md](CLAUDE.md)
+[Visão geral](../README.pt-BR.md) ·
+[Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
+[app/](../front-end/README.pt-BR.md) ·
+[docker/](../docker/README.pt-BR.md) ·
+[CLAUDE.md](CLAUDE.md)
 &nbsp;&nbsp;|&nbsp;&nbsp; 🇬🇧 [English](README.md)
