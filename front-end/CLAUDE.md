@@ -1233,12 +1233,21 @@ Import with the alias and the full path to the component file, e.g.
   scroll closely. Each spot card has
   its photo (`spot-*.webp`, `photo` + `photoAlt` in `island.ts`, through
   `PhotoFragment`); the site never says a photo is missing.
-  - Two modes (`data-mode`): `pin` (a sticky scene; the `::after` of the
-    section is the run, `--il-run`; a scrubbed ScrollTrigger moves a camera
-    from spot to spot, with a hold at each step) and `static` (reduced
-    motion: the still map, the cards as a list; a pin draws its route and
-    focuses its card). No JS: the stage is hidden and the cards are the list.
-    The scene is keyed by mode, so a mode change remounts it clean.
+  - Three modes (`data-mode`, chosen by `pickIslandMode` in `island-mode.ts`,
+    tested): `pin` (a sticky scene; the `::after` of the section is the run,
+    `--il-run`; a scrubbed ScrollTrigger moves a camera from spot to spot,
+    with a hold at each step), `static` (reduced motion: the still map, the
+    cards as a list; a pin draws its route and focuses its card) and `cards`
+    (phones, below 768px, `ISLAND_PHONE`, with or without motion: no map, no
+    camera, no ScrollTrigger; the index swaps the spot card with the usual
+    animated swap, instant with reduced motion, and "De volta ao hotel"
+    stays below it; "Pular o mapa" and the overview card are hidden). On a
+    phone the map was squeezed between the header and the index, which
+    covered its bottom. No JS: the stage is hidden and the cards are the
+    list. The scene is keyed by mode, so a mode change remounts it clean.
+  - The two map images are not in the server HTML: they mount only after the
+    client picks the mode, and never in `cards`, so a phone downloads
+    neither (the HTML parser would start both before the width is known).
   - The math is pure and tested: `island-map.ts` (projection, routes,
     `openPath`), `island-camera.ts` (cameras, scroll flight, van Wijk
     `zoomPath`), `island-labels.ts` (numbers that never overlap, name sides,
@@ -1255,8 +1264,9 @@ Import with the alias and the full path to the component file, e.g.
     beside the title.
   - On the phone the cards share one grid cell, so the panel would always be
     as tall as the tallest card. `fitPanel` (`island-scene.ts`) gives it the
-    height of the card shown, tweened with the swap (instant on a jump), so
-    the index sits right above the card. `measure()` clears that height
+    height of the card shown (in `cards`, plus the gap and "De volta ao
+    hotel"), tweened with the swap (instant on a jump), so the index sits
+    right above the card. `measure()` clears that height
     first: the map, the index and the name blockers are measured at the
     tallest card, and the fit asks each card's height (a taller hidden card
     overflows upward, which `scrollHeight` does not count). Wide screens
@@ -1383,6 +1393,11 @@ Import with the alias and the full path to the component file, e.g.
   the run, set on `refreshInit`), so nothing jumps when the scene starts or
   ends. The math lives in plain `.ts` files (`story-layout.ts`,
   `closing-layout.ts`), so the components only read state and write styles.
+- **The phone hero** (`placeCompactHero` in `story-layout.ts`): the text
+  wins over the photo. The photo shrinks first, down to `HERO_FLOOR` (100 px,
+  `heroImageHeight`, tested); only when even the floor does not fit does the
+  hero drop the lead (`data-tight="lead"`), then the Descobrir button. Below
+  640px of height the CSS still hides the lead on purpose.
 - **One scroll ruler for every scene** (`sceneRun(steps)` in `lib/motion.ts`):
   1.8 screens per step (20% less up to 720px), times the Settings speed
   (Calma 1.4, Rápida 0.65), read from `data-speed` on `<html>`. A step is
