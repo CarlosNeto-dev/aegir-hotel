@@ -862,8 +862,12 @@
   // O painel nunca rola por dentro: o dedo e a roda são da cena (passar de um
   // lugar ao outro). Um cartão alto demais encolhe antes (data-fit, depois
   // data-clamp, em island-scene.ts).
+  // A linha única tem a altura do painel. No celular, ela é a do cartão da
+  // vez (fitPanel, em island-scene.ts); os outros, mais altos e escondidos,
+  // sobram por cima e são cortados, sem empurrar o cartão para fora.
   .cards {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     max-height: min(52svh, 100%);
     overflow: hidden;
   }
@@ -1009,6 +1013,7 @@
     }
 
     .cards {
+      grid-template-rows: none;
       max-height: 100%;
     }
 

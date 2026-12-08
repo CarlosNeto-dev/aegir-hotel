@@ -222,6 +222,23 @@ function layout(
     if (left > 0 && !tight) return layout(root, stage, heading, articles, true);
   }
 
+  /*
+   * No celular alto, a foto já tem a largura toda e o texto que coube é mais
+   * baixo que o espaço: a sobra ficava inteira embaixo dos botões, um vão
+   * vazio. Metade dela desce a foto e o texto, e o grupo fica no meio.
+   */
+  if (compact) {
+    const tallest = Math.max(
+      0,
+      ...articles.map((article) => (article.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0),
+    );
+    const slack = height - textTop - textBottom - tallest;
+    if (slack > 0) {
+      sceneTop += slack / 2;
+      textTop += slack / 2;
+    }
+  }
+
   set("--scene-left", sceneLeft);
   set("--scene-top", sceneTop);
   set("--scene-w", sceneW);

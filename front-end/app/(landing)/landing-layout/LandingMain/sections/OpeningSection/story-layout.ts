@@ -205,11 +205,12 @@ function stackedPlaces(
   const reach = (orbit * 0.25 + fragH * 0.75) * STACKED_MINI;
   const row = Math.max(MINI_ROW_COMPACT, reach * 2 + 24);
   /*
-   * A roda pequena fica no alto da tela, mesmo que o header a cubra quando
-   * aparece: na rolagem ele se esconde, e assim a roda não encosta na foto.
+   * A roda pequena fica na fileira entre o header e a foto (row). Antes ela
+   * ficava no alto da tela, embaixo do header: quando ele voltava, as fotos
+   * apareciam cortadas atrás da pílula.
    */
-  const miniY = 16 + row / 2;
   const bandTop = headerBottom + 12 + row;
+  const miniY = headerBottom + 6 + row / 2;
   const band = clamp(height * 0.3, 130, 280);
   const box = { x: width / 2, y: bandTop + band / 2, w: width - gutter * 2, h: band };
 

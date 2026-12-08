@@ -34,7 +34,7 @@ export default function JourneySection() {
               alt=""
               sizes="(min-width: 900px) 40vw, 92vw"
             />
-            <div className={styles.content}>
+            <div className={styles.content} data-place-text>
               <span className={styles.kicker} data-reveal>
                 {twoDigits(index + 1)} · {place.kicker}
               </span>

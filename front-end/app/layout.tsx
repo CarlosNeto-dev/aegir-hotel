@@ -110,10 +110,19 @@ export const metadata: Metadata = {
   title: { default: "Aegir", template: "%s · Aegir" },
   description:
     "Aegir, hotel na costa sudoeste de Milos, nas Cíclades: suítes e vilas em terraços sobre uma enseada, Spa Termal encaixado na rocha e o pôr do sol no mar.",
+  // <meta name="google" content="notranslate">: o tradutor do navegador não
+  // oferece traduzir a página (veja o translate="no" no <html>, abaixo).
+  other: { google: "notranslate" },
 };
 
+/*
+ * O site tem os dois temas (o :root troca o color-scheme junto com o tema).
+ * Declarar só "light" dizia ao navegador que não havia tema escuro, e o modo
+ * escuro forçado do celular (Samsung Internet, o "auto dark" do Chrome)
+ * repintava a página e escurecia as fotos por cima do nosso tema.
+ */
 export const viewport: Viewport = {
-  colorScheme: "light",
+  colorScheme: "light dark",
 };
 
 /*
@@ -129,11 +138,17 @@ const themeScript = `(function(){var d=document.documentElement;d.setAttribute("
  * suppressHydrationWarning, já que os atributos dele não batem com os do
  * servidor. Os providers e as camadas fixas (painéis, cortina, cursor)
  * envolvem cada rota.
+ *
+ * translate="no": no celular, o tradutor do navegador reescrevia o texto
+ * antes de o React hidratar. O texto não batia com o do servidor, o React
+ * tentava remover nós que o tradutor já tinha trocado (removeChild) e a
+ * página inteira caía em "Application error".
  */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="pt-BR"
+      translate="no"
       className={FONT_VARIABLES}
       suppressHydrationWarning
     >
