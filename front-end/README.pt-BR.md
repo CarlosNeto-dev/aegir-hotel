@@ -1,4 +1,4 @@
-# 🎨 `front-end/` — o cliente web
+# `front-end/` — o cliente web
 
 <p>
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15.5-000000?logo=nextdotjs&logoColor=white">
@@ -8,13 +8,13 @@
   <img alt="GSAP" src="https://img.shields.io/badge/GSAP-3-88CE02?logo=greensock&logoColor=black">
 </p>
 
-**🌐 Idioma:** [English](README.md) · **Português**
+**Idioma:** [English](README.md) · **Português**
 
 Esta pasta é o front-end inteiro. Ela é **montada em `/app`** dentro do container
 (veja [`../docker/README.pt-BR.md`](../docker/README.pt-BR.md)), então tudo o que
 você faz aqui é o que roda.
 
-> ✅ **A landing (`/`) está pronta.** Ela tem:
+> **A landing (`/`) está pronta.** Ela tem:
 > - um header para celular, tablet/computador e TV;
 > - main: seis seções (Abertura, Suítes, Comparação, Sol a sol, A ilha, Galeria),
 >   um índice lateral no computador e uma barra de progresso no celular e no tablet;
@@ -57,7 +57,7 @@ você faz aqui é o que roda.
 
 ---
 
-## 🗂️ Estrutura de pastas
+## Estrutura de pastas
 
 Tudo fica em `app/`. Pastas que começam com `_` são **privadas** (nunca viram rota),
 e `(nome)` é um **grupo de rotas** (não entra na URL). **Só as pastas que viram um
@@ -124,7 +124,7 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
 `_shared/lib/api/core/types.ts`, `_shared/lib/api/endpoints/chat.ts`,
 `account-utils/social-items.ts` e os componentes de `ambientes-3d`.
 
-### 📐 Regras de estrutura
+### Regras de estrutura
 
 1. **Rotas são as pastas de `app/` que têm um `page.tsx`.** Mantenha-o enxuto e
    importe a interface da pasta irmã `*-layout` (ex.: `landing-layout/LandingMain`).
@@ -178,7 +178,7 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
 
 ---
 
-## 📺 Landing da TV
+## Landing da TV
 
 - **Quando aparece.** O `LandingScreen` decide qual landing mostrar. Na TV
   (detectada por `lib/device/tv-detect.ts` pelo user agent, ou por só existirem as
@@ -214,7 +214,7 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
 
 ---
 
-## 💅 SCSS
+## SCSS
 
 - **Global:** `app/_styles/main.scss`, importado **uma vez** em `app/layout.tsx`.
 - **Com escopo:** `Coisa.module.scss` ao lado de `Coisa.tsx`
@@ -232,7 +232,7 @@ Alguns arquivos ainda estão vazios de propósito (trabalho futuro):
 
 ---
 
-## 🚀 Rodando
+## Rodando
 
 ```bash
 cd ../docker
@@ -271,18 +271,18 @@ obsoleto no Next 15.5.
 
 ---
 
-## 🩺 Estado atual
+## Estado atual
 
 | Verificação | Última vez | Resultado |
 |-------------|------------|-----------|
-| `pnpm typecheck` | 2026-12-08 | ✅ (inclusive os testes) |
-| `pnpm test` | 2026-12-08 | ✅ 1292 testes em 146 arquivos |
-| `pnpm build` | 2026-12-08 | ✅ rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
-| Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
-| Hot reload no Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` no compose |
-| Proxy `/api` em desenvolvimento | 2026-11-29 | ✅ `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |
-| Tela de carregamento: sem erro de hidratação, movimento reduzido, sem JavaScript | 2026-11-15 | ✅ |
-| Landing no celular, tablet, computador e TV, claro/escuro, texto Normal/Grande/Maior | 2026-11-14 | ✅ sem rolagem horizontal da página (a comparação de suítes rola dentro de si no celular, de propósito) |
+| `pnpm typecheck` | 2026-12-08 | OK (inclusive os testes) |
+| `pnpm test` | 2026-12-08 | 1292 testes em 146 arquivos |
+| `pnpm build` | 2026-12-08 | rotas `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
+| Servidor standalone (`node server.js`, igual ao estágio `production` do Docker) | 2026-11-14 | `/` 200 · `/ambientes-3d` 404 |
+| Hot reload no Docker | 2026-11-13 | `WATCHPACK_POLLING=true` no compose |
+| Proxy `/api` em desenvolvimento | 2026-11-29 | `/api/health` responde o `{"status":"ok"}` do backend; o `next build` não tem rewrites |
+| Tela de carregamento: sem erro de hidratação, movimento reduzido, sem JavaScript | 2026-11-15 | OK |
+| Landing no celular, tablet, computador e TV, claro/escuro, texto Normal/Grande/Maior | 2026-11-14 | sem rolagem horizontal da página (a comparação de suítes rola dentro de si no celular, de propósito) |
 
 A tela de carregamento aparece em **toda visita e em toda atualização**. Ela não
 aparece de novo quando você volta para `/` por um link interno.
@@ -297,7 +297,7 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 
 ---
 
-## 🧭 Convenções
+## Convenções
 
 - **Componentes:** `PascalCase.tsx`, export default. Módulos simples
   (`header-items.ts`, `photos.ts`): `kebab-case.ts`.
@@ -313,11 +313,11 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 
 ---
 
-## 🧭 Documentação relacionada
+## Documentação relacionada
 
-[🏠 Visão geral](../README.pt-BR.md) ·
-[🤝 Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
-[🐳 docker/](../docker/README.pt-BR.md) ·
-[🧩 .devcontainer/](../.devcontainer/README.pt-BR.md) ·
-[🤖 CLAUDE.md](CLAUDE.md)
+[Visão geral](../README.pt-BR.md) ·
+[Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
+[docker/](../docker/README.pt-BR.md) ·
+[.devcontainer/](../.devcontainer/README.pt-BR.md) ·
+[CLAUDE.md](CLAUDE.md)
 &nbsp;&nbsp;|&nbsp;&nbsp; 🇬🇧 [English](README.md)

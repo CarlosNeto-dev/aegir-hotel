@@ -1,4 +1,4 @@
-# 🐳 `docker/` — container reference
+# `docker/` — container reference
 
 <p>
   <img alt="Base image" src="https://img.shields.io/badge/base-node%3A24--bookworm--slim-339933?logo=node.js&logoColor=white">
@@ -6,7 +6,7 @@
   <img alt="Compose" src="https://img.shields.io/badge/Compose-v2-2496ED?logo=docker&logoColor=white">
 </p>
 
-**🌐 Language:** **English** · [Português](README.pt-BR.md)
+**Language:** **English** · [Português](README.pt-BR.md)
 
 Container definitions for the project — **front-end only** for now.
 
@@ -27,7 +27,7 @@ The build **context is the repo root** (`context: ..` in Compose), so the single
 
 ---
 
-## 🧱 The multi-stage image
+## The multi-stage image
 
 ```bash
 docker build -f docker/Dockerfile.frontend --target debugger  -t aegir-web:dev  .   # from repo root
@@ -39,7 +39,7 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 | `base` | `node:24-bookworm-slim` | the Node runtime + Corepack-enabled `pnpm` + `WORKDIR /app` — the one place the Node version is set | no |
 | `debugger` | `base` | `base` + `git`, `curl`, `procps` | dev |
 | `build` | `base` | `pnpm install` + `pnpm run build` → `/app/.next` (standalone output) | no |
-| `production` | `node:24-bookworm-slim` | **only** the standalone Next.js server (`server.js`) + `.next/static` + `public/`, run as `node` on port `3000` | ✅ |
+| `production` | `node:24-bookworm-slim` | **only** the standalone Next.js server (`server.js`) + `.next/static` + `public/`, run as `node` on port `3000` | OK |
 
 - **`debugger`** is what Compose and the dev-container use. It is all Compose
   needs day to day.
@@ -56,7 +56,7 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 
 ---
 
-## ⚙️ How the service is wired
+## How the service is wired
 
 Shared config is defined once as YAML anchors (`x-frontend-build`,
 `x-frontend-service`, `x-frontend-healthcheck`) and merged with `<<:`. There is only
@@ -93,11 +93,11 @@ it.
 
 ---
 
-## 🔥 Hot-reload workflow (verified end-to-end)
+## Hot-reload workflow (verified end-to-end)
 
 ```bash
 cd docker && docker compose -f docker-compose.yml up -d --build
-docker compose logs -f website        # wait for "✓ Ready in …"
+docker compose logs -f website        # wait for "Ready in …"
 ```
 
 | Edit | Result (verified 2026-11-13) |
@@ -120,7 +120,7 @@ docker compose down
 
 ---
 
-## 🎮 GPU override (optional)
+## GPU override (optional)
 
 `docker-compose.override.yml` is a **local, git-ignored** file. It adds NVIDIA GPU
 access to `website`, for later hardware-accelerated WebGL / react-three-fiber work
@@ -143,7 +143,7 @@ Check it inside the container with `nvidia-smi`. On a machine without these, use
 
 ---
 
-## 🩺 Troubleshooting
+## Troubleshooting
 
 | Symptom | Cause / fix |
 |---------|-------------|
@@ -157,11 +157,11 @@ Check it inside the container with `nvidia-smi`. On a machine without these, use
 
 ---
 
-## 🧭 Related docs
+## Related docs
 
-[🏠 Project overview](../README.md) ·
-[🤝 Contribution workflow](../.github/CONTRIBUTING.md) ·
-[🎨 app/](../front-end/README.md) ·
-[🧩 .devcontainer/](../.devcontainer/README.md) ·
-[🤖 CLAUDE.md](CLAUDE.md)
+[Project overview](../README.md) ·
+[Contribution workflow](../.github/CONTRIBUTING.md) ·
+[app/](../front-end/README.md) ·
+[.devcontainer/](../.devcontainer/README.md) ·
+[CLAUDE.md](CLAUDE.md)
 &nbsp;&nbsp;|&nbsp;&nbsp; 🇧🇷 [Português](README.pt-BR.md)
