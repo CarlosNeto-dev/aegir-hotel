@@ -2,6 +2,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+/* A cortina entre páginas não é o assunto aqui: o CurtainLink vira um <a> comum. */
+vi.mock("@/app/_shared/overlays/CurtainLink/CurtainLink", () => ({
+  default: ({ href, label: _label, replace: _replace, ...rest }: { href: string; label?: string; replace?: boolean } & Record<string, unknown>) => (
+    <a href={href} {...rest} />
+  ),
+}));
+
 vi.mock("../../../CatalogProvider/CatalogProvider", () => ({
   useCatalog: () => ({ data: undefined }),
 }));

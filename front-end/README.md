@@ -36,8 +36,8 @@ here is what runs.
 > desktop (photo arrows, three drawers, the stay capsule with one "Datas"
 > field and a tab that rises to hold and book) and phone (the photo as a
 > cover, thumbnails, a "Detalhes" panel with tabs and a stay bar). On a TV
-> both pages lead to the landing's booking mode. Going there and back passes
-> under the landing's curtain. `/minhas-reservas` lists the signed-in guest's
+> both pages lead to the landing's booking mode. Every change of page passes
+> under the landing's curtain ("Indo para …"). `/minhas-reservas` lists the signed-in guest's
 > bookings: the next stay as a large cover, then "A pagar", "Próximas", "Já
 > passaram" and the cancelled ones, each booking as a ticket (a postcard on a
 > TV) that can be cancelled in place by holding a button, up to 72 hours
@@ -109,7 +109,7 @@ front-end/
     │   ├── settings-capsule/            #   fixed Theme + Settings capsule
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (session from the API) · GuestAvatar/ · ProfileIcon/ · guest profile (phrase, cover, photo)
-    │   ├── overlays/                    #   SectionCurtain/ · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
+    │   ├── overlays/                    #   SectionCurtain/ · CurtainLink/ (page link behind the curtain) · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
     │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…,
     │                                    #   spatial-nav + useSpatialKeys: the remote's arrows · useIdleHint: the TV key hint)
@@ -276,7 +276,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-07 | ✅ (test files included) |
-| `pnpm test` | 2026-12-07 | ✅ 1219 tests in 138 files |
+| `pnpm test` | 2026-12-07 | ✅ 1235 tests in 139 files |
 | `pnpm build` | 2026-12-07 | ✅ routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | ✅ `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | ✅ `WATCHPACK_POLLING=true` in compose |

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
@@ -12,6 +11,8 @@ import {
   type PointerEvent,
 } from "react";
 import { CTA } from "@/app/_shared/lib/pages";
+import { curtainTo } from "@/app/_shared/lib/section-nav";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import { NAV_ITEMS } from "../header-utils/header-items";
 import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
 import {
@@ -22,7 +23,7 @@ import {
 } from "../header-utils/HeaderIcons/HeaderIcons";
 import LequeHint from "../header-utils/LequeHint/LequeHint";
 import { useActiveId } from "../header-hooks/ActiveSectionProvider";
-import { scrollToSection } from "../header-hooks/scroll-to-section";
+import { scrollToSection, sectionLabel } from "../header-hooks/scroll-to-section";
 import { useMenuFocus } from "../header-hooks/useMenuFocus";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
 import styles from "./SiteHeaderMobile.module.scss";
@@ -145,7 +146,8 @@ export default function SiteHeaderMobile() {
       scrollToSection(id);
       return;
     }
-    router.push(`/#${id}`);
+    const href = `/#${id}`;
+    if (!curtainTo(href, sectionLabel(id), router.push)) router.push(href);
   }
 
   function handleCardClick(index: number) {
@@ -288,9 +290,9 @@ export default function SiteHeaderMobile() {
           </nav>
 
           <div className={styles.foot}>
-            <Link href={CTA.href} className={styles.cta} onClick={close}>
+            <CurtainLink href={CTA.href} className={styles.cta} onClick={close}>
               {CTA.label}
-            </Link>
+            </CurtainLink>
           </div>
         </div>
       </div>

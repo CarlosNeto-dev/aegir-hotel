@@ -9,7 +9,8 @@ import { formatPrice } from "@/app/_shared/lib/data/places";
 import { PREVIEW_HASH } from "@/app/_shared/lib/device/tv-detect";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import { PAGES } from "@/app/_shared/lib/pages";
+import { PAGES, pageLabel } from "@/app/_shared/lib/pages";
+import { curtainTo } from "@/app/_shared/lib/section-nav";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { canBook, estimateTotal, type Stay } from "../../booking-utils/booking-state";
 import { FAILED_MS, holdReducer } from "../../booking-utils/hold-machine";
@@ -160,10 +161,14 @@ function StayPill({
     navigator.vibrate?.([60, 40, 60]);
   }
 
-  /* Aceita, a pílula leva às reservas; na prévia da TV (#tv), a página continua em TV. */
+  /*
+   * Aceita, a pílula leva às reservas, atrás da cortina; na prévia da TV
+   * (#tv), a página continua em TV.
+   */
   function openMyBookings(): void {
     const preview = window.location.hash === PREVIEW_HASH ? PREVIEW_HASH : "";
-    router.push(`${PAGES.myBookings}${preview}`);
+    const href = `${PAGES.myBookings}${preview}`;
+    if (!curtainTo(href, pageLabel(href), router.push)) router.push(href);
   }
 
   return (

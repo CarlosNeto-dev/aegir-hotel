@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 
-vi.mock("@/app/_shared/lib/section-nav", () => ({ goToLanding }));
+vi.mock("@/app/_shared/lib/section-nav", () => ({ goToLanding, followWithCurtain: vi.fn() }));
 
 import BookingsEmpty from "./BookingsEmpty";
 

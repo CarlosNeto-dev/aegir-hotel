@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { HOTEL, RING_PLACES } from "@/app/_shared/lib/data/places";
 import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
@@ -13,6 +12,7 @@ import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/Sect
 import { fitText, type FitLevel } from "../../main-utils/fit-text";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import VanishText from "@/app/_shared/text/VanishText/VanishText";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import JourneySection from "../JourneySection/JourneySection";
 import {
   CLOSING_MESSAGE,
@@ -402,9 +402,9 @@ export default function OpeningSection() {
             {HERO_TEXT.lead}
           </p>
           <div className={styles.actions} data-hero-rest>
-            <Link href={CTA.href} className={styles.book}>
+            <CurtainLink href={CTA.href} className={styles.book}>
               {CTA.label}
-            </Link>
+            </CurtainLink>
             <SectionLink href="#percurso" className={styles.discover}>
               Descobrir
             </SectionLink>

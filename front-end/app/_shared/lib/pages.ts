@@ -36,8 +36,35 @@ export function codeFromAddress(raw: string): string {
 }
 
 /*
+ * O nome de cada página na cortina ("Indo para …"). A página de uma suíte
+ * não tem nome fixo: quem leva a ela passa o nome da suíte, e sem ele vale o
+ * de Acomodações.
+ */
+const PAGE_LABELS: Record<string, string> = {
+  "/": "O hotel",
+  [PAGES.accommodations]: "Acomodações",
+  [PAGES.myBookings]: "Minhas reservas",
+  [PAGES.accountData]: "Dados da conta",
+  [PAGES.resetPassword]: "Nova senha",
+  [PAGES.pix]: "Pagamento",
+  [PAGES.confirmEmail]: "Novo e-mail",
+};
+
+/* O caminho de um endereço do site, sem a ?busca e sem o #hash ("/" quando vazio). */
+export function pathOf(href: string): string {
+  return href.split(/[?#]/)[0] || "/";
+}
+
+/* O nome da página de um endereço, para a cortina. */
+export function pageLabel(href: string): string {
+  const path = pathOf(href);
+  if (PAGE_LABELS[path]) return PAGE_LABELS[path];
+  return path.startsWith(`${PAGES.accommodations}/`) ? PAGE_LABELS[PAGES.accommodations] : PAGE_LABELS["/"];
+}
+
+/*
  * Todo "Reservar" do site leva à página das acomodações, que lista os tipos
- * da API. É uma página, não uma seção: use com o Link do Next, nunca com o
- * SectionLink.
+ * da API. É uma página, não uma seção: use com o CurtainLink (a troca passa
+ * pela cortina), nunca com o SectionLink.
  */
 export const CTA = { label: "Reservar", href: PAGES.accommodations } as const;

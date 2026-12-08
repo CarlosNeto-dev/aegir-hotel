@@ -2,6 +2,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/* Sem cortina montada (como no jsdom): a troca de página segue direto pelo router. */
+vi.mock("@/app/_shared/lib/section-nav", () => ({ curtainTo: () => false, followWithCurtain: () => undefined }));
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 
 const mocks = vi.hoisted(() => ({
