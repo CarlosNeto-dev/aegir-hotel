@@ -1,7 +1,7 @@
 import { ISLAND, ISLAND_PLACES, SPOTS } from "@/app/_shared/lib/data/island";
 import { gsap, ScrollTrigger } from "@/app/_shared/lib/gsap";
 import { headerBottom } from "@/app/_shared/lib/header-bottom";
-import { prefersLessMotion, sceneRun } from "@/app/_shared/lib/motion";
+import { sceneRun } from "@/app/_shared/lib/motion";
 import { clamp, ease, lerp } from "@/app/_shared/lib/scroll-frame";
 import { anchorTop, focusSection, jumpTo, scrollNow, scrollToY, setHash } from "@/app/_shared/lib/section-nav";
 import { LOADER_DONE } from "@/app/_shared/overlays/SiteLoader/site-loader-script";
@@ -30,7 +30,7 @@ import {
 } from "./island-labels";
 import { IMG_PER_UNIT, openPath, WORLD, type Point } from "./island-map";
 import { PAD, padPixels } from "./island-sea";
-import type { IslandMode } from "./island-mode";
+import { foldsCards, ISLAND_PHONE, type IslandMode } from "./island-mode";
 
 /*
  * O motor do mapa da ilha: mede o palco, calcula as câmeras e escreve os
@@ -244,8 +244,6 @@ function buildPad(canvas: HTMLCanvasElement, img: HTMLImageElement): void {
  */
 export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: string) => void): () => void {
   const pinned = mode === "pin";
-  /* O celular: sem o mapa, o índice troca o cartão do lugar (island-mode.ts). */
-  const listed = mode === "cards";
   const one = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-il-${name}]`);
   const many = <T extends Element = HTMLElement>(name: string) =>
     Array.from(root.querySelectorAll<T>(`[data-il-${name}]`));
@@ -262,6 +260,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
   const indexList = one("index-list");
   const skipButton = one<HTMLButtonElement>("skip");
   const cardsBox = one("cards");
+  const moreButton = one<HTMLButtonElement>("more");
   const endMark = one("end");
   const allRoutes = one<SVGGElement>("routes");
   const hotelRing = one<SVGCircleElement>("hotel-ring");
@@ -282,6 +281,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     !indexList ||
     !skipButton ||
     !cardsBox ||
+    !moreButton ||
     !endMark ||
     !allRoutes ||
     !hotelRing ||
@@ -356,6 +356,8 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
   let lastPin = 0;
   let blendFrame = 0;
   let staticFrame = 0;
+  /* No celular, o cartão da vez está aberto ("Detalhes")? */
+  let open = false;
 
   /* Ouve um evento e guarda a remoção para a limpeza. */
   const listen = <K extends keyof HTMLElementEventMap>(
@@ -403,6 +405,9 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     // volta no fim (fitPanel).
     gsap.killTweensOf(cardsBox!);
     cardsBox!.style.removeProperty("height");
+    // No celular, a área do mapa é medida com o cartão recolhido (o caso de sempre).
+    root.toggleAttribute("data-fold", folds());
+    showOpen(false);
 
     if (pinned) {
       const s = stage!.getBoundingClientRect();
@@ -462,6 +467,8 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     // A pergunta é a altura de cada cartão, e não o scrollHeight do painel: no
     // celular o cartão alto sobra para cima (alinhado embaixo), e o que sobra
     // para cima não entra no scrollHeight.
+    // No celular, recolhido o cartão cabe sempre: o que conta é ele aberto.
+    cards.forEach((card) => card.setAttribute("data-open", ""));
     const room = cardsBox!.clientHeight;
     if (pinned && cards.some((card) => card.offsetHeight > room + 1)) {
       if (window.matchMedia(WIDE).matches) root.setAttribute("data-fit", "tight");
@@ -472,6 +479,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
         if (card.offsetHeight > room) clampCard(card, room);
       });
     }
+    cards.forEach((card) => card.removeAttribute("data-open"));
 
     [...mapTags, hotelBadge].forEach((item) => {
       item.w = item.el.offsetWidth;
@@ -521,8 +529,49 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       indexNav!.setAttribute("data-compact", "");
       if (crowded()) indexList!.setAttribute("data-overflow", "");
     }
+    showOpen(open);
     fitPanel(false);
     return true;
+  }
+
+  /* O cartão recolhe nesta tela? (o celular, na cena presa) */
+  function folds() {
+    return foldsCards({ mode, phone: window.matchMedia(ISLAND_PHONE).matches });
+  }
+
+  /* Marca o cartão da vez como aberto ou não, e o botão "Detalhes" junto. */
+  function showOpen(value: boolean) {
+    cards.forEach((card, k) => card.toggleAttribute("data-open", value && k === state.card));
+    moreButton!.setAttribute("aria-expanded", String(value));
+  }
+
+  /*
+   * Abre ou recolhe o cartão da vez, como uma gaveta: ele cresce para cima a
+   * partir da faixa. Recolhendo, o painel desce primeiro e o resto do cartão
+   * só sai no fim (sumir antes deixaria o vidro vazio descendo).
+   */
+  function setOpen(value: boolean) {
+    if (!folds() || value === open || !cards[state.card]) return;
+    open = value;
+    const card = cards[state.card];
+    gsap.killTweensOf(cardsBox!);
+    if (value) {
+      showOpen(true);
+      fitPanel(true);
+      return;
+    }
+    moreButton!.setAttribute("aria-expanded", "false");
+    card.removeAttribute("data-open");
+    const height = card.offsetHeight;
+    card.setAttribute("data-open", "");
+    gsap.to(cardsBox!, {
+      height,
+      duration: PANEL_S,
+      ease: "power3.inOut",
+      onComplete: () => {
+        if (!open) card.removeAttribute("data-open");
+      },
+    });
   }
 
   /*
@@ -534,14 +583,11 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
   function fitPanel(animate: boolean) {
     const card = cards[state.card];
     gsap.killTweensOf(cardsBox!);
-    if (!card || (pinned ? window.matchMedia(WIDE).matches : !listed)) {
+    if (!pinned || !card || window.matchMedia(WIDE).matches) {
       cardsBox!.style.removeProperty("height");
       return;
     }
-    // Sem o mapa, o cartão "De volta ao hotel" fica embaixo do cartão da vez, na mesma caixa.
-    const end = cards[LAST];
-    const gap = parseFloat(getComputedStyle(cardsBox!).rowGap) || 0;
-    const height = listed && end ? card.offsetHeight + gap + end.offsetHeight : card.offsetHeight;
+    const height = card.offsetHeight;
     if (animate) gsap.to(cardsBox!, { height, duration: PANEL_S, ease: "power3.inOut" });
     else gsap.set(cardsBox!, { height });
   }
@@ -875,9 +921,11 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     const from = state.card;
     state.card = step;
     const incoming = cards[step];
-    // No celular, "De volta ao hotel" fica sempre embaixo: a troca é só entre os lugares.
-    const swap = listed ? cards.filter((_, k) => k !== LAST) : cards;
-    swap.forEach((card, k) => {
+    // O cartão novo entra recolhido; o que sai fica aberto até sumir (não encolhe saindo).
+    open = false;
+    moreButton!.setAttribute("aria-expanded", "false");
+    cards.forEach((card, k) => {
+      if (k !== from) card.removeAttribute("data-open");
       if (k === step) card.setAttribute("data-shown", "");
       else if (k !== from) card.removeAttribute("data-shown");
     });
@@ -886,24 +934,25 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     const fresh = from === -1 && cardGone;
     cardGone = false;
     if (fresh && animate) {
-      gsap.killTweensOf(swap);
-      swap.forEach((card) => card !== incoming && gsap.set(card, { autoAlpha: 0, y: 0 }));
+      gsap.killTweensOf(cards);
+      cards.forEach((card) => card !== incoming && gsap.set(card, { autoAlpha: 0, y: 0 }));
       gsap.fromTo(incoming, { autoAlpha: 0, y: 14 * direction }, { autoAlpha: 1, y: 0, duration: 0.55, ease: "expo.out" });
       fitPanel(true);
       return;
     }
     if (!animate || from === -1) {
-      gsap.killTweensOf(swap);
-      gsap.set(swap, { autoAlpha: 0, y: 0 });
+      gsap.killTweensOf(cards);
+      gsap.set(cards, { autoAlpha: 0, y: 0 });
       gsap.set(incoming, { autoAlpha: 1 });
       if (from !== -1) cards[from].removeAttribute("data-shown");
+      if (from !== -1) cards[from].removeAttribute("data-open");
       fitPanel(false);
       return;
     }
 
     const outgoing = cards[from];
-    gsap.killTweensOf(swap);
-    swap.forEach((card) => card !== outgoing && card !== incoming && gsap.set(card, { autoAlpha: 0, y: 0 }));
+    gsap.killTweensOf(cards);
+    cards.forEach((card) => card !== outgoing && card !== incoming && gsap.set(card, { autoAlpha: 0, y: 0 }));
     gsap.to(outgoing, {
       autoAlpha: 0,
       y: -10 * direction,
@@ -912,7 +961,10 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
       onComplete: () => {
         // Escondido e sem deslocamento: não cria rolagem dentro do painel.
         gsap.set(outgoing, { y: 0 });
-        if (state.card !== from) outgoing.removeAttribute("data-shown");
+        if (state.card !== from) {
+          outgoing.removeAttribute("data-shown");
+          outgoing.removeAttribute("data-open");
+        }
       },
     });
     gsap.fromTo(incoming, { autoAlpha: 0, y: 14 * direction }, { autoAlpha: 1, y: 0, duration: 0.55, delay: 0.12, ease: "expo.out" });
@@ -1074,10 +1126,15 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
           ease: "power2.in",
           onComplete: () => {
             gsap.set(old, { y: 0 });
-            if (state.card !== was) old.removeAttribute("data-shown");
+            if (state.card !== was) {
+              old.removeAttribute("data-shown");
+              old.removeAttribute("data-open");
+            }
           },
         });
       }
+      open = false;
+      moreButton!.setAttribute("aria-expanded", "false");
       cardGone = state.card >= 0 || cardGone;
       state.card = -1;
       state.step = -1;
@@ -1112,31 +1169,6 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     flyTo(step);
     const index = spotOf(step);
     if (index !== -1) say(`${SPOTS[index].name}. ${SPOTS[index].from}`);
-  }
-
-  /*
-   * Sem o mapa (celular): um número do índice troca o cartão, com a mesma
-   * troca da cena presa (o antigo sai, o novo entra, o painel acompanha a
-   * altura). Com menos movimento, a troca é parada.
-   */
-  function pickCard(step: number) {
-    if (step === state.step) return;
-    const direction = step >= state.step ? 1 : -1;
-    state.step = step;
-    syncIndex(step);
-    showCard(step, direction, !prefersLessMotion());
-    const index = spotOf(step);
-    if (index !== -1) say(`${SPOTS[index].name}. ${SPOTS[index].from}`);
-  }
-
-  /* Os números não cabem na pílula? Eles estreitam e, se ainda não cabem, a faixa rola. */
-  function fitIndex() {
-    const crowded = () => indexList!.scrollWidth > indexList!.clientWidth + 1;
-    indexNav!.removeAttribute("data-compact");
-    indexList!.removeAttribute("data-overflow");
-    if (!crowded()) return;
-    indexNav!.setAttribute("data-compact", "");
-    if (crowded()) indexList!.setAttribute("data-overflow", "");
   }
 
   /* Pular: salto seco para depois da cena (a próxima seção, com o foco nela). */
@@ -1272,7 +1304,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
 
   listen(indexList, "click", (event) => {
     const dot = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-il-dot]") : null;
-    if (dot) (listed ? pickCard : goToStep)(Number(dot.dataset.step));
+    if (dot) goToStep(Number(dot.dataset.step));
   });
 
   // Setas, Home e End andam pelo índice; o mapa vai junto.
@@ -1287,7 +1319,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     dots.forEach((item, i) => (item.tabIndex = i === next ? 0 : -1));
     dots[next].focus({ preventScroll: true });
     // Depois desta tecla: a rolagem suave para em qualquer tecla.
-    window.requestAnimationFrame(() => (listed ? pickCard : goToStep)(next + 1));
+    window.requestAnimationFrame(() => goToStep(next + 1));
   });
 
   listen(indexNav, "focusout", (event) => {
@@ -1296,28 +1328,15 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
 
   listen(skipButton, "click", skip);
 
+  // No celular: "Detalhes" abre e recolhe o cartão; um toque na faixa recolhida também abre.
+  listen(moreButton, "click", () => setOpen(!open));
+  listen(cardsBox, "click", () => {
+    if (!open) setOpen(true);
+  });
+
   // ---- início --------------------------------------------------------------
 
-  if (listed) {
-    // Sem mapa, sem câmera e sem rolagem presa: só o índice e os cartões.
-    gsap.set(cards, { autoAlpha: 0, y: 0 });
-    gsap.set(cards[LAST], { autoAlpha: 1 });
-    fitIndex();
-    pickCard(1);
-    // A largura mudou (girar a tela, fonte carregada): o índice e o painel se refazem.
-    let lastWidth = cardsBox.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (staticFrame || cardsBox.clientWidth === lastWidth) return;
-      staticFrame = window.requestAnimationFrame(() => {
-        staticFrame = 0;
-        lastWidth = cardsBox.clientWidth;
-        fitIndex();
-        fitPanel(false);
-      });
-    });
-    observer.observe(cardsBox);
-    cleanups.push(() => observer.disconnect());
-  } else if (pinned) {
+  if (pinned) {
     buildPin();
   } else {
     state.step = -1;
@@ -1343,7 +1362,7 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
    * buildPad decodifica o mapa na thread principal e a tela congelava. Ele
    * espera a tela sair e um momento ocioso, um mapa por vez. Na TV, não.
    */
-  if (!listed && !document.documentElement.hasAttribute("data-tv")) {
+  if (!document.documentElement.hasAttribute("data-tv")) {
     let cancelIdle = () => {};
     let stopped = false;
     const queue = [...images];
@@ -1391,11 +1410,15 @@ export function startIsland(root: HTMLElement, mode: IslandMode, say: (text: str
     root.style.removeProperty("--il-run");
     root.removeAttribute("data-narrow");
     root.removeAttribute("data-fit");
+    root.removeAttribute("data-fold");
     indexNav.removeAttribute("data-compact");
     indexList.removeAttribute("data-overflow");
     dots.forEach((dot) => dot.removeAttribute("aria-current"));
     gsap.set(cards, { clearProps: "opacity,visibility,transform" });
-    cards.forEach((card) => card.removeAttribute("data-shown"));
+    cards.forEach((card) => {
+      card.removeAttribute("data-shown");
+      card.removeAttribute("data-open");
+    });
     if (pinned) ScrollTrigger.refresh();
   };
 }
