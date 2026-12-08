@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/* Sem cortina montada (como no jsdom): a troca de página segue direto pelo router. */
+vi.mock("@/app/_shared/lib/section-nav", () => ({ curtainTo: () => false, followWithCurtain: () => undefined }));
+/* A cortina entre páginas não é o assunto aqui: o CurtainLink vira um <a> comum. */
+vi.mock("@/app/_shared/overlays/CurtainLink/CurtainLink", () => ({
+  default: ({ href, label: _label, replace: _replace, ...rest }: { href: string; label?: string; replace?: boolean } & Record<string, unknown>) => (
+    <a href={href} {...rest} />
+  ),
+}));
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
 
 vi.mock("@/app/_shared/lib/device/useTvMode", () => ({ useTvMode: () => true }));

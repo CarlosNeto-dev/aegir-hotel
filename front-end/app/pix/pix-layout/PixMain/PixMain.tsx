@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
 import { confirmPixPayment } from "@/app/_shared/lib/api/endpoints/payments";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { PAGES } from "@/app/_shared/lib/pages";
 import { shortRange } from "@/app/_shared/panels/account-panel/account-utils/next-stay";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import styles from "./PixMain.module.scss";
 
 type PixMainProps = {
@@ -91,9 +91,9 @@ export default function PixMain({ token }: PixMainProps) {
                 {`${shortRange(view.booking.checkIn, view.booking.checkOut)} · ${formatPrice(view.booking.total)}`}
               </p>
             </div>
-            <Link className={styles.primary} href={PAGES.myBookings}>
+            <CurtainLink className={styles.primary} href={PAGES.myBookings}>
               {TEXT.myBookings}
-            </Link>
+            </CurtainLink>
           </>
         ) : (
           <>

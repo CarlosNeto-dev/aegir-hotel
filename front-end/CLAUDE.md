@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1219 tests in 138 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1235 tests in 139 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -946,7 +946,7 @@ _shared/
                                                         createdAt from criado_em)
                               guest-profile.ts profile-store.ts profile-catalog.ts
                               useGuestProfile.ts
-  overlays/                   SectionCurtain/ CustomCursor/ TouchEffect/
+  overlays/                   SectionCurtain/ CurtainLink/ CustomCursor/ TouchEffect/
                               SiteLoader/ (+ site-loader-script.ts)
   lib/                        gsap.ts motion.ts scroll-frame.ts section-nav.ts header-bottom.ts
                               keyboard.ts pages.ts sun.ts (Milos time, sunrise/sunset)
@@ -1150,7 +1150,7 @@ Import with the alias and the full path to the component file, e.g.
       not `on-tv`, so the desktop pill on a TV keeps its own size.
   - Page paths and the booking button: `lib/pages.ts` (`PAGES`, `CTA`).
     Every "Reservar" (header, hero, Suites, Compare, footer) goes to
-    `PAGES.accommodations` through `next/link`, never `SectionLink`, which
+    `PAGES.accommodations` through `CurtainLink`, never `SectionLink`, which
     only scrolls to a section.
   - The TV chapters (`landing-tv/tv-chapters.ts`) read the same data; they never
     copy it.
@@ -1360,12 +1360,31 @@ Import with the alias and the full path to the component file, e.g.
     "Conhecer o hotel" on the empty `/minhas-reservas`: in `next dev` the
     landing took about 2 s, with the old page frozen, before it changed.
     `followWithCurtain(event, href, label, push)` does the same for any link
-    (Ctrl/⌘/Shift/Alt or another button open a tab as usual): "Ver a suíte"
-    (`SuiteText`) and the header's "Acomodações" on the suite page go
-    between the list and the suite page behind the curtain. It waits for
-    `pageReady(path)`: the address and `[data-catalog="ready"]`, which the
-    landing, `AccommodationsMain` and `BookingMain` set when the catalogue
-    fetch ends. `pageReady` gives up after 8 s, so it never polls forever.
+    (Ctrl/⌘/Shift/Alt or another button open a tab as usual; a link to the
+    page already open does nothing, so a hash jump keeps its own behaviour).
+  - **Every internal page change goes through the curtain.** Links use
+    `overlays/CurtainLink` (a `next/link` whose click calls
+    `followWithCurtain`; `label` overrides the name, e.g. the suite's name;
+    `replace` uses `router.replace`; the caller's `onClick` runs first and
+    a `preventDefault` there skips the curtain). Code that navigates by
+    itself (after a booking, after deleting the account, the account
+    panel's doors, the phone menu off the landing, the TV exits) calls
+    `curtainTo(href, label, navigate)` and falls back to `navigate(href)`
+    when it returns `false`. `curtainTo` sends `/` (with or without a hash)
+    to `goToLanding`, any other page to `goToPage` with `pageReady`.
+  - The curtain's name comes from `pageLabel(href)` in `lib/pages.ts`
+    ("Acomodações", "Minhas reservas", "Dados da conta", "Nova senha",
+    "Pagamento", "Novo e-mail", "O hotel"); a section on the landing uses
+    `sectionLabel(id)` (`header-hooks/scroll-to-section.ts`).
+  - `pageReady(path)` resolves when the page arrived: the address is `path`
+    (or has left the page it started on, because on a TV `/acomodacoes`
+    replaces itself with the landing), a `main` or `[data-catalog]` is in
+    the DOM, and no `[data-catalog="loading"]` is left. The landing,
+    `AccommodationsMain`, `BookingMain` and `MyBookingsMain` mark
+    `data-catalog` while their fetch runs. `pageReady` gives up after 8 s,
+    so it never polls forever.
+  - Not animated: browser back/forward, reduced motion (instant swap), and
+    `TvRedirect`, which already happens under the curtain that led there.
 - **Scroll-driven scenes** use GSAP ScrollTrigger with `scrub`.
   No scene uses a GSAP `pin`: Opening, Suites, Compare, Island and the footer
   fragments use CSS `position: sticky` (the section height is the screen plus

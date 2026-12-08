@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
 import { confirmEmailChange } from "@/app/_shared/lib/api/endpoints/auth";
 import { PAGES } from "@/app/_shared/lib/pages";
 import { readRecoveryToken } from "@/app/redefinir-senha/reset-password-layout/reset-password-utils";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import styles from "./ConfirmEmailMain.module.scss";
 
 /*
@@ -117,9 +117,9 @@ export default function ConfirmEmailMain() {
               {TEXT.done}
             </p>
             <p className={styles.message}>{TEXT.doneHint}</p>
-            <Link className={styles.primary} href={PAGES.accountData}>
+            <CurtainLink className={styles.primary} href={PAGES.accountData}>
               {TEXT.accountData}
-            </Link>
+            </CurtainLink>
           </>
         )}
 
@@ -129,9 +129,9 @@ export default function ConfirmEmailMain() {
               {view.error}
             </p>
             <p className={styles.message}>{view.hint}</p>
-            <Link className={styles.primary} href={PAGES.accountData}>
+            <CurtainLink className={styles.primary} href={PAGES.accountData}>
               {TEXT.goToAccountData}
-            </Link>
+            </CurtainLink>
           </>
         )}
 

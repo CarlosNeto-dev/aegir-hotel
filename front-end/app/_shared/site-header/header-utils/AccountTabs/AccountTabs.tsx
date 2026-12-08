@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, type CSSProperties } from "react";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import { usePillIndicator } from "../../header-hooks/usePillIndicator";
 import { ACCOUNT_TABS } from "../header-items";
 import styles from "../HeaderNavList/HeaderNavList.module.scss";
@@ -24,13 +24,13 @@ export default function AccountTabs() {
         <ul className={styles.list}>
           {ACCOUNT_TABS.map((tab) => (
             <li key={tab.id}>
-              <Link
+              <CurtainLink
                 href={tab.href}
                 className={styles.link}
                 aria-current={pathname.startsWith(tab.href) ? "page" : undefined}
               >
                 {tab.label}
-              </Link>
+              </CurtainLink>
             </li>
           ))}
         </ul>

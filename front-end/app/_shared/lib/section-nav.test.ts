@@ -268,6 +268,62 @@ describe("pageReady", () => {
     main.remove();
   });
 
+  it("uma página sem catálogo está pronta quando o <main> dela chega", async () => {
+    fakeWindow();
+    const { pageReady } = await freshModule();
+    let ready = false;
+    void pageReady("/dados-da-conta").then(() => (ready = true));
+
+    window.history.replaceState(null, "", "/dados-da-conta");
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ready).toBe(false);
+
+    const main = document.createElement("main");
+    document.body.append(main);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ready).toBe(true);
+    main.remove();
+  });
+
+  it("um catálogo ainda carregando segura a cortina, mesmo com o <main> no lugar", async () => {
+    fakeWindow();
+    const { pageReady } = await freshModule();
+    window.history.replaceState(null, "", "/minhas-reservas");
+    const main = document.createElement("main");
+    main.setAttribute("data-catalog", "loading");
+    document.body.append(main);
+
+    let ready = false;
+    void pageReady("/minhas-reservas").then(() => (ready = true));
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ready).toBe(false);
+
+    main.setAttribute("data-catalog", "ready");
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ready).toBe(true);
+    main.remove();
+  });
+
+  it("segue um redirecionamento: a página pedida trocou de endereço sozinha (na TV, /acomodacoes vira a landing)", async () => {
+    fakeWindow();
+    const { pageReady } = await freshModule();
+    window.history.replaceState(null, "", "/minhas-reservas");
+    let ready = false;
+    void pageReady("/acomodacoes").then(() => (ready = true));
+
+    window.history.replaceState(null, "", "/");
+    const main = document.createElement("main");
+    main.setAttribute("data-catalog", "loading");
+    document.body.append(main);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ready).toBe(false);
+
+    main.setAttribute("data-catalog", "ready");
+    await vi.advanceTimersByTimeAsync(150);
+    expect(ready).toBe(true);
+    main.remove();
+  });
+
   it("desiste no prazo da cortina: não fica olhando para sempre", async () => {
     fakeWindow();
     const { pageReady } = await freshModule();
@@ -314,6 +370,91 @@ describe("followWithCurtain", () => {
       expect(event.preventDefault).not.toHaveBeenCalled();
     }
     expect(curtain).not.toHaveBeenCalled();
+  });
+
+  it("na mesma página (só o #hash muda), não há cortina: o link faz o que sempre fez", async () => {
+    fakeWindow();
+    const { followWithCurtain, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    window.history.replaceState(null, "", "/acomodacoes");
+    const event = click();
+
+    followWithCurtain(event, "/acomodacoes#villa-enseada", "Acomodações", vi.fn());
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(curtain).not.toHaveBeenCalled();
+  });
+
+  it("para a landing, a cortina faz as vezes da tela de carregamento", async () => {
+    fakeWindow();
+    const { followWithCurtain, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    window.history.replaceState(null, "", "/minhas-reservas");
+    delete document.documentElement.dataset.siteLoader;
+    const push = vi.fn();
+    const event = click();
+
+    followWithCurtain(event, "/", "O hotel", push);
+    const [, jump] = curtain.mock.calls[0] as [string, () => void];
+    jump();
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith("/");
+    expect(document.documentElement.dataset.siteLoader).toBe("done");
+    delete document.documentElement.dataset.siteLoader;
+  });
+});
+
+describe("curtainTo", () => {
+  it("uma ida a / (com ou sem #seção) é a da landing: marca a tela de carregamento como feita", async () => {
+    fakeWindow();
+    const { curtainTo, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    delete document.documentElement.dataset.siteLoader;
+    const navigate = vi.fn();
+
+    expect(curtainTo("/#ilha", "A ilha", navigate)).toBe(true);
+    const [label, jump] = curtain.mock.calls[0] as [string, () => void];
+    jump();
+
+    expect(label).toBe("A ilha");
+    expect(navigate).toHaveBeenCalledWith("/#ilha");
+    expect(document.documentElement.dataset.siteLoader).toBe("done");
+    delete document.documentElement.dataset.siteLoader;
+  });
+
+  it("uma ida a outra página segura a cortina até a página nova estar pronta", async () => {
+    fakeWindow();
+    const { curtainTo, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    const navigate = vi.fn((href: string) => window.history.replaceState(null, "", href));
+
+    expect(curtainTo("/minhas-reservas", "Minhas reservas", navigate)).toBe(true);
+    const [label, jump, , hold] = curtain.mock.calls[0] as [string, () => void, () => void, Promise<void>];
+    expect(label).toBe("Minhas reservas");
+
+    let released = false;
+    void hold.then(() => (released = true));
+    jump();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(released).toBe(false);
+
+    const main = document.createElement("main");
+    document.body.append(main);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(released).toBe(true);
+    main.remove();
+  });
+
+  it("sem cortina montada, devolve false sem perguntar pelo movimento (o link segue sozinho)", async () => {
+    vi.stubGlobal("matchMedia", undefined);
+    const { curtainTo } = await freshModule();
+    expect(curtainTo("/minhas-reservas", "Minhas reservas", vi.fn())).toBe(false);
+    vi.unstubAllGlobals();
   });
 });
 

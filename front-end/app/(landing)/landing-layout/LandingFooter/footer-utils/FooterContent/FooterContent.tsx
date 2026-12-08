@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { CSSProperties, Ref } from "react";
 import { ADDRESS, CANCEL_HOURS, CONTACT } from "@/app/_shared/lib/data/hotel-info";
 import { ISLAND } from "@/app/_shared/lib/data/island";
@@ -8,6 +7,7 @@ import { PLACES, thumbSrc } from "@/app/_shared/lib/data/places";
 import { CTA } from "@/app/_shared/lib/pages";
 import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import { useCatalog } from "../../../CatalogProvider/CatalogProvider";
 import PhotoFragment from "../../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
 import { TEAM } from "../credits";
@@ -81,9 +81,9 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
             {" "}e um anfitrião a uma mensagem de distância, a qualquer hora.
           </p>
           <div className={styles.actions}>
-            <Link href={CTA.href} className={styles.book}>
+            <CurtainLink href={CTA.href} className={styles.book}>
               {CTA.label}
-            </Link>
+            </CurtainLink>
             <a className={styles.mail} href={`mailto:${CONTACT.email}`}>
               {CONTACT.email}
             </a>

@@ -12,7 +12,8 @@ import { useGuestProfile } from "@/app/_shared/auth/useGuestProfile";
 import { useNextBooking } from "@/app/_shared/lib/api/hooks/useNextBooking";
 import { useRecentBookings } from "@/app/_shared/lib/api/hooks/useRecentBookings";
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
-import { PAGES } from "@/app/_shared/lib/pages";
+import { PAGES, pageLabel } from "@/app/_shared/lib/pages";
+import { curtainTo } from "@/app/_shared/lib/section-nav";
 import { usePanels } from "../../../PanelProvider/PanelProvider";
 import { useSwapMotion } from "../../account-hooks/useSwapMotion";
 import MilosClock from "../../MilosClock/MilosClock";
@@ -92,10 +93,10 @@ export default function SignedIn({ onNavigate }: ViewProps) {
 
   if (!guest) return null;
 
-  /* As páginas ficam atrás do painel, então ele fecha antes de ir. */
+  /* As páginas ficam atrás do painel, então ele fecha antes de ir; a troca passa pela cortina. */
   function goTo(page: string) {
     close();
-    router.push(page);
+    if (!curtainTo(page, pageLabel(page), router.push)) router.push(page);
   }
 
   const openBookings = () => goTo(PAGES.myBookings);
