@@ -7,6 +7,7 @@ import { withDetails } from "@/app/_shared/lib/data/suite-details";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
 import { indexFromHash } from "../accommodations-utils";
+import AccommodationsSkeleton from "../AccommodationsSkeleton/AccommodationsSkeleton";
 import SuiteFeature from "../SuiteFeature/SuiteFeature";
 import SuiteRail from "../SuiteRail/SuiteRail";
 import TvRedirect from "../TvRedirect/TvRedirect";
@@ -91,7 +92,10 @@ export default function AccommodationsMain() {
           <SuiteRail suites={suites} active={active} onSelect={select} busy={busy} />
         </>
       ) : (
-        <CatalogStatus catalog={catalog} className={styles.status} />
+        <>
+          <CatalogStatus catalog={catalog} className={styles.status} />
+          {catalog.loading && <AccommodationsSkeleton />}
+        </>
       )}
     </main>
   );

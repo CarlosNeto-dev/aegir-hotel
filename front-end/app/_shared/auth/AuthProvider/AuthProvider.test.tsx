@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { NameChangeFailure } from "./AuthProvider";
+import { notifySessionExpired } from "@/app/_shared/lib/api/core/session-refresh";
+import type { NameChangeFailure, SignInFailure } from "./AuthProvider";
 
 const { api } = vi.hoisted(() => ({
   api: {
@@ -25,19 +26,25 @@ const USER = {
   atualizado_em: "2025-03-10T12:00:00Z",
 };
 
-/* Quem lê a sessão: mostra o nome e guarda o changeName e o syncSession para o teste chamar. */
+/* Quem lê a sessão: mostra o nome e guarda as ações para o teste chamar. */
 const handle: {
+  signIn: ((email: string, password: string) => Promise<SignInFailure | null>) | null;
+  signOut: (() => Promise<void>) | null;
   changeName: ((name: string) => Promise<NameChangeFailure | null>) | null;
   syncSession: (() => Promise<void>) | null;
   forgetSession: (() => void) | null;
 } = {
+  signIn: null,
+  signOut: null,
   changeName: null,
   syncSession: null,
   forgetSession: null,
 };
 
 function Reader() {
-  const { guest, status, sessionEndings, changeName, syncSession, forgetSession } = useAuth();
+  const { guest, status, sessionEndings, signIn, signOut, changeName, syncSession, forgetSession } = useAuth();
+  handle.signIn = signIn;
+  handle.signOut = signOut;
   handle.changeName = changeName;
   handle.syncSession = syncSession;
   handle.forgetSession = forgetSession;
@@ -49,13 +56,24 @@ function Reader() {
   );
 }
 
-async function renderSignedIn() {
+function renderProvider() {
   render(
     <AuthProvider>
       <Reader />
     </AuthProvider>,
   );
+}
+
+async function renderSignedIn() {
+  renderProvider();
   await waitFor(() => expect(screen.getByTestId("guest").textContent).toBe("Ana Lima|2025-03-10T12:00:00Z"));
+}
+
+/* Quem nunca entrou neste navegador: sem a marca, visitante na hora. */
+async function renderVisitor() {
+  localStorage.clear();
+  renderProvider();
+  await waitFor(() => expect(screen.getByTestId("guest").textContent).toBe("visitante"));
 }
 
 beforeEach(() => {
@@ -146,5 +164,124 @@ describe("AuthProvider", () => {
     expect(localStorage.getItem("session")).toBeNull();
     expect(api.logout).not.toHaveBeenCalled();
     expect(screen.getByTestId("endings").textContent).toBe("0");
+  });
+
+  it("sem a marca da sessão, fica pronto como visitante sem perguntar ao /me", async () => {
+    await renderVisitor();
+
+    expect(api.fetchSessionUser).not.toHaveBeenCalled();
+  });
+
+  it("o /me diz 401 ao abrir: visitante", async () => {
+    api.fetchSessionUser.mockResolvedValue(null);
+    renderProvider();
+
+    await waitFor(() => expect(screen.getByTestId("guest").textContent).toBe("visitante"));
+  });
+
+  it("a API fora do ar ao abrir: visitante por agora, sem travar, e a marca fica para a próxima visita", async () => {
+    api.fetchSessionUser.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderProvider();
+
+    await waitFor(() => expect(screen.getByTestId("guest").textContent).toBe("visitante"));
+    expect(localStorage.getItem("session")).toBe("1");
+    expect(screen.getByTestId("endings").textContent).toBe("0");
+  });
+
+  it("signIn com e-mail ou senha errados devolve a frase e marca as credenciais", async () => {
+    await renderVisitor();
+    api.login.mockResolvedValue({ ok: false, message: "E-mail ou senha incorretos.", credentials: true });
+
+    let failure: SignInFailure | null = null;
+    await act(async () => {
+      failure = await handle.signIn!("ana@exemplo.com", "errada");
+    });
+
+    expect(failure).toEqual({ message: "E-mail ou senha incorretos.", credentials: true });
+    expect(api.fetchSessionUser).not.toHaveBeenCalled();
+    expect(screen.getByTestId("guest").textContent).toBe("visitante");
+    expect(localStorage.getItem("session")).toBeNull();
+  });
+
+  it("signIn certo entra e marca a sessão neste aparelho", async () => {
+    await renderVisitor();
+    api.login.mockResolvedValue({ ok: true });
+
+    let failure: SignInFailure | null = { message: "", credentials: false };
+    await act(async () => {
+      failure = await handle.signIn!("ana@exemplo.com", "Certa#123");
+    });
+
+    expect(failure).toBeNull();
+    expect(screen.getByTestId("guest").textContent).toBe("Ana Lima|2025-03-10T12:00:00Z");
+    expect(localStorage.getItem("session")).toBe("1");
+  });
+
+  it.each([
+    ["o /me diz que não há sessão", () => api.fetchSessionUser.mockResolvedValue(null)],
+    ["o /me não responde", () => api.fetchSessionUser.mockRejectedValue(new TypeError("Failed to fetch"))],
+  ])("signIn aceito, mas %s: avisa que a sessão não abriu e continua visitante", async (_case, arrange) => {
+    await renderVisitor();
+    api.login.mockResolvedValue({ ok: true });
+    arrange();
+
+    let failure: SignInFailure | null = null;
+    await act(async () => {
+      failure = await handle.signIn!("ana@exemplo.com", "Certa#123");
+    });
+
+    expect(failure).toEqual({ message: "Não foi possível abrir a sua sessão. Tente de novo.", credentials: false });
+    expect(screen.getByTestId("guest").textContent).toBe("visitante");
+    expect(localStorage.getItem("session")).toBeNull();
+  });
+
+  it("a sessão de quem está logado termina sozinha: visitante, a marca sai e o painel é avisado", async () => {
+    await renderSignedIn();
+
+    act(() => {
+      notifySessionExpired();
+    });
+
+    expect(screen.getByTestId("guest").textContent).toBe("visitante");
+    expect(localStorage.getItem("session")).toBeNull();
+    expect(screen.getByTestId("endings").textContent).toBe("1");
+  });
+
+  it("o aviso de sessão vencida sem ninguém logado só apaga a marca, sem contar um fim", async () => {
+    await renderVisitor();
+    localStorage.setItem("session", "1");
+
+    act(() => {
+      notifySessionExpired();
+    });
+
+    expect(localStorage.getItem("session")).toBeNull();
+    expect(screen.getByTestId("endings").textContent).toBe("0");
+  });
+
+  it("signOut com o logout falhando: a pessoa sai mesmo assim", async () => {
+    await renderSignedIn();
+    api.logout.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await act(async () => {
+      await expect(handle.signOut!()).resolves.toBeUndefined();
+    });
+
+    expect(screen.getByTestId("guest").textContent).toBe("visitante");
+    expect(localStorage.getItem("session")).toBeNull();
+    expect(screen.getByTestId("endings").textContent).toBe("0");
+  });
+
+  it("syncSession com a API fora do ar mantém quem está logado", async () => {
+    await renderSignedIn();
+    api.refreshSession.mockResolvedValue(undefined);
+    api.fetchSessionUser.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await act(async () => {
+      await handle.syncSession!();
+    });
+
+    expect(screen.getByTestId("guest").textContent).toBe("Ana Lima|2025-03-10T12:00:00Z");
+    expect(localStorage.getItem("session")).toBe("1");
   });
 });

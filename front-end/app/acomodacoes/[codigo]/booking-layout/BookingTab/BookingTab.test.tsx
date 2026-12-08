@@ -77,6 +77,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  window.location.hash = "";
 });
 
 describe("BookingTab", () => {
@@ -199,7 +200,6 @@ describe("BookingTab", () => {
     fireEvent.click(pill());
 
     expect(mocks.push).toHaveBeenCalledWith("/minhas-reservas#tv");
-    window.location.hash = "";
   });
 
   it("201 no StrictMode (o next dev monta duas vezes): a pílula também chega a reserva solicitada", async () => {
@@ -215,7 +215,7 @@ describe("BookingTab", () => {
     expect(view.container.querySelector("[data-state]")?.getAttribute("data-state")).toBe("done");
   });
 
-  it("409: vermelho, outras datas, e volta ao repouso em 2,6 s", async () => {
+  it("409: vermelho, outras datas; a pílula volta ao repouso em 2,6 s e o motivo fica", async () => {
     mocks.createBooking.mockResolvedValue({ ok: false, reason: "unavailable" });
     const { state, pill } = renderTab();
 
@@ -224,8 +224,93 @@ describe("BookingTab", () => {
     expect(pill().textContent).toMatch(/Escolha outras datas/);
     expect(screen.getByText("Não há suíte livre nessas datas.")).toBeTruthy();
 
+    fireEvent.pointerUp(pill(), { pointerId: 1 });
     await wait(2600);
     expect(state()).toBe("idle");
+    expect(pill().textContent).toMatch(/Segure para reservar/);
+    expect(screen.getByText("Não há suíte livre nessas datas.")).toBeTruthy();
+  });
+
+  it("o motivo da recusa sai quando a pessoa tenta de novo", async () => {
+    mocks.createBooking.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
+    mocks.createBooking.mockReturnValue(new Promise(() => {}));
+    const { pill } = renderTab();
+
+    await hold(pill(), 1200);
+    fireEvent.pointerUp(pill(), { pointerId: 1 });
+    await wait(2600);
+
+    fireEvent.pointerDown(pill(), { pointerId: 2 });
+    expect(screen.queryByText("Não há suíte livre nessas datas.")).toBeNull();
+    expect(screen.getByText("3 noites · 2 hóspedes")).toBeTruthy();
+  });
+
+  it("o motivo da recusa sai quando a estadia muda", async () => {
+    mocks.createBooking.mockResolvedValue({ ok: false, reason: "unavailable" });
+    const view = renderTab();
+
+    await hold(view.pill(), 1200);
+    fireEvent.pointerUp(view.pill(), { pointerId: 1 });
+    await wait(2600);
+    view.rerender(<BookingTab suite={cliff} stay={{ ...valid, checkOut: "2027-07-13" }} today={today} />);
+
+    expect(screen.queryByText("Não há suíte livre nessas datas.")).toBeNull();
+    expect(screen.getByText("4 noites · 2 hóspedes")).toBeTruthy();
+  });
+
+  it("trocar a estadia enquanto envia não perde a reserva: a pílula espera a resposta e diz que saiu", async () => {
+    let answer: (value: unknown) => void = () => {};
+    mocks.createBooking.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const view = renderTab();
+
+    await hold(view.pill(), 1200);
+    fireEvent.pointerUp(view.pill(), { pointerId: 1 });
+    view.rerender(<BookingTab suite={cliff} stay={{ ...valid, checkOut: "2027-07-13" }} today={today} />);
+    expect(view.state()).toBe("sending");
+
+    await act(async () => {
+      answer({ ok: true, booking: {} });
+    });
+    expect(view.state()).toBe("done");
+    expect(screen.getByText("Reserva solicitada.")).toBeTruthy();
+    expect(screen.getByText("3 noites · 2 hóspedes")).toBeTruthy();
+
+    await wait(1000);
+    fireEvent.pointerDown(view.pill(), { pointerId: 2 });
+    fireEvent.click(view.pill());
+    expect(mocks.push).toHaveBeenCalledWith("/minhas-reservas");
+  });
+
+  it("depois do sucesso de uma estadia antiga, mudar de novo traz a pílula da estadia nova", async () => {
+    let answer: (value: unknown) => void = () => {};
+    mocks.createBooking.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const view = renderTab();
+
+    await hold(view.pill(), 1200);
+    view.rerender(<BookingTab suite={cliff} stay={{ ...valid, checkOut: "2027-07-13" }} today={today} />);
+    await act(async () => {
+      answer({ ok: true, booking: {} });
+    });
+    view.rerender(<BookingTab suite={cliff} stay={{ ...valid, checkOut: "2027-07-14" }} today={today} />);
+
+    expect(view.state()).toBe("idle");
+    expect(screen.getByText("5 noites · 2 hóspedes")).toBeTruthy();
+  });
+
+  it("a estadia que deixa de valer enquanto envia não esconde a aba até a resposta", async () => {
+    let answer: (value: unknown) => void = () => {};
+    mocks.createBooking.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const view = renderTab();
+
+    await hold(view.pill(), 1200);
+    view.rerender(<BookingTab suite={cliff} stay={empty} today={today} />);
+    expect(view.tab.hasAttribute("data-up")).toBe(true);
+
+    await act(async () => {
+      answer({ ok: true, booking: {} });
+    });
+    expect(view.state()).toBe("done");
+    expect(view.tab.hasAttribute("inert")).toBe(false);
   });
 
   it("a rede caída também vira recusa, sem ficar presa em enviando", async () => {

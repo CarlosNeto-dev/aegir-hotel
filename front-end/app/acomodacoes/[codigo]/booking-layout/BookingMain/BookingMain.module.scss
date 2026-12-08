@@ -39,6 +39,12 @@
     }
   }
 
+  // Com o esqueleto na tela (BookingSkeleton), o texto de carregamento fica
+  // só para o leitor de tela.
+  &[data-catalog="loading"] .status {
+    @include visually-hidden;
+  }
+
   .error {
     display: flex;
     flex-direction: column;

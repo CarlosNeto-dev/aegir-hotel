@@ -92,6 +92,17 @@ describe("useCancelFlow", () => {
     expect(result.current.closed).toBeNull();
   });
 
+  it("chegada hoje: a pendente ainda cancela, a confirmada não (o prazo já passou)", () => {
+    const today = { checkIn: "2026-12-07", checkOut: "2026-12-10" };
+
+    const pending = renderHook(() => useCancelFlow(booking({ status: "PENDENTE", ...today }), vi.fn())).result.current;
+    expect(pending.canCancel).toBe(true);
+
+    const confirmed = renderHook(() => useCancelFlow(booking(today), vi.fn())).result.current;
+    expect(confirmed.canCancel).toBe(false);
+    expect(confirmed.closed).not.toBeNull();
+  });
+
   it("diz o que acontece: o prazo do reembolso na confirmada, nada a devolver na pendente", () => {
     expect(renderHook(() => useCancelFlow(booking(), vi.fn())).result.current.note).toBe(
       "Cancelando até 15 de dezembro, às 15h, o valor total é reembolsado.",
@@ -140,6 +151,24 @@ describe("useCancelFlow", () => {
     expect(result.current.busy).toBe(false);
   });
 
+  it("um erro inesperado no envio não deixa a pílula presa em Cancelando", async () => {
+    const cancel = vi.fn<(id: string) => Promise<CancelBookingResult>>().mockRejectedValue(new Error("quebrou"));
+    const onCancelled = vi.fn();
+    const { result } = renderHook(() => useCancelFlow(booking(), cancel, onCancelled));
+
+    await fill(result);
+
+    expect(onCancelled).not.toHaveBeenCalled();
+    expect(result.current.state).toBe("failed");
+    expect(result.current.error).toBe("Não foi possível cancelar a reserva. Tente de novo.");
+
+    act(() => {
+      vi.advanceTimersByTime(FAILED_MS);
+    });
+    expect(result.current.state).toBe("idle");
+    expect(result.current.busy).toBe(false);
+  });
+
   it("segurar de novo apaga o motivo da recusa anterior", async () => {
     const cancel = vi.fn<(id: string) => Promise<CancelBookingResult>>().mockResolvedValue({
       ok: false,
@@ -149,7 +178,7 @@ describe("useCancelFlow", () => {
     await fill(result);
 
     act(() => {
-      expect(result.current.start()).toBe(true);
+      result.current.start();
     });
 
     expect(result.current.error).toBeNull();

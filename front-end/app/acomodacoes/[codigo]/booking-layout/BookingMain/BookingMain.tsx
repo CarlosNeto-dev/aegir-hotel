@@ -9,6 +9,7 @@ import { suitePage } from "@/app/_shared/lib/pages";
 import TvRedirect from "@/app/acomodacoes/accommodations-layout/TvRedirect/TvRedirect";
 import { useBookingState } from "../../booking-utils/useBookingState";
 import BookingScreen from "../BookingScreen/BookingScreen";
+import BookingSkeleton from "../BookingSkeleton/BookingSkeleton";
 import BookingTab from "../BookingTab/BookingTab";
 import styles from "./BookingMain.module.scss";
 
@@ -75,6 +76,8 @@ export default function BookingMain({ initialCode }: { initialCode: string | nul
           </button>
         </div>
       )}
+
+      {loading && !suite && <BookingSkeleton />}
 
       {suite && (
         <BookingScreen

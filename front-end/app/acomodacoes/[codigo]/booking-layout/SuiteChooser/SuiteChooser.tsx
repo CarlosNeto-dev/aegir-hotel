@@ -116,6 +116,7 @@ export default function SuiteChooser({ suites, current, onPick, onClose }: Suite
             style={{ "--i": index } as CSSProperties}
             role="option"
             aria-selected={suite.code === current}
+            aria-describedby={`${baseId}-${index}-facts`}
             data-active={index === active || undefined}
             onPointerEnter={() => point(index)}
             onClick={() => onPick(suite.code)}
@@ -127,6 +128,15 @@ export default function SuiteChooser({ suites, current, onPick, onClose }: Suite
           </li>
         ))}
       </ul>
+
+      {/* Os fatos de cada opção, que a prévia (aria-hidden) só mostra: o leitor de tela os ouve como descrição. */}
+      <div className={styles.facts}>
+        {suites.map((suite, index) => (
+          <span key={suite.code} id={`${baseId}-${index}-facts`}>
+            {factsLine(suite)}
+          </span>
+        ))}
+      </div>
 
       <div className={styles.preview} data-preview aria-hidden="true">
         <div className={styles.frame}>

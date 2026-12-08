@@ -90,6 +90,13 @@
     }
   }
 
+  // Esperando o segundo toque de quem não segura: o círculo pulsa junto do texto.
+  &[data-confirm] .dot {
+    @include motion-ok {
+      animation: pulse 1s ease-in-out infinite;
+    }
+  }
+
   &[data-nudge] .dot {
     @include motion-ok {
       animation: nudge 0.45s var(--ease);
@@ -111,7 +118,8 @@
   white-space: nowrap;
 
   small {
-    font: 500 calc(var(--h) * 0.172) / 1 var(--font-mono);
+    // Nunca abaixo de 1.3rem: o mínimo que se lê na pílula do celular.
+    font: 500 max(1.3rem, var(--h) * 0.172) / 1 var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     opacity: 0.8;

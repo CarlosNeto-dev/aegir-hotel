@@ -87,7 +87,8 @@ front-end/
     ├── pix/                             # /pix (the PIX link: confirms the payment, via API)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
-    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ Booking/ · header-hooks/ · header-utils/
+    │   ├── site-header/                 #   SiteHeaderLayout/ · SiteHeaderMobile/ · SiteHeaderMobileAccount/ · SiteHeaderDesktop/
+    │   │                                #   SiteHeaderTV/ · SiteHeaderBooking/ · header-hooks/ · header-utils/
     │   ├── catalog/                     #   CatalogStatus/ · FactList/ · catalog-shards (landing and /acomodacoes)
     │   ├── text/                        #   VanishText/ (text that comes and goes letter by letter or word by word)
     │   ├── hold/                        #   DangerHoldButton/ · danger-hold (hold to confirm: delete the account, cancel a booking)
@@ -96,18 +97,19 @@ front-end/
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (session from the API) · GuestAvatar/ · ProfileIcon/ · guest profile (phrase, cover, photo)
     │   ├── overlays/                    #   SectionCurtain/ · CurtainLink/ (page link behind the curtain) · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
-    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
+    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages · dates
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…,
     │                                    #   spatial-nav + useSpatialKeys: the remote's arrows · useIdleHint: the TV key hint)
     │                                    #   dialog/ (useModalFocus: inert outside, Tab trap, Esc, focus back)
     │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings, payments · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings, useRefreshOnReturn)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings, payments, preferences · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings, useRefreshOnReturn)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
 `_shared/lib/api/endpoints/chat.ts`,
-`account-utils/social-items.ts`, and the components of `ambientes-3d`.
+`account-utils/social-items.ts`, `redefinir-senha/page.module.scss`, and the
+components of `ambientes-3d`.
 
 ### Structure rules
 
@@ -262,7 +264,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-08 | OK (test files included) |
-| `pnpm test` | 2026-12-08 | 1299 tests in 146 files |
+| `pnpm test` | 2026-12-08 | 1471 tests in 162 files |
 | `pnpm build` | 2026-12-08 | routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | `WATCHPACK_POLLING=true` in compose |

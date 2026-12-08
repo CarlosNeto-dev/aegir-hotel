@@ -1,0 +1,139 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// As caixas seguem o SuiteFeature (foto + texto) e o SuiteRail (a linha do
+// contador e as fotos 2:1), para a página pronta entrar sem pular. O tom é
+// a tinta do tema, quase transparente: vale no claro e no escuro.
+$tone: var(--color-ink);
+
+@include skeleton-keyframes;
+
+.root {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  @include fluid(gap, 1.6rem, 2.4rem, 3.4rem);
+}
+
+.feature {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(18rem, 1fr) auto;
+  @include fluid(row-gap, 1.6rem, 3.2rem);
+
+  @include from-desktop {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) calc(46.4rem + #{fluid-extra(30rem)});
+    column-gap: calc(5.6rem + #{fluid-extra(4rem)});
+  }
+}
+
+.photo {
+  display: block;
+  @include fluid(border-radius, 1.6rem, 2rem, 3rem);
+  @include skeleton-block($tone, 6%);
+
+  @include from-desktop {
+    height: 100%;
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  @include fluid(gap, 1.2rem, 1.6rem, 2.4rem);
+
+  > span {
+    display: block;
+    border-radius: 0.6rem;
+    @include skeleton-block($tone, 6%);
+  }
+
+  > .button {
+    border-radius: $pill;
+  }
+}
+
+.kicker {
+  width: 40%;
+  height: 1.2rem;
+}
+
+.title {
+  width: 75%;
+  @include fluid(height, 3.6rem, 5.6rem, 8rem);
+}
+
+.line,
+.lineShort {
+  height: 1.4rem;
+}
+
+.lineShort {
+  width: 60%;
+}
+
+.button {
+  width: 18rem;
+  height: 4.8rem;
+  margin-top: 0.8rem;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  @include fluid(gap, 1.6rem, 1.8rem, 2.6rem);
+}
+
+.meta {
+  @include row-center;
+  @include fluid(gap, 1.6rem, 2.4rem, 3.6rem);
+}
+
+.count {
+  width: 7ch;
+  height: 1.2rem;
+  border-radius: 0.6rem;
+  @include skeleton-block($tone, 6%);
+}
+
+.rule {
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.arrow {
+  flex: none;
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 50%;
+  @include skeleton-block($tone, 6%);
+}
+
+.list {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  @include fluid(gap, 1.2rem, 1.6rem, 2.6rem);
+
+  // No celular o trilho é uma fila de lado: duas fotos e um pedaço.
+  @media (max-width: #{$tablet - 1px}) {
+    display: flex;
+    overflow: hidden;
+  }
+}
+
+.thumb {
+  aspect-ratio: 2 / 1;
+  border-radius: 1.2rem;
+  @include skeleton-block($tone, 6%);
+
+  @media (max-width: #{$tablet - 1px}) {
+    flex: 0 0 44%;
+  }
+}

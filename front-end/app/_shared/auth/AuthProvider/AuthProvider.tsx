@@ -103,12 +103,20 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    fetchSessionUser().then((user) => {
-      if (!active) return;
-      setSessionHint(Boolean(user));
-      setGuest(user ? toGuest(user) : null);
-      setStatus("ready");
-    });
+    /*
+     * A marca só sai quando a API diz que a sessão acabou: o refresh recusado
+     * avisa o onSessionExpired, que a apaga. Um 401 do /me sozinho não basta
+     * (o refresh pode ter falhado por rede), e uma API que não respondeu não
+     * diz nada sobre a sessão. Nos dois casos a pessoa vê o site como
+     * visitante agora, sem travar, e a próxima visita pergunta de novo.
+     */
+    fetchSessionUser()
+      .catch(() => null)
+      .then((user) => {
+        if (!active) return;
+        setGuest(user ? toGuest(user) : null);
+        setStatus("ready");
+      });
 
     return () => {
       active = false;
@@ -119,7 +127,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     const result = await login(email, password);
     if (!result.ok) return { message: result.message, credentials: result.credentials };
 
-    const user = await fetchSessionUser();
+    const user = await fetchSessionUser().catch(() => null);
     if (!user) return { message: SESSION_LOST, credentials: false };
 
     setSessionHint(true);
@@ -127,11 +135,17 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   }, []);
 
+  /* Mesmo que o logout falhe, a tela volta para visitante: ninguém fica preso logado. */
   const signOut = useCallback(async () => {
     guestRef.current = null;
     setSessionHint(false);
-    await logout();
-    setGuest(null);
+    try {
+      await logout();
+    } catch {
+      // Sem rede, a sessão expira sozinha no servidor.
+    } finally {
+      setGuest(null);
+    }
   }, []);
 
   /*
@@ -152,13 +166,14 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
    * Depois de o e-mail mudar por fora (o link de /confirmar-email), o /me
    * ainda diria o antigo: ele lê a sessão dos cookies. O refresh emite a
    * sessão de novo com os dados atuais, e o /me relido vale no site todo.
-   * Sem a marca da sessão neste aparelho, não há o que atualizar.
+   * Sem a marca da sessão neste aparelho, não há o que atualizar. Com a API
+   * fora do ar, fica o que já estava na tela.
    */
   const syncSession = useCallback(async () => {
     if (!hasSessionHint()) return;
 
     await refreshSession();
-    const user = await fetchSessionUser();
+    const user = await fetchSessionUser().catch(() => null);
     if (user) setGuest(toGuest(user));
   }, []);
 

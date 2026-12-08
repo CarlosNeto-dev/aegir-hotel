@@ -103,15 +103,22 @@
       0 0 0 calc(var(--w) * 0.01) var(--color-ink);
   }
 
-  &:focus-visible {
-    outline: none;
-  }
-
   // O cartão de "A ilha" é o mapa (IslandMini), com uma moldura fina de papel
   // por dentro, como uma carta náutica: o único cartão do arco que não é foto.
   &[data-visual="map"] {
     outline: calc(var(--w) * 0.006) solid var(--color-paper);
     outline-offset: calc(var(--w) * -0.035);
+  }
+
+  // O foco do controle: um anel de papel colado ao cartão e um halo escuro
+  // em volta. Sobre uma foto clara ou escura, um dos dois sempre contrasta
+  // (3:1); só a subida do cartão não bastava para ver de 3 m.
+  &:focus-visible {
+    outline: calc(var(--w) * 0.014) solid var(--color-paper);
+    outline-offset: 0;
+    box-shadow:
+      0 0 0 calc(var(--w) * 0.03) rgba(15, 13, 11, 0.85),
+      0 calc(var(--w) * 0.14) calc(var(--w) * 0.24) calc(var(--w) * -0.08) rgba(var(--color-shadow-rgb), 0.85);
   }
 }
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -38,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 describe("ForgotPassword", () => {
@@ -70,11 +71,19 @@ describe("ForgotPassword", () => {
   });
 
   it("vai para a tela de e-mail enviado quando a API responde 204", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     requestPasswordReset.mockResolvedValue({ ok: true });
     submitEmail(" voce@email.com ");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
 
-    // O check se desenha e fica um instante antes de a tela mudar (~1 s).
-    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith("emailSent"), { timeout: 3000 });
+    // O check se desenha e fica um instante antes de a tela mudar (~1 s): o relógio falso anda esse tempo.
+    expect(onNavigate).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(onNavigate).toHaveBeenCalledWith("emailSent");
     expect(requestPasswordReset).toHaveBeenCalledWith("voce@email.com");
   });
 

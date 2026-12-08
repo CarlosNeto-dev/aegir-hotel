@@ -64,6 +64,11 @@ Agent notes for the container setup. Root guidance: [`../CLAUDE.md`](../CLAUDE.m
   once corrupt `node_modules`. (A `tests` service was removed on 2026-11-13
   because it ran `pnpm run test:ui`, a script that never existed.) The override
   file still carries a commented-out `tests` block; leave it commented.
+- **The `website` command has no `exec`, on purpose.** Measured on the dev
+  server: `docker stop` takes about 3 s with `sh -c "… && pnpm run dev …"` and
+  with `… && exec pnpm run dev …` alike, so `exec` (pnpm as PID 1) buys
+  nothing. If a stop ever hangs for the full 10 s, measure first; the fix to
+  try is `init: true` (a Docker change, ask Neto).
 - **The `x-frontend-service` anchor pins `user: "node"`** (uid 1000). Then the
   bind-mounted `node_modules` written by `docker compose up` and by the
   dev-container (`remoteUser: node`) share one owner. Removing it brings back the

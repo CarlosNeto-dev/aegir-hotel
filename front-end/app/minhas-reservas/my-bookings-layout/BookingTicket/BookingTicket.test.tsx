@@ -98,7 +98,7 @@ describe("BookingTicket", () => {
     expect(screen.getByText("Leia o QR code com o celular para confirmar o pagamento.")).toBeTruthy();
     // O bilhete já mostra o total (no alto e no canhoto): o PIX não o repete.
     expect(document.querySelector("[data-pix-total]")).toBeNull();
-    expect(screen.getByRole("link", { name: "Abrir o link do pagamento" }).getAttribute("href")).toBe(PAYMENT.link);
+    expect(screen.getByRole("link", { name: "Abrir o link do pagamento (abre em outra aba)" }).getAttribute("href")).toBe(PAYMENT.link);
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Já paguei" }));

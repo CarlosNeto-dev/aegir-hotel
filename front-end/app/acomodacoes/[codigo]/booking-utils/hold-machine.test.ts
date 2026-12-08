@@ -34,3 +34,17 @@ describe("sessão que terminou no meio", () => {
     expect(holdReducer("sending", "reset")).toBe("idle");
   });
 });
+
+describe("eventos fora de hora não mudam nada", () => {
+  it("recusada, apertar não começa a segurar", () => {
+    expect(holdReducer("failed", "press")).toBe("failed");
+  });
+
+  it("aceita, um enchimento atrasado não envia de novo", () => {
+    expect(holdReducer("done", "filled")).toBe("done");
+  });
+
+  it("em repouso, uma resposta perdida da API não pinta verde", () => {
+    expect(holdReducer("idle", "accepted")).toBe("idle");
+  });
+});

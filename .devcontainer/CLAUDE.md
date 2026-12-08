@@ -12,7 +12,8 @@ Agent notes for the dev-container. Root guidance: [`../CLAUDE.md`](../CLAUDE.md)
   into the running container; it doesn't need the main process idle for that.
 - `forwardPorts` / `portsAttributes` must mirror `docker/.env`
   (`5173` only). No Python/backend ports — front-end only.
-- Extensions list is deliberate; `glenn2223.live-sass` + its
+- Extensions list is deliberate. No ESLint or Stylelint extension: neither tool
+  is installed, so they would only report a missing config. `glenn2223.live-sass` + its
   `liveSassCompile.settings.*` are the SCSS-standalone path. `savePath` is
   `/app/_styles/css` (workspace-relative; one dedicated folder, not siblings);
   `excludeList` adds `**/*.module.scss` so only global styles get a standalone

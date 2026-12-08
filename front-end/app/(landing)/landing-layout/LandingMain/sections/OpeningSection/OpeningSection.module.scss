@@ -185,6 +185,17 @@ $compact: 699px;
       display: block;
       order: 1;
       margin-block: -1.6rem;
+      /*
+       * A altura de partida, antes de o JS medir (story-layout escreve a
+       * final no style): a foto no teto dela (70% da largura do texto,
+       * HERO_RATIO) mais a folga de 1,6rem em cima e embaixo (HERO_GAP).
+       * Em tela baixa o teto vem da altura, nunca abaixo do piso de 10rem
+       * (HERO_FLOOR). Sem isso o espaço nascia vazio e o texto de baixo
+       * pulava uns 300 px quando a medida chegava.
+       */
+      height: calc(
+        max(10rem, min((100vw - 2 * var(--gutter)) * 0.7, 100svh - 60rem)) + 3.2rem
+      );
     }
   }
 

@@ -84,8 +84,21 @@
       }
 
       // A faixa entre a chegada e a saída; os dias das pontas são o círculo cheio.
+      // A faixa sozinha seria só cor (7% de tinta): um traço curto sob o
+      // número diz o mesmo para quem não distingue o tom.
       &[data-range="between"] {
         background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+
+        &::after {
+          content: "";
+          position: absolute;
+          right: 38%;
+          bottom: 0.5rem;
+          left: 38%;
+          height: 1px;
+          background: currentcolor;
+          opacity: 0.6;
+        }
       }
 
       &[data-range="start"],

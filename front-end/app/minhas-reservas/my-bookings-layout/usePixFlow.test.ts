@@ -147,4 +147,42 @@ describe("usePixFlow", () => {
 
     expect(result.current.note).toBeNull();
   });
+
+  it("a pendente que começa hoje (em Atenas) ainda pode pagar", () => {
+    expect(renderHook(() => usePixFlow(booking({ checkIn: "2026-12-07" }))).result.current.canPay).toBe(true);
+  });
+
+  /* O link vence às 12:30:00; a margem de reaproveitar é de 60 s. */
+  it.each([
+    ["12:28:59", 1],
+    ["12:29:00", 2],
+    ["12:29:01", 2],
+  ])("reabrir às %s faz %i pedido(s) no total", async (time, calls) => {
+    requestPixPayment.mockResolvedValue({ ok: true, payment: PAYMENT });
+    const { result } = renderHook(() => usePixFlow(booking()));
+
+    await act(async () => result.current.toggle());
+    await act(async () => result.current.toggle());
+    vi.setSystemTime(new Date(`2026-12-07T${time}Z`));
+    await act(async () => result.current.toggle());
+
+    expect(result.current.open).toBe(true);
+    expect(requestPixPayment).toHaveBeenCalledTimes(calls);
+  });
+
+  it("a resposta que chega depois de o bilhete sair da tela é descartada sem erro", async () => {
+    const errors = vi.spyOn(console, "error");
+    let answer: (value: PixPaymentResult) => void = () => {};
+    requestPixPayment.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { result, unmount } = renderHook(() => usePixFlow(booking()));
+
+    act(() => void result.current.toggle());
+    unmount();
+    await act(async () => answer({ ok: true, payment: PAYMENT }));
+
+    // O último estado desenhado continua o de antes da resposta.
+    expect(result.current.payment).toBeNull();
+    expect(result.current.open).toBe(false);
+    expect(errors).not.toHaveBeenCalled();
+  });
 });

@@ -38,4 +38,10 @@
 
 .status {
   flex: 1;
+
+  // Com o esqueleto na tela (AccommodationsSkeleton), o texto de
+  // carregamento fica só para o leitor de tela.
+  .root[data-catalog="loading"] & {
+    @include visually-hidden;
+  }
 }

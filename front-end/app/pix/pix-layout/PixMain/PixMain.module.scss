@@ -5,8 +5,13 @@
 .root {
   display: grid;
   min-height: 100svh;
-  place-items: center;
-  padding: 12rem 2.4rem 6rem;
+  /*
+   * O cartão fica preso no alto (a uma distância fixa), não no meio: ele
+   * cresce quando a leitura do link termina, e centrado ele subia junto.
+   * Assim só a borda de baixo anda.
+   */
+  place-items: start center;
+  padding: max(12rem, 18svh) 2.4rem 6rem;
 }
 
 .card {

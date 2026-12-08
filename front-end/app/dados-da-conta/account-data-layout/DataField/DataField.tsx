@@ -85,7 +85,7 @@ export default function DataField({
             aria-pressed={visible}
             onClick={() => setVisible((current) => !current)}
           >
-            {visible ? "Ocultar" : "Mostrar"}
+            Mostrar
             {label && (
               <>
                 {" "}

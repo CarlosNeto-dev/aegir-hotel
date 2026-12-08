@@ -86,7 +86,7 @@ function renderWithCapsule() {
 
 const section = () => document.querySelector<HTMLElement>("[data-section]");
 const bookingMode = () => document.querySelector<HTMLElement>("[data-tv-booking]");
-const hint = () => document.querySelector("p[aria-hidden='true']");
+const hint = () => document.querySelector("p[data-tv-hint]");
 
 function openSuites() {
   fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
@@ -170,18 +170,27 @@ describe("TvLanding", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("a dica das teclas some na primeira tecla e volta depois de um tempo parado", () => {
+  it("a dica das teclas fica sempre na tela e para o leitor de tela; a primeira tecla só a aquieta, e o tempo parado a acende", () => {
     vi.useFakeTimers();
     renderWithCapsule();
 
-    expect(hint()?.hasAttribute("data-hidden")).toBe(false);
+    expect(hint()?.hasAttribute("aria-hidden")).toBe(false);
+    expect(hint()?.hasAttribute("data-quiet")).toBe(false);
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(hint()?.hasAttribute("data-hidden")).toBe(true);
+    expect(hint()?.hasAttribute("data-quiet")).toBe(true);
+    expect(hint()?.textContent).toContain("OK abrir");
 
     act(() => vi.advanceTimersByTime(HINT_IDLE_MS));
-    expect(hint()?.hasAttribute("data-hidden")).toBe(false);
+    expect(hint()?.hasAttribute("data-quiet")).toBe(false);
     vi.useRealTimers();
+  });
+
+  it("com um painel aberto (Ajustes, conta), a dica diz que o Voltar fecha", () => {
+    panels.layer = "settings";
+    renderWithCapsule();
+
+    expect(hint()?.textContent).toContain("Voltar fecha");
   });
 
   describe("modo reserva", () => {

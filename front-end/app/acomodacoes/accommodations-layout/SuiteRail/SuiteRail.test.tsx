@@ -37,6 +37,15 @@ function railButtons(): HTMLElement[] {
 afterEach(cleanup);
 
 describe("SuiteRail", () => {
+  it("anuncia a suíte nova e a posição quando a escolha muda, mas não ao abrir", () => {
+    const { rerender } = render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);
+    expect(screen.getByRole("status").textContent).toBe("");
+
+    rerender(<SuiteRail suites={SUITES} active={1} onSelect={() => {}} />);
+
+    expect(screen.getByRole("status").textContent).toBe("Suíte Falésia com Piscina, 2 de 6");
+  });
+
   it("mostra um botão por suíte, e só o ativo fica marcado", () => {
     render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);
     const buttons = railButtons();

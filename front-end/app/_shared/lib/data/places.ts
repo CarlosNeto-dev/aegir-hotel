@@ -453,7 +453,19 @@ export function shardPath(shard: Shard): string {
   return shard.map(([x, y]) => `${x}% ${y}%`).join(", ");
 }
 
-/* Um valor em reais, com a separação de milhar do pt-BR: "R$ 4.800". */
+/* Reais inteiros ("R$ 4.800") e com centavos ("R$ 4.800,50"). */
+const WHOLE_REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const REAIS_AND_CENTS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+/*
+ * Um valor em reais, com a separação de milhar do pt-BR: "R$ 4.800". Os
+ * centavos só aparecem quando o valor os tem: as diárias são inteiras. Um
+ * valor que não é número (a API mandou algo estranho) vira um traço, nunca
+ * "R$ NaN". O Intl põe um espaço que não quebra (U+00A0) depois do R$; aqui
+ * ele volta a ser o espaço comum, o mesmo de antes, e quem precisa do preço
+ * inteiro numa linha só cola as partes (o keepTogether das canceladas).
+ */
 export function formatPrice(value: number): string {
-  return `R$ ${value.toLocaleString("pt-BR")}`;
+  if (!Number.isFinite(value)) return "—";
+  return (Number.isInteger(value) ? WHOLE_REAIS : REAIS_AND_CENTS).format(value).replace(/ /g, " ");
 }

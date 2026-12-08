@@ -64,6 +64,14 @@ function blocks(container: HTMLElement) {
 }
 
 describe("SuiteFeature", () => {
+  it("a foto de cima diz o que mostra (a legenda), como na página da suíte", () => {
+    const { container } = render(<SuiteFeature suites={SUITES} active={1} />);
+    const image = layers(container).at(-1)?.querySelector("img");
+
+    expect(SUITES[1].photos[0].caption).not.toBe("");
+    expect(image?.getAttribute("alt")).toBe(SUITES[1].photos[0].caption);
+  });
+
   it("só o texto ativo existe para o leitor de tela e para o foco", () => {
     const { container } = render(<SuiteFeature suites={SUITES} active={1} />);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { CONFIRM_MS, useConfirmClick } from "@/app/_shared/hold/useConfirmClick";
 import { HOLD_MS, RELEASE_MS, type HoldEvent, type HoldState } from "../../booking-utils/hold-machine";
 import styles from "./HoldButton.module.scss";
 
@@ -25,6 +26,9 @@ type HoldButtonProps = {
 /* Abaixo disso, soltar foi um toque, não uma tentativa de segurar. */
 const TAP = 0.08;
 
+/* A pílula esperando o segundo toque de quem não segura; curta, para caber na pílula do celular. */
+const CONFIRM_TEXT: HoldText = { top: "Confirme", big: "Toque de novo" };
+
 /* As teclas que seguram, como o dedo no círculo. */
 function isHoldKey(key: string): boolean {
   return key === "Enter" || key === " ";
@@ -40,6 +44,10 @@ function isHoldKey(key: string): boolean {
  * re-render. Quem decide o fim é um setTimeout, e não o quadro: o tempo
  * fica exato mesmo com a aba em segundo plano. A lógica lê refs, porque o
  * estado do React chega um render atrasado dentro dos handlers.
+ *
+ * Quem não consegue segurar (leitor de tela, voz, acionador) manda só um
+ * clique: ele pede confirmação ("Toque de novo"), e o segundo clique, em
+ * até CONFIRM_MS, faz o mesmo que a pílula cheia (useConfirmClick).
  */
 export default function HoldButton({ state, dispatch, rest, full, icon, canStart, onFilled, onDone }: HoldButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
@@ -49,8 +57,11 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const frame = useRef(0);
+  const confirm = useConfirmClick();
 
   const isFull = state === "sending" || state === "done" || state === "failed";
+  const confirming = confirm.confirming && state === "idle";
+  const restText = confirming ? CONFIRM_TEXT : rest;
 
   /* De volta ao repouso (reset) com a pílula cheia: ela esvazia de uma vez. */
   useEffect(() => {
@@ -93,6 +104,7 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
   function press(): void {
     if (state !== "idle" || holding.current || !canStart()) return;
 
+    confirm.disarm();
     holding.current = true;
     cancelAnimationFrame(frame.current);
     startedAt.current = performance.now() - progress.current * HOLD_MS;
@@ -132,6 +144,7 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>): void {
     if (event.button !== 0) return;
+    confirm.markGesture();
     doneTouch.current = state === "done";
     // A captura mantém o soltar aqui mesmo se o dedo escorregar; sem ela, segue.
     try {
@@ -147,6 +160,7 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
    */
   function handleKeyDown(event: KeyboardEvent): void {
     if (!isHoldKey(event.key)) return;
+    confirm.markGesture();
 
     if (state === "done" && !event.repeat) {
       doneTouch.current = true;
@@ -158,47 +172,68 @@ export default function HoldButton({ state, dispatch, rest, full, icon, canStart
   }
 
   function handleKeyUp(event: KeyboardEvent): void {
-    if (isHoldKey(event.key)) release();
+    if (!isHoldKey(event.key)) return;
+    confirm.markGesture();
+    release();
+  }
+
+  function handlePointerUp(): void {
+    confirm.markGesture();
+    release();
   }
 
   /*
-   * O clique só abre o caminho se o toque começou já em done: quem ainda
-   * segura quando o 201 chega solta o dedo, e esse clique não é um pedido.
+   * Em done, o clique só abre o caminho se o toque começou já em done (quem
+   * ainda segura quando o 201 chega solta o dedo, e esse clique não é um
+   * pedido) ou se veio sem aperto nenhum (o leitor de tela). Em repouso, o
+   * clique sem aperto pede confirmação, e o segundo envia como a pílula cheia.
    */
   function handleClick(): void {
-    if (state === "done" && doneTouch.current) onDone?.();
+    if (state === "done") {
+      if (doneTouch.current || !confirm.isTrailing()) onDone?.();
+    } else if (state === "idle" && !holding.current && confirm.click(canStart)) {
+      dispatch("press");
+      fill();
+    }
     doneTouch.current = false;
   }
 
   return (
-    <button
-      ref={button}
-      type="button"
-      className={styles.root}
-      data-state={state}
-      onPointerDown={handlePointerDown}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleKeyUp}
-      onClick={handleClick}
-      onBlur={release}
-      onContextMenu={(event) => event.preventDefault()}
-    >
-      <span className={styles.text} aria-hidden={isFull || undefined}>
-        <small>{rest.top}</small>
-        <strong>{rest.big}</strong>
+    <>
+      <span className={styles.spoken} role="status">
+        {confirming ? `Toque de novo em até ${CONFIRM_MS / 1000} segundos para reservar.` : ""}
       </span>
-      <span className={styles.fill}>
-        <span className={styles.text} aria-hidden={!isFull || undefined}>
-          <small>{isFull ? full.top : rest.top}</small>
-          <strong>{isFull ? full.big : rest.big}</strong>
+      <button
+        ref={button}
+        type="button"
+        className={styles.root}
+        data-state={state}
+        data-confirm={confirming || undefined}
+        aria-label={confirming ? `${CONFIRM_TEXT.top}. ${CONFIRM_TEXT.big} para reservar` : undefined}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onKeyDown={handleKeyDown}
+        onKeyUp={handleKeyUp}
+        onClick={handleClick}
+        onBlur={release}
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        <span className={styles.text} aria-hidden={isFull || undefined}>
+          <small>{restText.top}</small>
+          <strong>{restText.big}</strong>
         </span>
-        <span className={styles.dot} aria-hidden="true">
-          {state === "holding" && <i className={styles.ring} />}
-          {icon}
+        <span className={styles.fill}>
+          <span className={styles.text} aria-hidden={!isFull || undefined}>
+            <small>{isFull ? full.top : restText.top}</small>
+            <strong>{isFull ? full.big : restText.big}</strong>
+          </span>
+          <span className={styles.dot} aria-hidden="true">
+            {state === "holding" && <i className={styles.ring} />}
+            {icon}
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+    </>
   );
 }

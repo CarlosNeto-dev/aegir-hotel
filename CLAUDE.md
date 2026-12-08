@@ -15,7 +15,7 @@ future, but it is **not** in the containers. Do not add a backend or Python serv
 unless asked. The real backend is a separate repo (FastAPI). In development only,
 Next forwards `/api/*` to it (`API_URL`); it is not a service here.
 
-Current state (checked 2026-12-07):
+Current state (checked 2026-12-08):
 
 - The **landing page (`/`) is built**. It has the header, main and footer, plus the
   Settings and Account panels.
@@ -90,6 +90,9 @@ Current state (checked 2026-12-07):
   (Portuguese, a full mirror). Edit **both** in the same change. `.github/` is the
   exception: its two docs are `CONTRIBUTING.md` and `CONTRIBUTING.pt-BR.md`.
 - Every folder also has a `CLAUDE.md` (English, agent-facing, this format).
+- `scripts/` is an exception to both rules, like `.github/`: it holds only
+  `check-docs.sh`, with no README pair and no `CLAUDE.md` (the script is
+  described here and in `.github/CONTRIBUTING.md`).
 - Every folder README ends with a **Related docs** nav. It links the siblings
   and the other language. Keep it present and correct.
 - **Never create `.github/README.md`.** GitHub's README precedence is `.github/` →
@@ -173,7 +176,9 @@ docker compose down
     `package-lock.json`.
   - `front-end/pnpm-lock.yaml` is git-ignored and regenerated on every install.
 - **Scripts:** `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`
-  (`tsc --noEmit`), `pnpm test` (`vitest run`, exits) and `pnpm test:watch`.
+  (`tsc --noEmit`), `pnpm test` (`vitest run`, exits), `pnpm test:watch` and
+  `pnpm api:types` (regenerates `app/_shared/lib/api/core/schema.d.ts` from the
+  backend's OpenAPI; needs the backend and `pnpm dev` running).
   There is no `lint` or `format:check` script. ESLint is not installed, and
   `next lint` is deprecated in Next 15.5.
 - **Tests run with Vitest inside the `website` container:**

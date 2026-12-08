@@ -27,8 +27,15 @@ vi.mock("@/app/_shared/lib/section-nav", () => ({
   pageReady: () => Promise.resolve(),
 }));
 
+/* O catálogo, trocado por teste: pronto (TYPES) por padrão. */
+const catalog = vi.hoisted(() => ({
+  data: null as AccommodationType[] | null,
+  error: false,
+  loading: false,
+  retry: () => {},
+}));
 vi.mock("@/app/_shared/lib/api/hooks/useAccommodationTypes", () => ({
-  useAccommodationTypes: () => ({ data: TYPES, error: false, loading: false, retry: () => {} }),
+  useAccommodationTypes: () => catalog,
 }));
 
 /* A TV, trocada por teste. Na TV a página só deixa o pedido (TvRedirect). */
@@ -50,6 +57,7 @@ function expectFeatured(name: string) {
 }
 
 beforeEach(() => {
+  Object.assign(catalog, { data: TYPES, error: false, loading: false });
   window.history.replaceState(null, "", "/acomodacoes");
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
 });
@@ -59,6 +67,7 @@ afterEach(() => {
   vi.useRealTimers();
   screenMode.tv = false;
   push.mockClear();
+  delete document.documentElement.dataset.speed;
 });
 
 describe("AccommodationsMain", () => {
@@ -67,6 +76,31 @@ describe("AccommodationsMain", () => {
     render(<AccommodationsMain />);
 
     expectFeatured("Villa Enseada");
+  });
+
+  /*
+   * Antes do catálogo, um esqueleto com as mesmas caixas (a foto, o texto e
+   * o trilho) segura o lugar: a página não aparece de uma vez. O texto de
+   * carregamento continua no status, para o leitor de tela.
+   */
+  it("enquanto o catálogo carrega, mostra o esqueleto e mantém o status", () => {
+    Object.assign(catalog, { data: null, loading: true });
+    const { container } = render(<AccommodationsMain />);
+
+    expect(screen.getByRole("main").getAttribute("data-catalog")).toBe("loading");
+    expect(screen.getByRole("status").textContent).toBe("Carregando as acomodações…");
+    expect(container.querySelector("[data-skeleton]")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("com o catálogo pronto ou com erro, sem esqueleto", () => {
+    render(<AccommodationsMain />);
+    expect(document.querySelector("[data-skeleton]")).toBeNull();
+    cleanup();
+
+    Object.assign(catalog, { data: null, loading: false, error: true });
+    render(<AccommodationsMain />);
+    expect(document.querySelector("[data-skeleton]")).toBeNull();
+    expect(screen.getByRole("alert")).toBeTruthy();
   });
 
   it("marca o catálogo pronto: é o sinal para a cortina de quem veio da página da suíte descer", () => {
@@ -123,6 +157,34 @@ describe("AccommodationsMain", () => {
     expect(window.location.hash).toBe("#villa-enseada");
 
     vi.advanceTimersByTime(1200);
+    fireEvent.click(screen.getByRole("button", { name: "Suíte Falésia" }));
+    expectFeatured("Suíte Falésia");
+  });
+
+  it("com menos movimento a troca é instantânea, e o segundo clique vale na hora", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" }));
+    render(<AccommodationsMain />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Villa Enseada" }));
+    fireEvent.click(screen.getByRole("button", { name: "Suíte Falésia" }));
+
+    expectFeatured("Suíte Falésia");
+    expect(window.location.hash).toBe("#suite-falesia");
+  });
+
+  it("na Velocidade lenta, a trava estica junto: aos 1200 ms ainda segura", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    document.documentElement.dataset.speed = "slow";
+    render(<AccommodationsMain />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Villa Enseada" }));
+    vi.advanceTimersByTime(1200);
+    fireEvent.click(screen.getByRole("button", { name: "Suíte Falésia" }));
+    expectFeatured("Villa Enseada");
+
+    // 1100 ms × 1,4 = 1540 ms.
+    vi.advanceTimersByTime(400);
     fireEvent.click(screen.getByRole("button", { name: "Suíte Falésia" }));
     expectFeatured("Suíte Falésia");
   });

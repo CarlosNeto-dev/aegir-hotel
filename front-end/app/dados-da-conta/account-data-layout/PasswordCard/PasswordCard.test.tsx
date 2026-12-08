@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -37,8 +37,24 @@ function rule(label: string) {
   return screen.getByText(label).closest("li") as HTMLLIElement;
 }
 
+/*
+ * O "deu certo" fica na tela um instante (successDelay) e o cartão fecha com
+ * um timer: o relógio falso anda esse tempo de uma vez, sem depender da
+ * velocidade da máquina.
+ */
+const FAKE_TIMERS: Parameters<typeof vi.useFakeTimers>[0] = {
+  toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
+};
+
+async function later(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.clearAllMocks();
 });
 
@@ -142,19 +158,16 @@ describe("PasswordCard", () => {
   });
 
   it("trocada (204), o cartão fecha e diz que a sessão continua", async () => {
+    vi.useFakeTimers(FAKE_TIMERS);
     changePassword.mockResolvedValue({ ok: true });
     openCard();
     type("Senha atual", "Antiga#1");
     type("Nova senha", "Milos2026!");
     fireEvent.click(save());
 
-    await waitFor(
-      () => expect(screen.getByRole("status").textContent).toBe("Senha trocada. A sua sessão continua neste aparelho."),
-      { timeout: 3000 },
-    );
-    /* O formulário sai só depois que o cartão fecha (um timer do DataCard):
-       sob carga, ele ainda está na tela quando o aviso aparece. */
-    await waitFor(() => expect(screen.queryByLabelText("Senha atual")).toBeNull(), { timeout: 3000 });
+    await later(3000);
+    expect(screen.getByRole("status").textContent).toBe("Senha trocada. A sua sessão continua neste aparelho.");
+    expect(screen.queryByLabelText("Senha atual")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Alterar a senha" }));
   });
 
@@ -193,6 +206,6 @@ describe("PasswordCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mostrar nova senha" }));
 
     expect(input.getAttribute("type")).toBe("text");
-    expect(screen.getByRole("button", { name: "Ocultar nova senha" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Mostrar nova senha" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

@@ -51,4 +51,42 @@ describe("DatePopover", () => {
 
     expect(onClose).toHaveBeenCalledWith(true);
   });
+
+  it("as setas do mês não fecham o calendário, mesmo onde o clique não dá foco ao botão (Safari)", () => {
+    const { onClose } = renderCalendar();
+    const next = screen.getByRole("button", { name: "Próximo mês" });
+
+    expect(fireEvent.mouseDown(next)).toBe(false);
+    expect(document.activeElement).toBe(next);
+    fireEvent.click(next);
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText(/janeiro/i)).toBeTruthy();
+  });
+
+  it("o foco que sai para fora fecha, sem devolver o foco", () => {
+    const { dialog, onClose } = renderCalendar();
+
+    fireEvent.blur(dialog.querySelector("[tabindex=\"0\"]") as HTMLElement, { relatedTarget: document.body });
+
+    expect(onClose).toHaveBeenCalledWith(false);
+  });
+
+  it("os dias entre a chegada e a saída dizem que estão na estadia", () => {
+    render(
+      <DatePopover
+        field="checkOut"
+        stay={{ checkIn: "2026-12-10", checkOut: "2026-12-13", guests: 2 }}
+        today="2026-12-06"
+        onPick={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const label = (day: string) => document.querySelector(`[data-day="${day}"]`)?.getAttribute("aria-label") ?? "";
+
+    expect(label("2026-12-11")).toMatch(/, na estadia$/);
+    expect(label("2026-12-12")).toMatch(/, na estadia$/);
+    expect(label("2026-12-10")).not.toMatch(/na estadia/);
+    expect(label("2026-12-14")).not.toMatch(/na estadia/);
+  });
 });

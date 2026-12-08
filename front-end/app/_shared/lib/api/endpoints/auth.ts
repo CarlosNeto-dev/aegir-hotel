@@ -469,16 +469,18 @@ export async function refreshSession(): Promise<void> {
 /*
  * Quem está na sessão. A API devolve a sessão inteira ({ usuario, emitida_em,
  * expira_em }); a tela só precisa do usuário. Sem cookie válido a resposta é
- * 401, e isso não é um erro: a pessoa é só visitante. Sem rede também vira
- * visitante, para o site nunca travar esperando a API.
+ * 401, e isso não é um erro: a pessoa é só visitante (null).
+ *
+ * Sem rede, sem resposta a tempo ou com a API fora do ar (5xx), a promessa
+ * rejeita: aí ninguém disse que a pessoa saiu, só não deu para perguntar.
+ * Tratar os dois casos como null fazia o site apagar a marca da sessão e
+ * esquecer, para sempre, quem recarregou a página com a API caída.
  */
 export async function fetchSessionUser(): Promise<SessionUser | null> {
-  try {
-    const { data } = await client.GET("/api/auth/me");
-    return data?.usuario ?? null;
-  } catch {
-    return null;
-  }
+  const { data, response } = await client.GET("/api/auth/me");
+  if (response.status === 401) return null;
+  if (!data) throw new Error(`A sessão não pôde ser lida (HTTP ${response.status}).`);
+  return data.usuario;
 }
 
 /*
