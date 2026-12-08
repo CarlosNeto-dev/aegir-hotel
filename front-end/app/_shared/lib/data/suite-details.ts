@@ -1,4 +1,4 @@
-import type { AccommodationType } from "../api/endpoints/accommodations";
+import type { AccommodationType } from "@/app/_shared/lib/api/endpoints/accommodations";
 import { ADAPTED_UNITS } from "./hotel-info";
 import { capitalize, fillTemplate, numberWords } from "./number-words";
 import { photoSrc } from "./photo-paths";

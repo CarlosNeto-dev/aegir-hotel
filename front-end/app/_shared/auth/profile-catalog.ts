@@ -39,10 +39,8 @@ export type ProfileIconId =
 /* A família do ícone, que o avatar marca em data-kind. */
 export type IconFamily = "line" | "sky";
 
-/* Um Map com chave string, para também responder a um valor ainda não checado. */
-const ICON_LABELS = new Map<string, string>(
-  [...LINE_ICONS, ...SKY_ICONS].map((icon) => [icon.id, icon.label]),
-);
+/* Um Set de string, para também responder a um valor ainda não checado. */
+const ICON_IDS = new Set<string>([...LINE_ICONS, ...SKY_ICONS].map((icon) => icon.id));
 
 const SKY_IDS = new Set<string>(SKY_ICONS.map((icon) => icon.id));
 
@@ -51,12 +49,7 @@ const SKY_IDS = new Set<string>(SKY_ICONS.map((icon) => icon.id));
  * por aqui antes de virar foto de perfil.
  */
 export function isProfileIconId(value: unknown): value is ProfileIconId {
-  return typeof value === "string" && ICON_LABELS.has(value);
-}
-
-/* O nome do ícone em português; na falta dele, o próprio id. */
-export function iconLabel(id: ProfileIconId): string {
-  return ICON_LABELS.get(id) ?? id;
+  return typeof value === "string" && ICON_IDS.has(value);
 }
 
 /* A família do ícone: tudo que não é do céu é de traço único. */

@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import CatalogStatus from "@/app/_shared/catalog/CatalogStatus/CatalogStatus";
-import { useAccommodationTypes } from "@/app/_shared/lib/api/hooks/useAccommodationTypes";
+import { useCatalog } from "@/app/_shared/catalog/CatalogProvider/useCatalog";
 import { withDetails } from "@/app/_shared/lib/data/suite-details";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
-import { indexFromHash } from "../accommodations-utils";
-import SuiteFeature from "../SuiteFeature/SuiteFeature";
-import SuiteRail from "../SuiteRail/SuiteRail";
-import TvRedirect from "../TvRedirect/TvRedirect";
+import { indexFromHash } from "@/app/acomodacoes/accommodations-layout/accommodations-utils";
+import AccommodationsSkeleton from "@/app/acomodacoes/accommodations-layout/AccommodationsSkeleton/AccommodationsSkeleton";
+import SuiteFeature from "@/app/acomodacoes/accommodations-layout/SuiteFeature/SuiteFeature";
+import SuiteRail from "@/app/acomodacoes/accommodations-layout/SuiteRail/SuiteRail";
+import TvRedirect from "@/app/acomodacoes/accommodations-layout/TvRedirect/TvRedirect";
 import styles from "./AccommodationsMain.module.scss";
 
 /*
@@ -33,7 +34,7 @@ function switchLock(): number {
  * TV reserva (TvRedirect).
  */
 export default function AccommodationsMain() {
-  const catalog = useAccommodationTypes();
+  const catalog = useCatalog();
   const tv = useTvMode();
   const [chosen, setChosen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,7 +92,10 @@ export default function AccommodationsMain() {
           <SuiteRail suites={suites} active={active} onSelect={select} busy={busy} />
         </>
       ) : (
-        <CatalogStatus catalog={catalog} className={styles.status} />
+        <>
+          <CatalogStatus catalog={catalog} className={styles.status} />
+          {catalog.loading && <AccommodationsSkeleton />}
+        </>
       )}
     </main>
   );

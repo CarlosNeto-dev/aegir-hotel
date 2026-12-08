@@ -1,6 +1,6 @@
 import type Lenis from "lenis";
-import { LOADER_DONE } from "../overlays/SiteLoader/site-loader-script";
-import { keepTvPreview } from "./device/tv-booking-request";
+import { LOADER_DONE } from "@/app/_shared/overlays/SiteLoader/site-loader-script";
+import { keepTvPreview } from "@/app/_shared/lib/device/tv-booking-request";
 import { pathOf } from "./pages";
 import { ScrollTrigger } from "./gsap";
 import { prefersLessMotion } from "./motion";
@@ -58,16 +58,19 @@ const READY_POLL_MS = 100;
  * O estado da navegação, um só para a página inteira:
  * - anchors: os topos que as cenas calculam (setAnchor);
  * - lenis e curtain: a rolagem suave e a cortina, quando montadas;
- * - moving: uma cortina está no ar, e um novo pedido é ignorado;
+ * - moving: uma cortina está no ar; um pedido de seção é ignorado, e o de
+ *   página espera (movingTo é o destino dela, queued o pedido guardado);
  * - hashLocked: o #hash não muda (lockHash);
- * - scrollHeld: um diálogo segura a página (holdScroll).
+ * - holds: quantos diálogos seguram a página (holdScroll).
  */
 const anchors = new Map<string, Anchor>();
 let lenis: Lenis | null = null;
 let curtain: Curtain | null = null;
 let moving = false;
+let movingTo: string | null = null;
+let queued: (() => void) | null = null;
 let hashLocked = false;
-let scrollHeld = false;
+let holds = 0;
 
 /*
  * O topo de cada seção, na página, só muda quando a página muda de tamanho.
@@ -93,17 +96,22 @@ export function setLenis(instance: Lenis | null): void {
  * Lenis para e o <html> não rola. Os painéis laterais fazem o mesmo pelo
  * PanelProvider; o SmoothScrollProvider pergunta isHeld() para não soltar
  * o Lenis enquanto o diálogo está aberto.
+ *
+ * É uma contagem, não um liga/desliga: com dois diálogos (a galeria aberta
+ * por cima de outro), o primeiro a fechar soltava a página embaixo do que
+ * continuava aberto. Só o último solta.
  */
 export function holdScroll(on: boolean): void {
-  scrollHeld = on;
-  document.documentElement.style.overflow = on ? "hidden" : "";
+  holds = on ? holds + 1 : Math.max(0, holds - 1);
+  const held = holds > 0;
+  document.documentElement.style.overflow = held ? "hidden" : "";
   if (on) lenis?.stop();
-  else lenis?.start();
+  else if (!held) lenis?.start();
 }
 
 /* Um diálogo está segurando a página agora? */
 export function isHeld(): boolean {
-  return scrollHeld;
+  return holds > 0;
 }
 
 /*
@@ -230,6 +238,19 @@ export function focusSection(id: string): void {
 }
 
 /*
+ * A cortina terminou: a navegação fica livre e o pedido de página que
+ * chegou com ela no ar segue agora. No quadro seguinte, não aqui dentro:
+ * quem chama done() ainda está fechando a cortina que acabou.
+ */
+function finishMoving(): void {
+  moving = false;
+  movingTo = null;
+  const next = queued;
+  queued = null;
+  if (next) window.setTimeout(next, 0);
+}
+
+/*
  * Vai para a seção: atualiza o #hash, leva o foco e rola. Perto, rolagem
  * suave; longe (mais de 1,5 tela), a cortina; com menos movimento, salto
  * seco. Devolve false quando a seção não existe (o link segue normal).
@@ -275,7 +296,7 @@ export function goToSection(id: string, label: string): boolean {
     if (finished) return;
     finished = true;
     jump();
-    moving = false;
+    finishMoving();
   };
 
   window.setTimeout(jump, JUMP_GUARD_MS);
@@ -330,8 +351,14 @@ export function landingReady(): Promise<void> {
  * Troca de página com a cortina das seções: ela sobe, a rota muda com a tela
  * coberta (navigate) e ela só desce quando whenReady() resolve, ou depois de
  * 8 s. Devolve false quando não há cortina ou o movimento está reduzido: aí o
- * link segue sozinho, como um link comum. Um pedido com a cortina no ar é
- * ignorado. Sem cortina, a resposta sai antes de perguntar pelo movimento.
+ * link segue sozinho, como um link comum. Sem cortina, a resposta sai antes
+ * de perguntar pelo movimento.
+ *
+ * Um pedido com a cortina no ar não é perdido: fica guardado (só o último)
+ * e segue quando ela termina. Ignorá-lo devolvendo true deixava quem pediu
+ * sem sair da página (a conta excluída nunca voltava ao início). O mesmo
+ * destino da cortina no ar não repete a troca, e um destino que já é a
+ * página atual quando a vez dele chega também não.
  */
 export function goToPage(
   href: string,
@@ -339,10 +366,20 @@ export function goToPage(
   navigate: (href: string) => void,
   whenReady: () => Promise<void>,
 ): boolean {
-  if (moving) return true;
+  if (moving) {
+    queued =
+      href === movingTo
+        ? null
+        : () => {
+            if (pathOf(href) === window.location.pathname) return;
+            if (!goToPage(href, label, navigate, whenReady)) navigate(href);
+          };
+    return true;
+  }
   if (!curtain || prefersLessMotion()) return false;
 
   moving = true;
+  movingTo = href;
 
   let jumped = false;
   let finished = false;
@@ -361,7 +398,7 @@ export function goToPage(
     finished = true;
     jump();
     release();
-    moving = false;
+    finishMoving();
   };
 
   window.setTimeout(jump, JUMP_GUARD_MS);

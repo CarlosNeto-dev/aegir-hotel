@@ -1,11 +1,15 @@
 import type { DangerHoldLabels } from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
+import { HOLD_MS as HOLD_TIMES } from "@/app/_shared/hold/hold-machine";
 
 /*
- * O "segure para excluir" do cartão 04 (#216). A máquina e a pílula são as
- * das ações sem volta (_shared/hold), as mesmas do cancelamento de uma
- * reserva; aqui ficam só as palavras e o tempo da despedida.
+ * O "segure para excluir" do cartão 04. A máquina e a pílula são as
+ * de _shared/hold, as mesmas do cancelamento de uma reserva; aqui ficam só
+ * as palavras e o tempo da despedida.
  */
-export { FAILED_MS, HOLD_MS } from "@/app/_shared/hold/danger-hold";
+export { FAILED_MS } from "@/app/_shared/hold/hold-machine";
+
+/* Quanto segurar para excluir: o tempo das ações sem volta. */
+export const HOLD_MS = HOLD_TIMES.danger;
 
 /* Quanto o "Conta excluída" fica na tela antes de ir para o início. */
 export const FAREWELL_MS = 1400;

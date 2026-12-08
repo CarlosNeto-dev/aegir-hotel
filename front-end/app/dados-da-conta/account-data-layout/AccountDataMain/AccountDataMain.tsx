@@ -2,20 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import GuestAvatar from "@/app/_shared/auth/GuestAvatar/GuestAvatar";
 import { tvHomeHref } from "@/app/_shared/lib/device/tv-booking-request";
 import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import { pageLabel } from "@/app/_shared/lib/pages";
 import { curtainTo } from "@/app/_shared/lib/section-nav";
-import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
-import { TV_HINTS, guestSince, type CardId, type CardProps } from "../account-data-utils";
-import DeleteCard from "../DeleteCard/DeleteCard";
-import EmailCard from "../EmailCard/EmailCard";
-import NameCard from "../NameCard/NameCard";
-import PasswordCard from "../PasswordCard/PasswordCard";
-import { useCardKeys } from "../useCardKeys";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { TV_HINTS, guestSince, type CardId, type CardProps } from "@/app/dados-da-conta/account-data-layout/account-data-utils";
+import DeleteCard from "@/app/dados-da-conta/account-data-layout/DeleteCard/DeleteCard";
+import EmailCard from "@/app/dados-da-conta/account-data-layout/EmailCard/EmailCard";
+import NameCard from "@/app/dados-da-conta/account-data-layout/NameCard/NameCard";
+import PasswordCard from "@/app/dados-da-conta/account-data-layout/PasswordCard/PasswordCard";
+import { useCardKeys } from "@/app/dados-da-conta/account-data-hooks/useCardKeys";
 import styles from "./AccountDataMain.module.scss";
 
 const TEXT = {
@@ -46,7 +46,7 @@ function TvHint({ open }: { open: boolean }) {
 }
 
 /*
- * Dados da conta (opção A, "Canhotos"). À esquerda, fixa no computador, a
+ * Dados da conta. À esquerda, fixa no computador, a
  * apresentação: o título, o que cada dado faz, o avatar e "Hóspede desde".
  * À direita, os cartões numerados que abrem no lugar, um por vez: 01 Nome,
  * 02 E-mail, 03 Senha e, separado e na cor de erro, 04 Excluir conta. Sem ninguém

@@ -13,10 +13,10 @@ function fakeSystemMotion(reduce: boolean): void {
   }));
 }
 
-/* Fixa o tamanho da janela; o jsdom não deixa trocar pelo stub de globais. */
+/* Fixa o tamanho da janela; o unstubGlobals desfaz depois de cada teste. */
 function screenOf(width: number, height: number): void {
-  Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
-  Object.defineProperty(window, "innerHeight", { value: height, configurable: true });
+  vi.stubGlobal("innerWidth", width);
+  vi.stubGlobal("innerHeight", height);
 }
 
 afterEach(() => {

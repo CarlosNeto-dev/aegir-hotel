@@ -5,7 +5,7 @@ import type {
   Booking,
   BookingsPage,
   CancelBookingResult,
-} from "../endpoints/bookings";
+} from "@/app/_shared/lib/api/endpoints/bookings";
 
 const { auth, fetchBookings, cancelBooking, onReturn } = vi.hoisted(() => ({
   auth: { guest: null as { email: string } | null },
@@ -14,11 +14,11 @@ const { auth, fetchBookings, cancelBooking, onReturn } = vi.hoisted(() => ({
   onReturn: { refresh: null as (() => void) | null },
 }));
 
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => auth,
 }));
 
-vi.mock("../endpoints/bookings", () => ({ fetchBookings, cancelBooking, BOOKINGS_MAX_PAGE_SIZE: 50 }));
+vi.mock("@/app/_shared/lib/api/endpoints/bookings", () => ({ fetchBookings, cancelBooking, BOOKINGS_MAX_PAGE_SIZE: 50 }));
 
 // A volta à aba, sem relógio: o teste chama a função que o hook entregou.
 vi.mock("./useRefreshOnReturn", () => ({

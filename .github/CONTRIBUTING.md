@@ -106,8 +106,9 @@ off `develop` and merges back into it.
 2. A maintainer applies labels and adds it to the
    [GitHub Project board](https://github.com/users/CarlosNeto-dev/projects/3)
    (`To do` → `In Progress` → `In Review` → `Done`; `Canceled` for dropped work).
-   The forms do not add it to the board by themselves yet: their `projects:` key
-   is commented out.
+   The task form adds its issue to the board by itself (`projects:` in
+   `task.yml`); the bug and feature forms do not, because their `projects:`
+   key is commented out.
 3. Pick a card in **To do**, assign yourself, move it to **In Progress**.
 4. Your PR closes the issue: put `Closes #<id>` in the description. Merging moves
    the card to **Done** automatically.
@@ -144,7 +145,7 @@ git push -u origin feature/1234-lobby-scene
   **"Create a merge commit"**. A squash there makes the two branches drift apart.
 - Update docs — `README.md` **and** `README.pt-BR.md` — in the same PR.
 - Run [`scripts/check-docs.sh`](../scripts/check-docs.sh) if you touched any
-  Mermaid diagram.
+  `.md`: it checks the local links as well as the Mermaid diagrams.
 
 **Commit messages** — [Conventional Commits](https://www.conventionalcommits.org):
 `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`, `ci:` … Add `!` for a
@@ -181,10 +182,12 @@ git push upstream v1.2.0        # ← the only trigger for GitHub Actions
 pre-release tag may also be on `release/*`) → `quality` (read `NODE_VERSION` from
 `docker/.env.example`, `pnpm install` (flat, hoisted `node_modules`), then typecheck · test ·
 `pnpm audit` (advisory, a warning) · build, then the Next.js standalone bundle is
-zipped and smoke-tested (unzipped, `server.js` must answer)) →
+zipped and smoke-tested (unzipped, `server.js` must answer, photos included)) →
 `release` (`gh release create` with generated notes and `aegir-hotel-<tag>.zip`
 attached). A failing typecheck, test or build stops the release. There is no lint
-or format step yet. **That Release is the final, deliverable artifact.**
+or format step yet. **That Release is the final, deliverable artifact.** The zip
+runs on **Linux x64** only: the native image library (`sharp`) inside it is
+built for the CI runner, so photos break on Windows, macOS or ARM.
 
 ---
 

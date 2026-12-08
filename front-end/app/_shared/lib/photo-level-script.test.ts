@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PHOTO_LEVEL_ATTR, photoLevelScript } from "./photo-level-script";
 import { photoSizes } from "./photo-quality";
 
@@ -29,7 +29,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("photoLevelScript", () => {
   beforeEach(() => {
-    Object.defineProperty(window, "devicePixelRatio", { value: 3, configurable: true });
+    vi.stubGlobal("devicePixelRatio", 3);
   });
 
   afterEach(() => {

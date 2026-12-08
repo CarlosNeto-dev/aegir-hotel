@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
-import { fetchNextBooking, type Booking } from "../endpoints/bookings";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
+import { fetchNextBooking, type Booking } from "@/app/_shared/lib/api/endpoints/bookings";
 import { useRefreshOnReturn } from "./useRefreshOnReturn";
 
 /*

@@ -58,7 +58,7 @@ function closingTime(element: HTMLElement | null): number {
 }
 
 /*
- * Um "canhoto" da página Dados da conta (opção A): o rótulo numerado, o
+ * Um "canhoto" da página Dados da conta: o rótulo numerado, o
  * valor de hoje e o "Alterar", que abre o formulário no lugar, embaixo da
  * linha tracejada. É um disclosure (aria-expanded + aria-controls).
  *

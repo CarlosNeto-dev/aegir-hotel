@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { ISLAND } from "@/app/_shared/lib/data/island";
 import { photoSrc } from "@/app/_shared/lib/data/photo-paths";
-import { MINI } from "../TvIsland/tv-island";
+import { MINI } from "@/app/(landing)/landing-tv/TvIsland/tv-island";
 import styles from "./IslandMini.module.scss";
 
 /*

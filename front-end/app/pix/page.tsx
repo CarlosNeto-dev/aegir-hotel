@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PixMain from "./pix-layout/PixMain/PixMain";
+import PixMain from "@/app/pix/pix-layout/PixMain/PixMain";
 
 /* O link de um pagamento: só serve a quem o recebeu, não à busca. */
 export const metadata: Metadata = {

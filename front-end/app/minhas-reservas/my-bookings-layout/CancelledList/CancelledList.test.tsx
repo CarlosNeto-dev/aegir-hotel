@@ -37,15 +37,15 @@ describe("CancelledList", () => {
     fireEvent.click(screen.getByRole("button", { name: "2 canceladas" }));
 
     expect(screen.getByRole("button", { name: "2 canceladas" }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("Suíte Falésia")).toBeTruthy();
-    expect(screen.getByText("16 → 24 dez · 2 hóspedes · R$ 69.600")).toBeTruthy();
-    expect(screen.getByText("Residência Aegir")).toBeTruthy();
+    screen.getByText("Suíte Falésia");
+    screen.getByText("16 → 24 dez · 2 hóspedes · R$ 69.600");
+    screen.getByText("Residência Aegir");
   });
 
   it("uma só fica no singular", () => {
     render(<CancelledList bookings={[FALESIA]} />);
 
-    expect(screen.getByRole("button", { name: "1 cancelada" })).toBeTruthy();
+    screen.getByRole("button", { name: "1 cancelada" });
   });
 
   it("sem canceladas não desenha nada", () => {
@@ -112,7 +112,7 @@ describe("CancelledList", () => {
   it("uma só a mais fica no singular", () => {
     render(<CancelledList bookings={many(4)} />);
 
-    expect(screen.getByRole("button", { name: "Ver a outra" })).toBeTruthy();
+    screen.getByRole("button", { name: "Ver a outra" });
   });
 });
 

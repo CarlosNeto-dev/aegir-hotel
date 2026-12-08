@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
-import { JUMP_EVENT } from "../../lib/section-nav";
-import { onScrollFrame } from "../../lib/scroll-frame";
+import { JUMP_EVENT } from "@/app/_shared/lib/section-nav";
+import { onScrollFrame } from "@/app/_shared/lib/scroll-frame";
 import { hasVisibleFocus } from "./header-focus";
 
 /*

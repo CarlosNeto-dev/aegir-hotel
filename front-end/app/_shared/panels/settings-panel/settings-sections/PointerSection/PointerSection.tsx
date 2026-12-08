@@ -1,13 +1,13 @@
 "use client";
 
-import ColorPicker from "../../settings-controls/ColorPicker/ColorPicker";
-import ShapePicker from "../../settings-controls/ShapePicker/ShapePicker";
-import { useSettings } from "../../SettingsProvider/SettingsProvider";
+import ColorPicker from "@/app/_shared/panels/settings-panel/settings-controls/ColorPicker/ColorPicker";
+import ShapePicker from "@/app/_shared/panels/settings-panel/settings-controls/ShapePicker/ShapePicker";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
 import {
   CURSOR_OPTIONS,
   FOCUS_OPTIONS,
   TOUCH_OPTIONS,
-} from "../../settings-utils/settings-options";
+} from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
 import styles from "./PointerSection.module.scss";
 

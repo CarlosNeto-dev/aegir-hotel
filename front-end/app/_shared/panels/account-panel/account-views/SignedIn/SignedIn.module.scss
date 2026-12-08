@@ -2,10 +2,9 @@
 @use "tools/mixins" as *;
 
 /*
- * O protótipo 04 ("Tudo no centro"): a foto de perfil fica no meio da borda
- * de baixo da capa, metade sobre a foto; o nome e a frase centralizados
- * embaixo; os blocos do #188 (reservas e Dados, o relógio de Milos e a
- * barra Sair).
+ * Tudo no centro: a foto de perfil fica no meio da borda de baixo da capa,
+ * metade sobre a foto; o nome e a frase centralizados embaixo; depois os
+ * blocos (reservas e Dados, o relógio de Milos e a barra Sair).
  */
 .root {
   --avatar: 10rem;

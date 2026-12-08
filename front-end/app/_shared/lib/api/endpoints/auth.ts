@@ -1,5 +1,6 @@
-import { client } from "../core/client";
-import type { components } from "../core/schema";
+import { apiDetail } from "@/app/_shared/lib/api/core/api-detail";
+import { client } from "@/app/_shared/lib/api/core/client";
+import type { components } from "@/app/_shared/lib/api/core/schema";
 
 /*
  * O usuário como a API devolve em GET /api/auth/me. Só esta camada fala a
@@ -325,7 +326,7 @@ export async function changePassword(
     if (response.status === 204) return { ok: true };
 
     if (response.status === 403) {
-      const message = typeof error?.detail === "string" ? error.detail : WRONG_PASSWORD;
+      const message = apiDetail(error, WRONG_PASSWORD);
       return { ok: false, sessionEnded: false, errors: { currentPassword: message } };
     }
 
@@ -366,7 +367,7 @@ export async function requestEmailChange(
     if (response.status === 204) return { ok: true };
 
     if (response.status === 403) {
-      const message = typeof error?.detail === "string" ? error.detail : WRONG_PASSWORD;
+      const message = apiDetail(error, WRONG_PASSWORD);
       return { ok: false, sessionEnded: false, errors: { currentPassword: message } };
     }
 
@@ -404,7 +405,7 @@ export async function confirmEmailChange(token: string): Promise<ConfirmEmailRes
     if (response.status === 400) return { ok: false, reason: "invalid" };
 
     if (response.status === 409) {
-      const message = typeof error?.detail === "string" ? error.detail : EMAIL_TAKEN;
+      const message = apiDetail(error, EMAIL_TAKEN);
       return { ok: false, reason: "taken", message };
     }
 
@@ -435,11 +436,11 @@ export async function deleteAccount(senhaAtual: string): Promise<DeleteAccountRe
     if (response.status === 204) return { ok: true };
 
     if (response.status === 403) {
-      return failure({ currentPassword: typeof error?.detail === "string" ? error.detail : WRONG_PASSWORD });
+      return failure({ currentPassword: apiDetail(error, WRONG_PASSWORD) });
     }
 
     if (response.status === 409) {
-      return failure({ form: typeof error?.detail === "string" ? error.detail : PAID_BOOKING_AHEAD }, { blocked: true });
+      return failure({ form: apiDetail(error, PAID_BOOKING_AHEAD) }, { blocked: true });
     }
 
     if (response.status === 401) return failure({ form: SESSION_ENDED_DELETE }, { sessionEnded: true });
@@ -469,16 +470,18 @@ export async function refreshSession(): Promise<void> {
 /*
  * Quem está na sessão. A API devolve a sessão inteira ({ usuario, emitida_em,
  * expira_em }); a tela só precisa do usuário. Sem cookie válido a resposta é
- * 401, e isso não é um erro: a pessoa é só visitante. Sem rede também vira
- * visitante, para o site nunca travar esperando a API.
+ * 401, e isso não é um erro: a pessoa é só visitante (null).
+ *
+ * Sem rede, sem resposta a tempo ou com a API fora do ar (5xx), a promessa
+ * rejeita: aí ninguém disse que a pessoa saiu, só não deu para perguntar.
+ * Tratar os dois casos como null fazia o site apagar a marca da sessão e
+ * esquecer, para sempre, quem recarregou a página com a API caída.
  */
 export async function fetchSessionUser(): Promise<SessionUser | null> {
-  try {
-    const { data } = await client.GET("/api/auth/me");
-    return data?.usuario ?? null;
-  } catch {
-    return null;
-  }
+  const { data, response } = await client.GET("/api/auth/me");
+  if (response.status === 401) return null;
+  if (!data) throw new Error(`A sessão não pôde ser lida (HTTP ${response.status}).`);
+  return data.usuario;
 }
 
 /*

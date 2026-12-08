@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import IslandMini from "../IslandMini/IslandMini";
-import type { TvItem } from "../tv-chapters";
+import IslandMini from "@/app/(landing)/landing-tv/IslandMini/IslandMini";
+import type { TvItem } from "@/app/(landing)/landing-tv/tv-chapters";
 import styles from "./TvArc.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 type TvArcProps = {
   items: readonly TvItem[];
@@ -17,11 +18,6 @@ type TvArcProps = {
 
 /* Quantos cartões aparecem de cada lado do escolhido. */
 const SIDE = { large: 5, small: 4 } as const;
-
-/* O número do cartão, contado a partir de 1 e com dois dígitos ("01"). */
-function pad(value: number): string {
-  return String(value + 1).padStart(2, "0");
-}
 
 /*
  * O arco curvo: uma faixa de cartões encostados uns nos outros num arco
@@ -63,7 +59,7 @@ export default function TvArc({ items, index, onChoose, size = "large", active, 
               >
                 {item.visual === "map" && <IslandMini />}
                 <span className={styles.cardText}>
-                  <small>{pad(position)}</small>
+                  <small>{twoDigits(position + 1)}</small>
                   {item.label}
                 </span>
               </button>

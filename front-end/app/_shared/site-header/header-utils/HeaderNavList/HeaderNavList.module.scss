@@ -28,10 +28,7 @@
     z-index: 1;
     display: block;
     padding: 0.7rem var(--link-pad);
-    /* Também vira <button> ("Dados da conta", nas abas da conta): sem a borda e o fundo do navegador. */
-    border: 0;
     border-radius: $pill;
-    background: none;
     cursor: pointer;
     color: var(--color-grey);
     font-family: var(--font-body);
@@ -53,7 +50,7 @@
       }
     }
 
-    /* "location": a seção visível na landing. "page": a aba da página atual na conta (AccountTabs). */
+    /* "location": a seção visível na landing. "page": a etapa atual da reserva (BookingSteps). */
     &:focus-visible,
     &[aria-current="location"],
     &[aria-current="page"] {
@@ -87,5 +84,13 @@
       width 0.55s var(--ease),
       opacity 0.3s linear;
     pointer-events: none;
+  }
+
+  /*
+   * Até a primeira medida (usePillIndicator liga data-pill-ready), a pílula
+   * nasce no lugar em vez de deslizar do canto esquerdo.
+   */
+  &:not([data-pill-ready]) .indicator {
+    transition: none;
   }
 }

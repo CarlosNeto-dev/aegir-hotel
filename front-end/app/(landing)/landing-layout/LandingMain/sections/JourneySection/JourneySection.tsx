@@ -1,9 +1,9 @@
 import FactList from "@/app/_shared/catalog/FactList/FactList";
 import { JOURNEY_PLACES } from "@/app/_shared/lib/data/places";
-import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
-import { twoDigits } from "../../main-utils/two-digits";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 import VanishText from "@/app/_shared/text/VanishText/VanishText";
-import { photoOnLeft } from "../OpeningSection/story-layout";
+import { photoOnLeft } from "@/app/(landing)/landing-layout/LandingMain/sections/OpeningSection/story-layout";
 import styles from "./JourneySection.module.scss";
 
 /*

@@ -1,9 +1,7 @@
-"use client";
-
-import type { BookingView } from "../../booking-utils/booking-view";
-import BookingCapsule from "../BookingCapsule/BookingCapsule";
-import BookingStage from "../BookingStage/BookingStage";
-import SuiteDrawers from "../SuiteDrawers/SuiteDrawers";
+import type { BookingView } from "@/app/_shared/booking/booking-utils/booking-view";
+import BookingCapsule from "@/app/acomodacoes/[codigo]/booking-layout/BookingCapsule/BookingCapsule";
+import BookingStage from "@/app/_shared/booking/BookingStage/BookingStage";
+import SuiteDrawers from "@/app/_shared/booking/SuiteDrawers/SuiteDrawers";
 
 /*
  * A página da suíte no computador: uma tela só, sem rolagem. O palco (a foto,

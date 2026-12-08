@@ -20,11 +20,11 @@ const { deleteAccount, auth, router, bookings } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({ deleteAccount }));
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({ useAuth: () => auth }));
 vi.mock("@/app/_shared/lib/api/hooks/useBookings", () => ({ useBookings: () => bookings }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-import { FAREWELL_MS, HOLD_MS } from "../delete-hold";
+import { FAILED_MS, FAREWELL_MS, HOLD_MS } from "@/app/dados-da-conta/account-data-layout/delete-hold";
 import DeleteCard from "./DeleteCard";
 
 const FACTS = [
@@ -87,11 +87,29 @@ describe("DeleteCard", () => {
     expect(items).toEqual(FACTS);
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/apagamos seus dados|anonimizamos|removemos tudo/i);
-    expect(screen.getByLabelText("Senha atual")).toBeTruthy();
+    screen.getByLabelText("Senha atual");
     expect(pill().textContent).toContain("Sem volta");
     expect(pill().textContent).toContain("Segure para excluir");
-    const hint = document.getElementById(pill().getAttribute("aria-describedby") ?? "");
-    expect(hint?.textContent).toBe("Segure o botão, ou Enter ou Espaço, por 2 segundos. Soltar antes não exclui.");
+    const [gesture] = (pill().getAttribute("aria-describedby") ?? "").split(" ");
+    expect(document.getElementById(gesture)?.textContent).toBe(
+      "Segure o botão, ou Enter ou Espaço, por 2 segundos. Soltar antes não exclui.",
+    );
+  });
+
+  it("sem a senha, a pílula já diz antes do gesto que ela falta; com a senha, o aviso sai", () => {
+    openCard();
+
+    const described = () =>
+      (pill().getAttribute("aria-describedby") ?? "")
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent);
+    expect(described()).toContain("Informe a senha para continuar.");
+    screen.getByText("Informe a senha para continuar.");
+
+    fireEvent.change(screen.getByLabelText("Senha atual"), { target: { value: "Antiga#1" } });
+
+    expect(described()).not.toContain("Informe a senha para continuar.");
+    expect(screen.queryByText("Informe a senha para continuar.")).toBeNull();
   });
 
   it("com reservas não pagas na lista, diz quantas serão canceladas; sem elas, nada", () => {
@@ -101,7 +119,7 @@ describe("DeleteCard", () => {
       { id: "c", status: "PENDENTE" },
     ];
     openCard();
-    expect(screen.getByText("Você tem 2 reservas não pagas; elas serão canceladas.")).toBeTruthy();
+    screen.getByText("Você tem 2 reservas não pagas; elas serão canceladas.");
     cleanup();
 
     bookings.data = [{ id: "b", status: "CONFIRMADA" }];
@@ -113,7 +131,7 @@ describe("DeleteCard", () => {
     openCard();
     await holdToDelete();
 
-    expect(screen.getByText("Informe a senha atual.")).toBeTruthy();
+    screen.getByText("Informe a senha atual.");
     expect(document.activeElement).toBe(screen.getByLabelText("Senha atual"));
     expect(deleteAccount).not.toHaveBeenCalled();
   });
@@ -126,6 +144,7 @@ describe("DeleteCard", () => {
 
     expect(deleteAccount).toHaveBeenCalledWith("Antiga#1");
     expect(pill().getAttribute("data-state")).toBe("done");
+    expect(pill().textContent).toContain("Conta excluída");
     expect(router.replace).not.toHaveBeenCalled();
 
     act(() => {
@@ -146,7 +165,7 @@ describe("DeleteCard", () => {
     fireEvent.change(screen.getByLabelText("Senha atual"), { target: { value: "errada" } });
     await holdToDelete();
 
-    expect(screen.getByText("Senha atual incorreta.")).toBeTruthy();
+    screen.getByText("Senha atual incorreta.");
     expect(document.activeElement).toBe(screen.getByLabelText("Senha atual"));
     expect(auth.forgetSession).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
@@ -164,10 +183,65 @@ describe("DeleteCard", () => {
     expect(auth.forgetSession).not.toHaveBeenCalled();
   });
 
+  it("sessão terminada (401): a frase fica no cartão, sem esquecer a sessão nem sair da página", async () => {
+    deleteAccount.mockResolvedValue({
+      ok: false,
+      sessionEnded: true,
+      blocked: false,
+      errors: { form: "Sua sessão terminou. Entre de novo para excluir a conta." },
+    });
+    openCard();
+    fireEvent.change(screen.getByLabelText("Senha atual"), { target: { value: "Antiga#1" } });
+    await holdToDelete();
+
+    expect(screen.getByRole("alert").textContent).toBe("Sua sessão terminou. Entre de novo para excluir a conta.");
+    act(() => {
+      vi.advanceTimersByTime(FAREWELL_MS);
+    });
+    expect(auth.forgetSession).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("soltar antes do fim não chama a API", async () => {
+    openCard();
+    fireEvent.change(screen.getByLabelText("Senha atual"), { target: { value: "Antiga#1" } });
+
+    fireEvent.keyDown(pill(), { key: "Enter" });
+    await act(async () => {
+      vi.advanceTimersByTime(HOLD_MS / 2);
+    });
+    fireEvent.keyUp(pill(), { key: "Enter" });
+    await act(async () => {
+      vi.advanceTimersByTime(HOLD_MS);
+    });
+
+    expect(deleteAccount).not.toHaveBeenCalled();
+    expect(pill().getAttribute("data-state")).toBe("idle");
+  });
+
+  it("um erro inesperado no envio devolve a pílula ao repouso e solta o cartão", async () => {
+    deleteAccount.mockRejectedValue(new Error("quebrou"));
+    openCard();
+    fireEvent.change(screen.getByLabelText("Senha atual"), { target: { value: "Antiga#1" } });
+    await holdToDelete();
+
+    expect(pill().getAttribute("data-state")).toBe("failed");
+    expect(screen.getByRole("alert").textContent).toBe("Não foi possível excluir a conta agora. Tente de novo.");
+    expect(auth.forgetSession).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(FAILED_MS);
+    });
+    expect(pill().getAttribute("data-state")).toBe("idle");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByLabelText("Senha atual")).toBeNull();
+  });
+
   it("no computador há Mostrar e Cancelar; na TV, nenhum dos dois, e a pílula fala do OK", () => {
     openCard();
-    expect(screen.getByRole("button", { name: /^Mostrar/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+    screen.getByRole("button", { name: /^Mostrar/ });
+    screen.getByRole("button", { name: "Cancelar" });
     cleanup();
 
     openCard(true);

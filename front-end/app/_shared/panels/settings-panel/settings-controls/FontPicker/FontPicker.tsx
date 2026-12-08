@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { FONT_OPTIONS, type FontId } from "../../settings-utils/settings-options";
+import { FONT_OPTIONS, type FontId } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import styles from "./FontPicker.module.scss";
 
 type FontPickerProps = {

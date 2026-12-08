@@ -9,16 +9,17 @@ import {
   zoomPath,
   type Camera,
   type Free,
-} from "../../landing-layout/LandingMain/sections/IslandSection/island-camera";
+} from "@/app/(landing)/landing-layout/LandingMain/sections/IslandSection/island-camera";
 import {
   IMG_PER_UNIT,
   openPath,
   WORLD,
-} from "../../landing-layout/LandingMain/sections/IslandSection/island-map";
-import { coastKicker, type TvChapter } from "../tv-chapters";
-import { watchScrollEdges } from "../tv-scroll";
+} from "@/app/(landing)/landing-layout/LandingMain/sections/IslandSection/island-map";
+import { coastKicker, type TvChapter } from "@/app/(landing)/landing-tv/tv-chapters";
+import { watchScrollEdges } from "@/app/(landing)/landing-tv/tv-scroll";
 import { easeInOut, flightMs, freeArea, spotAt, stepCamera } from "./tv-island";
 import styles from "./TvIsland.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 type TvIslandProps = {
   chapter: TvChapter;
@@ -41,11 +42,6 @@ const TEXT = {
 
 /* O nome de cada tipo de lugar pelo id, para o kicker do cartão. */
 const TYPE_LABEL = new Map<string, string>(SPOT_TYPES.map((type) => [type.id, type.label]));
-
-/* Um número com dois dígitos ("01"), como no contador e no kicker. */
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
 
 /*
  * "A ilha" na TV: o único capítulo que não é foto e texto. O mapa de relevo
@@ -184,7 +180,11 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
       </p>
 
       <div ref={stageRef} className={styles.stage} role="img" aria-label={TEXT.map}>
-        <div ref={worldRef} className={styles.world}>
+        <div
+          ref={worldRef}
+          className={styles.world}
+          style={{ width: ISLAND.map.width, height: ISLAND.map.height }}
+        >
           <img className={styles.map} src={photoSrc(ISLAND.map.light)} alt="" draggable={false} />
           <img className={`${styles.map} ${styles.dark}`} src={photoSrc(ISLAND.map.dark)} alt="" draggable={false} />
         </div>
@@ -216,7 +216,7 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
       </div>
 
       <p className={styles.counter} aria-hidden="true">
-        {pad(number)} · {chapter.label} · {index + 1} de {chapter.items.length}
+        {twoDigits(number)} · {chapter.label} · {index + 1} de {chapter.items.length}
       </p>
 
       <article className={`${styles.card} ${shown.still ? styles.still : ""}`} key={item.id}>
@@ -231,7 +231,7 @@ export default function TvIsland({ chapter, number, index, onChoose }: TvIslandP
                 style={{ backgroundImage: `url("${photoSrc(spot.photo)}")` }}
               />
               <p className={styles.kicker}>
-                {pad(index)} · {TYPE_LABEL.get(spot.type)} · {coastKicker(spot.coast)}
+                {twoDigits(index)} · {TYPE_LABEL.get(spot.type)} · {coastKicker(spot.coast)}
               </p>
               <h2 className={styles.title}>{spot.name}</h2>
               <p className={styles.trip}>

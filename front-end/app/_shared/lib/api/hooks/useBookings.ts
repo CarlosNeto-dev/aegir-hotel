@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import {
   BOOKINGS_MAX_PAGE_SIZE,
   cancelBooking as requestCancelBooking,
@@ -9,7 +9,7 @@ import {
   type Booking,
   type BookingStatus,
   type CancelBookingResult,
-} from "../endpoints/bookings";
+} from "@/app/_shared/lib/api/endpoints/bookings";
 import { useRefreshOnReturn } from "./useRefreshOnReturn";
 
 /*

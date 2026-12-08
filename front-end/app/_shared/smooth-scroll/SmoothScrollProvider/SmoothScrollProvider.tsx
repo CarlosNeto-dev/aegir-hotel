@@ -2,11 +2,12 @@
 
 import Lenis from "lenis";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { gsap, ScrollTrigger } from "../../lib/gsap";
-import { isHeld, setLenis } from "../../lib/section-nav";
-import { usePanels } from "../../panels/PanelProvider/PanelProvider";
-import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
-import { startKeyboardScroll } from "../keyboard-scroll";
+import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
+import { gsap, ScrollTrigger } from "@/app/_shared/lib/gsap";
+import { isHeld, setLenis } from "@/app/_shared/lib/section-nav";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
+import { startKeyboardScroll } from "@/app/_shared/smooth-scroll/keyboard-scroll";
 
 /* Com menos movimento pedido, ou sem mouse (hover: none), fica a rolagem do navegador. */
 const NO_SMOOTH_QUERY = "(prefers-reduced-motion: reduce), (hover: none)";
@@ -26,9 +27,15 @@ export default function SmoothScrollProvider({
   const [lenis, setInstance] = useState<Lenis | null>(null);
   const enabled = ready && settings.smoothScroll;
   const { textSize, font, letters, photoShape, footer } = settings;
+  /*
+   * Acompanha a preferência ao vivo: quem liga "reduzir movimento" no
+   * sistema com a página aberta perde a rolagem suave na hora, sem recarregar.
+   */
+  const noSmooth = useMediaQuery(NO_SMOOTH_QUERY);
 
   useEffect(() => {
-    if (!enabled || window.matchMedia(NO_SMOOTH_QUERY).matches) return;
+    // Pergunta também agora: na hidratação o useMediaQuery ainda diz false.
+    if (!enabled || noSmooth || window.matchMedia(NO_SMOOTH_QUERY).matches) return;
 
     const instance = new Lenis({ lerp: 0.1, allowNestedScroll: true });
     const tick = (time: number) => instance.raf(time * 1000);
@@ -46,7 +53,7 @@ export default function SmoothScrollProvider({
       setLenis(null);
       setInstance(null);
     };
-  }, [enabled]);
+  }, [enabled, noSmooth]);
 
   useEffect(() => {
     if (!lenis) return;

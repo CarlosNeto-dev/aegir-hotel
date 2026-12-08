@@ -1,6 +1,6 @@
 import type { HTMLAttributes, HTMLInputTypeAttribute } from "react";
 import type { FormField } from "@/app/_shared/lib/api/endpoints/auth";
-import { PASSWORD_RULE } from "./account-rules";
+import { PASSWORD_RULE } from "@/app/_shared/forms/account-rules";
 
 /* Um campo dos formulários da conta, como o AccountField o desenha. */
 export type AccountFieldConfig = {

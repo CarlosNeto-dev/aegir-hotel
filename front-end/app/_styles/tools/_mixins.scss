@@ -154,6 +154,32 @@ $fluid-vw: 100vw;
   }
 }
 
+// Um bloco do esqueleto de carregamento: uma caixa no tom $tone (uma cor
+// ou um var(), como var(--color-ink)), quase transparente, com um brilho
+// que passa devagar. Com menos movimento o brilho fica parado. Quem usa
+// declara `@include skeleton-keyframes` uma vez no arquivo, porque o nome
+// da animação é local de cada .module.scss.
+@mixin skeleton-block($tone, $amount: 8%) {
+  $base: color-mix(in srgb, #{$tone} #{$amount}, transparent);
+  $shine: color-mix(in srgb, #{$tone} #{$amount * 2}, transparent);
+  background-color: $base;
+  background-image: linear-gradient(100deg, transparent 30%, $shine 50%, transparent 70%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+
+  @include motion-ok {
+    animation: skeleton-shine 1.8s ease-in-out infinite;
+  }
+}
+
+@mixin skeleton-keyframes {
+  @keyframes skeleton-shine {
+    to {
+      background-position: -150% 0;
+    }
+  }
+}
+
 // O contrário do motion-ok. Vale já no HTML do servidor, antes do React
 // saber da preferência: use quando o layout muda com movimento reduzido.
 @mixin less-motion {

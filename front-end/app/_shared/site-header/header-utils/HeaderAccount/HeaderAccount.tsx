@@ -1,13 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useAuth } from "../../../auth/AuthProvider/AuthProvider";
-import { firstName } from "../../../auth/auth-utils";
-import GuestAvatar from "../../../auth/GuestAvatar/GuestAvatar";
-import { usePanels } from "../../../panels/PanelProvider/PanelProvider";
-import { ACTIONS } from "../header-items";
-import { showsAccount } from "../header-routes";
-import { IconUser } from "../HeaderIcons/HeaderIcons";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
+import { firstName } from "@/app/_shared/auth/auth-utils";
+import GuestAvatar from "@/app/_shared/auth/GuestAvatar/GuestAvatar";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
+import { ACTIONS } from "@/app/_shared/site-header/header-utils/header-items";
+import { showsAccount } from "@/app/_shared/site-header/header-utils/header-routes";
+import { IconUser } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
 import styles from "./HeaderAccount.module.scss";
 
 type HeaderAccountProps = {
@@ -19,7 +19,8 @@ type HeaderAccountProps = {
 /*
  * O círculo da conta: só o ícone (visitante) ou a inicial (depois do login).
  * Com o mouse ou o foco do teclado, abre para a esquerda e mostra "Entrar"
- * ou "Olá, nome". O nome inteiro fica no aria-label.
+ * ou "Olá, nome". O aria-label começa pelo mesmo texto (quem fala o que vê,
+ * no controle por voz, acha o botão) e traz o nome inteiro.
  */
 export default function HeaderAccount({ variant = "header", className = "" }: HeaderAccountProps) {
   const pathname = usePathname();
@@ -37,7 +38,7 @@ export default function HeaderAccount({ variant = "header", className = "" }: He
       aria-haspopup="dialog"
       aria-controls={ACTIONS.account.controls}
       aria-expanded={layer === "account"}
-      aria-label={guest ? `Sua conta, ${guest.name}` : `${ACTIONS.account.label} na sua conta`}
+      aria-label={guest ? `Olá, ${firstName(guest.name)}. Sua conta, ${guest.name}` : `${ACTIONS.account.label} na sua conta`}
       onClick={() => toggle("account")}
     >
       <span className={styles.label} aria-hidden="true">

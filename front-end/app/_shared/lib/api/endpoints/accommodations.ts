@@ -1,5 +1,5 @@
-import { client } from "../core/client";
-import type { components } from "../core/schema";
+import { client } from "@/app/_shared/lib/api/core/client";
+import type { components } from "@/app/_shared/lib/api/core/schema";
 
 type ApiAccommodationType = components["schemas"]["TipoAcomodacao"];
 
@@ -8,7 +8,7 @@ export type Amenity = { code: string; name: string };
 
 /*
  * O tipo de acomodação no formato da tela (nomes em inglês, diária como
- * número). A página Acomodações e a landing (#63) leem só este formato,
+ * número). A página Acomodações e a landing leem só este formato,
  * nunca o da API.
  */
 export type AccommodationType = {

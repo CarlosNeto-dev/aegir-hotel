@@ -37,21 +37,97 @@ async function confirm(): Promise<void> {
 afterEach(() => {
   cleanup();
   confirmPixPayment.mockReset();
+  window.history.replaceState(null, "", "/");
+  window.sessionStorage.clear();
+  vi.restoreAllMocks();
 });
 
 describe("PixMain", () => {
+  it("recarregar a página depois de tirar o token ainda confirma com ele", async () => {
+    window.history.replaceState(null, "", "/pix?token=abc");
+    render(<PixMain token="abc" />);
+    cleanup();
+
+    /* O F5: o endereço já não tem o token, então o servidor manda "". */
+    expect(window.location.search).toBe("");
+    confirmPixPayment.mockResolvedValue({ ok: true, booking: CONFIRMED });
+    render(<PixMain token="" />);
+
+    expect(screen.queryByText("Link de pagamento inválido.")).toBeNull();
+    await confirm();
+    expect(confirmPixPayment).toHaveBeenCalledWith("abc");
+  });
+
+  it("um link novo na mesma aba vale mais que o token guardado", async () => {
+    render(<PixMain token="antigo" />);
+    cleanup();
+    confirmPixPayment.mockResolvedValue({ ok: true, booking: CONFIRMED });
+    render(<PixMain token="novo" />);
+
+    await confirm();
+    expect(confirmPixPayment).toHaveBeenCalledWith("novo");
+  });
+
+  it("sem sessionStorage (bloqueado pelo navegador), o link ainda funciona", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("SecurityError");
+    });
+    confirmPixPayment.mockResolvedValue({ ok: true, booking: CONFIRMED });
+    render(<PixMain token="abc" />);
+
+    await confirm();
+    expect(confirmPixPayment).toHaveBeenCalledWith("abc");
+    cleanup();
+
+    render(<PixMain token="" />);
+    screen.getByText("Link de pagamento inválido.");
+  });
+
+  it("sem token e sem nada guardado, a frase de link inválido não rouba o foco ao abrir", () => {
+    render(<PixMain token="" />);
+
+    screen.getByText("Link de pagamento inválido.");
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("tira o token do endereço ao abrir, sem perder o resto, e ainda confirma com ele", async () => {
+    window.history.replaceState({ kept: true }, "", "/pix?token=abc&origem=qr#topo");
+    confirmPixPayment.mockResolvedValue({ ok: true, booking: CONFIRMED });
+    render(<PixMain token="abc" />);
+
+    expect(window.location.pathname).toBe("/pix");
+    expect(window.location.search).toBe("?origem=qr");
+    expect(window.location.hash).toBe("#topo");
+    expect(window.history.state).toEqual({ kept: true });
+
+    await confirm();
+    expect(confirmPixPayment).toHaveBeenCalledWith("abc");
+  });
+
+  it("um endereço sem token fica como está", () => {
+    window.history.replaceState(null, "", "/pix?origem=qr");
+    const replace = vi.spyOn(window.history, "replaceState");
+    render(<PixMain token="" />);
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("?origem=qr");
+  });
+
   it("com token, mostra o título e o botão, e não pergunta nada antes do clique", () => {
     render(<PixMain token="abc" />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Pagamento PIX" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Confirmar pagamento" })).toBeTruthy();
+    screen.getByRole("heading", { level: 1, name: "Pagamento PIX" });
+    screen.getByRole("button", { name: "Confirmar pagamento" });
     expect(confirmPixPayment).not.toHaveBeenCalled();
   });
 
   it("sem token, diz que o link é inválido e não oferece um botão que não faria nada", () => {
     render(<PixMain token="" />);
 
-    expect(screen.getByText("Link de pagamento inválido.")).toBeTruthy();
+    screen.getByText("Link de pagamento inválido.");
     expect(screen.queryByRole("button", { name: "Confirmar pagamento" })).toBeNull();
   });
 
@@ -64,8 +140,8 @@ describe("PixMain", () => {
     expect(confirmPixPayment).toHaveBeenCalledWith("abc");
     const done = screen.getByText("Pagamento confirmado.");
     expect(document.activeElement).toBe(done);
-    expect(screen.getByText("Suíte Falésia")).toBeTruthy();
-    expect(screen.getByText("20 → 24 dez · R$ 34.800")).toBeTruthy();
+    screen.getByText("Suíte Falésia");
+    screen.getByText("20 → 24 dez · R$ 34.800");
     expect(screen.getByRole("link", { name: "Ver minhas reservas" }).getAttribute("href")).toBe("/minhas-reservas");
     expect(screen.queryByRole("button", { name: "Confirmar pagamento" })).toBeNull();
   });
@@ -101,7 +177,7 @@ describe("PixMain", () => {
     await confirm();
 
     expect(screen.getByRole("alert").textContent).toBe("Não foi possível confirmar o pagamento. Tente de novo.");
-    expect(screen.getByRole("button", { name: "Confirmar pagamento" })).toBeTruthy();
+    screen.getByRole("button", { name: "Confirmar pagamento" });
   });
 
   it("dois cliques seguidos confirmam uma vez só", async () => {

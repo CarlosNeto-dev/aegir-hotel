@@ -1,7 +1,7 @@
 "use client";
 
 import { formatPrice } from "@/app/_shared/lib/data/places";
-import type { PixFlow } from "../usePixFlow";
+import { PIX_TEXT, type PixFlow } from "@/app/minhas-reservas/my-bookings-hooks/usePixFlow";
 import styles from "./PixPanel.module.scss";
 
 type PixPanelProps = {
@@ -19,8 +19,7 @@ const TEXT = {
   total: "Total",
   howTo: "Leia o QR code com o celular para confirmar o pagamento.",
   link: "Abrir o link do pagamento",
-  paid: "Já paguei",
-  checking: "Conferindo…",
+  newTab: "(abre em outra aba)",
 } as const;
 
 /*
@@ -59,12 +58,15 @@ export default function PixPanel({ flow, withLink = true, canCheck = true, withT
               onClick={() => void flow.check()}
               aria-disabled={flow.checking || undefined}
             >
-              {flow.checking ? TEXT.checking : TEXT.paid}
+              {flow.checking ? PIX_TEXT.checking : PIX_TEXT.paid}
             </button>
           )}
           {withLink && (
             <a className={styles.link} href={payment.link} target="_blank" rel="noopener">
               {TEXT.link}
+              {/* A aba nova não surpreende quem não a vê abrir: o leitor de tela ouve o aviso. */}
+              {" "}
+              <span className={styles.hidden}>{TEXT.newTab}</span>
             </a>
           )}
         </div>

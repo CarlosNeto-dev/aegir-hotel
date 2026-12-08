@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { get, post, patch } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 
-vi.mock("../core/client", () => ({
+vi.mock("@/app/_shared/lib/api/core/client", () => ({
   client: { GET: get, POST: post, PATCH: patch },
 }));
 
@@ -253,7 +253,7 @@ describe("fetchSessionUser", () => {
     expect(get).toHaveBeenCalledWith("/api/auth/me");
   });
 
-  it("trata o 401 como visitante", async () => {
+  it("trata o 401 como visitante: a API disse que não há sessão", async () => {
     get.mockResolvedValue({
       error: { detail: "Não autenticado." },
       response: { status: 401 },
@@ -262,10 +262,16 @@ describe("fetchSessionUser", () => {
     expect(await fetchSessionUser()).toBeNull();
   });
 
-  it("trata a falta de rede como visitante", async () => {
+  it("sem rede, rejeita: não dá para saber se a pessoa saiu", async () => {
     get.mockRejectedValue(new TypeError("Failed to fetch"));
 
-    expect(await fetchSessionUser()).toBeNull();
+    await expect(fetchSessionUser()).rejects.toThrow();
+  });
+
+  it("com a API fora do ar (500), rejeita em vez de dizer visitante", async () => {
+    get.mockResolvedValue({ error: "Internal Server Error", response: { status: 500 } });
+
+    await expect(fetchSessionUser()).rejects.toThrow();
   });
 });
 

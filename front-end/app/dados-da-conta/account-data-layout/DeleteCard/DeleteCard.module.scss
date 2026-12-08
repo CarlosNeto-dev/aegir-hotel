@@ -71,6 +71,19 @@
   }
 }
 
+// O aviso de antes do gesto, discreto: some quando a senha chega.
+.first {
+  margin-top: 0.8rem;
+  color: var(--color-grey);
+  font: 300 1.4rem/1.55 var(--font-body);
+
+  @include on-tv {
+    margin-top: 1.2rem;
+    font-size: 2.4rem;
+    line-height: 1.5;
+  }
+}
+
 .refusal {
   display: flex;
   flex-direction: column;

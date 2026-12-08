@@ -77,7 +77,6 @@ function fakeDevice({
   }));
 }
 
-
 describe("isTvDevice", () => {
   it.each(TV_USER_AGENTS)(
     "reconhece a TV %s pelo user agent",

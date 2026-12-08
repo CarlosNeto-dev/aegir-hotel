@@ -6,17 +6,17 @@ import { takeTvBookingRequest, type TvBookingRequest } from "@/app/_shared/lib/d
 import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { CTA } from "@/app/_shared/lib/pages";
-import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
 import HeaderAccount from "@/app/_shared/site-header/header-utils/HeaderAccount/HeaderAccount";
-import { resolveSuite } from "@/app/acomodacoes/[codigo]/booking-utils/booking-state";
-import { useBookingState } from "@/app/acomodacoes/[codigo]/booking-utils/useBookingState";
-import { useCatalog } from "../../landing-layout/CatalogProvider/CatalogProvider";
-import TvArc from "../TvArc/TvArc";
-import TvBooking from "../TvBooking/TvBooking";
-import TvIsland from "../TvIsland/TvIsland";
-import TvSection from "../TvSection/TvSection";
-import { tvChapters } from "../tv-chapters";
-import { scrollPage } from "../tv-scroll";
+import { resolveSuite } from "@/app/_shared/booking/booking-utils/booking-state";
+import { useBookingState } from "@/app/_shared/booking/booking-hooks/useBookingState";
+import { useCatalog } from "@/app/_shared/catalog/CatalogProvider/useCatalog";
+import TvArc from "@/app/(landing)/landing-tv/TvArc/TvArc";
+import TvBooking from "@/app/(landing)/landing-tv/TvBooking/TvBooking";
+import TvIsland from "@/app/(landing)/landing-tv/TvIsland/TvIsland";
+import TvSection from "@/app/(landing)/landing-tv/TvSection/TvSection";
+import { tvChapters } from "@/app/(landing)/landing-tv/tv-chapters";
+import { scrollPage } from "@/app/(landing)/landing-tv/tv-scroll";
 import styles from "./TvLanding.module.scss";
 
 /*
@@ -316,8 +316,19 @@ export default function TvLanding() {
           </section>
         )}
 
-        <p className={styles.hint} aria-hidden="true" data-hidden={hintShown ? undefined : ""}>
-          {inBooking ? (
+        {/*
+          A linha das teclas fica sempre na tela e para o leitor de tela: a
+          primeira tecla só a aquieta (data-quiet), e o tempo parado a acende.
+          Com um painel aberto, ela diz como fechar.
+        */}
+        <p className={styles.hint} data-tv-hint="" data-quiet={hintShown ? undefined : ""}>
+          {layer ? (
+            <>
+              <span>▲▼ mover</span>
+              <span>OK escolher</span>
+              <span>Voltar fecha</span>
+            </>
+          ) : inBooking ? (
             <>
               <span>▲▼◀▶ mover</span>
               <span>OK escolher</span>

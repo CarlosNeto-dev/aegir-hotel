@@ -37,7 +37,7 @@ type State = {
 
 const IMAGE_KINDS: readonly ImageKind[] = ["avatar", "cover"];
 
-/* As chaves do perfil antigo, de quando ele morava no localStorage (#160). */
+/* As chaves do perfil antigo, de quando ele morava no localStorage. */
 const LOCAL_PREFIX = "profile:";
 
 /*

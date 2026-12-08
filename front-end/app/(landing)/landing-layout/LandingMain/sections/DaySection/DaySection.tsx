@@ -11,7 +11,7 @@ import { numberWords } from "@/app/_shared/lib/data/number-words";
 import { PLACE_NOTES } from "@/app/_shared/lib/data/place-notes";
 import { getPlace } from "@/app/_shared/lib/data/places";
 import { clamp, lerp, onScrollFrame, range } from "@/app/_shared/lib/scroll-frame";
-import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
 import styles from "./DaySection.module.scss";
 
 /*

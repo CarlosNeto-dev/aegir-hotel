@@ -1,8 +1,8 @@
 "use client";
 
-import SegmentedChoice from "../../settings-controls/SegmentedChoice/SegmentedChoice";
-import { useSettings } from "../../SettingsProvider/SettingsProvider";
-import { SPEED_OPTIONS } from "../../settings-utils/settings-options";
+import SegmentedChoice from "@/app/_shared/panels/settings-panel/settings-controls/SegmentedChoice/SegmentedChoice";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
+import { SPEED_OPTIONS } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import styles from "./SpeedSection.module.scss";
 
 /* A seção Velocidade: o tempo das animações e quanto se rola em cada parte. */

@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SuiteView } from "@/app/_shared/lib/data/suite-details";
-import type { Stay } from "../../booking-utils/booking-state";
+import type { Stay } from "@/app/_shared/booking/booking-utils/booking-state";
 import BookingCapsule from "./BookingCapsule";
 
 /* jsdom não tem matchMedia, e o GSAP o lê ao ser importado: o falso entra antes do import e de novo a cada teste. */
 const fakeMatchMedia = vi.hoisted(() => {
   const fake = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} });
-  globalThis.matchMedia = fake as unknown as typeof matchMedia;
+  vi.stubGlobal("matchMedia", fake);
   return fake;
 });
 
@@ -47,12 +47,20 @@ function day(date: string): HTMLElement {
   return cell;
 }
 
+/*
+ * Todos os testes rodam num dia fixo: as datas de exemplo (julho de 2027)
+ * precisam estar dentro da janela de reserva (até 365 dias de hoje) em
+ * qualquer dia em que a suíte rodar.
+ */
 beforeEach(() => {
   vi.stubGlobal("matchMedia", fakeMatchMedia);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-07-01T12:00:00Z"));
 });
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   // O jsdom não tem scrollIntoView: os testes que o usam põem um falso.
   delete (Element.prototype as Partial<Element>).scrollIntoView;
 });
@@ -62,7 +70,7 @@ describe("BookingCapsule", () => {
     const { container } = renderCapsule(noDates);
 
     expect(container.textContent).not.toMatch(/R\$|por noite/);
-    expect(screen.getByText("Escolha as datas")).toBeTruthy();
+    screen.getByText("Escolha as datas");
   });
 
   it("no celular, a barra diz 'Sua estadia' e não repete o nome da suíte", () => {
@@ -76,7 +84,7 @@ describe("BookingCapsule", () => {
   it("com a estadia, a barra do celular mostra noites e total", () => {
     renderCapsule(threeNights);
 
-    expect(screen.getByText("3 noites · R$ 26.100")).toBeTruthy();
+    screen.getByText("3 noites · R$ 26.100");
   });
 
   it("no celular, a reserva aberta é um dialog que leva a aba junto (o segurar fica ao alcance)", () => {
@@ -125,15 +133,6 @@ describe("BookingCapsule", () => {
   });
 
   describe("um só calendário para a chegada e a saída", () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(new Date("2027-07-01T12:00:00Z"));
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
     it("escolhida a chegada, o mesmo calendário continua aberto, agora na saída", () => {
       render(<LiveCapsule />);
       fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
@@ -167,11 +166,11 @@ describe("BookingCapsule", () => {
     it("reaberto com as datas, começa pela chegada e segue para a saída", () => {
       render(<LiveCapsule start={threeNights} />);
       fireEvent.click(screen.getByRole("button", { name: /Datas/ }));
-      expect(screen.getByRole("dialog", { name: "Escolher a chegada" })).toBeTruthy();
+      screen.getByRole("dialog", { name: "Escolher a chegada" });
 
       fireEvent.click(day("2027-07-10"));
 
-      expect(screen.getByRole("dialog", { name: "Escolher a saída" })).toBeTruthy();
+      screen.getByRole("dialog", { name: "Escolher a saída" });
     });
 
     it("com o mouse num dia depois da chegada, o intervalo aparece antes do clique", () => {
@@ -213,7 +212,7 @@ describe("BookingCapsule", () => {
     renderCapsule(noDates);
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("group", { name: "Sua reserva" })).toBeTruthy();
+    screen.getByRole("group", { name: "Sua reserva" });
   });
 
   it("o total não mora mais na cápsula: ele vai para a aba", () => {

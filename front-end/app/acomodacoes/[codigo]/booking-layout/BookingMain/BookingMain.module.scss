@@ -31,28 +31,11 @@
     @include fluid(padding-top, 12rem, 16rem, 24rem);
   }
 
-  .status {
-    @include copy;
-
-    &[data-empty] {
-      @include visually-hidden;
-    }
-  }
-
-  .error {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.6rem;
-
-    p {
-      @include copy;
-      color: var(--color-ink);
-    }
-  }
-
-  .retry {
-    @include pill-button(outline);
-    width: auto;
+  // Os textos são do CatalogStatus (os mesmos da lista). Com o esqueleto na
+  // tela (BookingSkeleton) ou com a suíte pronta, a região fica só para o
+  // leitor de tela; sobra visível o vazio ou o erro com "Tentar novamente".
+  &[data-catalog="loading"] .status,
+  &[data-ready] .status {
+    @include visually-hidden;
   }
 }

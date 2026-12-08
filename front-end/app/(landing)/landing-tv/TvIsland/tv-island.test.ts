@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SPOTS } from "@/app/_shared/lib/data/island";
-import { overviewCamera } from "../../landing-layout/LandingMain/sections/IslandSection/island-camera";
-import { WORLD } from "../../landing-layout/LandingMain/sections/IslandSection/island-map";
-import { tvChapters } from "../tv-chapters";
+import { overviewCamera } from "@/app/(landing)/landing-layout/LandingMain/sections/IslandSection/island-camera";
+import { WORLD } from "@/app/(landing)/landing-layout/LandingMain/sections/IslandSection/island-map";
+import { tvChapters } from "@/app/(landing)/landing-tv/tv-chapters";
 import { easeInOut, flightMs, freeArea, MINI, spotAt, stepCamera, Z_MAX } from "./tv-island";
 
 const FREE = freeArea(1920, 1080);

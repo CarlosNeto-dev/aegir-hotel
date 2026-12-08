@@ -5,6 +5,7 @@ import { capitalize, numberWords } from "@/app/_shared/lib/data/number-words";
 import { getPlace, HOTEL, photoSrc, type PlaceId } from "@/app/_shared/lib/data/places";
 import { gsap } from "@/app/_shared/lib/gsap";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
+import { inertBehind } from "./loader-inert";
 import { LOADER_PHOTO_ATTR, loaderPhotosScript } from "./site-loader-photos";
 import { LOADER_DONE, LOADER_RUNNING } from "./site-loader-script";
 import styles from "./SiteLoader.module.scss";
@@ -295,6 +296,8 @@ export default function SiteLoader() {
     let hardStop = 0;
     let flyCall: ReturnType<typeof gsap.delayedCall> | undefined;
     let exitGuard: ReturnType<typeof gsap.delayedCall> | undefined;
+    // O que a tela tornou inert atrás dela; finish e a desmontagem devolvem.
+    let releaseBehind = () => {};
 
     const onLoad = () => got.add("page");
 
@@ -311,6 +314,7 @@ export default function SiteLoader() {
       exitGuard?.kill();
       window.removeEventListener("load", onLoad);
       lockScroll(false);
+      releaseBehind();
       html.dataset.siteLoader = LOADER_DONE;
       setGone(true);
     };
@@ -545,6 +549,7 @@ export default function SiteLoader() {
       gsap.set(slices, { x: 0, xPercent: (index: number) => (calm ? 0 : index % 2 ? 105 : -105) });
       if (!calm) slices.forEach((slice, index) => slideIn(slice, index, true, index * ENTER_GAP_MS));
       lockScroll(true);
+      releaseBehind = inertBehind(root);
       if (!window.location.hash) window.scrollTo(0, 0);
       Promise.resolve(document.fonts?.ready)
         .catch(() => undefined)
@@ -567,6 +572,7 @@ export default function SiteLoader() {
       turns.forEach((animation) => animation.cancel());
       gsap.killTweensOf([root, fly, strip, count, caption, ...slices, ...hotels]);
       lockScroll(false);
+      releaseBehind();
     };
   }, []);
 

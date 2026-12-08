@@ -1,16 +1,16 @@
 "use client";
 
-import PhotoShapePreview from "../../settings-controls/PhotoShapePreview/PhotoShapePreview";
-import SettingSwitch from "../../settings-controls/SettingSwitch/SettingSwitch";
-import ShapePicker from "../../settings-controls/ShapePicker/ShapePicker";
-import { useSettings } from "../../SettingsProvider/SettingsProvider";
+import PhotoShapePreview from "@/app/_shared/panels/settings-panel/settings-controls/PhotoShapePreview/PhotoShapePreview";
+import SettingSwitch from "@/app/_shared/panels/settings-panel/settings-controls/SettingSwitch/SettingSwitch";
+import ShapePicker from "@/app/_shared/panels/settings-panel/settings-controls/ShapePicker/ShapePicker";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
 import {
   FOOTER_OPTIONS,
   GRAPHICS_SWITCHES,
   PHOTO_SHAPE_OPTIONS,
-} from "../../settings-utils/settings-options";
+} from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 import type { PointerKind } from "@/app/_shared/lib/device/pointer-kind";
-import type { GraphicsPart } from "../../settings-utils/settings-routes";
+import type { GraphicsPart } from "@/app/_shared/panels/settings-panel/settings-utils/settings-routes";
 import styles from "./GraphicsSection.module.scss";
 
 /* A rolagem suave mexe na roda do mouse: sem mouse, a chave dela não aparece. */

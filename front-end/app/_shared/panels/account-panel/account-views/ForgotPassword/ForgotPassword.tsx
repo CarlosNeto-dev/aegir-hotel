@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { requestPasswordReset } from "@/app/_shared/lib/api/endpoints/auth";
-import AccountField from "../../AccountField/AccountField";
-import AccountPerks from "../../AccountPerks/AccountPerks";
-import FeedbackButton from "../../FeedbackButton/FeedbackButton";
-import { FORGOT_PASSWORD_FIELDS } from "../../account-utils/account-fields";
-import { checkEmail } from "../../account-utils/account-rules";
-import type { AccountView } from "../../account-utils/account-views";
-import { FEEDBACK, successDelay, type FeedbackPhase } from "../../account-utils/form-feedback";
+import AccountField from "@/app/_shared/forms/AccountField/AccountField";
+import AccountPerks from "@/app/_shared/panels/account-panel/AccountPerks/AccountPerks";
+import FeedbackButton from "@/app/_shared/forms/FeedbackButton/FeedbackButton";
+import { FORGOT_PASSWORD_FIELDS } from "@/app/_shared/panels/account-panel/account-utils/account-fields";
+import { checkEmail } from "@/app/_shared/forms/account-rules";
+import type { AccountView } from "@/app/_shared/panels/account-panel/account-utils/account-views";
+import { FEEDBACK, successDelay, type FeedbackPhase } from "@/app/_shared/forms/form-feedback";
 import styles from "./ForgotPassword.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };

@@ -11,19 +11,19 @@ const { toggle, panels, catalog, booking } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
-vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => ({ layer: panels.layer, toggle }),
 }));
-vi.mock("@/app/_shared/auth/AuthProvider/AuthProvider", () => ({
+vi.mock("@/app/_shared/auth/AuthProvider/useAuth", () => ({
   useAuth: () => ({ guest: null, status: "ready" }),
 }));
-vi.mock("../../landing-layout/CatalogProvider/CatalogProvider", () => ({
+vi.mock("@/app/_shared/catalog/CatalogProvider/useCatalog", () => ({
   useCatalog: () => ({ data: catalog.data, error: null, loading: catalog.loading, retry: () => {} }),
 }));
 // O arco, as páginas das seções e o modo reserva usam GSAP e a API; aqui
 // importa só quem o TvLanding desenha e o que ele passa.
-vi.mock("../TvArc/TvArc", () => ({ default: () => <div data-arc="" /> }));
-vi.mock("../TvSection/TvSection", () => ({
+vi.mock("@/app/(landing)/landing-tv/TvArc/TvArc", () => ({ default: () => <div data-arc="" /> }));
+vi.mock("@/app/(landing)/landing-tv/TvSection/TvSection", () => ({
   default: ({
     chapter,
     index,
@@ -42,8 +42,8 @@ vi.mock("../TvSection/TvSection", () => ({
     </div>
   ),
 }));
-vi.mock("../TvIsland/TvIsland", () => ({ default: () => <div data-island="" /> }));
-vi.mock("../TvBooking/TvBooking", () => ({
+vi.mock("@/app/(landing)/landing-tv/TvIsland/TvIsland", () => ({ default: () => <div data-island="" /> }));
+vi.mock("@/app/(landing)/landing-tv/TvBooking/TvBooking", () => ({
   default: ({ suite }: { suite: { code: string } }) => (
     <div data-tv-booking="" data-code={suite.code}>
       <button type="button" aria-expanded={booking.expanded}>
@@ -86,7 +86,7 @@ function renderWithCapsule() {
 
 const section = () => document.querySelector<HTMLElement>("[data-section]");
 const bookingMode = () => document.querySelector<HTMLElement>("[data-tv-booking]");
-const hint = () => document.querySelector("p[aria-hidden='true']");
+const hint = () => document.querySelector("p[data-tv-hint]");
 
 function openSuites() {
   fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
@@ -111,8 +111,8 @@ describe("TvLanding", () => {
   it("no início, mostra Reservar e a conta", () => {
     renderWithCapsule();
 
-    expect(screen.getByRole("button", { name: "Reservar" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Entrar na sua conta" })).toBeTruthy();
+    screen.getByRole("button", { name: "Reservar" });
+    screen.getByRole("button", { name: "Entrar na sua conta" });
   });
 
   it("▲ sobe para Reservar, e ▶ anda por Reservar, conta, Tema e Ajustes", () => {
@@ -170,18 +170,27 @@ describe("TvLanding", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("a dica das teclas some na primeira tecla e volta depois de um tempo parado", () => {
+  it("a dica das teclas fica sempre na tela e para o leitor de tela; a primeira tecla só a aquieta, e o tempo parado a acende", () => {
     vi.useFakeTimers();
     renderWithCapsule();
 
-    expect(hint()?.hasAttribute("data-hidden")).toBe(false);
+    expect(hint()?.hasAttribute("aria-hidden")).toBe(false);
+    expect(hint()?.hasAttribute("data-quiet")).toBe(false);
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(hint()?.hasAttribute("data-hidden")).toBe(true);
+    expect(hint()?.hasAttribute("data-quiet")).toBe(true);
+    expect(hint()?.textContent).toContain("OK abrir");
 
     act(() => vi.advanceTimersByTime(HINT_IDLE_MS));
-    expect(hint()?.hasAttribute("data-hidden")).toBe(false);
+    expect(hint()?.hasAttribute("data-quiet")).toBe(false);
     vi.useRealTimers();
+  });
+
+  it("com um painel aberto (Ajustes, conta), a dica diz que o Voltar fecha", () => {
+    panels.layer = "settings";
+    renderWithCapsule();
+
+    expect(hint()?.textContent).toContain("Voltar fecha");
   });
 
   describe("modo reserva", () => {

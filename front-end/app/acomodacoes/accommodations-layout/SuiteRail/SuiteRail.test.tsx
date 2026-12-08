@@ -37,6 +37,15 @@ function railButtons(): HTMLElement[] {
 afterEach(cleanup);
 
 describe("SuiteRail", () => {
+  it("anuncia a suíte nova e a posição quando a escolha muda, mas não ao abrir", () => {
+    const { rerender } = render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);
+    expect(screen.getByRole("status").textContent).toBe("");
+
+    rerender(<SuiteRail suites={SUITES} active={1} onSelect={() => {}} />);
+
+    expect(screen.getByRole("status").textContent).toBe("Suíte Falésia com Piscina, 2 de 6");
+  });
+
   it("mostra um botão por suíte, e só o ativo fica marcado", () => {
     render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);
     const buttons = railButtons();
@@ -101,7 +110,7 @@ describe("SuiteRail", () => {
   it("o contador diz qual suíte de quantas", () => {
     render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);
 
-    expect(screen.getByText("01 / 06")).toBeTruthy();
+    screen.getByText("01 / 06");
   });
   it("cada foto leva o recorte da sua suíte, para o formato Fragmentos dos Ajustes", () => {
     render(<SuiteRail suites={SUITES} active={0} onSelect={() => {}} />);

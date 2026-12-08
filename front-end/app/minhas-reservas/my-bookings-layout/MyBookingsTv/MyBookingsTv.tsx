@@ -4,9 +4,10 @@ import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
-import { plural, type BookingGroups } from "../my-bookings-utils";
-import TvPostcard from "../TvPostcard/TvPostcard";
-import type { PaymentCheck } from "../usePixFlow";
+import { plural } from "@/app/_shared/lib/data/number-words";
+import { STATUS_LABELS, type BookingGroups } from "@/app/minhas-reservas/my-bookings-layout/my-bookings-utils";
+import TvPostcard from "@/app/minhas-reservas/my-bookings-layout/TvPostcard/TvPostcard";
+import type { PaymentCheck } from "@/app/minhas-reservas/my-bookings-hooks/usePixFlow";
 import styles from "./MyBookingsTv.module.scss";
 
 type MyBookingsTvProps = {
@@ -27,7 +28,6 @@ const TEXT = {
   titlePlace: "Milos",
   none: "Nenhuma reserva ativa.",
   toPay: "A pagar",
-  cancelled: "Cancelada",
   hint: [
     ["◀ ▶", "trocar de cartão"],
     ["▼", "ações"],
@@ -141,7 +141,7 @@ export default function MyBookingsTv({
                 <figure key={card.id} className={styles.loose}>
                   <img src={card.accommodation.photoUrl} alt="" loading="lazy" decoding="async" />
                   <figcaption>{card.accommodation.name}</figcaption>
-                  <span className={styles.seal}>{TEXT.cancelled}</span>
+                  <span className={styles.seal}>{STATUS_LABELS.CANCELADA}</span>
                 </figure>
               ))}
             </div>

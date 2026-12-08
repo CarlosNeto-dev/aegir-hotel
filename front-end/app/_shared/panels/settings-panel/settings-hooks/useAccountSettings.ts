@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import {
   changePreferences,
   fetchPreferences,
@@ -19,8 +19,8 @@ import {
   deviceChoices,
   fromAccount,
   type DeviceChoices,
-} from "../settings-utils/account-settings";
-import type { Settings } from "../settings-utils/settings-options";
+} from "@/app/_shared/panels/settings-panel/settings-utils/account-settings";
+import type { Settings } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 
 /*
  * A ligação com uma conta, do login até a saída. `saved` é o que a conta tem

@@ -114,3 +114,8 @@ $plate: #fbf9f5;
     font-size: 2.2rem;
   }
 }
+
+// O aviso da aba nova no link: só para o leitor de tela.
+.hidden {
+  @include visually-hidden;
+}

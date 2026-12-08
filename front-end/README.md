@@ -60,15 +60,17 @@ front-end/
 └── app/
     ├── layout.tsx                       # root: fonts, <html lang="pt-BR">, theme + Settings scripts, providers
     ├── favicon.ico · apple-icon.png · icon.svg  # the site icon (a hippocampus), read by Next on its own
+    ├── not-found.tsx · error.tsx        # the 404 and the error page (StatusPage card), not indexed
     ├── (landing)/                       # landing  →  /
     │   ├── page.tsx · page.module.scss   # SiteLoader + LandingScreen (normal or TV landing)
     │   ├── landing-layout/
-    │   │   ├── CatalogProvider/         #   the one catalogue fetch (+ useCatalog)
     │   │   ├── LandingMain/             #   sections/ (Opening + Journey, Suites, Compare, Day, Island:
     │   │   │                            #   Milos map, Gallery: pile of prints + GalleryDetail/) · main-utils/ · main-hooks/ · aside/
     │   │   ├── LandingFooter/           #   FooterFragments/ (helix · shell) · footer-utils/
-    │   │   └── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
-    │   └── landing-tv/                  # the TV landing: LandingScreen/ · TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
+    │   │   ├── overlays/                #   ProgressBar/ · ScrollCue/ ("Role para baixo") · SuiteViewer/ (photos + details)
+    │   │   ├── LandingScreen/           #   picks the normal or the TV landing
+    │   │   └── PhotoFragment/           #   a photo in fragments (sections, footer, SuiteViewer)
+    │   └── landing-tv/                  # the TV landing: TvLanding/ · TvArc/ · TvSection/ · TvIsland/ · IslandMini/
     │                                    #   TvBooking/ · TvBookingPanel/ (the booking mode, "Sua reserva")
     │                                    #   tv-chapters · tv-scroll (▼ ▲ scroll the text that does not fit)
     ├── ambientes-3d/                    # switched off (no page.tsx) — scaffold for the 3D route
@@ -76,38 +78,48 @@ front-end/
     │   ├── accommodations-layout/       #   AccommodationsMain/ · SuiteFeature/ · SuiteText/ · SuiteRail/ · TvRedirect/ · accommodations-utils
     │   └── [codigo]/                    #   /acomodacoes/<codigo>: the suite page
     │       ├── booking-layout/          #     BookingMain/ (state) · BookingScreen/ (picks phone or desktop) · BookingDesktop/
-    │       │                            #     BookingStage/ · SuiteDrawers/ · SuiteFacts/ · BookingCapsule/ · BookingTab/ …
-    │       ├── booking-mobile/          #     BookingMobile/ · SuiteThumbs/ · DetailsPanel/ · SuiteDetailsTabs/
-    │       └── booking-utils/           #     useBookingState (the stay, also the TV) · booking-view · suite-sections · booking-state …
+    │       │                            #     BookingCapsule/ · BookingSkeleton/
+    │       └── booking-mobile/          #     BookingMobile/ · SuiteThumbs/ · DetailsPanel/ · SuiteDetailsTabs/
     ├── confirmar-email/                 # /confirmar-email (the e-mail change link: confirms the new e-mail, via API)
     ├── dados-da-conta/                  # /dados-da-conta (change the name, the e-mail and the password, delete the account, via API)
+    │   ├── account-data-layout/         #   AccountDataMain/ · DataCard/ · DataField/ · NameCard/ · EmailCard/ · PasswordCard/ · DeleteCard/ …
+    │   └── account-data-hooks/          #   useCardKeys (the remote's keys over the cards)
     ├── minhas-reservas/                 # /minhas-reservas (the guest's bookings, from the API)
-    │   └── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
-    │                                    #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · useCancelFlow · cancel-deadline · usePixFlow · my-bookings-utils
+    │   ├── my-bookings-layout/          #   MyBookingsMain/ · NextStayCover/ · BookingTicket/ · BookingGroup/ · CancelledList/
+    │   │                                #   MyBookingsTv/ · TvPostcard/ (TV) · BookingsEmpty/ · PixPanel/ · cancel-deadline · my-bookings-utils
+    │   └── my-bookings-hooks/           #   useCancelFlow · usePixFlow
     ├── pix/                             # /pix (the PIX link: confirms the payment, via API)
     ├── redefinir-senha/                 # /redefinir-senha (password reset via API)
     ├── _shared/                         # shared by every route
-    │   ├── site-header/                 #   SiteHeaderLayout/ Mobile/ MobileAccount/ Desktop/ TV/ Booking/ · header-hooks/ · header-utils/
-    │   ├── catalog/                     #   CatalogStatus/ · FactList/ · catalog-shards (landing and /acomodacoes)
+    │   ├── site-header/                 #   SiteHeaderLayout/ · SiteHeaderMobile/ · SiteHeaderMobileAccount/ · SiteHeaderDesktop/
+    │   │                                #   SiteHeaderTv/ · SiteHeaderBooking/ · ActiveSectionProvider/ · header-hooks/ · header-utils/
+    │   ├── catalog/                     #   CatalogProvider/ (one catalogue fetch per screen, + useCatalog) · CatalogStatus/ · FactList/ · catalog-shards
+    │   ├── booking/                     #   the stay, shared by the suite page and the TV booking mode: BookingStage/ · SuiteDrawers/ · SuiteFacts/
+    │   │                                #   SuiteChooser/ · DatePopover/ · GuestStepper/ · BookingTab/ · HoldButton/ · PanelContent/
+    │   │                                #   booking-hooks/ (useBookingState) · booking-utils/ (booking-view, suite-sections, booking-state, booking-dates, next-stay…)
+    │   ├── forms/                       #   AccountField/ · FeedbackButton/ · RevealButton/ · FieldError/ · account-rules · form-feedback
+    │   ├── status-page/                 #   StatusPage/ (the card of the 404 and the error page)
     │   ├── text/                        #   VanishText/ (text that comes and goes letter by letter or word by word)
-    │   ├── hold/                        #   DangerHoldButton/ · danger-hold (hold to confirm: delete the account, cancel a booking)
+    │   ├── hold/                        #   hold-machine (the one hold machine) · DangerHoldButton/ (hold to confirm: delete the account, cancel a booking)
     │   ├── panels/                      #   PanelProvider/ · SidePanel/ · settings-panel/ (also kept in the account when signed in) · account-panel/
     │   ├── settings-capsule/            #   fixed Theme + Settings capsule
     │   ├── smooth-scroll/               #   SmoothScrollProvider (Lenis + ScrollTrigger) · keyboard-scroll
     │   ├── auth/                        #   AuthProvider/ (session from the API) · GuestAvatar/ · ProfileIcon/ · guest profile (phrase, cover, photo)
     │   ├── overlays/                    #   SectionCurtain/ · CurtainLink/ (page link behind the curtain) · CustomCursor/ · TouchEffect/ · SiteLoader/ (loading screen)
-    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages
+    │   └── lib/                         #   gsap · motion · scroll-frame · section-nav · header-bottom · pages · dates · two-digits
+    │                                    #   link-token + useLinkToken (the #token= of an e-mail link) · device/header-cut + usePhoneHeader
     │                                    #   keyboard · device/ (pointer-kind, usePointerKind, useTvMode, tv-detect, tv-script…,
     │                                    #   spatial-nav + useSpatialKeys: the remote's arrows · useIdleHint: the TV key hint)
     │                                    #   dialog/ (useModalFocus: inert outside, Tab trap, Esc, focus back)
-    │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, hotel-counts, island…)
-    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings, payments · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings, useRefreshOnReturn)
+    │                                    #   data/ (places, suite-details, place-notes, photos, day-moments, hotel-info, island…)
+    │                                    #   api/ (client.ts, schema.d.ts · endpoints/accommodations, auth, appearance, bookings, payments, preferences · hooks/useAccommodationTypes, useBookings, useNextBooking, useRecentBookings, useRefreshOnReturn)
     └── _styles/                         # GLOBAL SCSS ONLY: main.scss · base/ · tools/
 ```
 
 Some files are still empty on purpose (future work): `_shared/lib/api/core/types.ts`,
 `_shared/lib/api/endpoints/chat.ts`,
-`account-utils/social-items.ts`, and the components of `ambientes-3d`.
+`account-utils/social-items.ts`, `redefinir-senha/page.module.scss`, and the
+components of `ambientes-3d`.
 
 ### Structure rules
 
@@ -124,19 +136,24 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    - the providers (`PanelProvider`, `SettingsProvider`, `AuthProvider`,
      `SmoothScrollProvider`, `ActiveSectionProvider`,
      `CatalogProvider`);
-   - `LandingScreen`, `BookingScreen`, `BookingDesktop`, `HeaderIcons`,
-     `SectionLink` and `SceneCanvas`;
+   - `LandingScreen`, `BookingScreen`, `BookingDesktop`, `HeaderIcons` (an
+     icon collection), `SectionLink`, `CurtainLink`, `TvRedirect`, `FieldError`
+     and `SceneCanvas`;
    - plain `.ts` modules.
 4. **One place per fact.**
    - Places and photos: `lib/data/places.ts`.
    - What the API does not send about each accommodation type (extra photos,
      plan, units): `suite-details.ts`, by the API `codigo`. Name, capacity,
      main photo and description live only in the API.
-   - Hotel totals (keys, categories): `hotel-counts.ts`, from the catalogue,
-     never hard-coded.
+   - Hotel totals (keys, categories): the text writes none, and never a
+     hard-coded one.
    - Gallery: `photos.ts` (no filters; the pile and the detail read it).
    - "Sol a sol": `day-moments.ts`.
-   - Address, contact, hours and policies: `hotel-info.ts`.
+   - Address, contact, hours and policies: `hotel-info.ts` (also the hotel's
+     time zone, `HOTEL_ZONE`, and the check-in hour, `CHECK_IN_HOUR`).
+   - Calendar days and the countdown ("Hoje", "Amanhã", "Em N dias"):
+     `lib/dates.ts`; "07": `lib/two-digits.ts`; plurals: `plural()` in
+     `number-words.ts`.
    - The short note under each place and suite: `place-notes.ts`.
    - "A ilha" (Milos): `island.ts`.
    - Menu items: `header-items.ts`.
@@ -144,7 +161,8 @@ Some files are still empty on purpose (future work): `_shared/lib/api/core/types
    - Accommodation types and nightly rates: the API catalogue
      (`useAccommodationTypes()`), on `/acomodacoes`, in the landing's Suites
      and Compare sections, the footer and the TV (one fetch for the whole
-     landing, in `CatalogProvider`). Every "Reservar" goes to
+     landing, in `CatalogProvider`; on `/acomodacoes` the root layout holds
+     it, shared with the header's steps). Every "Reservar" goes to
      `/acomodacoes` (`CTA` in `pages.ts`), and a suite's page address comes
      from `suitePage(code)` in the same file.
    - "Fotos e detalhes" (Suites and Compare) opens the suite viewer
@@ -262,7 +280,7 @@ deprecated in Next 15.5.
 | Check | Last verified | Result |
 |-------|---------------|--------|
 | `pnpm typecheck` | 2026-12-08 | OK (test files included) |
-| `pnpm test` | 2026-12-08 | 1299 tests in 146 files |
+| `pnpm test` | 2026-12-08 | 1493 tests in 169 files |
 | `pnpm build` | 2026-12-08 | routes `/`, `/_not-found`, `/acomodacoes`, `/acomodacoes/[codigo]`, `/confirmar-email`, `/dados-da-conta`, `/minhas-reservas`, `/pix`, `/redefinir-senha` |
 | Standalone server (`node server.js`, same as the Docker `production` stage) | 2026-11-14 | `/` 200 · `/ambientes-3d` 404 |
 | Hot reload in Docker | 2026-11-13 | `WATCHPACK_POLLING=true` in compose |
@@ -288,7 +306,12 @@ ESLint, Prettier, Stylelint.
   (`header-items.ts`, `photos.ts`): `kebab-case.ts`.
 - **Hooks:** `useThing.ts`, one hook per file.
 - **Styles:** `Thing.module.scss` beside the component; globals only in `app/_styles/`.
-- **Imports:** use `@/…` for anything under the project root (`@/app/…`).
+- **Imports:** a file in another folder always comes through `@/` and its full
+  path (`@/app/…`), never `../`. `./` is only for the same folder (the
+  component's own `.module.scss`, the file a test tests).
+  The exception is the files `next.config.ts` imports (`photo-quality.ts`,
+  `data/photo-paths.ts`): they use relative paths, because Next loads the
+  config with a plain `require` that does not know `@/`.
 - **Photos:** always go through `photoSrc()` / `thumbSrc()` from `places.ts`, never
   a hand-written path. The one exception is the API's `foto_url` (on `/acomodacoes`,
   the landing and the TV), which is used as it comes.

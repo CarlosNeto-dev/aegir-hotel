@@ -22,8 +22,8 @@ vi.mock("@/app/_shared/lib/section-nav", () => ({
   followWithCurtain: (...args: unknown[]) => follow.calls.push(args),
 }));
 
-vi.mock("@/app/_shared/lib/api/hooks/useAccommodationTypes", () => ({
-  useAccommodationTypes: () => ({ ...catalog, retry: () => {} }),
+vi.mock("@/app/_shared/catalog/CatalogProvider/useCatalog", () => ({
+  useCatalog: () => ({ ...catalog, retry: () => {} }),
 }));
 
 import BookingSteps from "./BookingSteps";
@@ -59,7 +59,7 @@ describe("BookingSteps", () => {
     render(<BookingSteps />);
 
     expect(screen.getByRole("link", { name: "Acomodações" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByText("Sua suíte")).toBeTruthy();
+    screen.getByText("Sua suíte");
     expect(screen.queryByRole("link", { name: "Sua suíte" })).toBeNull();
   });
 
@@ -91,7 +91,7 @@ describe("BookingSteps", () => {
     path.current = "/acomodacoes/nao-existe";
     render(<BookingSteps />);
 
-    expect(screen.getByText("Sua suíte")).toBeTruthy();
+    screen.getByText("Sua suíte");
     expect(screen.queryByText("Suíte Falésia")).toBeNull();
   });
 
@@ -103,7 +103,7 @@ describe("BookingSteps", () => {
     Object.assign(catalog, state);
     render(<BookingSteps />);
 
-    expect(screen.getByText("Sua suíte")).toBeTruthy();
+    screen.getByText("Sua suíte");
   });
 
   it("a etapa da suíte tem a largura do nome em px: a pílula cresce e encolhe com transição, sem tranco", () => {

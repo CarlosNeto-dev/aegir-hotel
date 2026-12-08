@@ -3,7 +3,7 @@
 @use "tools/mixins" as *;
 
 /*
- * O postal foi desenhado num quadro de 820 x 520 (protótipo C): a frente com
+ * O postal foi desenhado num quadro de 820 x 520: a frente com
  * 420 de largura e o verso com 470. Cada medida vira uma fração da largura do
  * postal (cqw), então ele encolhe inteiro com a coluna, sem zoom. A frente e o
  * verso têm cada um a sua escala (--front, --back: a largura da face em cqw),

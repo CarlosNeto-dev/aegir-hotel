@@ -266,3 +266,8 @@
     transition: none;
   }
 }
+
+// A troca anunciada: só para o leitor de tela.
+.spoken {
+  @include visually-hidden;
+}

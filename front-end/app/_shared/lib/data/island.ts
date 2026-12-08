@@ -1,4 +1,5 @@
 import { AIRPORT_DRIVE_MIN, PORT_DRIVE_MIN } from "./hotel-info";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 import { numberWords } from "./number-words";
 
 /*
@@ -54,14 +55,11 @@ export type IslandPlaceKind = "island" | "peak" | "village";
 /* Um nome do mapa (OpenStreetMap). rank 1 aparece sempre; 2 com a câmera mais perto; 3 só bem perto. */
 export type IslandPlace = { name: string; kind: IslandPlaceKind; lat: number; lon: number; rank: 1 | 2 | 3; ele?: number };
 
-/* Um ponto marcado no mapa, com o nome e, se houver, uma nota. */
-export type Landmark = { name: string; lat: number; lon: number; note?: string };
-
 /* A duração escrita para o texto: "20 min" até uma hora; depois, "1 h 05". */
 export function tripTime(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const rest = minutes % 60;
-  return `${Math.floor(minutes / 60)} h${rest ? ` ${String(rest).padStart(2, "0")}` : ""}`;
+  return `${Math.floor(minutes / 60)} h${rest ? ` ${twoDigits(rest)}` : ""}`;
 }
 
 /* "De carro, 14 km, cerca de 20 min, até …; depois, …." e uma frase a mais, se houver. */

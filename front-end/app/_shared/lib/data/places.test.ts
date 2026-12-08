@@ -54,6 +54,18 @@ describe("caminhos e formatos", () => {
 
   it("escreve o preço no formato brasileiro", () => {
     expect(formatPrice(1280)).toBe("R$ 1.280");
+    expect(formatPrice(8700)).toBe("R$ 8.700");
+    expect(formatPrice(0)).toBe("R$ 0");
+  });
+
+  it("mostra os centavos só quando o valor os tem", () => {
+    expect(formatPrice(8700.5)).toBe("R$ 8.700,50");
+    expect(formatPrice(99.99)).toBe("R$ 99,99");
+  });
+
+  it("um valor que não é número escreve um traço, nunca 'R$ NaN'", () => {
+    expect(formatPrice(Number.NaN)).toBe("—");
+    expect(formatPrice(Number.POSITIVE_INFINITY)).toBe("—");
   });
 
   it("escreve a hora com dois dígitos, e os minutos quando há", () => {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { fetchTypes } = vi.hoisted(() => ({ fetchTypes: vi.fn() }));
 
-vi.mock("../endpoints/accommodations", () => ({
+vi.mock("@/app/_shared/lib/api/endpoints/accommodations", () => ({
   fetchAccommodationTypes: fetchTypes,
 }));
 
@@ -58,5 +58,21 @@ describe("useAccommodationTypes", () => {
     await waitFor(() => expect(result.current.data).toEqual([TYPE]));
     expect(result.current.error).toBe(false);
     expect(fetchTypes).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useAccommodationTypes desligado", () => {
+  it("não busca nem diz carregando; ligado, busca", async () => {
+    fetchTypes.mockResolvedValue([TYPE]);
+
+    const { result, rerender } = renderHook(({ enabled }) => useAccommodationTypes(enabled), {
+      initialProps: { enabled: false },
+    });
+    expect(result.current).toMatchObject({ data: null, error: false, loading: false });
+    expect(fetchTypes).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.data).toEqual([TYPE]));
+    expect(fetchTypes).toHaveBeenCalledTimes(1);
   });
 });

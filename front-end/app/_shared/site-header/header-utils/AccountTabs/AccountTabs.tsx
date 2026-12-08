@@ -3,14 +3,14 @@
 import { usePathname } from "next/navigation";
 import { useRef, type CSSProperties } from "react";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
-import { usePillIndicator } from "../../header-hooks/usePillIndicator";
-import { ACCOUNT_TABS } from "../header-items";
-import styles from "../HeaderNavList/HeaderNavList.module.scss";
+import { usePillIndicator } from "@/app/_shared/site-header/header-hooks/usePillIndicator";
+import { ACCOUNT_TABS } from "@/app/_shared/site-header/header-utils/header-items";
+import styles from "./AccountTabs.module.scss";
 
 /*
- * As abas do header nas páginas da conta. Usam as classes da lista da landing
- * (HeaderNavList), então a pílula tem o mesmo visual; só muda o que é ativo:
- * aqui é a página (aria-current="page"), lá é a seção visível.
+ * As abas do header nas páginas da conta. A pílula tem o visual da lista da
+ * landing (HeaderNavList); só muda o que é ativo: aqui é a página
+ * (aria-current="page"), lá é a seção visível.
  */
 export default function AccountTabs() {
   const pathname = usePathname();

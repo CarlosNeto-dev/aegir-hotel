@@ -49,9 +49,9 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 | Estágio | A partir de | Contém | Vai para produção? |
 |---------|-------------|--------|--------------------|
 | `base` | `node:24-bookworm-slim` | o runtime do Node + `pnpm` via Corepack + `WORKDIR /app` — o único lugar onde a versão do Node é definida | não |
-| `debugger` | `base` | `base` + `git`, `curl`, `procps` | dev |
+| `debugger` | `base` | `base` + `git`, `curl`, `wget`, `procps`, `ca-certificates` | dev |
 | `build` | `base` | `pnpm install` + `pnpm run build` → `/app/.next` (saída standalone) | não |
-| `production` | `node:24-bookworm-slim` | **só** o servidor standalone do Next.js (`server.js`) + `.next/static` + `public/`, rodando como `node` na porta `3000`; só o `.next/cache` (as fotos redimensionadas do `next/image`) aceita escrita | OK |
+| `production` | `node:24-bookworm-slim` | **só** o servidor standalone do Next.js (`server.js`) + `.next/static` + `public/`, rodando como `node` na porta `3000`; só o `.next/cache` (as fotos redimensionadas do `next/image`) aceita escrita | sim |
 
 - **`debugger`** é o que o Compose e o dev-container usam. É tudo de que o Compose
   precisa no dia a dia.
@@ -86,7 +86,7 @@ o quebram.
 | portas | `5173` |
 | healthcheck | `fetch` no servidor de dev (qualquer resposta HTTP = no ar; 120 s para subir) |
 | restart | `unless-stopped` |
-| backend (dev) | `API_URL` = `${API_URL:-http://host.docker.internal:8000}`: para onde `/api/*` é encaminhado (o backend roda na máquina, pelo repositório dele; `localhost` aqui seria o próprio contêiner). O `extra_hosts` mapeia o `host.docker.internal`, que o Docker Engine do Linux não define sozinho |
+| backend (dev) | `API_URL` = `${API_URL:-http://host.docker.internal:8000}`: para onde `/api/*` é encaminhado (o backend roda na máquina, pelo repositório dele; `localhost` aqui seria o próprio container). O `extra_hosts` mapeia o `host.docker.internal`, que o Docker Engine do Linux não define sozinho |
 
 - **`pnpm install` no comando.** As dependências são instaladas no `front-end/`
   montado a cada início. Nenhum lock é commitado (`front-end/pnpm-lock.yaml` é

@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import { requestEmailChange, type EmailChangeErrors } from "@/app/_shared/lib/api/endpoints/auth";
-import { checkEmail } from "@/app/_shared/panels/account-panel/account-utils/account-rules";
-import { successDelay, type FeedbackPhase } from "@/app/_shared/panels/account-panel/account-utils/form-feedback";
-import CardActions from "../CardActions/CardActions";
-import DataCard from "../DataCard/DataCard";
-import DataField from "../DataField/DataField";
-import type { CardProps } from "../account-data-utils";
+import { checkEmail } from "@/app/_shared/forms/account-rules";
+import { successDelay, type FeedbackPhase } from "@/app/_shared/forms/form-feedback";
+import CardActions from "@/app/dados-da-conta/account-data-layout/CardActions/CardActions";
+import DataCard from "@/app/dados-da-conta/account-data-layout/DataCard/DataCard";
+import DataField from "@/app/dados-da-conta/account-data-layout/DataField/DataField";
+import type { CardProps } from "@/app/dados-da-conta/account-data-layout/account-data-utils";
 import styles from "./EmailCard.module.scss";
 
 type EmailFormProps = {

@@ -14,7 +14,7 @@ const { resetPassword, openAccountView } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({ resetPassword }));
-vi.mock("@/app/_shared/panels/PanelProvider/PanelProvider", () => ({
+vi.mock("@/app/_shared/panels/PanelProvider/usePanels", () => ({
   usePanels: () => ({ openAccountView }),
 }));
 
@@ -53,6 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   window.history.replaceState(null, "", "/");
 });
 
@@ -74,6 +75,23 @@ describe("ResetPasswordMain", () => {
     // O foco vem num useEffect, que o React pode rodar um pouco depois de a
     // mensagem aparecer no DOM: espera em vez de conferir na hora.
     await waitFor(() => expect(document.activeElement).toBe(successMessage));
+  });
+
+  it("um reload sem o fragmento ainda tem o token (guardado na aba); trocada a senha, ele some", async () => {
+    resetPassword.mockResolvedValue({ ok: true });
+    const first = render(createElement(ResetPasswordMain));
+    await screen.findByLabelText("Nova senha");
+    first.unmount();
+
+    window.history.replaceState(null, "", "/redefinir-senha");
+    render(createElement(ResetPasswordMain));
+    await screen.findByLabelText("Nova senha");
+
+    fillPasswords("Senha-forte1");
+    fireEvent.submit(getForm());
+    await screen.findByRole("status");
+    expect(resetPassword).toHaveBeenCalledWith("link-token", "Senha-forte1");
+    expect(window.sessionStorage.getItem("aegir:reset-token")).toBeNull();
   });
 
   it("no Strict Mode (efeito rodando duas vezes) continua com o token do link", async () => {
@@ -111,9 +129,7 @@ describe("ResetPasswordMain", () => {
     fireEvent.submit(form);
 
     expect(password.value).toBe(tooLong);
-    expect(
-      await screen.findByText("A senha pode ter no máximo 128 caracteres."),
-    ).toBeTruthy();
+    await screen.findByText("A senha pode ter no máximo 128 caracteres.");
     expect(resetPassword).not.toHaveBeenCalled();
   });
 

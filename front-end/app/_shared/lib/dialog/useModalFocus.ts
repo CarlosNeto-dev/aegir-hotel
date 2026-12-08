@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { isBackKey } from "../keyboard";
+import { isBackKey } from "@/app/_shared/lib/keyboard";
 
 /* O que o diálogo entrega ao hook: se está aberto, as suas partes e como fechar. */
 type ModalFocus = {

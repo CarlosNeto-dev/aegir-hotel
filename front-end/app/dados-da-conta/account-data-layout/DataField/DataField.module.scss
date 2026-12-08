@@ -34,7 +34,7 @@
   display: flex;
 }
 
-// A caixa da conta, um pouco mais alta e no tom do papel, como no protótipo.
+// A caixa da conta, um pouco mais alta e no tom do papel.
 .input {
   @include input-box;
   height: 5.2rem;
@@ -97,10 +97,6 @@
 
 .control:has(.reveal) .input {
   padding-right: 9.6rem;
-}
-
-.subject {
-  @include visually-hidden;
 }
 
 .error {

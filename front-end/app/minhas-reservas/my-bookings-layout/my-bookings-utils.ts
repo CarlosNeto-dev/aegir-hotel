@@ -1,5 +1,5 @@
 import type { Booking, BookingStatus } from "@/app/_shared/lib/api/endpoints/bookings";
-import { MONTH_NAMES } from "@/app/_shared/lib/dates";
+import { countdownText, dayAndMonth, dayToUtc, daysBetween } from "@/app/_shared/lib/dates";
 
 /* Um dia do bilhete: "18 dez" em letra grande e "Sex" embaixo. */
 export type StayDay = { date: string; weekday: string };
@@ -15,52 +15,26 @@ export type BookingGroups = {
   cancelled: Booking[];
 };
 
-/* O nome de cada status na tela. Um status novo da API faz isto deixar de compilar. */
+/*
+ * O nome de cada status na tela, o mesmo no bilhete, no postal e na pilha
+ * de canceladas da TV. Um status novo da API faz isto deixar de compilar.
+ */
 export const STATUS_LABELS: Record<BookingStatus, string> = {
-  PENDENTE: "Pendente",
+  PENDENTE: "Aguardando pagamento",
   CONFIRMADA: "Confirmada",
   CANCELADA: "Cancelada",
 };
 
-const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
 /* Os dias da semana como no bilhete, começando no domingo (getUTCDay). */
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /*
- * O meio-dia em UTC de um dia "AAAA-MM-DD". Só serve para contar e achar o
- * dia da semana: em UTC nenhum fuso nem horário de verão move o dia.
+ * "2026-12-18" vira { date: "18 dez", weekday: "Sex" }. O dia da semana sai
+ * do dia em UTC: lá nenhum fuso nem horário de verão move o dia.
  */
-function utcDay(iso: string): number {
-  const [year, month, day] = iso.split("-").map(Number);
-  return Date.UTC(year, month - 1, day, 12);
-}
-
-/* "2026-12-18" vira { date: "18 dez", weekday: "Sex" }. */
 function stayDay(iso: string): StayDay {
-  const [, month, day] = iso.split("-").map(Number);
-  const weekday = WEEKDAYS[new Date(utcDay(iso)).getUTCDay()];
-  return { date: `${day} ${MONTH_NAMES[month - 1].slice(0, 3).toLowerCase()}`, weekday };
-}
-
-/*
- * "2026-12-20" vira "20/12/2026" só trocando as partes de lugar. Nada de
- * Date: um dia de calendário não tem fuso, e new Date("2026-12-20") seria
- * meia-noite em UTC, o dia 19 à noite no Brasil. Um valor fora do formato
- * aparece como veio, em vez de virar uma data errada.
- */
-export function formatDay(iso: string): string {
-  const match = ISO_DAY.exec(iso);
-  if (!match) return iso;
-  const [, year, month, day] = match;
-  return `${day}/${month}/${year}`;
-}
-
-/* "1 noite", "6 noites", "2 canceladas": o singular só para 1. */
-export function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
+  const weekday = WEEKDAYS[new Date(dayToUtc(iso)).getUTCDay()];
+  return { date: dayAndMonth(iso), weekday };
 }
 
 /* Os dias grandes do bilhete e as noites, a partir das datas da API. */
@@ -68,22 +42,19 @@ export function stayDays(booking: Booking): StayDays {
   return {
     checkIn: stayDay(booking.checkIn),
     checkOut: stayDay(booking.checkOut),
-    nights: Math.round((utcDay(booking.checkOut) - utcDay(booking.checkIn)) / DAY_MS),
+    nights: daysBetween(booking.checkIn, booking.checkOut),
   };
 }
 
 /*
- * A contagem do postal da TV. Só a confirmada que ainda não começou conta
- * os dias, como no bilhete: a pendente ainda não é uma viagem certa, e numa
- * estadia em curso ou passada "faltam" não faz sentido.
+ * A contagem do bilhete e do postal da TV ("Em 11 dias", "Amanhã", "Hoje"),
+ * a mesma frase do lembrete do painel. Só a confirmada que ainda não começou
+ * conta os dias: a pendente ainda não é uma viagem certa, e numa estadia em
+ * curso ou passada não há o que contar.
  */
-export function postcardWhen(booking: Booking, today: string): string | null {
+export function stayCountdown(booking: Booking, today: string): string | null {
   if (booking.status !== "CONFIRMADA" || booking.checkIn < today) return null;
-
-  const days = Math.round((utcDay(booking.checkIn) - utcDay(today)) / DAY_MS);
-  if (days === 0) return "Hoje";
-  if (days === 1) return "Amanhã";
-  return `Faltam ${days} dias`;
+  return countdownText(booking.checkIn, today);
 }
 
 /*

@@ -114,7 +114,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   // Tela de computador estreita (e texto Grande ou Maior, que aumenta o
   // rem): a cápsula se centraliza no espaço à esquerda da cápsula de
   // Ajustes, para as duas nunca se encostarem.
-  @media (min-width: $header-desktop) and (max-width: 1279px) {
+  @media (min-width: $header-desktop) and (max-width: $narrow-desktop-max) {
     right: $settings-room-wide;
   }
 
@@ -337,7 +337,7 @@ $muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
   // Tela de computador estreita (e texto Grande ou Maior, que aumenta o
   // rem): a cápsula fica mais justa. Fica no fim do bloco para vencer as
   // regras acima pela ordem.
-  @media (min-width: $header-desktop) and (max-width: 1279px) {
+  @media (min-width: $header-desktop) and (max-width: $narrow-desktop-max) {
     .suite,
     .date,
     .guests {

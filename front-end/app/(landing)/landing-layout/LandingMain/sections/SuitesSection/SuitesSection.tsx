@@ -13,11 +13,11 @@ import { prefersLessMotion, sceneRun, scrollPace } from "@/app/_shared/lib/motio
 import { CTA, suitePage } from "@/app/_shared/lib/pages";
 import { clamp } from "@/app/_shared/lib/scroll-frame";
 import { scrollToY } from "@/app/_shared/lib/section-nav";
-import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
 import { shardFor } from "@/app/_shared/catalog/catalog-shards";
-import DetailsButton from "../../main-utils/DetailsButton/DetailsButton";
-import { fitText, type FitLevel } from "../../main-utils/fit-text";
-import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
+import DetailsButton from "@/app/(landing)/landing-layout/LandingMain/main-utils/DetailsButton/DetailsButton";
+import { fitText, type FitLevel } from "@/app/(landing)/landing-layout/LandingMain/main-utils/fit-text";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
 import VanishText from "@/app/_shared/text/VanishText/VanishText";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
 import styles from "./SuitesSection.module.scss";

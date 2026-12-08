@@ -1,23 +1,23 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useAuth } from "@/app/_shared/auth/AuthProvider/AuthProvider";
+import { useAuth } from "@/app/_shared/auth/AuthProvider/useAuth";
 import { firstName } from "@/app/_shared/auth/auth-utils";
 import { prefersLessMotion } from "@/app/_shared/lib/motion";
-import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
+import { usePanels } from "@/app/_shared/panels/PanelProvider/usePanels";
 import SidePanel from "@/app/_shared/panels/SidePanel/SidePanel";
 import { ACTIONS } from "@/app/_shared/site-header/header-utils/header-items";
 import {
   ACCOUNT_EYEBROW,
   ACCOUNT_VIEWS,
   type AccountView,
-} from "../account-utils/account-views";
-import { playTurn, snapshotPanel, turnKind, type PanelSnapshot, type TurnKind } from "../account-utils/page-turn";
-import EmailSent from "../account-views/EmailSent/EmailSent";
-import ForgotPassword from "../account-views/ForgotPassword/ForgotPassword";
-import SignedIn from "../account-views/SignedIn/SignedIn";
-import SignIn from "../account-views/SignIn/SignIn";
-import SignUp from "../account-views/SignUp/SignUp";
+} from "@/app/_shared/panels/account-panel/account-utils/account-views";
+import { playTurn, snapshotPanel, turnKind, type PanelSnapshot, type TurnKind } from "@/app/_shared/panels/account-panel/account-utils/page-turn";
+import EmailSent from "@/app/_shared/panels/account-panel/account-views/EmailSent/EmailSent";
+import ForgotPassword from "@/app/_shared/panels/account-panel/account-views/ForgotPassword/ForgotPassword";
+import SignedIn from "@/app/_shared/panels/account-panel/account-views/SignedIn/SignedIn";
+import SignIn from "@/app/_shared/panels/account-panel/account-views/SignIn/SignIn";
+import SignUp from "@/app/_shared/panels/account-panel/account-views/SignUp/SignUp";
 import styles from "./AccountPanel.module.scss";
 
 /* As telas que o painel escolhe: a de quem entrou vem sozinha da sessão. */

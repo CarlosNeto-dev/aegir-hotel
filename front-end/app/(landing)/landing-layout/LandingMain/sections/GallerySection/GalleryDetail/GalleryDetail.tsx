@@ -13,8 +13,9 @@ import {
   IconChevronRight,
   IconClose,
 } from "@/app/_shared/site-header/header-utils/HeaderIcons/HeaderIcons";
-import GalleryPaper from "../GalleryPaper/GalleryPaper";
+import GalleryPaper from "@/app/(landing)/landing-layout/LandingMain/sections/GallerySection/GalleryPaper/GalleryPaper";
 import styles from "./GalleryDetail.module.scss";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 
 /* Quem representa a foto na página agora: a cópia na mesa ou na grade. */
 export type DetailSource = {
@@ -53,11 +54,6 @@ const TEXT = {
   prev: "Anterior",
   next: "Próxima",
 } as const;
-
-/* Dois dígitos no contador ("07 / 30"). */
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
 
 /* O centro e a largura da cópia na tela, com a rotação que ela tem. */
 function rectOf(source: DetailSource) {
@@ -120,6 +116,25 @@ export default function GalleryDetail({ index, getSource, onAway, onStep, onClos
 
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
 
+  /*
+   * Os tweens da foto e da legenda vivem fora do React. Se a página sai no
+   * meio de um voo, eles seguiriam rodando e o onComplete chamaria setState
+   * e onClosed num componente que já foi embora. As cópias entram com o
+   * portal (depende do host), então os elementos são guardados aqui. Cada
+   * tween morre inteiro (kill sem alvo): killTweensOf com vários alvos só
+   * tira as propriedades de um tween que ainda não começou, e o onComplete
+   * dele continuaria marcado.
+   */
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    const targets = [printRef.current, textRef.current].filter((el) => el !== null);
+    return () => {
+      alive.current = false;
+      if (targets.length > 0) gsap.getTweensOf(targets).forEach((tween) => tween.kill());
+    };
+  }, [host]);
+
   useModalFocus({
     open,
     root: rootRef,
@@ -163,6 +178,7 @@ export default function GalleryDetail({ index, getSource, onAway, onStep, onClos
     }
 
     const finish = () => {
+      if (!alive.current) return;
       setClosing(false);
       onAway(null);
       gsap.set([print, textRef.current], { clearProps: "all" });
@@ -302,7 +318,7 @@ export default function GalleryDetail({ index, getSource, onAway, onStep, onClos
         <div ref={panelRef} className={styles.panel}>
           <div className={styles.bar}>
             <span className={styles.count}>
-              {pad(at + 1)} / {pad(COUNT)}
+              {twoDigits(at + 1)} / {twoDigits(COUNT)}
             </span>
             <button ref={backRef} type="button" className={styles.back} onClick={onClose}>
               <IconClose />

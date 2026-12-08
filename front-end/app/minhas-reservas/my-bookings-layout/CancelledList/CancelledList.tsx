@@ -3,8 +3,8 @@
 import { useId, useState } from "react";
 import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
-import { shortRange } from "@/app/_shared/panels/account-panel/account-utils/next-stay";
-import { plural } from "../my-bookings-utils";
+import { shortRange } from "@/app/_shared/booking/booking-utils/next-stay";
+import { plural } from "@/app/_shared/lib/data/number-words";
 import styles from "./CancelledList.module.scss";
 
 type CancelledListProps = { bookings: Booking[] };

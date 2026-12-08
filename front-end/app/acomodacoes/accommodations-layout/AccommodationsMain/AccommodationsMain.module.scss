@@ -19,7 +19,7 @@
   padding-bottom: calc(#{$settings-room} + env(safe-area-inset-bottom));
 
   // Numa tela muito alta para a largura útil (4K a 100%), a página não
-  // passa da proporção do protótipo e fica no meio: sem isso a foto
+  // passa da proporção do desenho e fica no meio: sem isso a foto
   // virava um retrato. Em 1440 e 2560 vale a altura da tela.
   @include from-desktop {
     --page-height: min(100svh, (100vw - 2 * var(--gutter)) * 0.62 + 20rem, (129rem + #{fluid-extra(46rem)}) * 0.62 + 20rem);
@@ -38,4 +38,10 @@
 
 .status {
   flex: 1;
+
+  // Com o esqueleto na tela (AccommodationsSkeleton), o texto de
+  // carregamento fica só para o leitor de tela.
+  .root[data-catalog="loading"] & {
+    @include visually-hidden;
+  }
 }

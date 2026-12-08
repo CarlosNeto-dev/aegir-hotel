@@ -51,7 +51,7 @@ describe("NextStayCover", () => {
 
     view.rerender(<NextStayCover booking={null} onCancel={vi.fn()} onCancelled={vi.fn()} />);
     expect(cover()?.hasAttribute("data-open")).toBe(false);
-    expect(screen.getByText("Suíte Falésia")).toBeTruthy();
+    screen.getByText("Suíte Falésia");
 
     act(() => vi.advanceTimersByTime(700));
     expect(cover()).toBeNull();
@@ -62,11 +62,11 @@ describe("NextStayCover", () => {
     act(() => vi.advanceTimersToNextFrame());
 
     view.rerender(<NextStayCover booking={B} onCancel={vi.fn()} onCancelled={vi.fn()} />);
-    expect(screen.getByText("Suíte Falésia")).toBeTruthy();
+    screen.getByText("Suíte Falésia");
     expect(screen.queryByText("Villa Enseada")).toBeNull();
 
     act(() => vi.advanceTimersByTime(700));
-    expect(screen.getByText("Villa Enseada")).toBeTruthy();
+    screen.getByText("Villa Enseada");
     act(() => vi.advanceTimersToNextFrame());
     expect(cover()?.hasAttribute("data-open")).toBe(true);
   });

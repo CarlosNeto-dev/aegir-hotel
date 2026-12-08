@@ -6,10 +6,11 @@ import { prefersLessMotion, savedPace } from "@/app/_shared/lib/motion";
  * navegador fotografa a tela antiga e a nova, viva, aparece por um clip-path
  * circle()). O canto vai em porcentagem da própria camada, e não em px medidos
  * no controle: no celular a camada começa no topo da barra de endereço, e um
- * ponto medido na página caía uns 56px acima do botão. Sem a API (uma TV com navegador velho), no Samsung
- * Internet, com menos movimento ou com a aba escondida, a cor troca na hora
- * (só o ícone do controle anima, no CSS dele). Na TV que tem a API, anima
- * igual (decisão do Neto, 2026-12-06).
+ * ponto medido na página caía uns 56px acima do botão.
+ *
+ * Sem a API (uma TV com navegador velho), no Samsung Internet, com menos
+ * movimento ou com a aba escondida, a cor troca na hora (só o ícone do
+ * controle anima, no CSS dele). Na TV que tem a API, anima igual.
  *
  * Numa página que é uma foto inteira ([data-theme-cascade], a da suíte), o
  * círculo não teria o que mostrar: a foto é a mesma nos dois temas. Ali cada

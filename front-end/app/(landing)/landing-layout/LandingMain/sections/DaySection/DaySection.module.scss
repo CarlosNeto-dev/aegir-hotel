@@ -219,9 +219,7 @@
     align-items: center;
     border: 1px solid var(--color-line);
     background: color-mix(in srgb, var(--color-white) 78%, transparent);
-    opacity: 0.5;
     transition:
-      opacity calc(0.45s * var(--pace)) linear,
       border-color calc(0.45s * var(--pace)) linear,
       transform calc(0.6s * var(--pace)) var(--ease);
     @include fluid(gap, 1.4rem, 3.2rem, 5.6rem);
@@ -230,13 +228,20 @@
 
     &[aria-current] {
       border-color: var(--color-line-strong);
-      opacity: 1;
       transform: translateX(calc(0.8rem * var(--move)));
+
+      .media {
+        opacity: 1;
+      }
     }
   }
 
+  // Fora da hora, só a foto esmaece: o texto do cartão fica com o contraste
+  // inteiro (com o cartão todo a 50%, o cinza das horas não se lia).
   .media {
     aspect-ratio: 10 / 7.4;
+    opacity: 0.5;
+    transition: opacity calc(0.45s * var(--pace)) linear;
   }
 
   .photo {
@@ -262,7 +267,7 @@
 
   .sunset {
     padding: 0.4rem 0.8rem;
-    border-radius: 999px;
+    border-radius: $pill;
     background: var(--color-ink);
     color: var(--color-paper);
     font-size: 0.9em;

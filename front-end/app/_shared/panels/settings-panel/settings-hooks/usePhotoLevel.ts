@@ -2,20 +2,11 @@
 
 import { useRef, type RefObject } from "react";
 import { PHOTO_QUALITY, photoSizes, type PhotoQualityId } from "@/app/_shared/lib/photo-quality";
-import { useOptionalSettings } from "../SettingsProvider/SettingsProvider";
-import { DEFAULT_SETTINGS } from "../settings-utils/settings-options";
+import { useOptionalSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useOptionalSettings";
+import { DEFAULT_SETTINGS } from "@/app/_shared/panels/settings-panel/settings-utils/settings-options";
 
 /* O sizes e a qualidade que uma foto do next/image deve pedir. */
 export type PhotoLevel = { sizes: string; quality: number };
-
-/*
- * O peso das fotos escolhido em "Gráficos". Até os Ajustes salvos chegarem
- * (e no servidor), o Médio: o mesmo HTML dos dois lados.
- */
-export function usePhotoQuality(): PhotoQualityId {
-  const context = useOptionalSettings();
-  return context?.ready ? context.settings.photoQuality : DEFAULT_SETTINGS.photoQuality;
-}
 
 /* A qualidade do arquivo que a <img> escolheu (o q= do endereço do otimizador). */
 function chosenQuality(image: HTMLImageElement): number | null {

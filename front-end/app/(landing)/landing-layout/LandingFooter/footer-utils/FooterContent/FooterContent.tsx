@@ -5,14 +5,15 @@ import { ADDRESS, CANCEL_HOURS, CONTACT } from "@/app/_shared/lib/data/hotel-inf
 import { ISLAND } from "@/app/_shared/lib/data/island";
 import { PLACES, thumbSrc } from "@/app/_shared/lib/data/places";
 import { CTA } from "@/app/_shared/lib/pages";
+import { twoDigits } from "@/app/_shared/lib/two-digits";
 import { NAV_ITEMS } from "@/app/_shared/site-header/header-utils/header-items";
 import SectionLink from "@/app/_shared/site-header/header-utils/SectionLink/SectionLink";
 import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
-import { useCatalog } from "../../../CatalogProvider/CatalogProvider";
-import PhotoFragment from "../../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
-import { TEAM } from "../credits";
-import FooterInfo from "../FooterInfo/FooterInfo";
-import FooterLegal from "../FooterLegal/FooterLegal";
+import { useCatalog } from "@/app/_shared/catalog/CatalogProvider/useCatalog";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
+import { TEAM } from "@/app/(landing)/landing-layout/LandingFooter/footer-utils/credits";
+import FooterInfo from "@/app/(landing)/landing-layout/LandingFooter/footer-utils/FooterInfo/FooterInfo";
+import FooterLegal from "@/app/(landing)/landing-layout/LandingFooter/footer-utils/FooterLegal/FooterLegal";
 import styles from "./FooterContent.module.scss";
 
 type FooterContentProps = {
@@ -156,7 +157,7 @@ export default function FooterContent({ awaiting = false, contentRef }: FooterCo
                   aria-hidden="true"
                 />
                 <span className={styles.cardText}>
-                  <small>{String(index + 1).padStart(2, "0")}</small>
+                  <small>{twoDigits(index + 1)}</small>
                   <b>{item.label}</b>
                   <span>{item.summary}</span>
                 </span>

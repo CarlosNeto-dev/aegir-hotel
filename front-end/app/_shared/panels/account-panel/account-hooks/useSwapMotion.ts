@@ -10,7 +10,7 @@ import {
   playLeave,
   quietMotion,
   type SwapKind,
-} from "../account-utils/swap-motion";
+} from "@/app/_shared/panels/account-panel/account-utils/swap-motion";
 
 /*
  * enter: o novo entra por cima do velho, que esmaece embaixo.

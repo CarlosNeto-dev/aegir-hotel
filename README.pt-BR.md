@@ -104,7 +104,7 @@ O Aegir é um front-end **Next.js 15** e **React 19** em **TypeScript** e
 SCSS Modules. O movimento vem do **GSAP** com ScrollTrigger, e a rolagem
 suave do **Lenis**. Reservas, pagamentos e contas vêm de um
 [back-end FastAPI](https://github.com/vinicius507/iesp-analise-e-projeto-de-sistemas)
-separado. 1299 testes Vitest cuidam dele, e tudo roda no Docker.
+separado. 1493 testes Vitest cuidam dele, e tudo roda no Docker.
 
 <details>
 <summary><strong>Rode na sua máquina</strong></summary>

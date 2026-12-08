@@ -6,16 +6,16 @@ import {
   type FieldErrors,
   type FormField,
 } from "@/app/_shared/lib/api/endpoints/auth";
-import AccountField from "../../AccountField/AccountField";
-import FeedbackButton from "../../FeedbackButton/FeedbackButton";
-import { SIGN_UP_FIELDS } from "../../account-utils/account-fields";
-import type { AccountView } from "../../account-utils/account-views";
-import { FEEDBACK, successDelay, type FeedbackPhase } from "../../account-utils/form-feedback";
+import AccountField from "@/app/_shared/forms/AccountField/AccountField";
+import FeedbackButton from "@/app/_shared/forms/FeedbackButton/FeedbackButton";
+import { SIGN_UP_FIELDS } from "@/app/_shared/panels/account-panel/account-utils/account-fields";
+import type { AccountView } from "@/app/_shared/panels/account-panel/account-utils/account-views";
+import { FEEDBACK, successDelay, type FeedbackPhase } from "@/app/_shared/forms/form-feedback";
 import {
   signUpErrors,
   signUpFieldError,
   type SignUpValues,
-} from "../../account-utils/account-rules";
+} from "@/app/_shared/forms/account-rules";
 import styles from "./SignUp.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView, email?: string) => void };

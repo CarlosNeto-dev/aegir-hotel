@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useState, type TransitionEvent } from "react";
 import type { Booking } from "@/app/_shared/lib/api/endpoints/bookings";
 import { todayInAthens } from "@/app/_shared/lib/dates";
-import { nextStayText } from "../account-utils/next-stay";
+import { nextStayText } from "@/app/_shared/booking/booking-utils/next-stay";
 import styles from "./NextStay.module.scss";
 
 type NextStayProps = {
@@ -20,7 +20,7 @@ type NextStayProps = {
 const CLOSE_FALLBACK_MS = 700;
 
 /*
- * O lembrete da próxima estadia (#156, opção B do Neto): a foto da suíte
+ * O lembrete da próxima estadia: a foto da suíte
  * numa faixa, com quanto falta, o nome e as datas por cima. Sem estadia
  * não há nada, e o painel fica como sempre. Quando a resposta chega, a
  * faixa abre da altura zero até a dela (os cards descem junto, sem pulo);
@@ -35,7 +35,7 @@ export default function NextStay({ booking, sizes, onOpen }: NextStayProps) {
   useEffect(() => {
     if (booking) {
       setShown(booking);
-      // Um quadro fechada antes de abrir: sem ele a transição não tem de onde partir.
+      // Um quadro fechado antes de abrir: sem ele a transição não tem de onde partir.
       const frame = requestAnimationFrame(() => setOpen(true));
       return () => cancelAnimationFrame(frame);
     }

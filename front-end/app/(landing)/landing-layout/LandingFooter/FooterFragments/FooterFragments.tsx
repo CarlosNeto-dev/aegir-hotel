@@ -5,11 +5,11 @@ import { PLACES } from "@/app/_shared/lib/data/places";
 import { gsap, ScrollTrigger, useGSAP } from "@/app/_shared/lib/gsap";
 import { sceneRun, scrollPace } from "@/app/_shared/lib/motion";
 import { clamp, ease, onScrollFrame } from "@/app/_shared/lib/scroll-frame";
-import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/SettingsProvider";
-import PhotoFragment from "../../LandingMain/main-utils/PhotoFragment/PhotoFragment";
+import { useSettings } from "@/app/_shared/panels/settings-panel/SettingsProvider/useSettings";
+import PhotoFragment from "@/app/(landing)/landing-layout/PhotoFragment/PhotoFragment";
 import VanishText from "@/app/_shared/text/VanishText/VanishText";
-import { CLOSING_MESSAGE } from "../footer-utils/credits";
-import FooterContent from "../footer-utils/FooterContent/FooterContent";
+import { CLOSING_MESSAGE } from "@/app/(landing)/landing-layout/LandingFooter/footer-utils/credits";
+import FooterContent from "@/app/(landing)/landing-layout/LandingFooter/footer-utils/FooterContent/FooterContent";
 import {
   COMPACT_WIDTH,
   applyPose,

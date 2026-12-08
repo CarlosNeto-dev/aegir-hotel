@@ -11,10 +11,9 @@ $error-on-photo: #f08a80;
 $photo-shadow: 0 0.1rem 1.6rem rgba(10, 9, 8, 0.5);
 
 /*
- * A base é o bilhete do celular (P3): foto com o nome por cima, o corpo com
- * os dias grandes e o canhoto picotado. Do desktop para cima vale o desenho
- * A: a capa ocupa a foto inteira, e os outros viram cartões com a foto à
- * esquerda.
+ * A base é o bilhete do celular: foto com o nome por cima, o corpo com os
+ * dias grandes e o canhoto picotado. Do desktop para cima, a capa ocupa a
+ * foto inteira, e os outros viram cartões com a foto à esquerda.
  */
 .root {
   --hold-w: min(32rem, 100cqi);
