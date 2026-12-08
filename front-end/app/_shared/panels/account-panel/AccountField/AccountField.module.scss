@@ -51,6 +51,16 @@
     }
   }
 
+  // O campo recusado ganha a borda na cor de erro, mais grossa.
+  .input[aria-invalid="true"] {
+    border-color: var(--color-error);
+    box-shadow: inset 0 0 0 1px var(--color-error);
+  }
+
+  .error {
+    @include form-error;
+  }
+
   .help {
     color: var(--color-grey);
     font: 400 1.2rem/1.4 var(--font-body);

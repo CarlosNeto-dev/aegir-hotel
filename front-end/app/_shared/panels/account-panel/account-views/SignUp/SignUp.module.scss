@@ -33,9 +33,9 @@
     }
   }
 
-  .submit {
-    @include pill-button;
-    margin-top: 0.8rem;
+  // O mesmo erro do Entrar, para o que não pertence a um campo (rede, servidor).
+  .error {
+    @include form-error;
   }
 
   .secondary {

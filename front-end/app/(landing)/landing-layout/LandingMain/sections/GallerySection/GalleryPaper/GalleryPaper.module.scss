@@ -1,0 +1,29 @@
+// A cópia: borda de papel de 1,6 % nos quatro lados e foto 3:2. Com isso a
+// cópia tem altura = 0,67733 × largura (o PRINT_ASPECT de gallery-layout.ts).
+.root {
+  --paper: var(--color-white);
+  position: relative;
+  display: block;
+  padding: 1.6%;
+  border-radius: 0.2rem;
+  background: var(--paper);
+  box-shadow:
+    0 0.1rem 0.2rem rgba(var(--color-shadow-rgb), 0.14),
+    0 0.6rem 1.4rem -0.4rem rgba(var(--color-shadow-rgb), 0.22),
+    0 2.2rem 4.4rem -2rem rgba(var(--color-shadow-rgb), 0.3);
+
+  // No escuro o papel puxa para a tinta: branco puro acenderia na tela.
+  :global(:root[data-theme="dark"]) & {
+    --paper: color-mix(in srgb, var(--color-ink) 84%, var(--color-paper));
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: 0.1rem;
+    background: rgba(var(--color-shadow-rgb), 0.08);
+  }
+}

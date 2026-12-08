@@ -1,40 +1,193 @@
 @use "tools/breakpoints" as *;
+@use "tools/variables" as *;
 @use "tools/mixins" as *;
 
-.root {
-  @include labeled-button($tv-only: true);
-  gap: 0;
-  min-width: 0;
-  max-width: 100%;
+/* A largura máxima do rótulo aberto ("Entrar" ou "Olá, nome"). */
+$label-open: 18rem;
 
-  /* O espaço entre avatar e nome é o margin-left do .label. O gap da TV do labeled-button tem mais especificidade que o gap: 0 acima e dobraria esse espaço. */
-  @include on-tv {
-    gap: 0;
+.root {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0.6rem;
+  border: 0;
+  border-radius: $pill;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+
+  /*
+   * Enquanto a sessão carrega, o botão guarda o lugar mas não aparece: assim
+   * ele não mostra o ícone e logo depois a inicial.
+   */
+  &[data-pending] {
+    visibility: hidden;
+  }
+
+  .face {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 50%;
+
+    svg {
+      width: 1.9rem;
+      height: 1.9rem;
+    }
   }
 
   .avatar {
-    --avatar-size: 2.4rem;
+    --avatar-size: 4.4rem;
+  }
 
-    @include on-tv {
-      --avatar-size: 4rem;
+  /* Fechado, o rótulo não ocupa espaço; abre com o mouse ou o foco. */
+  .label {
+    display: block;
+    max-width: 0;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+    font-size: 1.3rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition:
+      max-width 450ms var(--ease),
+      padding 450ms var(--ease),
+      opacity 300ms var(--ease);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:focus-visible .label {
+    max-width: $label-open;
+    padding: 0 1rem 0 1.4rem;
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    &:hover .label {
+      max-width: $label-open;
+      padding: 0 1rem 0 1.4rem;
+      opacity: 1;
+    }
+  }
+}
+
+/* O círculo de vidro do header, fora da pílula. */
+.header {
+  box-shadow: 0 1rem 3rem -2.2rem var(--color-shadow);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid var(--color-glass-edge);
+    border-radius: inherit;
+    background: var(--color-glass);
+    backdrop-filter: blur($blur) saturate(1.2);
+    transition: background 0.3s var(--ease);
+
+    /* Com a página rolando, o mesmo vidro sem desfoque do header (veja useHeaderHidden). */
+    :global([data-moving]) & {
+      backdrop-filter: none;
+      background-color: var(--color-glass-moving);
     }
   }
 
+  @media (hover: hover) {
+    &:hover::before {
+      background: var(--color-glass-hover);
+    }
+  }
+
+  /*
+   * Com o header de celular, o círculo fica na altura da pílula de 4,6rem; o
+   * alvo de toque continua com 46px.
+   */
+  @media (max-width: $header-desktop - 1px) {
+    padding: 0.4rem;
+
+    .face {
+      width: 3.8rem;
+      height: 3.8rem;
+
+      svg {
+        width: 1.8rem;
+        height: 1.8rem;
+      }
+    }
+
+    .avatar {
+      --avatar-size: 3.8rem;
+    }
+
+    /*
+     * O rótulo só cresce até a borda da pílula centrada: metade da tela,
+     * menos meia pílula, a margem e o círculo. Nome longo vira reticências.
+     */
+    &:focus-visible .label {
+      max-width: min(#{$label-open}, calc(50vw - 18rem));
+    }
+
+    @media (hover: hover) {
+      &:hover .label {
+        max-width: min(#{$label-open}, calc(50vw - 18rem));
+      }
+    }
+  }
+
+  /*
+   * Celular estreito: nem o "Entrar" cabe ao lado da pílula, então o rótulo
+   * não abre. O nome continua no aria-label.
+   */
+  @media (max-width: 519px) {
+    &:focus-visible .label,
+    &:hover .label {
+      max-width: 0;
+      padding: 0;
+      opacity: 0;
+    }
+  }
+}
+
+/* Na TV, o mesmo círculo sem vidro, com um contorno fino, no tamanho da TV. */
+.tv {
+  padding: 0;
+
+  .face {
+    width: 6.6rem;
+    height: 6.6rem;
+    box-shadow: inset 0 0 0 1px var(--color-glass-edge);
+
+    svg {
+      width: 2.8rem;
+      height: 2.8rem;
+    }
+  }
+
+  .avatar {
+    --avatar-size: 6.6rem;
+  }
+
   .label {
-    display: none;
-    min-width: 0;
-    max-width: 12ch;
-    margin-left: 0.8rem;
-    overflow: hidden;
-    line-height: 1.4;
-    text-overflow: ellipsis;
+    font-size: 2rem;
+  }
+}
 
-    @include from-tablet {
-      display: block;
-    }
-
-    @include on-tv {
-      margin-left: 1.2rem;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .root .label,
+  .header::before {
+    transition: none;
   }
 }

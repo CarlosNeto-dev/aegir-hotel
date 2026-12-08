@@ -1,0 +1,205 @@
+/*
+ * A mesa da TV. A geometria (o postal, as fotos soltas, a pilha) mede em
+ * --u, a régua da TV (um quadro 16:9 sempre cabe), e o texto de fora do
+ * postal em rem, que na TV já segue a tela e o Tamanho do texto (tv-rem).
+ */
+.root {
+  --u: min(1vw, 1.7778vh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  min-height: 100svh;
+  padding: calc(7.4 * var(--u)) calc(4 * var(--u)) calc(2.4 * var(--u));
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6rem;
+  text-align: center;
+}
+
+.kicker {
+  color: var(--color-grey);
+  font: 400 1.6rem/1 var(--font-mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font: 400 5.6rem/1.05 var(--font-title);
+
+  em {
+    font-style: italic;
+  }
+}
+
+.table {
+  position: relative;
+  display: grid;
+  // O postal tem 44u: com o título, as ações e a dica, a mesa cabe em 1080.
+  grid-template-columns: 1fr calc(44 * var(--u)) 1fr;
+  align-items: center;
+  width: 100%;
+  max-width: calc(96 * var(--u));
+  flex: 1;
+}
+
+.focus {
+  grid-column: 2;
+  z-index: 1;
+}
+
+.none {
+  color: var(--color-grey);
+  font: italic 400 3.2rem/1.3 var(--font-title);
+  text-align: center;
+}
+
+// As fotos soltas: os postais seguintes, jogados de lado na mesa.
+.loose {
+  position: relative;
+  margin: 0;
+  padding: calc(0.9 * var(--u)) calc(0.9 * var(--u)) calc(3 * var(--u));
+  background: var(--color-white);
+  box-shadow:
+    0 calc(1.2 * var(--u)) calc(2.4 * var(--u)) calc(-1.2 * var(--u)) var(--color-shadow),
+    0 0 0 1px var(--color-line);
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  figcaption {
+    margin-top: calc(1 * var(--u));
+    overflow-wrap: anywhere;
+    color: var(--color-ink);
+    font-family: var(--font-title);
+    font-size: calc(1.5 * var(--u) * var(--tv-text));
+    font-style: italic;
+  }
+}
+
+.seal {
+  position: absolute;
+  top: calc(-2 * var(--u));
+  right: calc(-2 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(8.4 * var(--u));
+  height: calc(8.4 * var(--u));
+  border: calc(0.18 * var(--u)) solid var(--color-ink);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-paper) 86%, transparent);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: calc(0.9 * var(--u) * var(--tv-text));
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  rotate: -16deg;
+}
+
+// z-index 0: cada monte é um contexto próprio, e os z-index de dentro não
+// passam por cima do postal em foco.
+.pile {
+  position: relative;
+  z-index: 0;
+  justify-self: end;
+  width: calc(20 * var(--u));
+  margin-right: calc(-3 * var(--u));
+
+  .loose {
+    rotate: -7deg;
+  }
+
+  .loose + .loose {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: -1;
+    width: 100%;
+    translate: calc(-3 * var(--u)) calc(2 * var(--u));
+    rotate: -13deg;
+  }
+}
+
+.stack {
+  position: relative;
+  z-index: 0;
+  grid-column: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  justify-self: start;
+  width: calc(20 * var(--u));
+  margin-left: calc(1 * var(--u));
+}
+
+// As canceladas: cinza, uma sobre a outra, cada uma um pouco torta. A
+// transparência é do monte inteiro: em cada cartão, as legendas de baixo
+// apareciam através do de cima.
+.stackCards {
+  display: grid;
+  width: 100%;
+  opacity: 0.75;
+
+  .loose {
+    grid-area: 1 / 1;
+    filter: grayscale(1);
+
+    &:nth-child(1) {
+      z-index: 3;
+      rotate: 4deg;
+    }
+
+    &:nth-child(2) {
+      z-index: 2;
+      translate: calc(1.6 * var(--u)) calc(-2.4 * var(--u));
+      rotate: -3deg;
+    }
+
+    &:nth-child(3) {
+      z-index: 1;
+      translate: calc(-1.2 * var(--u)) calc(-4.4 * var(--u));
+      rotate: 8deg;
+    }
+  }
+}
+
+.stackCount {
+  color: var(--color-grey);
+  font: 400 1.4rem/1 var(--font-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+// A dica das teclas, como na landing da TV: some no primeiro uso.
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.2rem 4rem;
+  color: var(--color-grey);
+  font: 400 1.4rem/1 var(--font-mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity calc(0.4s * var(--pace)) ease;
+
+  &[data-shown] {
+    opacity: 1;
+  }
+
+  b {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+}

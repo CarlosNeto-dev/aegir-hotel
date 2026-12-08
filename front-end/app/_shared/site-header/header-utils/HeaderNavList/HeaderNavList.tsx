@@ -1,40 +1,25 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { useActiveId } from "../../header-hooks/ActiveSectionProvider";
+import { usePillIndicator } from "../../header-hooks/usePillIndicator";
 import { NAV_ITEMS, type NavItem } from "../header-items";
 import SectionLink from "../SectionLink/SectionLink";
 import styles from "./HeaderNavList.module.scss";
 
 type HeaderNavListProps = {
+  /* A TV passa só um lado do menu (NAV_LEFT ou NAV_RIGHT). */
   items?: readonly NavItem[];
 };
 
+/*
+ * A lista de seções da landing, com a pílula que desliza até a seção ativa
+ * (aria-current="location").
+ */
 export default function HeaderNavList({ items = NAV_ITEMS }: HeaderNavListProps) {
   const activeId = useActiveId();
   const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
-    const placeIndicator = () => {
-      const link = root.querySelector<HTMLElement>('[aria-current="location"]');
-      root.style.setProperty("--ind-x", `${link?.offsetLeft ?? 0}px`);
-      root.style.setProperty("--ind-w", `${link?.offsetWidth ?? 0}px`);
-      root.style.setProperty("--ind-o", link ? "1" : "0");
-    };
-
-    /*
-     * ResizeObserver avisa sempre que a lista muda de tamanho: janela, fonte
-     * que terminou de carregar, tamanho do texto nos Ajustes. Só "resize"
-     * da janela deixaria a pílula fora do lugar nesses casos.
-     */
-    placeIndicator();
-    const observer = new ResizeObserver(placeIndicator);
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [activeId]);
+  usePillIndicator(rootRef, '[aria-current="location"]', activeId);
 
   return (
     <div

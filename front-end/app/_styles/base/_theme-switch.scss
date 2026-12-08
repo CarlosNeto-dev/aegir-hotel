@@ -1,0 +1,78 @@
+// A troca de tema (lib/theme/theme-switch.ts).
+//
+// Revelação em círculo: o script chama document.startViewTransition e anima o
+// clip-path da tela nova de circle(0) a circle(142%), com o centro no canto
+// inferior direito. Aqui só desligamos o esmaecer padrão do navegador e
+// deixamos o primeiro quadro já fechado nesse canto (sem um quadro da tela
+// nova inteira antes da animação).
+:root[data-theme-wipe]::view-transition {
+  pointer-events: none;
+}
+
+:root[data-theme-wipe]::view-transition-old(root),
+:root[data-theme-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme-wipe]::view-transition-old(root) {
+  z-index: 1;
+}
+
+:root[data-theme-wipe]::view-transition-new(root) {
+  z-index: 2;
+  clip-path: circle(0% at 100% 100%);
+}
+
+// O controle de tema travado enquanto a troca roda.
+[data-theme-control][aria-disabled="true"] {
+  cursor: progress;
+}
+
+// Cascata ([data-theme-cascade], a página da suíte): cada peça de vidro troca
+// de cor depois do seu atraso (--cascade-delay, escrito pelo script), e a
+// faixa de luz ([data-theme-sheen]) atravessa a peça no mesmo instante.
+:root[data-theme-cascade-run] [data-theme-piece],
+:root[data-theme-cascade-run] [data-theme-piece]::before,
+:root[data-theme-cascade-run] [data-theme-piece] * {
+  transition:
+    background-color calc(0.55s * var(--pace, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0s),
+    color calc(0.55s * var(--pace, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0s),
+    border-color calc(0.55s * var(--pace, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0s),
+    fill calc(0.55s * var(--pace, 1)) ease var(--cascade-delay, 0s),
+    stroke calc(0.55s * var(--pace, 1)) ease var(--cascade-delay, 0s) !important;
+}
+
+[data-theme-sheen] {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.75) 50%, transparent 62%) no-repeat;
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: theme-sheen calc(0.9s * var(--pace, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0s) both;
+}
+
+// No tema claro, a faixa branca sumiria no vidro branco: ali ela é uma sombra leve.
+:root[data-theme="light"] [data-theme-sheen] {
+  background-image: linear-gradient(100deg, transparent 38%, rgba(23, 22, 20, 0.16) 50%, transparent 62%);
+}
+
+@keyframes theme-sheen {
+  0% {
+    opacity: 1;
+    background-position: 130% 0;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    background-position: -30% 0;
+  }
+}

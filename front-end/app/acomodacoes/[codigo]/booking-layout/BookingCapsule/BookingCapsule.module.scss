@@ -1,0 +1,525 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// O texto secundário da cápsula: a tinta com 78%, legível sobre o vidro claro.
+$muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
+
+// O vidro da cápsula e da barra: mais opaco que o do header, porque fica sobre a foto.
+@mixin capsule-glass {
+  border: 1px solid var(--color-glass-edge);
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
+  color: var(--color-ink);
+  @include backdrop(blur($blur) saturate(1.2));
+}
+
+@mixin small-label {
+  display: block;
+  color: $muted;
+  font: 500 1.15rem/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+// A barra do celular, uma pílula de vidro como a cápsula. No computador ela não existe.
+.bar {
+  display: none;
+
+  @include below-header-desktop {
+    @include capsule-glass;
+    position: fixed;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(#{$settings-room} + env(safe-area-inset-bottom));
+    z-index: $z-aside;
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
+    padding: 0.8rem 0.8rem 0.8rem 2.2rem;
+    border-radius: $pill;
+    box-shadow: 0 2rem 5rem -2.4rem var(--color-shadow);
+  }
+
+  // Na página do celular o Tema e os Ajustes moram no painel "Detalhes": a
+  // barra fica sozinha embaixo e desce para o canto. O :has fica por fora do
+  // mixin, que põe o :root na frente de tudo.
+  :global(body:has([data-booking-mobile])) & {
+    @include below-header-desktop {
+      bottom: calc(1.2rem + env(safe-area-inset-bottom));
+      transition: opacity calc(0.3s * var(--pace)) linear;
+
+      @include motion-ok {
+        transition:
+          opacity calc(0.3s * var(--pace)) linear,
+          translate calc(0.45s * var(--pace)) var(--ease);
+      }
+    }
+  }
+
+  // A folha aberta mostra a aba ("Sua estadia", noites e o total) e os
+  // campos: a barra repetiria tudo isso. Ela desce e some, e a folha desce
+  // para o lugar dela (o padding de baixo da .layer). O [data-sheet] só
+  // existe na folha.
+  :global(body:has([data-sheet])) & {
+    @include below-header-desktop {
+      opacity: 0;
+      translate: 0 1.6rem;
+      pointer-events: none;
+    }
+  }
+
+  .barText {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  // O nome já é o título da página: a barra só diz o que ela guarda.
+  .label {
+    display: block;
+    color: $muted;
+    font: 500 1.05rem/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .rate {
+    display: block;
+    overflow: hidden;
+    margin-top: 0.6rem;
+    font: 400 1.5rem/1.2 var(--font-body);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .adjust {
+    @include pill-button;
+    flex: none;
+    width: auto;
+  }
+}
+
+// A doca: a faixa fixa embaixo que centraliza a cápsula. A âncora tem a largura
+// da cápsula, então a aba (atrás dela) acompanha essa largura sem medir nada.
+.dock {
+  position: fixed;
+  z-index: $z-aside;
+  left: 0;
+  right: 0;
+  bottom: 2.8rem;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  // Tela de computador estreita (e texto Grande ou Maior, que aumenta o
+  // rem): a cápsula se centraliza no espaço à esquerda da cápsula de
+  // Ajustes, para as duas nunca se encostarem.
+  @media (min-width: $header-desktop) and (max-width: 1279px) {
+    right: $settings-room-wide;
+  }
+
+  // A folha do celular mora aqui dentro: aberta, ela precisa da camada dos
+  // painéis, acima do header.
+  &:has([data-sheet]) {
+    z-index: $z-panel;
+  }
+
+  // No celular a doca não mostra nada por conta própria: a aba e os campos
+  // moram na folha (.layer, fixa na tela), que só aparece com o "Ajustar".
+  @include below-header-desktop {
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(#{$settings-room} + 7.6rem + env(safe-area-inset-bottom));
+  }
+}
+
+.anchor {
+  position: relative;
+  isolation: isolate;
+  max-width: calc(100vw - 2 * var(--gutter));
+  pointer-events: auto;
+
+  // No monitor grande a cápsula e a aba crescem como o header (zoom, e não
+  // scale, para o calendário e a lista crescerem junto e a medida ser a real).
+  @include from-wide {
+    zoom: 1.5;
+  }
+
+  @include below-header-desktop {
+    width: 100%;
+  }
+}
+
+// A aba sai de trás da cápsula: um pouco mais estreita, e com 2,6rem
+// escondidos atrás dela.
+.tab {
+  position: absolute;
+  z-index: 0;
+  left: 4.4rem;
+  right: 4.4rem;
+  bottom: calc(100% - 2.6rem);
+
+  // No celular a aba mora na folha da reserva, em cima dos campos (a camada
+  // é uma coluna presa embaixo). Fora dela, a capa fica só com a foto.
+  @include below-header-desktop {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    left: auto;
+    right: auto;
+    bottom: auto;
+  }
+
+  // Sem a estadia valer, a aba está escondida: sai do fluxo, para não deixar
+  // um vão invisível em cima dos campos. Os :has e :not ficam por fora do
+  // mixin, que põe o :root na frente de tudo.
+  &:not(:has([data-up])) {
+    @include below-header-desktop {
+      position: absolute;
+    }
+  }
+
+  // A folha fechada leva a aba junto. A raiz da BookingTab no ar diz
+  // visibility: visible, que venceria o hidden herdado da camada; por isso
+  // a regra vai nela. Ela desce e esmaece com os campos.
+  .layer:not([data-sheet]) & > * {
+    @include below-header-desktop {
+      opacity: 0;
+      visibility: hidden;
+      translate: 0 1.6rem;
+      transition:
+        opacity calc(0.3s * var(--pace)) linear,
+        visibility 0s linear calc(0.45s * var(--pace));
+
+      @include motion-ok {
+        transition:
+          opacity calc(0.3s * var(--pace)) linear,
+          translate calc(0.45s * var(--pace)) var(--ease),
+          visibility 0s linear calc(0.45s * var(--pace));
+      }
+    }
+  }
+}
+
+.root {
+  @include capsule-glass;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  max-width: calc(100vw - 2 * var(--gutter));
+  min-height: 8.8rem;
+  padding: 0.8rem 1rem 0.8rem 0.8rem;
+  gap: var(--gap);
+  border-radius: $pill;
+  box-shadow: 0 2.4rem 6rem -2.4rem var(--color-shadow);
+
+  // Todo bloco usa a mesma grade de duas linhas (rótulo | valor), então os
+  // rótulos ficam numa linha e os valores noutra, hóspedes incluídos.
+  --gap: 1.6rem;
+  --label-h: 1.15rem;
+  --value-h: 3rem;
+
+  .label {
+    @include small-label;
+  }
+
+  .field,
+  .dates,
+  .guests {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .dates {
+    gap: var(--gap);
+  }
+
+  // O fio entre os blocos mora no meio do vão, curto, e não na borda do
+  // bloco: na borda ele encostava no fundo arredondado do campo ativo.
+  .dates::before,
+  .guests::before {
+    content: "";
+    position: absolute;
+    top: 28%;
+    bottom: 28%;
+    left: calc(var(--gap) / -2);
+    width: 1px;
+    background: var(--color-line);
+    pointer-events: none;
+  }
+
+  .suite,
+  .date,
+  .guests {
+    display: grid;
+    grid-template-rows: var(--label-h) var(--value-h);
+    row-gap: 0.6rem;
+    align-content: center;
+  }
+
+  .suite,
+  .date {
+    position: relative;
+    height: 100%;
+    padding: 0 2.4rem;
+    border: 0;
+    border-radius: $pill;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s linear;
+
+    &[aria-expanded="true"] {
+      background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+      }
+    }
+  }
+
+  .suite {
+    padding-left: 2.8rem;
+  }
+
+  .name,
+  .value {
+    align-self: center;
+  }
+
+  .name {
+    font: 400 1.8rem/1.15 var(--font-title);
+    white-space: nowrap;
+  }
+
+  .value {
+    font: 500 1.6rem/1.2 var(--font-body);
+    white-space: nowrap;
+
+    &[data-empty] {
+      color: $muted;
+      font-weight: 400;
+    }
+  }
+
+  .guests {
+    padding: 0 2.4rem;
+  }
+
+  // Os popovers abrem acima da cápsula: o calendário centrado no campo Datas,
+  // a lista de suítes alinhada ao começo do campo.
+  .popover {
+    position: absolute;
+    bottom: calc(100% + 2rem);
+    left: 50%;
+    translate: -50% 0;
+
+    &[data-align="start"] {
+      left: 0;
+      translate: none;
+    }
+  }
+
+  // O título e o "Fechar" só existem na folha do celular.
+  .sheetHead {
+    display: none;
+  }
+
+  // Tela de computador estreita (e texto Grande ou Maior, que aumenta o
+  // rem): a cápsula fica mais justa. Fica no fim do bloco para vencer as
+  // regras acima pela ordem.
+  @media (min-width: $header-desktop) and (max-width: 1279px) {
+    .suite,
+    .date,
+    .guests {
+      padding-inline: 1.6rem;
+    }
+
+    .suite {
+      padding-left: 2rem;
+    }
+  }
+}
+
+// A folha do celular, na mesma tela, sem véu escuro: uma coluna presa no pé
+// da tela, no lugar da barra (que some enquanto ela está aberta), com a aba "Segure para reservar" (quando a estadia vale)
+// em cima dos campos, como no computador. Sobe e esmaece ao abrir, desce ao
+// fechar, e vai no máximo até o header; passando disso, os campos rolam por
+// dentro. O fundo transparente (backdrop) só recebe o toque fora, que fecha.
+.layer {
+  @include below-header-desktop {
+    position: fixed;
+    inset: 0;
+    z-index: $z-panel;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.8rem;
+    padding: 7.4rem var(--gutter) calc(1.2rem + env(safe-area-inset-bottom));
+    visibility: hidden;
+    transition: visibility 0s linear calc(0.45s * var(--pace));
+
+    &[data-sheet] {
+      visibility: visible;
+      transition-delay: 0s;
+
+      .root {
+        opacity: 1;
+        translate: none;
+      }
+    }
+
+    .backdrop {
+      position: absolute;
+      inset: 0;
+    }
+
+    // Sem clip-path na entrada: no vidro (backdrop-filter) o Chrome prendia
+    // o borrão no formato do primeiro quadro (veja o DetailsPanel).
+    .root {
+      flex: 0 1 auto;
+      flex-direction: column;
+      min-height: 0;
+      max-width: none;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      // A barra de rolagem clara do sistema virava uma faixa branca na borda
+      // do vidro escuro; fina e da cor da tinta, ela só aparece de leve.
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--color-ink) 30%, transparent) transparent;
+      padding: 1.4rem 1.6rem 0.8rem;
+      border-radius: 2rem;
+      translate: none;
+      zoom: 1;
+      opacity: 0;
+      transition: opacity calc(0.25s * var(--pace)) linear;
+
+      @include motion-ok {
+        translate: 0 1.6rem;
+        transition:
+          opacity calc(0.3s * var(--pace)) linear,
+          translate calc(0.45s * var(--pace)) var(--ease);
+      }
+
+      gap: 0;
+
+      > * + * {
+        border-top: 1px solid var(--color-line);
+      }
+
+      .dates::before,
+      .guests::before {
+        display: none;
+      }
+
+      .sheetHead {
+        @include row-center;
+        justify-content: space-between;
+        padding-bottom: 1.2rem;
+      }
+
+      .sheetTitle {
+        font: 400 2.2rem/1.2 var(--font-title);
+      }
+
+      .sheetClose {
+        @include pill-button(outline);
+        width: auto;
+      }
+
+      // Com o calendário ou a lista aberta embaixo, o bloco cresce e a folha
+      // rola: sem o flex: none ele era espremido na altura que sobrava, e o
+      // aberto vazava por cima do bloco de baixo. align-content: flex-start
+      // não deixa a linha do campo esticar até a altura do aberto.
+      .field,
+      .dates,
+      .guests {
+        flex: none;
+        flex-wrap: wrap;
+        align-items: stretch;
+        align-content: flex-start;
+        padding: 1.4rem 0;
+      }
+
+      .suite,
+      .date {
+        flex: 1;
+        height: auto;
+        padding: 0.8rem 1.2rem;
+        border-radius: 1.6rem;
+      }
+
+      // Hóspedes numa linha só: o rótulo à esquerda e o contador à direita,
+      // os dois no meio da altura. Empilhados, sobrava meia folha vazia.
+      .guests {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-inline: 1.2rem;
+      }
+
+      // Tela baixa (o celular deitado): empilhado, o "Hóspedes" ficava
+      // escondido embaixo. A largura sobra, então a suíte, as datas e os
+      // hóspedes ficam numa linha só, como na cápsula do computador.
+      @media (max-height: 540px) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+        column-gap: 1.6rem;
+
+        // Uma linha inteira embaixo do título, e não um pedaço por coluna.
+        > * + * {
+          border-top: 0;
+        }
+
+        // Com a aba em cima, a altura não cabia por 26px: folgas menores.
+        padding-block: 0.8rem 0.4rem;
+
+        .sheetHead {
+          grid-column: 1 / -1;
+          padding-bottom: 0.6rem;
+          border-bottom: 1px solid var(--color-line);
+        }
+
+        .sheetTitle {
+          font-size: 1.8rem;
+        }
+
+        .field,
+        .dates,
+        .guests {
+          padding-block: 0.8rem;
+        }
+
+        .guests {
+          gap: 1.6rem;
+        }
+      }
+
+      .name,
+      .value {
+        white-space: normal;
+      }
+
+      // Dentro da folha, o calendário e a lista entram no fluxo, embaixo do campo.
+      .popover {
+        position: static;
+        flex-basis: 100%;
+        margin-top: 1.2rem;
+        translate: none;
+
+        > * {
+          width: 100%;
+        }
+      }
+    }
+  }
+}

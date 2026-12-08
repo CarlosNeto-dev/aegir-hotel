@@ -1,0 +1,227 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+/*
+ * O bloco largo do painel. O texto fica logo abaixo do rótulo (sem vazio
+ * no meio, a queixa do Neto com os cards antigos) e a pilha de fotos à
+ * direita. Só o relógio, abaixo, estica.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  width: 100%;
+  padding: 1.6rem 1.8rem 1.8rem;
+  border: 1px solid var(--color-line);
+  border-radius: 2rem;
+  background: var(--color-white);
+  color: var(--color-ink);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform 0.25s var(--ease),
+    scale 0.15s var(--ease);
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  // Afunda um pouco ao ser apertado, como a faixa da próxima estadia.
+  &:active {
+    scale: 0.97;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include wide-or-tv {
+    gap: 2rem;
+    padding: 2.8rem 3.2rem 3rem;
+    border-radius: 3.2rem;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--color-grey);
+  font: 500 1.1rem/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+
+  svg {
+    width: 1.6rem;
+    height: 1.6rem;
+    color: var(--color-ink);
+  }
+
+  @include wide-or-tv {
+    gap: 1.2rem;
+    font-size: 1.8rem;
+
+    svg {
+      width: 2.6rem;
+      height: 2.6rem;
+    }
+  }
+}
+
+.open {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  color: var(--color-grey);
+
+  svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+
+  @include wide-or-tv {
+    width: 5.2rem;
+    height: 5.2rem;
+
+    svg {
+      width: 2.2rem;
+      height: 2.2rem;
+    }
+  }
+}
+
+// Pelo topo: a pilha é mais alta que o texto, e centralizar abria um vazio sob o rótulo.
+.body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.6rem;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin-bottom: 0.4rem;
+}
+
+.number {
+  font: 400 4.4rem/1 var(--font-title);
+
+  @include wide-or-tv {
+    font-size: 7.2rem;
+  }
+}
+
+.line {
+  font: 400 1.35rem/1.45 var(--font-body);
+  overflow-wrap: anywhere;
+
+  @include wide-or-tv {
+    font-size: 2.2rem;
+  }
+}
+
+.dim {
+  color: var(--color-grey);
+  font: 400 1.35rem/1.45 var(--font-body);
+
+  @include wide-or-tv {
+    font-size: 2.2rem;
+  }
+}
+
+.keep {
+  white-space: nowrap;
+}
+
+.invite {
+  font: 400 2.4rem/1.15 var(--font-title);
+
+  @include wide-or-tv {
+    font-size: 4rem;
+  }
+}
+
+// As fotos em leque, como cartões numa mão; a primeira fica atrás.
+.stack {
+  display: flex;
+  flex: none;
+  margin-top: -1.2rem;
+  padding: 0.6rem 0.4rem 0.2rem 2.4rem;
+
+  @include below-tablet {
+    margin-top: 0;
+    padding-left: 1.8rem;
+  }
+
+  @include wide-or-tv {
+    margin-top: -2rem;
+    padding: 1rem 0.6rem 0.4rem 3.8rem;
+  }
+}
+
+.photo {
+  position: relative;
+  width: 6.2rem;
+  height: 7.8rem;
+  margin-left: -2.4rem;
+  overflow: hidden;
+  border: 2px solid var(--color-white);
+  border-radius: 1.2rem;
+  background: var(--color-line);
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3);
+
+  img {
+    object-fit: cover;
+  }
+
+  &:nth-child(1) {
+    rotate: -7deg;
+  }
+
+  &:nth-child(2) {
+    rotate: 2deg;
+    translate: 0 -0.6rem;
+  }
+
+  &:nth-child(3) {
+    rotate: 8deg;
+  }
+
+  // No celular a pilha encolhe para o texto não quebrar a cada palavra.
+  @include below-tablet {
+    width: 4.2rem;
+    height: 5.4rem;
+    margin-left: -1.8rem;
+    border-radius: 0.9rem;
+  }
+
+  @include wide-or-tv {
+    width: 10rem;
+    height: 12.6rem;
+    margin-left: -3.8rem;
+    border-width: 3px;
+    border-radius: 2rem;
+  }
+}

@@ -5,11 +5,15 @@ import HeaderNavList from "../header-utils/HeaderNavList/HeaderNavList";
 import { NAV_LEFT, NAV_RIGHT } from "../header-utils/header-items";
 import styles from "./SiteHeaderTV.module.scss";
 
+/*
+ * O header da TV na landing: a conta de um lado, o Reservar do outro e, no
+ * meio, a face com as seções divididas dos dois lados da marca.
+ */
 export default function SiteHeaderTV() {
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-tv-header="">
       <div className={styles.account}>
-        <HeaderAccount />
+        <HeaderAccount variant="tv" />
       </div>
 
       <div className={styles.face}>

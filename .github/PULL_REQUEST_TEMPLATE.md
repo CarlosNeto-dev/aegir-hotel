@@ -4,31 +4,31 @@
   PT: Preencha todas as seções. PR com checklist vazio não será revisado.
 -->
 
-## 📋 Summary / Resumo
+## Summary / Resumo
 
 <!-- What does this PR change and why? / O que muda e por quê? -->
 
-## 🔗 Related issue / Issue relacionada
+## Related issue / Issue relacionada
 
 <!-- Use a closing keyword so the issue auto-closes on merge. -->
 Closes #
 
-## 🧭 Type of change / Tipo de mudança
+## Type of change / Tipo de mudança
 
-- [ ] 🐞 Bug fix
-- [ ] ✨ Feature
-- [ ] ♻️ Refactor (no behaviour change)
-- [ ] 🎨 Styling / SCSS
-- [ ] 🐳 Docker / dev-container / CI
-- [ ] 📖 Documentation
-- [ ] ⚠️ Breaking change
+- [ ] Bug fix
+- [ ] Feature
+- [ ] Refactor (no behaviour change)
+- [ ] Styling / SCSS
+- [ ] Docker / dev-container / CI
+- [ ] Documentation
+- [ ] Breaking change
 
-## 🌿 Branch / Target
+## Branch / Target
 
 - [ ] Source branch is `feature/*`, `fix/*` or `chore/*`
 - [ ] Target branch is **`develop`** (only release PRs target `main`)
 
-## ✅ Checklist
+## Checklist
 
 - [ ] `pnpm typecheck` passes
 - [ ] `pnpm test` passes
@@ -37,10 +37,10 @@ Closes #
 - [ ] No secrets, `.env`, `node_modules/` or `.next/` committed
 - [ ] Self-reviewed the diff
 
-## 🖼️ Screenshots / recording (UI changes)
+## Screenshots / recording (UI changes)
 
 <!-- Before / After. Drag & drop images or a short screen recording. -->
 
-## 📝 Notes for the reviewer / Notas para quem revisa
+## Notes for the reviewer / Notas para quem revisa
 
 <!-- Anything Neto (@CarlosNeto-dev) or the CODEOWNERS should look at first. -->

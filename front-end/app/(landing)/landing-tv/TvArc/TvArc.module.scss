@@ -20,7 +20,7 @@
 
   // O arco pequeno (a faixa de lugares embaixo da página de uma seção) é
   // CONVEXO: as pontas se afastam em vez de chegar perto. Num arco côncavo,
-  // uma lista comprida (Sua estadia tem 7) trazia o último cartão para tão
+  // uma lista comprida (a da Galeria, por exemplo) trazia o último cartão para tão
   // perto que ele crescia e saía da tela.
   &[data-size="small"] {
     --w: calc(9.6 * var(--u));
@@ -106,6 +106,13 @@
   &:focus-visible {
     outline: none;
   }
+
+  // O cartão de "A ilha" é o mapa (IslandMini), com uma moldura fina de papel
+  // por dentro, como uma carta náutica: o único cartão do arco que não é foto.
+  &[data-visual="map"] {
+    outline: calc(var(--w) * 0.006) solid var(--color-paper);
+    outline-offset: calc(var(--w) * -0.035);
+  }
 }
 
 .cardText {
@@ -146,17 +153,6 @@
 @keyframes arrive {
   from {
     transform: rotateY(12deg) translateZ(calc(-14 * var(--u)));
-  }
-}
-
-:global(:root[data-reduce-motion]) {
-  .arc {
-    animation: none;
-  }
-
-  .slot,
-  .card {
-    transition-duration: 0s;
   }
 }
 

@@ -1,0 +1,58 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+/*
+ * As medidas da pílula de computador (SiteHeaderDesktop), para as duas terem
+ * a mesma cara.
+ */
+.root {
+  @include row-center;
+  height: 5.6rem;
+  padding: 0 calc((5.6rem - clamp(3.4rem, 3rem + 0.5vw, 3.8rem)) / 2) 0
+    clamp(1.8rem, 1.4rem + 0.6vw, 2.2rem);
+  gap: clamp(0.6rem, 0.2rem + 0.5vw, 1rem);
+
+  /* Celular: a altura do header do celular, com a marca e a etapa atual. */
+  @include below-header-desktop {
+    height: 4.6rem;
+    padding: 0 0.6rem 0 clamp(1.2rem, 4.6vw, 1.8rem);
+  }
+
+  /*
+   * Monitor largo e TV: 1,5x, como a pílula da conta (zoom, para o
+   * header-bottom.ts medir certo).
+   */
+  @include wide-or-tv {
+    zoom: 1.5;
+  }
+
+  .brand {
+    @include row-center;
+    flex: none;
+    margin-right: 0.8rem;
+  }
+
+  /*
+   * Página da suíte no celular (BookingMobile): o header fica sobre a foto,
+   * sem pílula (SiteHeaderLayout tira o vidro). O voltar ("‹") vai para o
+   * canto esquerdo, espelhando o círculo da conta no direito, e a marca fica
+   * no centro, clara, como o título da capa.
+   */
+  :global(body:has([data-booking-mobile])) & {
+    > nav {
+      position: absolute;
+      top: 50%;
+      left: max(1.4rem, env(safe-area-inset-left, 0px));
+      translate: 0 -50%;
+    }
+
+    .brand {
+      margin-right: 0;
+
+      a {
+        color: #f6f2ec;
+        text-shadow: 0 0.2rem 1.6rem rgba(0, 0, 0, 0.4);
+      }
+    }
+  }
+}

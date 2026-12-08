@@ -10,9 +10,11 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { CTA, NAV_ITEMS } from "../header-utils/header-items";
+import { CTA } from "@/app/_shared/lib/pages";
+import { curtainTo } from "@/app/_shared/lib/section-nav";
+import CurtainLink from "@/app/_shared/overlays/CurtainLink/CurtainLink";
+import { NAV_ITEMS } from "../header-utils/header-items";
 import HeaderBrand from "../header-utils/HeaderBrand/HeaderBrand";
-import HeaderAccount from "../header-utils/HeaderAccount/HeaderAccount";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -20,50 +22,56 @@ import {
   IconMenu,
 } from "../header-utils/HeaderIcons/HeaderIcons";
 import LequeHint from "../header-utils/LequeHint/LequeHint";
-import SectionLink from "../header-utils/SectionLink/SectionLink";
 import { useActiveId } from "../header-hooks/ActiveSectionProvider";
-import { scrollToSection } from "../header-hooks/scroll-to-section";
+import { scrollToSection, sectionLabel } from "../header-hooks/scroll-to-section";
+import { useMenuFocus } from "../header-hooks/useMenuFocus";
 import { usePanels } from "../../panels/PanelProvider/PanelProvider";
-import { isBackKey } from "@/app/_shared/lib/keyboard";
 import styles from "./SiteHeaderMobile.module.scss";
 
 /*
- * A largura em que o menu do celular fecha sozinho: o mesmo $tablet do SCSS,
- * vindo pelo :export do módulo, para o CSS e o JavaScript não divergirem.
+ * A largura em que o menu do celular fecha sozinho: o mesmo $header-desktop
+ * do SCSS, vindo pelo :export do módulo, para o CSS e o JavaScript não
+ * divergirem.
  */
-const TABLET_QUERY = `(min-width: ${styles.tablet})`;
+const DESKTOP_HEADER_QUERY = `(min-width: ${styles.headerDesktop})`;
+
+/* Quantos px de arrasto andam um cartão no leque. */
 const CARD_STEP = 74;
+
+/* O giro, em graus, entre um cartão e o seguinte. */
 const CARD_ANGLE = 12;
+
+/* Quanto tempo sem mexer no menu até a dica do gesto aparecer. */
 const HINT_IDLE_MS = 3000;
+
 const total = NAV_ITEMS.length;
 
+/*
+ * O leque é um anel: a distância de um cartão até o centro vai pelo lado mais
+ * curto, entre -total/2 e total/2.
+ */
 function nearest(value: number) {
   return (((value % total) + total * 1.5) % total) - total / 2;
 }
 
+/* O contador usa dois dígitos (01 / 06). */
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
 /*
- * Os controles que o Tab alcança dentro do menu aberto: os cartões longe do
- * centro têm tabIndex -1 e ficam de fora, como os desabilitados.
+ * O header do celular na landing: a marca e o botão Menu, que abre o leque
+ * de cartões das seções. Tocar num cartão de lado o traz para o centro;
+ * tocar no do centro vai para a seção (fora da landing, para /#secao).
  */
-function tabbable(container: HTMLElement): HTMLElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>("button, a[href]"),
-  ).filter((element) => element.tabIndex >= 0 && !element.hasAttribute("disabled"));
-}
-
 export default function SiteHeaderMobile() {
   const menuId = useId();
   const pathname = usePathname();
   const router = useRouter();
   const activeId = useActiveId();
+  const { layer, open, close } = usePanels();
   const activeIndex = NAV_ITEMS.findIndex((item) => item.id === activeId);
   const currentIndex = Math.max(0, activeIndex);
-
-  const { layer, open, close } = usePanels();
   const isOpen = layer === "menu";
   const [selected, setSelected] = useState(currentIndex);
   const [dragShift, setDragShift] = useState(0);
@@ -80,6 +88,10 @@ export default function SiteHeaderMobile() {
   const shownIndex = ((Math.round(position) % total) + total) % total;
   const shown = NAV_ITEMS[shownIndex];
 
+  /*
+   * A dica do gesto aparece depois de HINT_IDLE_MS sem mexer no menu; cada
+   * toque ou seta recomeça a conta. O hintRun novo remonta a dica do começo.
+   */
   const scheduleHint = useCallback(() => {
     if (hintTimer.current) window.clearTimeout(hintTimer.current);
     hintTimer.current = window.setTimeout(() => {
@@ -99,58 +111,15 @@ export default function SiteHeaderMobile() {
     };
   }, [isOpen, scheduleHint]);
 
-  // Menu aberto: o foco vai para o cartão escolhido; o Voltar (Esc) fecha;
-  // o Tab fica preso entre o botão Menu e o menu. Ao fechar, o foco volta
-  // para o botão, menos quando já saiu do menu (um link levou o foco para a
-  // seção escolhida).
-  useEffect(() => {
-    const container = toggleRef.current;
-    if (!isOpen || !container) return;
-
-    container.querySelector<HTMLElement>("[data-selected]")?.focus();
-
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (isBackKey(event)) {
-        event.preventDefault();
-        close();
-        return;
-      }
-      if (event.key !== "Tab") return;
-
-      const items = tabbable(container);
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      const active = document.activeElement;
-      if (!active || active === document.body || container.contains(active)) {
-        buttonRef.current?.focus();
-      }
-    };
-  }, [isOpen, close]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const query = window.matchMedia(TABLET_QUERY);
-    function closeOnTablet(event: MediaQueryListEvent) {
-      if (event.matches) close();
-    }
-    query.addEventListener("change", closeOnTablet);
-    return () => query.removeEventListener("change", closeOnTablet);
-  }, [isOpen, close]);
+  /* Menu aberto: o foco vai para o cartão escolhido (o resto do teclado está no useMenuFocus). */
+  useMenuFocus({
+    isOpen,
+    containerRef: toggleRef,
+    buttonRef,
+    close,
+    initialFocus: "[data-selected]",
+    desktopQuery: DESKTOP_HEADER_QUERY,
+  });
 
   function toggleMenu() {
     if (isOpen) {
@@ -177,7 +146,8 @@ export default function SiteHeaderMobile() {
       scrollToSection(id);
       return;
     }
-    router.push(`/#${id}`);
+    const href = `/#${id}`;
+    if (!curtainTo(href, sectionLabel(id), router.push)) router.push(href);
   }
 
   function handleCardClick(index: number) {
@@ -320,19 +290,11 @@ export default function SiteHeaderMobile() {
           </nav>
 
           <div className={styles.foot}>
-            <SectionLink
-              href={CTA.href}
-              className={styles.cta}
-              onNavigate={close}
-            >
+            <CurtainLink href={CTA.href} className={styles.cta} onClick={close}>
               {CTA.label}
-            </SectionLink>
+            </CurtainLink>
           </div>
         </div>
-      </div>
-
-      <div className={styles.actions}>
-        <HeaderAccount />
       </div>
     </div>
   );

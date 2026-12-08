@@ -2,6 +2,12 @@
 @use "breakpoints" as *;
 @use "variables" as *;
 
+/* A largura que os tamanhos fluidos medem: a da tela. */
+$fluid-vw: 100vw;
+
+// Um tamanho que cresce em linha reta com a largura da tela: $min em $from
+// (celular) e $max em $to (computador), preso entre os dois. A conta passa
+// por px com 1rem = 10px (o 62.5% do _reset).
 @function fluid-value($min, $max, $from: 390px, $to: 1440px) {
   $min-px: math.div($min, 1rem) * 10px;
   $max-px: math.div($max, 1rem) * 10px;
@@ -10,18 +16,22 @@
   $low: math.min($min, $max);
   $high: math.max($min, $max);
 
-  @return clamp(#{$low}, #{$base} + #{$slope * 100vw}, #{$high});
+  @return clamp(#{$low}, #{$base} + #{$slope} * #{$fluid-vw}, #{$high});
 }
 
+// O acréscimo acima do computador: 0 em $from e $delta em $to (o monitor de
+// 2560px), preso entre os dois.
 @function fluid-extra($delta, $from: 1440px, $to: 2560px) {
   $slope: math.div(math.div($delta, 1rem) * 10px, $to - $from);
   $base: math.div(-$slope * $from, 10px) * 1rem;
   $low: math.min(0rem, $delta);
   $high: math.max(0rem, $delta);
 
-  @return clamp(#{$low}, #{$base} + #{$slope * 100vw}, #{$high});
+  @return clamp(#{$low}, #{$base} + #{$slope} * #{$fluid-vw}, #{$high});
 }
 
+// A propriedade fluida do celular ao computador; com $tv, mais o acréscimo
+// até a tela de 2560px.
 @mixin fluid($property, $phone, $desktop, $tv: null) {
   @if $tv and $tv != $desktop {
     #{$property}: calc(
@@ -32,6 +42,7 @@
   }
 }
 
+// O sobretítulo: mono, em maiúsculas, com um fio antes.
 @mixin kicker {
   @include row-center;
   gap: 1.2rem;
@@ -53,6 +64,7 @@
   }
 }
 
+// Os títulos grandes, com o <em> em itálico.
 @mixin display($phone, $desktop, $tv) {
   font-family: var(--font-title);
   font-weight: 400;
@@ -66,6 +78,7 @@
   }
 }
 
+// O texto corrido.
 @mixin copy {
   color: var(--color-grey);
   font-family: var(--font-body);
@@ -74,6 +87,8 @@
   @include fluid(font-size, 1.45rem, 1.55rem, 2.6rem);
 }
 
+// O anel de foco, nas formas que os Ajustes oferecem (data-focus no <html>:
+// thick, glow e fill).
 @mixin focus-ring {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
@@ -99,6 +114,7 @@
   }
 }
 
+// Some da tela e continua para o leitor de tela.
 @mixin visually-hidden {
   position: absolute;
   width: 1px;
@@ -111,16 +127,19 @@
   border: 0;
 }
 
+// Uma linha com os itens centrados na vertical.
 @mixin row-center {
   display: flex;
   align-items: center;
 }
 
+// O backdrop-filter com o prefixo -webkit- junto.
 @mixin backdrop($filter) {
   backdrop-filter: $filter;
   -webkit-backdrop-filter: $filter;
 }
 
+// O vidro do site: desfoque, cor translúcida, borda clara e sombra.
 @mixin glass {
   @include backdrop(blur($blur) saturate(1.2));
   background: var(--color-glass);
@@ -128,8 +147,17 @@
   box-shadow: 0 1rem 3rem -2.2rem var(--color-shadow);
 }
 
+// Só quando a pessoa não pediu menos movimento.
 @mixin motion-ok {
   @media (prefers-reduced-motion: no-preference) {
+    @content;
+  }
+}
+
+// O contrário do motion-ok. Vale já no HTML do servidor, antes do React
+// saber da preferência: use quando o layout muda com movimento reduzido.
+@mixin less-motion {
+  @media (prefers-reduced-motion: reduce) {
     @content;
   }
 }
@@ -144,12 +172,15 @@
   }
 }
 
+// O fio do hover-line aberto: cresce a partir da esquerda.
 @mixin line-in {
   transform: scaleX(1);
   transform-origin: left;
   transition: transform 0.3s linear 0.15s;
 }
 
+// Um fio embaixo do texto que abre no hover, no foco do teclado e no toque
+// (:active), e fecha para a direita.
 @mixin hover-line($inset: 0, $bottom: -0.6rem) {
   position: relative;
 
@@ -212,6 +243,8 @@
   }
 }
 
+// O botão com ícone e texto. $tv-only: o tamanho grande vale só na TV, e não
+// na tela larga.
 @mixin labeled-button($tv-only: false) {
   @include row-center;
   gap: 0.8rem;
@@ -251,6 +284,7 @@
   }
 }
 
+// O capsule-button com o texto à mostra.
 @mixin label-open {
   gap: 0.8rem;
   padding: 0 1.6rem;
@@ -261,6 +295,8 @@
   }
 }
 
+// O botão de ícone cujo texto abre no hover e no foco; sem hover (toque), o
+// texto fica sempre aberto.
 @mixin capsule-button {
   @include row-center;
   justify-content: center;
@@ -329,6 +365,8 @@
   }
 }
 
+// O botão pílula da largura inteira: solid (cheio) ou, com outro valor, só o
+// contorno.
 @mixin pill-button($variant: solid) {
   @include row-center;
   justify-content: center;
@@ -352,7 +390,7 @@
 
     @media (hover: hover) {
       &:hover {
-        background: var(--color-wood-hover);
+        background: var(--color-cta-hover);
       }
     }
   } @else {
@@ -377,6 +415,7 @@
   }
 }
 
+// Um botão com cara de link sublinhado.
 @mixin text-button {
   padding: 0;
   border: 0;
@@ -406,6 +445,78 @@
   }
 }
 
+// A frase de erro de um formulário: vermelha, com um "!" num círculo ao
+// lado (só a cor não basta para quem não a distingue). Ela entra descendo
+// 8px em 240 ms (com menos movimento, só esmaece em 150 ms).
+@mixin form-error {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  color: var(--color-error);
+  font: 500 1.25rem/1.4 var(--font-body);
+
+  @include motion-ok {
+    animation: form-error-in calc(0.24s * var(--pace)) cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @include less-motion {
+    animation: form-error-fade 0.15s linear both;
+  }
+
+  @keyframes form-error-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.8rem);
+    }
+  }
+
+  @keyframes form-error-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  &::before {
+    content: "!" / "";
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-top: 0.1rem;
+    border-radius: 50%;
+    background: var(--color-error);
+    color: var(--color-paper);
+    font: 700 1.1rem/1 var(--font-body);
+  }
+
+  @include wide-or-tv {
+    gap: 1.2rem;
+    font-size: 2.1rem;
+
+    &::before {
+      width: 2.6rem;
+      height: 2.6rem;
+      font-size: 1.8rem;
+    }
+  }
+}
+
+// Os tamanhos do form-error no computador. Para a página que cresce inteira
+// com zoom no monitor grande (Dados da conta, wide-not-tv): lá o crescimento
+// do wide-or-tv acima seria em dobro.
+@mixin form-error-desktop {
+  gap: 0.8rem;
+  font-size: 1.25rem;
+
+  &::before {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 1.1rem;
+  }
+}
+
+// A caixa de um campo de formulário.
 @mixin input-box {
   width: 100%;
   height: 4.8rem;
@@ -444,6 +555,7 @@
   }
 }
 
+// O rótulo de um campo de formulário.
 @mixin field-label {
   color: var(--color-grey);
   font-family: var(--font-mono);

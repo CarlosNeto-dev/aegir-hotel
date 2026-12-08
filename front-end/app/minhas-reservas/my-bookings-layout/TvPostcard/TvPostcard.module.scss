@@ -1,0 +1,379 @@
+@use "sass:math";
+@use "tools/mixins" as *;
+
+/*
+ * O postal foi desenhado num quadro de 900 x 580 (protótipo TV 4). Cada
+ * medida vira uma fração da largura do cartão (cqw), como no postal do
+ * estado vazio: ele encolhe inteiro com a tela. As letras ainda multiplicam
+ * --tv-text, para o Tamanho do texto valer aqui também; o cartão cresce em
+ * altura se o texto pedir (as faces ficam na mesma célula da grade).
+ */
+@function c($px) {
+  @return calc(#{math.div($px, 900) * 100} * 1cqw);
+}
+
+@function t($px) {
+  @return calc(#{math.div($px, 900) * 100} * 1cqw * var(--tv-text));
+}
+
+$ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+@keyframes deal {
+  from {
+    transform: translateX(-4%) rotate(-1.5deg) scale(0.97);
+  }
+}
+
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(2.4 * var(--u));
+  width: 100%;
+  outline: none;
+}
+
+/*
+ * A troca de postal só desliza, sem partir da opacidade 0: trocar rápido
+ * nunca pisca. O foco da TV é a borda grossa em volta do cartão.
+ */
+.card {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 900 / 580;
+  container-type: inline-size;
+  perspective: c(2400);
+  border-radius: c(14);
+  animation: deal calc(0.5s * var(--pace)) $ease;
+
+  .root:focus-visible & {
+    outline: calc(0.35 * var(--u)) solid var(--color-ink);
+    outline-offset: calc(0.7 * var(--u));
+  }
+}
+
+.front,
+.back {
+  grid-area: 1 / 1;
+  border-radius: c(14);
+  box-shadow:
+    0 c(30) c(60) c(-30) var(--color-shadow),
+    0 2px 6px var(--color-shadow),
+    0 0 0 1px var(--color-line);
+  backface-visibility: hidden;
+  transition: transform calc(0.6s * var(--pace)) $ease;
+}
+
+.card[data-side="back"] .front {
+  transform: rotateY(-180deg);
+}
+
+.front {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: c(40);
+  padding: c(44);
+  background: var(--color-paper);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: c(12);
+  min-width: 0;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 360 / 220;
+  margin-bottom: c(14);
+  border-radius: c(6);
+  object-fit: cover;
+}
+
+.when {
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  font-size: t(44);
+  font-style: italic;
+  line-height: 1.05;
+}
+
+.name {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  font-size: t(34);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.note {
+  color: var(--color-grey);
+  font-family: var(--font-body);
+  font-size: t(19);
+  line-height: 1.5;
+
+  .card[data-status="PENDENTE"] & {
+    color: var(--color-ink);
+  }
+}
+
+.divider {
+  background: var(--color-line);
+}
+
+.address {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.marks {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-height: c(170);
+}
+
+// O carimbo de Milos com o dia da chegada, por cima da borda do selo.
+.postmark {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: c(6);
+  width: c(160);
+  height: c(160);
+  margin: c(40) c(-36) 0 0;
+  border: c(2) solid var(--color-line-strong);
+  border-radius: 50%;
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  font-size: t(12);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  rotate: -9deg;
+}
+
+.postmarkDay {
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  font-size: t(32);
+  font-style: italic;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.stamp {
+  position: relative;
+  flex: none;
+  width: c(116);
+  height: c(136);
+  padding: c(7);
+  border: c(2) dashed var(--color-line-strong);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.toPay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: c(104);
+  height: c(104);
+  border: c(2) solid var(--color-ink);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-paper) 82%, transparent);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: t(11);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  translate: -50% -50%;
+  rotate: -14deg;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  margin: c(18) 0 0;
+
+  div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: c(16);
+    padding: c(12) 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  dt {
+    color: var(--color-grey);
+    font-family: var(--font-mono);
+    font-size: t(12);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: t(21);
+  }
+}
+
+.imprint {
+  margin-top: auto;
+  padding-top: c(16);
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  font-size: t(10);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+// A foto: a frente de um postal de verdade, como a do estado vazio.
+.back {
+  display: flex;
+  flex-direction: column;
+  gap: c(16);
+  padding: c(24) c(24) c(28);
+  background: var(--color-white);
+  contain: size;
+  transform: rotateY(180deg);
+
+  .card[data-side="back"] & {
+    transform: rotateY(0deg);
+  }
+
+  // A foto ocupa o que sobra. Com a altura natural dela, o verso esticava o
+  // cartão além do 900:580 e cortava as ações na TV; com `contain: size`
+  // (no .back) quem decide a altura é a frente e a proporção do cartão.
+  // Só os filhos diretos: o PIX, também no verso, tem os textos dele.
+  > img {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    object-fit: cover;
+  }
+
+  > p {
+    color: var(--color-ink);
+    font-family: var(--font-title);
+    font-size: t(30);
+    font-style: italic;
+  }
+}
+
+// O PIX no verso: o QR code e o total no meio do cartão, para o celular ler da TV.
+.pixBack {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+  padding: 0 c(24);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+}
+
+.action {
+  @include row-center;
+  gap: 1.4rem;
+  min-height: 5.6rem;
+  padding: 0 3rem;
+  border: 0.15rem solid var(--color-line-strong);
+  border-radius: 99rem;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  font: 500 1.6rem/1 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition:
+    background calc(0.25s * var(--pace)) linear,
+    color calc(0.25s * var(--pace)) linear;
+
+  &:focus-visible {
+    @include focus-ring;
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  &[aria-disabled="true"] {
+    cursor: progress;
+  }
+}
+
+// A pílula de cancelar (a mesma de excluir a conta), na altura das outras
+// ações: a medida de TV dela (60rem x 10rem) é para um cartão sozinho.
+.hold {
+  --hold-tv-w: 44rem;
+  --hold-tv-h: 6.4rem;
+  --hold-tv-c: 5rem;
+}
+
+.holdNote,
+.closed,
+.error {
+  flex-basis: 100%;
+  font: 400 1.8rem/1.5 var(--font-body);
+  text-align: center;
+}
+
+.holdNote {
+  color: var(--color-grey);
+}
+
+.closed {
+  color: var(--color-ink);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+// Menos movimento: a foto aparece por cima do verso, sem girar.
+@include less-motion {
+  .card {
+    animation: none;
+  }
+
+  .front,
+  .back,
+  .card[data-side="back"] .front,
+  .card[data-side="back"] .back {
+    transform: none;
+    transition: opacity calc(0.3s * var(--pace)) ease;
+  }
+
+  .back {
+    opacity: 0;
+  }
+
+  .card[data-side="back"] .front {
+    opacity: 0;
+  }
+
+  .card[data-side="back"] .back {
+    opacity: 1;
+  }
+}

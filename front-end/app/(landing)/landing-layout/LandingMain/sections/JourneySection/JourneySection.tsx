@@ -1,17 +1,22 @@
+import FactList from "@/app/_shared/catalog/FactList/FactList";
 import { JOURNEY_PLACES } from "@/app/_shared/lib/data/places";
-import FactList from "../../main-utils/FactList/FactList";
-import VanishText from "../../main-utils/VanishText/VanishText";
+import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
+import { twoDigits } from "../../main-utils/two-digits";
+import VanishText from "@/app/_shared/text/VanishText/VanishText";
 import { photoOnLeft } from "../OpeningSection/story-layout";
 import styles from "./JourneySection.module.scss";
 
-function pad(value: number) {
-  return String(value).padStart(2, "0");
-}
-
+/*
+ * Os lugares do percurso. Na cena, a foto de cada um é a da roda, que voa
+ * até o lado do texto; no modo parado (movimento reduzido) não há roda, então
+ * cada lugar mostra a própria foto. Ela está sempre no HTML e o CSS decide
+ * (media query), para o servidor já mandar o layout certo.
+ */
 export default function JourneySection() {
   return (
     <div id="percurso" className={styles.root}>
       {JOURNEY_PLACES.map((place, index) => {
+        /* A foto 0 da roda é a do hotel (RING_PLACES): o lugar `index` é a foto seguinte. */
         const ringIndex = index + 1;
 
         return (
@@ -22,9 +27,16 @@ export default function JourneySection() {
             data-photo={photoOnLeft(ringIndex) ? "left" : "right"}
             aria-label={place.title}
           >
-            <div className={styles.content}>
+            <PhotoFragment
+              className={styles.photo}
+              photo={place.photo}
+              shard={place.shard}
+              alt=""
+              sizes="(min-width: 900px) 40vw, 92vw"
+            />
+            <div className={styles.content} data-place-text>
               <span className={styles.kicker} data-reveal>
-                {pad(index + 1)} · {place.kicker}
+                {twoDigits(index + 1)} · {place.kicker}
               </span>
               {place.headline && (
                 <VanishText

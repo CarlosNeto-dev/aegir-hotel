@@ -2,10 +2,15 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+/*
+ * --link-pad: o respiro lateral de cada link, dentro da caixa. As etapas da
+ * reserva (BookingSteps) descontam ele para o "›" ficar no meio do que se vê.
+ */
 .root {
+  --link-pad: clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem);
   position: relative;
 
-  @include on-tv {
+  @include in-tv-header {
     width: 100%;
   }
 
@@ -13,7 +18,7 @@
     display: flex;
     gap: 0.2rem;
 
-    @include on-tv {
+    @include in-tv-header {
       justify-content: space-evenly;
     }
   }
@@ -22,17 +27,21 @@
     position: relative;
     z-index: 1;
     display: block;
-    padding: 0.7rem clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem);
+    padding: 0.7rem var(--link-pad);
+    /* Também vira <button> ("Dados da conta", nas abas da conta): sem a borda e o fundo do navegador. */
+    border: 0;
     border-radius: $pill;
+    background: none;
+    cursor: pointer;
     color: var(--color-grey);
     font-family: var(--font-body);
     font-size: clamp(1.15rem, 0.8643rem + 0.372vw, 1.4rem);
     line-height: 1.4;
     white-space: nowrap;
     transition: color 0.25s;
-    @include hover-line(clamp(0.7rem, -0.1rem + 1.0417vw, 1.4rem), 0.2rem);
+    @include hover-line(var(--link-pad), 0.2rem);
 
-    @include on-tv {
+    @include in-tv-header {
       padding: 1.4rem 2.8rem;
       font-size: 2.2rem;
 
@@ -44,8 +53,10 @@
       }
     }
 
+    /* "location": a seção visível na landing. "page": a aba da página atual na conta (AccountTabs). */
     &:focus-visible,
-    &[aria-current="location"] {
+    &[aria-current="location"],
+    &[aria-current="page"] {
       color: var(--color-ink);
     }
 

@@ -1,0 +1,11 @@
+@use "tools/breakpoints" as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4rem;
+
+  @include below-tablet {
+    gap: 2rem;
+  }
+}

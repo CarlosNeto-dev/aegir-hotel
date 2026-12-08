@@ -5,6 +5,7 @@ import { ACTIONS } from "../../site-header/header-utils/header-items";
 import { IconSettings } from "../../site-header/header-utils/HeaderIcons/HeaderIcons";
 import styles from "./SettingsButton.module.scss";
 
+/* Abre e fecha o painel de Ajustes. O aria-expanded diz se ele está aberto. */
 export default function SettingsButton() {
   const { layer, toggle } = usePanels();
 

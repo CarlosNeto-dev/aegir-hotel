@@ -1,0 +1,457 @@
+@use "tools/mixins" as *;
+
+// "A ilha" na TV: o mapa ocupa o quadro 16:9 inteiro; o cartão do lugar fica
+// à esquerda, por cima do mar; a linha numerada dos lugares, embaixo. Medidas
+// em --u (1% do quadro) e textos que crescem com --tv-text, como no TvSection.
+
+// O texto secundário: a tinta com 78%, misturada ao papel.
+$soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
+
+.root {
+  --deep: #d0d9e0;
+  --halo: #eef1f1;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  animation: arrive 0.6s var(--ease) both;
+
+  :global(:root[data-theme="dark"]) & {
+    --deep: #0e1115;
+    --halo: #14171b;
+  }
+}
+
+// O palco do mapa. A sombra de papel por dentro (no ::after, acima do mapa)
+// funde as bordas do mapa com o fundo da landing.
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--deep);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    box-shadow: inset 0 0 calc(4 * var(--u)) calc(1.4 * var(--u)) var(--color-paper);
+    pointer-events: none;
+  }
+}
+
+// O mapa no tamanho nativo da imagem; a câmera só muda o transform.
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3600px;
+  height: 2408px;
+  transform-origin: 0 0;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+}
+
+.dark {
+  display: none;
+}
+
+:global(:root[data-theme="dark"]) {
+  .map:not(.dark) {
+    display: none;
+  }
+
+  .dark {
+    display: block;
+  }
+}
+
+// O caminho do hotel até o lugar: some enquanto a câmera voa e aparece
+// quando ela chega. De barco, tracejado.
+.over {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+
+  &[data-on] {
+    opacity: 1;
+  }
+}
+
+.halo,
+.route {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.halo {
+  stroke: var(--halo);
+  stroke-width: calc(0.6 * var(--u));
+  opacity: 0.8;
+}
+
+.route {
+  stroke: var(--color-ink);
+  stroke-width: calc(0.24 * var(--u));
+
+  &[data-mode="barco"] {
+    stroke-dasharray: calc(0.5 * var(--u)) calc(0.55 * var(--u));
+  }
+}
+
+// Os pontos: o transform (vindo da câmera) leva o canto de cima de cada um
+// ao lugar no mapa; o número fica centrado nesse ponto.
+.pin,
+.hotel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+}
+
+.pinNumber {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(1.7 * var(--u));
+  height: calc(1.7 * var(--u));
+  border: calc(0.12 * var(--u)) solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 600 calc(0.75 * var(--u)) / 1 var(--font-mono);
+  translate: -50% -50%;
+  transition:
+    width 0.4s var(--ease),
+    height 0.4s var(--ease),
+    font-size 0.4s var(--ease),
+    background-color 0.4s ease,
+    color 0.4s ease;
+}
+
+// O lugar escolhido: maior, cheio de tinta, com o nome ao lado.
+.pin[data-on] {
+  z-index: 4;
+
+  .pinNumber {
+    width: calc(2.6 * var(--u));
+    height: calc(2.6 * var(--u));
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-size: calc(1.05 * var(--u));
+  }
+}
+
+.pinName {
+  position: absolute;
+  top: 0;
+  left: calc(1.8 * var(--u));
+  font: 400 calc(calc(1.6 * var(--u)) * var(--tv-text)) / 1 var(--font-title);
+  white-space: nowrap;
+  text-shadow:
+    0 0 calc(0.3 * var(--u)) var(--halo),
+    0 0 calc(0.8 * var(--u)) var(--halo);
+  translate: 0 -50%;
+}
+
+// O hotel: o losango de onde saem todos os caminhos, com o nome em cima.
+.hotelMark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(1.3 * var(--u));
+  height: calc(1.3 * var(--u));
+  border: calc(0.12 * var(--u)) solid var(--color-paper);
+  border-radius: calc(0.15 * var(--u));
+  background: var(--color-tide);
+  translate: -50% -50%;
+  rotate: 45deg;
+}
+
+.hotelName {
+  position: absolute;
+  bottom: calc(1.2 * var(--u));
+  left: 0;
+  font: 600 calc(calc(0.8 * var(--u)) * var(--tv-text)) / 1 var(--font-mono);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    0 0 calc(0.3 * var(--u)) var(--halo),
+    0 0 calc(0.8 * var(--u)) var(--halo);
+  translate: -50% 0;
+}
+
+.counter {
+  position: absolute;
+  top: calc(5.6 * var(--u));
+  left: calc(4 * var(--u));
+  z-index: 3;
+  color: var(--color-grey);
+  font: 500 calc(calc(0.8 * var(--u)) * var(--tv-text)) / 1 var(--font-mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+// O cartão do lugar, em papel, por cima do mar à esquerda. Ele tem a altura
+// do conteúdo, até quase o pé do quadro: a linha dos lugares começa mais à
+// direita (a 37u), então o cartão pode descer ao lado dela.
+.card {
+  position: absolute;
+  top: calc(8.4 * var(--u));
+  left: calc(4 * var(--u));
+  max-height: calc(45.4 * var(--u));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: calc(30 * var(--u));
+  padding: calc(1.8 * var(--u));
+  border-radius: calc(1.4 * var(--u));
+  background: color-mix(in srgb, var(--color-paper) 94%, transparent);
+  box-shadow: 0 calc(2 * var(--u)) calc(5 * var(--u)) calc(-2 * var(--u)) rgba(var(--color-shadow-rgb), 0.7);
+  animation: enter 0.6s var(--ease) both;
+}
+
+// O conteúdo do cartão. Nada é cortado: o que não cabe (texto Grande ou
+// Maior) rola por dentro com ▼ ▲ (tv-scroll.ts), com um degradê e uma seta.
+.body {
+  --fade: calc(2.4 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.9 * var(--u));
+  min-height: 0;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+
+  // Nenhum bloco encolhe (o texto cortaria no meio da linha): quem rola é a caixa.
+  > * {
+    flex-shrink: 0;
+  }
+
+  &[data-more-below] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+  }
+
+  &[data-more-above] {
+    mask-image: linear-gradient(to top, #000 calc(100% - var(--fade)), transparent);
+  }
+
+  &[data-more-above][data-more-below] {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--fade),
+      #000 calc(100% - var(--fade)),
+      transparent
+    );
+  }
+}
+
+// A seta "tem mais embaixo", no pé do cartão, só enquanto há texto escondido.
+.more {
+  position: absolute;
+  bottom: calc(0.5 * var(--u));
+  left: 50%;
+  color: var(--color-grey);
+  font: 500 calc(calc(0.8 * var(--u)) * var(--tv-text)) / 1 var(--font-mono);
+  opacity: 0;
+  translate: -50% 0;
+  transition: opacity 0.3s var(--ease);
+  pointer-events: none;
+
+  .body[data-more-below] + & {
+    opacity: 1;
+  }
+}
+
+.photo {
+  aspect-ratio: 16 / 7;
+  border-radius: calc(0.8 * var(--u));
+  background: center / cover no-repeat;
+}
+
+.kicker {
+  color: var(--color-grey);
+  font: 500 calc(calc(0.8 * var(--u)) * var(--tv-text)) / 1.2 var(--font-mono);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.title {
+  font: 400 calc(calc(2.6 * var(--u)) * var(--tv-text)) / 1.05 var(--font-title);
+  text-wrap: balance;
+}
+
+.trip {
+  align-self: flex-start;
+  padding: calc(0.4 * var(--u)) calc(0.9 * var(--u));
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  font: 600 calc(calc(0.75 * var(--u)) * var(--tv-text)) / 1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.text {
+  color: $soft;
+  font: 400 calc(calc(1.1 * var(--u)) * var(--tv-text)) / 1.45 var(--font-body);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.8 * var(--u));
+  margin: 0;
+  padding-top: calc(0.9 * var(--u));
+  border-top: 1px solid var(--color-line);
+
+  dt {
+    color: var(--color-grey);
+    font: 500 calc(calc(0.7 * var(--u)) * var(--tv-text)) / 1.2 var(--font-mono);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: calc(0.3 * var(--u)) 0 0;
+    font: 400 calc(calc(0.95 * var(--u)) * var(--tv-text)) / 1.4 var(--font-body);
+  }
+
+  // Os números da ilha, dois por linha.
+  &.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// A linha dos lugares: a ilha e um número por lugar, ligados por um fio.
+// Termina antes da cápsula Tema/Ajustes, no canto de baixo à direita.
+.rail {
+  position: absolute;
+  right: calc(12 * var(--u));
+  bottom: calc(3.2 * var(--u));
+  left: calc(37 * var(--u));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(1 * var(--u));
+    left: calc(1 * var(--u));
+    border-top: 1px solid var(--color-ink);
+    opacity: 0.4;
+  }
+
+  li {
+    position: relative;
+  }
+}
+
+.stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(2 * var(--u));
+  height: calc(2 * var(--u));
+  padding: 0 calc(0.5 * var(--u));
+  border: calc(0.1 * var(--u)) solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 600 calc(0.75 * var(--u)) / 1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    scale 0.3s var(--ease);
+
+  &[data-on] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    scale: 1.3;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+// O crédito do mapa, legível, no canto de baixo à direita (regra do OSM).
+.credit {
+  position: absolute;
+  right: calc(3 * var(--u));
+  bottom: calc(0.9 * var(--u));
+  z-index: 3;
+  color: var(--color-ink);
+  font: 500 calc(calc(0.7 * var(--u)) * var(--tv-text)) / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+  text-shadow:
+    0 0 calc(0.3 * var(--u)) var(--color-paper),
+    0 0 calc(0.6 * var(--u)) var(--color-paper);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1.2 * var(--u)));
+  }
+}
+
+// Uma troca logo depois da outra: o cartão só aparece (não pisca).
+.still {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .card {
+    animation: none;
+  }
+
+  .over,
+  .pinNumber,
+  .stop {
+    transition-duration: 0s;
+  }
+
+  .body {
+    scroll-behavior: auto;
+  }
+}
+
+.liveTitle {
+  @include visually-hidden;
+}

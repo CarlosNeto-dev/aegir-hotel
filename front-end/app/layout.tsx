@@ -27,6 +27,10 @@ import ActiveSectionProvider from "./_shared/site-header/header-hooks/ActiveSect
 import SiteHeaderLayout from "./_shared/site-header/SiteHeaderLayout/SiteHeaderLayout";
 import "./_styles/main.scss";
 
+/*
+ * As fontes padrão, servidas pelo next/font como variáveis CSS (--font-*-web),
+ * que o _root.scss lê com um nome de reserva.
+ */
 const fontTitle = Playfair_Display({
   subsets: ["latin"],
   style: ["normal", "italic"],
@@ -88,6 +92,7 @@ const fontEasy = Atkinson_Hyperlegible({
   preload: false,
 });
 
+/* Todas as variáveis de fonte no <html>, para os Ajustes trocarem a fonte só pelo CSS. */
 const FONT_VARIABLES = [
   fontTitle,
   fontBody,
@@ -104,21 +109,46 @@ const FONT_VARIABLES = [
 export const metadata: Metadata = {
   title: { default: "Aegir", template: "%s · Aegir" },
   description:
-    "Aegir, hotel no litoral norte da Bahia: um U aberto para o mar, com três suítes, o Restaurante Sal pé na areia, o Spa Água e piscina de borda infinita.",
+    "Aegir, hotel na costa sudoeste de Milos, nas Cíclades: suítes e vilas em terraços sobre uma enseada, Spa Termal encaixado na rocha e o pôr do sol no mar.",
+  // <meta name="google" content="notranslate">: o tradutor do navegador não
+  // oferece traduzir a página (veja o translate="no" no <html>, abaixo).
+  other: { google: "notranslate" },
 };
 
+/*
+ * O site tem os dois temas (o :root troca o color-scheme junto com o tema).
+ * Declarar só "light" dizia ao navegador que não havia tema escuro, e o modo
+ * escuro forçado do celular (Samsung Internet, o "auto dark" do Chrome)
+ * repintava a página e escurecia as fotos por cima do nosso tema.
+ */
 export const viewport: Viewport = {
-  colorScheme: "light",
+  colorScheme: "light dark",
 };
 
-// O tema salvo, e a marca data-js: o JavaScript está rodando. Sem ela (JS
-// desligado ou bloqueado), o mixin no-js mostra as cenas paradas e legíveis.
-const themeScript = `(function(){document.documentElement.setAttribute("data-js","");try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light"){t="light"}document.documentElement.dataset.theme=t}catch(e){}})()`;
+/*
+ * O tema salvo (sem escolha, o do sistema), e a marca data-js: o JavaScript
+ * está rodando. Sem ela (JS desligado ou bloqueado), o mixin no-js mostra as
+ * cenas paradas e legíveis.
+ */
+const themeScript = `(function(){var d=document.documentElement;d.setAttribute("data-js","");var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="dark"&&t!=="light"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}d.dataset.theme=t})()`;
 
+/*
+ * A casca de todas as páginas. Os scripts do <head> marcam o <html> (tema,
+ * Ajustes e TV) antes da primeira pintura; por isso o <html> tem
+ * suppressHydrationWarning, já que os atributos dele não batem com os do
+ * servidor. Os providers e as camadas fixas (painéis, cortina, cursor)
+ * envolvem cada rota.
+ *
+ * translate="no": no celular, o tradutor do navegador reescrevia o texto
+ * antes de o React hidratar. O texto não batia com o do servidor, o React
+ * tentava remover nós que o tradutor já tinha trocado (removeChild) e a
+ * página inteira caía em "Application error".
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="pt-BR"
+      translate="no"
       className={FONT_VARIABLES}
       suppressHydrationWarning
     >
@@ -134,8 +164,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#conteudo" className="skip-link">
           Pular para o conteúdo
         </a>
-        <SettingsProvider>
-          <AuthProvider>
+        <AuthProvider>
+          <SettingsProvider>
             <PanelProvider>
               <SmoothScrollProvider>
                 <ActiveSectionProvider>
@@ -150,8 +180,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 </ActiveSectionProvider>
               </SmoothScrollProvider>
             </PanelProvider>
-          </AuthProvider>
-        </SettingsProvider>
+          </SettingsProvider>
+        </AuthProvider>
       </body>
     </html>
   );

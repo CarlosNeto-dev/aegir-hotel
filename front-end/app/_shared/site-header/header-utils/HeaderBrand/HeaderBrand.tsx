@@ -2,6 +2,10 @@ import { BRAND } from "../header-items";
 import SectionLink from "../SectionLink/SectionLink";
 import styles from "./HeaderBrand.module.scss";
 
+/*
+ * A marca leva à Abertura: na landing, rola até o topo; nas outras páginas,
+ * volta para /#abertura (o SectionLink decide).
+ */
 export default function HeaderBrand() {
   return (
     <div className={styles.root}>

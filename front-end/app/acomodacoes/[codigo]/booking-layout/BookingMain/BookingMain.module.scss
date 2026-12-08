@@ -1,0 +1,58 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// No tema claro, o vidro de 30% (header, Ajustes) e o de 82% (gavetas,
+// cápsula, setas, aba) deixavam a foto escura passar e ficavam cinza. Sobre
+// a foto, aqui, o vidro claro é firme.
+:global(:root[data-theme="light"]):has(.root) {
+  --color-glass: rgba(251, 249, 245, 0.9);
+}
+
+// Uma tela só: o palco ocupa tudo e nada rola.
+.root {
+  --glass-fill: 82%;
+  position: relative;
+
+  :global(:root[data-theme="light"]) & {
+    --glass-fill: 94%;
+  }
+
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+
+  // Antes do catálogo, a página é só o status ou o erro, no lugar do título.
+  &:not([data-ready]) {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    padding-inline: var(--gutter);
+    @include fluid(padding-top, 12rem, 16rem, 24rem);
+  }
+
+  .status {
+    @include copy;
+
+    &[data-empty] {
+      @include visually-hidden;
+    }
+  }
+
+  .error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.6rem;
+
+    p {
+      @include copy;
+      color: var(--color-ink);
+    }
+  }
+
+  .retry {
+    @include pill-button(outline);
+    width: auto;
+  }
+}

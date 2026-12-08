@@ -1,0 +1,41 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+/*
+ * A largura útil é a da seção Suítes da landing. A página é uma tela só: o
+ * destaque toma a altura que sobra e o trilho fica embaixo, acima da cápsula
+ * de Ajustes. No celular a altura é mínima, não fixa: num celular baixo
+ * demais a foto para em 18rem e a página rola.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  width: min(100% - 2 * var(--gutter), 129rem + #{fluid-extra(46rem)});
+  min-height: 100svh;
+  margin-inline: auto;
+  @include fluid(gap, 1.6rem, 2.4rem, 3.4rem);
+  @include fluid(padding-top, 8.8rem, 10.4rem, 12.8rem);
+  padding-bottom: calc(#{$settings-room} + env(safe-area-inset-bottom));
+
+  // Numa tela muito alta para a largura útil (4K a 100%), a página não
+  // passa da proporção do protótipo e fica no meio: sem isso a foto
+  // virava um retrato. Em 1440 e 2560 vale a altura da tela.
+  @include from-desktop {
+    --page-height: min(100svh, (100vw - 2 * var(--gutter)) * 0.62 + 20rem, (129rem + #{fluid-extra(46rem)}) * 0.62 + 20rem);
+    height: var(--page-height);
+    min-height: 62rem;
+    margin-top: max(0px, (100svh - var(--page-height)) / 2);
+    padding-bottom: calc(7.6rem - #{fluid-extra(3.6rem)});
+  }
+}
+
+// O título da página continua para leitores de tela e para a aba; na tela,
+// o nome da suíte faz esse papel.
+.title {
+  @include visually-hidden;
+}
+
+.status {
+  flex: 1;
+}

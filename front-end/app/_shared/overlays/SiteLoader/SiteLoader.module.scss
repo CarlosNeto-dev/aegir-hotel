@@ -1,11 +1,13 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+/* O número e a legenda sobre uma foto: claros e com sombra, em qualquer tema. */
 $ink-on-photo: #fbf9f5;
 $shadow-on-photo:
   0 0.2rem 2.4rem rgba(0, 0, 0, 0.55),
   0 0 0.3rem rgba(0, 0, 0, 0.45);
 
+/* A saída da rede de segurança sem JavaScript, no fim do arquivo. */
 @keyframes bail {
   to {
     opacity: 0;
@@ -42,7 +44,13 @@ $shadow-on-photo:
     }
   }
 
+  // A foto cobre a caixa dela (a fatia, a camada do hotel ou a foto que voa),
+  // como o `fill` do next/image fazia.
   .photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
   }
 
@@ -109,11 +117,6 @@ $shadow-on-photo:
 
 :global(:root[data-site-loader="done"]) .root {
   display: none;
-}
-
-:global(:root[data-reduce-motion]) .root .slice,
-:global(:root[data-reduce-motion]) .root .slice:nth-child(even) {
-  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,10 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import {
+  applyTheme,
+  currentTheme,
+  isThemeBusy,
+  onThemeBusy,
+  onThemeChange,
+  savedTheme,
+  switchTheme,
+  systemTheme,
+  type Theme,
+} from "@/app/_shared/lib/theme/theme-switch";
 import styles from "./ThemeToggle.module.scss";
 
-type Theme = "light" | "dark";
-
+/*
+ * Os dois ícones ficam sempre no botão, um sobre o outro: o CSS gira e
+ * mostra o do tema da vez, sem trocar o desenho.
+ */
 function IconMoon() {
   return (
     <svg
@@ -20,6 +33,7 @@ function IconMoon() {
   );
 }
 
+/* O sol, que aparece no tema escuro (veja IconMoon). */
 function IconSun() {
   return (
     <svg
@@ -36,25 +50,43 @@ function IconSun() {
   );
 }
 
+/*
+ * O botão do tema na cápsula. Começa em "light" e lê o tema de verdade
+ * depois de montar. Enquanto uma troca está no ar, ele fica aria-disabled.
+ */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("light");
+  const [busy, setBusy] = useState(false);
+  const label = theme === "dark" ? "Tema claro" : "Tema escuro";
 
   useEffect(() => {
-    setTheme(
-      document.documentElement.dataset.theme === "dark" ? "dark" : "light",
-    );
+    setTheme(currentTheme());
+    setBusy(isThemeBusy());
+    const stopBusy = onThemeBusy(setBusy);
+    // A conta também troca o tema (no login): o ícone acompanha.
+    const stopTheme = onThemeChange((next) => setTheme(next));
+
+    // Sem escolha salva, o tema segue o do sistema, também quando ele muda.
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => {
+      if (savedTheme()) return;
+      const next = systemTheme();
+      applyTheme(next, false);
+      setTheme(next);
+    };
+    system.addEventListener("change", follow);
+    return () => {
+      stopBusy();
+      stopTheme();
+      system.removeEventListener("change", follow);
+    };
   }, []);
 
-  function toggleTheme() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("theme", next);
-    } catch {}
-    setTheme(next);
+  function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
+    const next = theme === "dark" ? "light" : "dark";
+    // Outra troca ainda no ar: o clique é ignorado.
+    if (switchTheme(next, event.currentTarget)) setTheme(next);
   }
-
-  const label = theme === "dark" ? "Tema claro" : "Tema escuro";
 
   return (
     <div className={styles.root}>
@@ -62,6 +94,8 @@ export default function ThemeToggle() {
         type="button"
         className={styles.button}
         aria-label={label}
+        aria-disabled={busy || undefined}
+        data-theme-control=""
         onClick={toggleTheme}
       >
         <span className={styles.icon}>

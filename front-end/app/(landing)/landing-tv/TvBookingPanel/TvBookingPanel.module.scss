@@ -1,0 +1,234 @@
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+// O texto secundário: a tinta com 78%, legível sobre o vidro (como na cápsula).
+$muted: color-mix(in srgb, var(--color-ink) 78%, transparent);
+
+// O painel é o vidro da cápsula, em coluna. O padding é o que a pílula de
+// reserva desconta da largura (HoldButton, --tv-panel menos 2 × 2.4rem).
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  width: 100%;
+  max-height: 100%;
+  padding: 2.8rem 2.4rem 2.4rem;
+  border: 1px solid var(--color-glass-edge);
+  border-radius: 3.2rem;
+  background: color-mix(in srgb, var(--color-white) var(--glass-fill, 82%), transparent);
+  color: var(--color-ink);
+  box-shadow: 0 2.4rem 6rem -2.4rem var(--color-shadow);
+  @include backdrop(blur($blur) saturate(1.2));
+}
+
+.title {
+  margin: 0 0 0.4rem 1.6rem;
+  font: 400 3.4rem/1 var(--font-title);
+}
+
+// Com o texto Normal tudo cabe; com Grande ou Maior e o calendário aberto,
+// as linhas rolam dentro do painel (o foco vem para a vista, revealFocus).
+// O padding e a margem negativa dão espaço ao anel de foco e à caixa das
+// datas, que sairiam cortados pela rolagem.
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 0;
+  margin: -0.8rem -1.6rem;
+  padding: 0.8rem 1.6rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+// O campo Datas numa caixa, com a sanfona do calendário embaixo. Fechada,
+// a caixa não aparece (as linhas ficam como as outras); aberta, ganha o fundo.
+// O padding e a margem negativa se anulam, então nada anda ao abrir.
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 -0.8rem;
+  padding: 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 2.6rem;
+
+  @include motion-ok {
+    transition:
+      background 0.3s linear,
+      border-color 0.3s linear;
+  }
+
+  &[data-open] {
+    border-color: var(--color-line);
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  }
+}
+
+// A sanfona: a segunda linha da grade vai de 0fr a 1fr (o padrão das gavetas).
+.accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+
+  @include motion-ok {
+    transition:
+      grid-template-rows calc(0.45s * var(--pace, 1)) var(--ease),
+      opacity calc(0.3s * var(--pace, 1)) linear;
+  }
+
+  .dates[data-open] > & {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+.fold {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.label {
+  display: block;
+  color: $muted;
+  font: 500 1.3rem/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+// Uma linha: o rótulo em cima, o valor embaixo e o › à direita. Com o foco
+// do controle ela acende (fundo e anel), para ser vista a 3 m.
+.row,
+.guests {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 1.6rem;
+  row-gap: 0.8rem;
+  min-height: 9.6rem;
+  padding: 1.6rem;
+  border-radius: 2rem;
+}
+
+.row {
+  grid-template-rows: auto auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s linear;
+
+  .label {
+    grid-column: 1;
+  }
+
+  &[aria-expanded="true"],
+  &:focus-visible {
+    background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    }
+  }
+}
+
+.name,
+.value {
+  grid-column: 1;
+}
+
+// Com o calendário aberto, toda linha vira uma só: o rótulo à esquerda e o
+// valor à direita, para o painel caber entre o header e a dica das teclas.
+.root[data-compact] {
+  .row,
+  .guests {
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto;
+    min-height: 5.6rem;
+    padding-block: 0.8rem;
+  }
+
+  .name,
+  .value {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .name {
+    font-size: 2.4rem;
+  }
+
+  .value {
+    font-size: 2.2rem;
+  }
+
+  .chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .row[aria-expanded="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
+  }
+
+  .guests {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.name {
+  font: 400 2.8rem/1.15 var(--font-title);
+}
+
+.value {
+  font: 500 2.6rem/1.2 var(--font-body);
+
+  &[data-empty] {
+    color: $muted;
+    font-weight: 400;
+  }
+}
+
+.chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: $muted;
+  font: 300 3.2rem/1 var(--font-body);
+}
+
+// Os hóspedes: o rótulo à esquerda e o − n + à direita, maiores (zoom, para
+// os botões e o número crescerem juntos).
+.guests > :last-child {
+  zoom: 1.5;
+}
+
+// A lista de suítes abre ao lado do painel, no alto, maior.
+.popover {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: calc(100% + 2.4rem);
+  zoom: 1.4;
+}
+
+.book {
+  margin-top: auto;
+  padding-top: 0.8rem;
+}
+
+.hint {
+  margin: 0;
+  padding: 1.6rem;
+  color: $muted;
+  font: 400 2rem/1.4 var(--font-body);
+}

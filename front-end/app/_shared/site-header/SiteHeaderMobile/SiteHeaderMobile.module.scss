@@ -2,11 +2,15 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
+/* Celular estreito: daqui para baixo, o botão Menu fica mais compacto. */
 $narrow: 419px;
 
-/* O componente lê o $tablet daqui (styles.tablet) para fechar o menu ao virar tablet, sem repetir o 768 no JavaScript. */
+/*
+ * O componente lê o corte daqui (styles.headerDesktop) para fechar o menu
+ * quando a pílula de computador aparece, sem repetir o 880 no JavaScript.
+ */
 :export {
-  tablet: $tablet;
+  headerDesktop: $header-desktop;
 }
 
 .root {
@@ -16,19 +20,25 @@ $narrow: 419px;
   height: 4.6rem;
   padding: 0 0.4rem 0 clamp(1.2rem, 4.6vw, 1.8rem);
 
-  @include from-tablet {
+  @media (min-width: $header-desktop) {
     display: none;
   }
 
-  /* Com texto Grande ou Maior, o header de computador não cabe em tablet estreito: fica o do celular. */
-  @media (min-width: $tablet) and (max-width: 1023px) {
+  /*
+   * Com texto Grande ou Maior, o header de computador não cabe até 1023px:
+   * fica o do celular.
+   */
+  @media (min-width: $header-desktop) and (max-width: 1023px) {
     :global(:root[data-text-size="large"]) &,
     :global(:root[data-text-size="larger"]) & {
       display: flex;
     }
   }
 
-  /* Na TV fica só o header da TV, em qualquer largura. Vem depois da regra do texto Grande para vencer o empate de especificidade. */
+  /*
+   * Na TV fica só o header da TV, em qualquer largura. Vem depois da regra do
+   * texto Grande para vencer o empate de especificidade.
+   */
   @include on-tv {
     display: none;
   }
@@ -43,8 +53,7 @@ $narrow: 419px;
   }
 
   @media (max-width: $narrow) {
-    .button,
-    .actions > * {
+    .button {
       gap: 0.6rem;
       padding-inline: 1rem;
     }
@@ -90,7 +99,7 @@ $narrow: 419px;
           font: 400 1.1rem/1 var(--font-mono);
           letter-spacing: 0.14em;
           text-transform: uppercase;
-          color: var(--color-wood-text);
+          color: var(--color-grey);
         }
 
         .title {
@@ -255,11 +264,5 @@ $narrow: 419px;
         }
       }
     }
-  }
-
-  .actions {
-    display: flex;
-    gap: 0.2rem;
-    min-width: 0;
   }
 }

@@ -15,15 +15,32 @@ import { isTyping } from "../lib/keyboard";
  * cai suave até zero. As repetições da tecla são ignoradas, então não há
  * pausa. Um toque rápido (como no controle) vira um passo macio.
  */
-const MAX_SPEED = 1300; // pixels por segundo com a tecla segurada
-const SPEED_UP = 7; // quão rápido chega na velocidade máxima
-const SLOW_DOWN = 8; // quão rápido para ao soltar
-// O empurrão de cada nova apertada: mesmo um toque rapidíssimo (como o do
-// controle remoto) desliza uns 90px, macio, em vez de quase nada.
+
+/* Pixels por segundo com a tecla segurada. */
+const MAX_SPEED = 1300;
+
+/* Quão rápido a página chega na velocidade máxima, e quão rápido para ao soltar. */
+const SPEED_UP = 7;
+const SLOW_DOWN = 8;
+
+/*
+ * O empurrão de cada nova apertada: mesmo um toque rapidíssimo (como o do
+ * controle remoto) desliza uns 90px, macio, em vez de quase nada.
+ */
 const TAP_SPEED = 720;
+
+/* A direção de cada seta: para baixo é +1, para cima é -1. */
 const KEYS: Record<string, 1 | -1> = { ArrowDown: 1, ArrowUp: -1 };
 
-export function startKeyboardScroll(getLenis: () => Lenis | null, blocked: () => boolean) {
+/*
+ * Liga a rolagem pelas setas e devolve a função que desliga. getLenis e
+ * blocked são chamados na hora de usar, então valem sempre o estado atual:
+ * com a Lenis, a página rola por ela; sem, pelo window.
+ */
+export function startKeyboardScroll(
+  getLenis: () => Lenis | null,
+  blocked: () => boolean,
+): () => void {
   let direction = 0; // -1, 0 ou 1: qual seta está apertada agora
   let speed = 0;
   let position = 0;

@@ -3,44 +3,17 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { usePanels, type Layer } from "../PanelProvider/PanelProvider";
 import { IconClose } from "../../site-header/header-utils/HeaderIcons/HeaderIcons";
-import { isBackKey, isTyping } from "@/app/_shared/lib/keyboard";
+import { useModalFocus } from "@/app/_shared/lib/dialog/useModalFocus";
+import { isTyping } from "@/app/_shared/lib/keyboard";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import styles from "./SidePanel.module.scss";
 
+/*
+ * Na TV, quantos ▶ fecham o painel e o tempo máximo entre um e outro para
+ * contarem como seguidos.
+ */
 const ARROW_LIMIT = 3;
 const ARROW_WINDOW_MS = 900;
-const FOCUSABLE =
-  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/*
- * Deixa inerte (sem foco, clique nem leitura) tudo o que está fora do
- * painel aberto: sobe do painel até o <body> e marca os irmãos de cada
- * nível. Assim o leitor de tela também fica preso no dialog, e não só o Tab.
- * Devolve a função que desfaz, tirando a marca só de quem ela pôs.
- */
-function makeOutsideInert(element: HTMLElement): () => void {
-  const changed: HTMLElement[] = [];
-  let node: HTMLElement = element;
-
-  while (node !== document.body && node.parentElement) {
-    const parent: HTMLElement = node.parentElement;
-
-    for (const sibling of Array.from(parent.children)) {
-      if (sibling === node || !(sibling instanceof HTMLElement)) continue;
-      if (sibling.inert) continue;
-      sibling.inert = true;
-      changed.push(sibling);
-    }
-
-    node = parent;
-  }
-
-  return () => {
-    changed.forEach((sibling) => {
-      sibling.inert = false;
-    });
-  };
-}
 
 type SidePanelProps = {
   layer: Layer;
@@ -51,6 +24,12 @@ type SidePanelProps = {
   children: ReactNode;
 };
 
+/*
+ * O painel que entra pela direita, o mesmo para o menu, os Ajustes e a
+ * conta. Ele abre quando o PanelProvider aponta para a sua camada (layer).
+ * Aberto, é um diálogo modal: o foco fica preso nele e começa no "Fechar"
+ * (useModalFocus).
+ */
 export default function SidePanel({
   layer,
   id,
@@ -61,42 +40,19 @@ export default function SidePanel({
 }: SidePanelProps) {
   const titleId = useId();
   const { layer: openLayer, close } = usePanels();
-  const isOpen = openLayer === layer;
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const arrows = useRef({ count: 0, last: 0 });
   const onTv = useTvMode();
+  const isOpen = openLayer === layer;
 
+  useModalFocus({ open: isOpen, root: rootRef, panel: panelRef, initial: closeRef, onClose: close });
+
+  /* Na TV, três ▶ seguidos fecham o painel (ele entra pela direita). */
   useEffect(() => {
-    if (!isOpen || !rootRef.current) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const restoreOutside = makeOutsideInert(rootRef.current);
-    closeRef.current?.focus();
-
-    return () => {
-      restoreOutside();
-      requestAnimationFrame(() => previous?.focus());
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !onTv) return;
     arrows.current = { count: 0, last: 0 };
-
-    const trapFocus = (event: KeyboardEvent) => {
-      const items = panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-      if (!items?.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
 
     const countArrows = (event: KeyboardEvent) => {
       if (event.key !== "ArrowRight" || isTyping(event.target)) {
@@ -109,18 +65,8 @@ export default function SidePanel({
       if (arrows.current.count >= ARROW_LIMIT) close();
     };
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (isBackKey(event)) {
-        event.preventDefault();
-        close();
-        return;
-      }
-      if (event.key === "Tab") trapFocus(event);
-      if (onTv) countArrows(event);
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", countArrows);
+    return () => document.removeEventListener("keydown", countArrows);
   }, [isOpen, close, onTv]);
 
   return (

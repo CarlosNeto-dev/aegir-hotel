@@ -50,8 +50,15 @@ function setHash(hash: string, notify: boolean): void {
 
 afterEach(() => {
   cleanup();
+  document.documentElement.removeAttribute("data-tv-off");
   window.history.replaceState(null, "", "/");
 });
+
+/* A chave "Modo TV" dos Ajustes, carregada do mesmo módulo novo que o hook usa. */
+async function loadSwitch(): Promise<(on: boolean) => void> {
+  const module = await import("./tv-preview");
+  return module.setTvMode;
+}
 
 describe("useTvMode", () => {
   it("fica desligado num computador sem #tv", async () => {
@@ -113,6 +120,33 @@ describe("useTvMode", () => {
     const useTvMode = await loadHook();
 
     expect(renderHook(() => useTvMode()).result.current).toBe(true);
+  });
+
+  it("numa TV de verdade, a chave Modo TV desliga e liga de novo", async () => {
+    fakeDevice(LG_TV_UA);
+    const useTvMode = await loadHook();
+    const setTvMode = await loadSwitch();
+    const { result } = renderHook(() => useTvMode());
+
+    act(() => setTvMode(false));
+    expect(result.current).toBe(false);
+
+    act(() => setTvMode(true));
+    expect(result.current).toBe(true);
+  });
+
+  it("num computador, a chave Modo TV liga pelo #tv", async () => {
+    fakeDevice(DESKTOP_UA);
+    const useTvMode = await loadHook();
+    const setTvMode = await loadSwitch();
+    const { result } = renderHook(() => useTvMode());
+
+    act(() => setTvMode(true));
+    expect(window.location.hash).toBe("#tv");
+    expect(result.current).toBe(true);
+
+    act(() => setTvMode(false));
+    expect(result.current).toBe(false);
   });
 
   it("desliga, ao desmontar, o mesmo ouvinte de hashchange que ligou", async () => {

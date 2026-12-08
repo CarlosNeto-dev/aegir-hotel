@@ -1,0 +1,319 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-line);
+}
+
+.title {
+  margin: 0;
+  font: inherit;
+}
+
+// No celular e no tablet quem fala é o botão; o rótulo só aparece no computador.
+.label {
+  display: none;
+}
+
+.toggle {
+  @include row-center;
+  width: 100%;
+  gap: 1.4rem;
+  padding: 1.6rem 0;
+  border: 0;
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+  font: 400 1.6rem/1.2 var(--font-body);
+  text-align: start;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include wide-or-tv {
+    gap: 2rem;
+    padding: 2.4rem 0;
+    font-size: 2.4rem;
+  }
+}
+
+// As fotos empilhadas, cada uma por cima da anterior.
+.stack {
+  display: flex;
+  flex: none;
+
+  img {
+    width: 3.6rem;
+    height: 3.6rem;
+    border: 2px solid var(--color-paper);
+    border-radius: 50%;
+    object-fit: cover;
+    filter: grayscale(1);
+
+    & + img {
+      margin-left: -1.2rem;
+    }
+  }
+
+  @include wide-or-tv {
+    img {
+      width: 5.6rem;
+      height: 5.6rem;
+    }
+  }
+}
+
+.count {
+  flex: 1;
+}
+
+.chevron {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -0.3rem;
+  transition: rotate 0.3s ease;
+
+  .root[data-open] .toggle &,
+  .rest[data-more-open] & {
+    rotate: 225deg;
+    translate: 0 0.2rem;
+  }
+}
+
+/*
+ * A dobra abre de 0 à altura da lista (0fr → 1fr). Fechada, a lista fica
+ * `visibility: hidden`: some do leitor de tela e do Tab, e a transição
+ * espera a altura fechar antes de esconder.
+ */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.4s ease,
+    visibility 0s linear 0.4s;
+
+  .root[data-open] & {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.4s ease,
+      visibility 0s;
+  }
+
+  @include less-motion {
+    transition: none;
+
+    .root[data-open] & {
+      transition: none;
+    }
+  }
+}
+
+/*
+ * A lista também some por opacidade, mais rápido que a altura: no fim da
+ * curva `ease` a dobra ainda tem 1-2px, e eles mostravam a borda de cima da
+ * primeira reserva como uma linha solta por um instante depois de fechar.
+ */
+.list {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  .root[data-open] & {
+    opacity: 1;
+    transition: opacity 0.3s ease 0.1s;
+  }
+
+  @include less-motion {
+    transition: none;
+
+    .root[data-open] & {
+      transition: none;
+    }
+  }
+}
+
+.items,
+.restList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * As canceladas além das 3 recentes: a mesma dobra 0fr → 1fr da lista, com
+ * `visibility` para sair do leitor de tela e do Tab enquanto fechada, e a
+ * opacidade mais rápida que a altura (o mesmo motivo de `.list`).
+ */
+.restFold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.4s ease,
+    visibility 0s linear 0.4s;
+
+  .rest[data-more-open] & {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.4s ease,
+      visibility 0s;
+  }
+
+  @include less-motion {
+    transition: none;
+
+    .rest[data-more-open] & {
+      transition: none;
+    }
+  }
+}
+
+.restList {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  .rest[data-more-open] & {
+    opacity: 1;
+    transition: opacity 0.3s ease 0.1s;
+  }
+
+  @include less-motion {
+    transition: none;
+
+    .rest[data-more-open] & {
+      transition: none;
+    }
+  }
+}
+
+// "Ver as outras N": discreto como a própria lista, com a seta da dobra.
+.more {
+  @include row-center;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.4rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-align: start;
+  @include fluid(font-size, 1.2rem, 1.3rem, 1.9rem);
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  .chevron {
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+
+  @include wide-or-tv {
+    gap: 1.4rem;
+    padding: 2rem 0;
+
+    .chevron {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "thumb name"
+    "thumb detail";
+  align-items: center;
+  column-gap: 1.4rem;
+  row-gap: 0.2rem;
+  padding: 1.2rem 0;
+  border-top: 1px solid var(--color-line);
+
+  @include wide-or-tv {
+    column-gap: 2rem;
+    padding: 1.8rem 0;
+  }
+}
+
+.thumb {
+  grid-area: thumb;
+  width: 4.8rem;
+  height: 4.8rem;
+  border-radius: 0.8rem;
+  object-fit: cover;
+  filter: grayscale(1);
+  opacity: 0.75;
+
+  @include wide-or-tv {
+    width: 7.2rem;
+    height: 7.2rem;
+  }
+}
+
+.name {
+  grid-area: name;
+  color: var(--color-grey);
+  font-family: var(--font-title);
+  line-height: 1.1;
+  @include fluid(font-size, 1.8rem, 2rem, 3.2rem);
+}
+
+.detail {
+  grid-area: detail;
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  @include fluid(font-size, 1.1rem, 1.2rem, 1.9rem);
+}
+
+// No computador a lista fica sempre aberta, só com o rótulo "Canceladas".
+@include from-desktop {
+  .root {
+    border-top: 0;
+  }
+
+  .label {
+    @include kicker;
+    display: flex;
+    padding-bottom: 1.2rem;
+  }
+
+  .toggle {
+    display: none;
+  }
+
+  .fold {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: none;
+  }
+
+  .list {
+    opacity: 1;
+    transition: none;
+  }
+}

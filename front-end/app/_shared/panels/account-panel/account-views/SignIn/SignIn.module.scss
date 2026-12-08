@@ -33,9 +33,9 @@
     }
   }
 
-  .submit {
-    @include pill-button;
-    margin-top: 0.8rem;
+  // A frase do formulário (credenciais, rede, servidor): vermelha, com o "!".
+  .error {
+    @include form-error;
   }
 
   .secondary {
@@ -72,39 +72,5 @@
     display: flex;
     justify-content: flex-end;
     margin-top: -0.8rem;
-  }
-
-  .details {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin-top: 0.4rem;
-    font: 400 1.3rem/1.4 var(--font-body);
-
-    li {
-      display: flex;
-      gap: 0.8rem;
-
-      &::before {
-        content: "";
-        flex: none;
-        width: 0.5rem;
-        height: 0.5rem;
-        margin-top: 0.65rem;
-        border-radius: 50%;
-        background: currentColor;
-      }
-    }
-
-    @include wide-or-tv {
-      gap: 1rem;
-      font-size: 2.2rem;
-
-      li::before {
-        width: 0.8rem;
-        height: 0.8rem;
-        margin-top: 1.1rem;
-      }
-    }
   }
 }

@@ -1,0 +1,202 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  // Na TV a pílula fica no centro de quem a usa (#216).
+  @include on-tv {
+    align-items: center;
+  }
+}
+
+// A pílula na cor de erro: o contorno e o texto em vermelho no repouso; a
+// camada que cresce é o vermelho cheio, com o texto claro por cima. --p é o
+// progresso (0 a 1), escrito pelo DangerHoldButton a cada quadro. A largura
+// segue o container de quem usa (o cartão da conta, o bilhete): no celular
+// de 360px ela cabe. Quem usa pode trocar as medidas (--hold-w, --hold-h,
+// --hold-c e, na TV, --hold-tv-*) e o tom do repouso (--hold-tone), sem
+// tocar no resto: as letras, o ícone e o anel seguem a altura e o círculo.
+.pill {
+  --p: 0;
+  --w: var(--hold-w, min(32rem, 100cqi - 5.6rem));
+  --h: var(--hold-h, 6.4rem);
+  --c: var(--hold-c, 5rem);
+  --pad: calc(var(--h) * 0.11);
+  --tone: var(--hold-tone, var(--color-error));
+  position: relative;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: $pill;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+  color: var(--tone);
+  cursor: pointer;
+  text-align: left;
+  user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+
+  // Na TV, a pílula grande do cartão sozinho (10rem e 8rem dão os mesmos
+  // 3.6rem e 1.8rem de antes); a frase não encolhe pela largura.
+  @include on-tv {
+    --w: var(--hold-tv-w, 60rem);
+    --h: var(--hold-tv-h, 10rem);
+    --c: var(--hold-tv-c, 8rem);
+
+    .text {
+      gap: calc(var(--h) * 0.1);
+      padding-left: calc(var(--h) * 0.4);
+
+      small {
+        font-size: calc(var(--h) * 0.18);
+      }
+
+      strong {
+        font-size: calc(var(--h) * 0.36);
+      }
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  // Cheia (enviando, aceita, recusada), a camada cobre a pílula até a borda.
+  &[data-state="sending"],
+  &[data-state="done"],
+  &[data-state="failed"] {
+    --pad: 0rem;
+
+    .dot {
+      width: var(--h);
+    }
+  }
+
+  &[data-state="sending"] .dot {
+    @include motion-ok {
+      animation: pulse 1s ease-in-out infinite;
+    }
+  }
+
+  &[data-nudge] .dot {
+    @include motion-ok {
+      animation: nudge 0.45s var(--ease);
+    }
+  }
+}
+
+// O mesmo texto nas duas camadas, no mesmo lugar: o vermelho só "pinta" por cima.
+.text {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  align-content: center;
+  gap: calc(var(--h) * 0.094);
+  width: var(--w);
+  padding-left: calc(var(--h) * 0.44);
+  white-space: nowrap;
+
+  small {
+    font: 500 calc(var(--h) * 0.172) / 1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  // A frase cabe entre o recuo e o círculo: na pílula estreita do celular
+  // (≈ 26rem) ela encolhe; a partir de ≈ 31rem fica nos 2.3rem (com a
+  // altura de sempre, 6.4rem). A conta cabe a frase mais longa, "Segure
+  // para cancelar".
+  strong {
+    font: 400 min(var(--h) * 0.36, (var(--w) - 8.6rem) / 9.6) / 1 var(--font-title);
+  }
+}
+
+// A camada que nasce do círculo e cresce para a esquerda.
+.fill {
+  position: absolute;
+  top: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  width: calc(var(--c) + (var(--w) - var(--c) - 2 * var(--pad)) * var(--p));
+  overflow: hidden;
+  border-radius: $pill;
+  background: var(--color-error-fill);
+  color: var(--color-on-fill);
+
+  @include motion-ok {
+    transition:
+      top 0.25s var(--ease),
+      right 0.25s var(--ease),
+      bottom 0.25s var(--ease);
+  }
+
+  .text {
+    top: calc(-1 * var(--pad));
+    right: calc(-1 * var(--pad));
+    bottom: calc(-1 * var(--pad));
+    left: auto;
+    transition: inherit;
+  }
+}
+
+.dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--c);
+  height: 100%;
+  font: 500 calc(var(--h) * 0.344) / 1 var(--font-body);
+
+  @include motion-ok {
+    transition: width 0.25s var(--ease);
+  }
+}
+
+// O anel do progresso em volta do círculo, só enquanto segura.
+.ring {
+  position: absolute;
+  inset: calc(var(--c) * 0.08);
+  border-radius: 50%;
+  background: conic-gradient(currentcolor calc(var(--p) * 360deg), transparent 0);
+  mask: radial-gradient(circle, transparent calc(var(--c) * 0.37), #000 calc(var(--c) * 0.37 + 0.05rem));
+  opacity: 0.85;
+}
+
+// O gesto explicado e o passo de agora: só para o leitor de tela.
+.hint,
+.spoken {
+  @include visually-hidden;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes nudge {
+  25% {
+    translate: -0.6rem 0;
+  }
+
+  60% {
+    translate: 0.4rem 0;
+  }
+}

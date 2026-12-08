@@ -1,0 +1,116 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+// A placa do QR code é clara nos dois temas: o leitor precisa do contraste original.
+$plate: #fbf9f5;
+
+/*
+ * O QR à esquerda e o texto à direita; quando o bilhete é estreito (celular,
+ * a coluna "A pagar"), o texto desce para baixo do QR. A largura que manda é
+ * a do próprio bloco, não a da tela (o flex-wrap decide, sem consulta). A
+ * largura é a do pai: no verso do postal da TV, um flex centralizado, a
+ * largura "do conteúdo" espremia o texto numa palavra por linha.
+ */
+.root {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.6rem 2.4rem;
+  padding-top: 1.6rem;
+
+  @include wide-or-tv {
+    gap: 2.4rem 3.6rem;
+    padding-top: 2.4rem;
+  }
+}
+
+.plate {
+  display: block;
+  flex: none;
+  width: 15.6rem;
+  padding: 1.2rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1.2rem;
+  background: $plate;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  @include wide-or-tv {
+    width: 26rem;
+    padding: 2rem;
+    border-radius: 2rem;
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-grey);
+  font-family: var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  @include fluid(font-size, 1rem, 1.1rem, 1.8rem);
+}
+
+.total {
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  line-height: 1.1;
+  @include fluid(font-size, 2.4rem, 2.8rem, 4.4rem);
+}
+
+.howTo {
+  @include copy;
+  color: var(--color-ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2rem 2rem;
+  margin-top: 0.8rem;
+}
+
+// O pill-button ocupa a largura toda (serve aos painéis); aqui fica do tamanho do texto.
+.paid {
+  @include pill-button;
+  width: auto;
+
+  &[aria-disabled="true"] {
+    cursor: progress;
+  }
+}
+
+.link {
+  @include text-button;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include wide-or-tv {
+    font-size: 2rem;
+  }
+}
+
+.note {
+  color: var(--color-ink);
+  font: 500 1.4rem/1.4 var(--font-body);
+
+  @include wide-or-tv {
+    font-size: 2.2rem;
+  }
+}

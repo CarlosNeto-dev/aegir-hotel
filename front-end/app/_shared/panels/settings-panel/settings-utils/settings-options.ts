@@ -1,10 +1,18 @@
+import type { PhotoQualityId } from "@/app/_shared/lib/photo-quality";
+
+/*
+ * As opções de cada ajuste, na ordem em que o painel as mostra. Os tipos dos
+ * ids saem das próprias listas, mais abaixo.
+ */
+
+/*
+ * As cores do cursor, do toque e da moldura de foco. Cada id aponta para uma
+ * variável do CSS, --color-<id> (applySettings).
+ */
 export const COLOR_OPTIONS = [
   { id: "ink", label: "Tinta" },
-  { id: "wood", label: "Madeira" },
   { id: "moss", label: "Musgo" },
   { id: "sea", label: "Mar" },
-  { id: "sand", label: "Areia" },
-  { id: "clay", label: "Terracota" },
 ] as const;
 
 export const CURSOR_OPTIONS = [
@@ -26,6 +34,7 @@ export const TOUCH_OPTIONS = [
   { id: "spark", label: "Brilho" },
 ] as const;
 
+/* A moldura que anda entre os botões com as setas do controle remoto. */
 export const FOCUS_OPTIONS = [
   { id: "frame", label: "Moldura" },
   { id: "thick", label: "Moldura grossa" },
@@ -40,11 +49,6 @@ export const TEXT_SIZE_OPTIONS = [
 ] as const;
 
 export const ACCESSIBILITY_SWITCHES = [
-  {
-    id: "reduceMotion",
-    label: "Reduzir movimento",
-    summary: "Corta as animações e as transições da página.",
-  },
   {
     id: "highContrast",
     label: "Alto contraste",
@@ -61,17 +65,17 @@ export const PRESET_OPTIONS = [
   {
     id: "light",
     label: "Leve",
-    summary: "Para aparelhos mais simples: sem efeitos e com a página mais rápida.",
+    summary: "Para aparelhos mais simples: sem efeitos, fotos mais leves e a página mais rápida.",
   },
   {
     id: "medium",
     label: "Médio",
-    summary: "Barra de progresso e rolagem suave, sem o efeito das letras.",
+    summary: "Rolagem suave, sem o efeito das letras.",
   },
   {
     id: "heavy",
     label: "Pesado",
-    summary: "Barra de progresso, rolagem suave e o efeito das letras.",
+    summary: "Rolagem suave, o efeito das letras e as fotos na qualidade máxima.",
   },
 ] as const;
 
@@ -113,9 +117,11 @@ export const FONT_OPTIONS = [
   },
 ] as const;
 
+/* "fragments" é a hélice (DNA): o id antigo fica, para quem já tinha escolhido. */
 export const FOOTER_OPTIONS = [
   { id: "simple", label: "Simples" },
-  { id: "fragments", label: "Fragmentos" },
+  { id: "fragments", label: "Hélice" },
+  { id: "shell", label: "Concha" },
 ] as const;
 
 /* O formato das fotos do site inteiro (PhotoFragment), escolhido nos Ajustes. */
@@ -128,17 +134,13 @@ export const PHOTO_SHAPE_OPTIONS = [
 
 export const GRAPHICS_SWITCHES = [
   {
-    id: "progressBar",
-    label: "Barra de progresso",
-    summary: "A linha no topo da página. Sem ela, fica só o índice lateral.",
-  },
-  {
     id: "smoothScroll",
     label: "Rolagem suave",
     summary: "A roda do mouse desliza e para devagar, em vez de pular.",
   },
 ] as const;
 
+/* Os ids de cada lista: uma opção nova numa lista já vale no tipo dela. */
 export type ColorId = (typeof COLOR_OPTIONS)[number]["id"];
 export type CursorId = (typeof CURSOR_OPTIONS)[number]["id"];
 export type TouchId = (typeof TOUCH_OPTIONS)[number]["id"];
@@ -152,6 +154,10 @@ export type PhotoShapeId = (typeof PHOTO_SHAPE_OPTIONS)[number]["id"];
 export type SpeedId = (typeof SPEED_OPTIONS)[number]["id"];
 export type PresetId = (typeof PRESET_OPTIONS)[number]["id"];
 
+/*
+ * Todos os Ajustes. Cada chave de GRAPHICS_SWITCHES e de
+ * ACCESSIBILITY_SWITCHES entra como um liga/desliga.
+ */
 export type Settings = {
   cursor: CursorId;
   cursorColor: ColorId;
@@ -165,12 +171,15 @@ export type Settings = {
   footer: FooterId;
   font: FontId;
   photoShape: PhotoShapeId;
+  /* O peso dos arquivos das fotos (lib/photo-quality.ts). Só a predefinição muda; fica no aparelho. */
+  photoQuality: PhotoQualityId;
 } & Record<GraphicsId, boolean> &
   Record<SwitchId, boolean>;
 
+/* O que uma predefinição decide. O resto fica como a pessoa deixou (applyPreset). */
 export type PresetValues = Pick<
   Settings,
-  "cursor" | "letters" | "photoShape" | "progressBar" | "smoothScroll" | "speed"
+  "cursor" | "letters" | "photoShape" | "smoothScroll" | "speed" | "photoQuality"
 >;
 
 export const PRESETS: Record<PresetId, PresetValues> = {
@@ -178,28 +187,33 @@ export const PRESETS: Record<PresetId, PresetValues> = {
     cursor: "system",
     letters: false,
     photoShape: "rounded",
-    progressBar: false,
     smoothScroll: false,
     speed: "fast",
+    photoQuality: "light",
   },
   medium: {
     cursor: "system",
     letters: false,
     photoShape: "rounded",
-    progressBar: true,
     smoothScroll: true,
     speed: "normal",
+    photoQuality: "medium",
   },
   heavy: {
     cursor: "system",
     letters: true,
     photoShape: "rounded",
-    progressBar: true,
     smoothScroll: true,
     speed: "normal",
+    photoQuality: "heavy",
   },
 };
 
+/*
+ * Os Ajustes de quem nunca escolheu nada: o Médio e os padrões do resto. Na
+ * primeira visita, o settings-script troca o Médio pela predefinição que o
+ * aparelho aguenta.
+ */
 export const DEFAULT_SETTINGS: Settings = {
   ...PRESETS.medium,
   cursorColor: "ink",
@@ -210,13 +224,17 @@ export const DEFAULT_SETTINGS: Settings = {
   textSize: "normal",
   footer: "simple",
   font: "classic",
-  reduceMotion: false,
   highContrast: false,
   strongFocus: false,
 };
 
+/* A chave dos Ajustes no localStorage. */
 export const SETTINGS_KEY = "settings";
 
+/*
+ * A predefinição que os Ajustes repetem, para o cartão dela aparecer marcado.
+ * null quando nenhuma bate: algo foi mudado à mão ("Personalizado").
+ */
 export function matchPreset(settings: Settings): PresetId | null {
   const match = PRESET_OPTIONS.find(({ id }) =>
     Object.entries(PRESETS[id]).every(
@@ -227,9 +245,13 @@ export function matchPreset(settings: Settings): PresetId | null {
   return match?.id ?? null;
 }
 
+/*
+ * O caminho do vídeo de demonstração de uma opção, sem a extensão: o
+ * DemoVideo oferece o .webm e o .mp4.
+ */
 export function demoVideo(
   group: "cursor" | "touch" | "focus" | "letters" | "footer",
   id: string,
-) {
+): string {
   return `/videos/settings/${group}-${id}`;
 }

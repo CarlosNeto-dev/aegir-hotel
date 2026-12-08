@@ -1,68 +1,93 @@
-import type { PlaceId } from "./places";
-
 /*
- * As informações práticas do hotel, num lugar só.
- * Reserva, galeria e rodapé leem daqui.
+ * As informações práticas do hotel, num lugar só. Cada número e cada horário
+ * mora numa constante, e os textos (aqui, em places.ts, place-notes.ts e
+ * suite-details.ts) leem dela: mudar o horário do check-in muda todas as
+ * frases juntas.
  */
 
+/* Uma linha das tabelas de informação (STAY, ARRIVAL, HOURS, POLICIES): rótulo e valor. */
 export type InfoRow = readonly [label: string, value: string];
 
+/* Um horário de funcionamento, da abertura ao fechamento. */
+export type Opening = { readonly from: string; readonly to: string };
+
+export const CHECK_IN = "15h";
+export const CHECK_OUT = "12h";
+export const CANCEL_HOURS = 72;
+export const AIRPORT_DRIVE_MIN = 15;
+export const PORT_DRIVE_MIN = 15;
+export const POOL_LENGTH_M = 35;
+export const SPA_ROOMS = 9;
+/* Unidades da Suíte Falésia adaptadas, sem degraus. */
+export const ADAPTED_UNITS = 4;
+
+/* Os anfitriões, o serviço de quarto e o anfitrião da Residência. */
+export const ALWAYS = "24 horas";
+
+/*
+ * Os horários de cada lugar. A tabela de Horários (rodapé e TV) e as notas
+ * dos lugares (place-notes.ts) escrevem as frases a partir deles.
+ */
+export const BREAKFAST = { from: "7h", to: "11h" } as const;
+export const ALL_DAY = { from: "7h", to: "22h30" } as const;
+export const BEACH_LUNCH = { from: "12h", to: "17h" } as const;
+export const BEACH_SERVICE = { from: "9h", to: "19h" } as const;
+export const DINNER = { from: "19h", to: "23h" } as const;
+export const SUNSET_BAR = { from: "17h", to: "1h" } as const;
+export const POOL_HOURS = { from: "7h", to: "21h" } as const;
+export const SPA_HOURS = { from: "9h", to: "21h" } as const;
+export const CASA_DO_MAR_HOURS = { from: "10h", to: "18h" } as const;
+export const TASTING_AT = "18h";
+export const CASA_DO_MAR_TOUR_AT = "17h";
+
+/* "7h às 21h". Com 1h o artigo vai para o singular: "17h à 1h". */
+export function hoursText({ from, to }: Opening): string {
+  return `${from} ${to === "1h" ? "à" : "às"} ${to}`;
+}
+
+export const PLACE_LINE = "Costa sudoeste de Milos · Cíclades, Grécia";
+
 export const ADDRESS = {
-  street: "Avenida da Orla, 1200",
-  area: "Orla Norte",
-  region: "Litoral Norte da Bahia",
+  street: "Costa sudoeste de Milos",
+  area: "perto de Kipos",
+  region: "Cíclades, Grécia",
 } as const;
 
 export const CONTACT = {
   email: "reservas@aegir.hotel",
-  phone: "+55 71 3000-1200",
+  phone: "+30 2287 000 000",
   instagram: "@aegirhotel",
 } as const;
 
 export const STAY: readonly InfoRow[] = [
-  ["Check-in", "a partir das 14h"],
-  ["Check-out", "até as 12h"],
-  ["Antes ou depois", "sob consulta, conforme a ocupação"],
-  ["Café da manhã", "incluído em todas as suítes"],
+  ["Check-in", `a partir das ${CHECK_IN}`],
+  ["Check-out", `até as ${CHECK_OUT}`],
+  ["Café da manhã", "incluído em todas as categorias"],
 ];
 
 export const ARRIVAL: readonly InfoRow[] = [
-  ["Aeroporto de Salvador", "48 km, cerca de 50 min de carro"],
-  ["Transfer", "sob reserva, a qualquer hora"],
-  ["Estacionamento", "coberto, com manobrista"],
-  ["Pela praia", "três passarelas de deck até o calçadão"],
+  ["De avião", `Atenas–Milos em cerca de 40 min, mais ${AIRPORT_DRIVE_MIN} min de carro`],
+  ["De helicóptero", "cerca de 50 min de Atenas até o heliponto"],
+  ["De barco", `ferry até o porto de Adamas, mais ${PORT_DRIVE_MIN} min de carro`],
+  ["Transfer", "do aeroporto ou do porto, sob reserva"],
 ];
 
 export const HOURS: readonly InfoRow[] = [
-  ["Recepção", "24 horas"],
-  ["Café da manhã", "6h30 às 10h30"],
-  ["Restaurante Sal", "12h às 15h30 e 19h às 23h"],
-  ["Piscina", "7h às 20h"],
-  ["Spa Água", "9h às 21h, com hora marcada"],
-  ["Mirante", "17h às 20h"],
+  ["Anfitriões", ALWAYS],
+  ["Restaurante do dia", `${hoursText(ALL_DAY)} · café da manhã até as ${BREAKFAST.to}`],
+  ["Beach Club da Enseada", `almoço das ${hoursText(BEACH_LUNCH)}`],
+  ["Restaurante de assinatura", `jantar das ${hoursText(DINNER)}`],
+  ["Bar do Pôr do Sol", hoursText(SUNSET_BAR)],
+  ["Adega", `degustação às ${TASTING_AT} · jantar sob reserva`],
+  ["Piscina principal", hoursText(POOL_HOURS)],
+  ["Spa Termal", `${hoursText(SPA_HOURS)}, com hora marcada`],
+  ["Casa do Mar", hoursText(CASA_DO_MAR_HOURS)],
+  ["Serviço de quarto", ALWAYS],
 ];
 
 export const POLICIES: readonly InfoRow[] = [
-  ["Cancelamento", "sem custo até 72h antes da chegada"],
-  ["Crianças", "até 5 anos não pagam no quarto dos pais"],
-  ["Pets", "até 10 kg, avisando na reserva"],
-  ["Wi-Fi", "em todo o hotel, sem custo"],
+  ["Cancelamento", `sem custo até ${CANCEL_HOURS} horas antes do check-in`],
+  ["Crianças", "bem-vindas; a Suíte Falésia com Piscina é só para adultos"],
+  ["Acessibilidade", `${ADAPTED_UNITS} unidades da Suíte Falésia adaptadas e rotas sem degraus pelo funicular`],
+  ["Antes ou depois", "lounge e vestiário para quem chega cedo ou sai tarde"],
 ];
-
-/* Uma linha útil por lugar: o que a pessoa precisa saber para usar. */
-export const PLACE_NOTES: Record<PlaceId, string> = {
-  hotel: "Recepção 24 horas · check-in a partir das 14h",
-  entrance: "Pela rua · estacionamento com manobrista",
-  lobby: "Recepção 24 horas · bar do lobby até a meia-noite",
-  pool: "Aberta das 7h às 20h · toalhas no deck",
-  restaurant: "Café 6h30 às 10h30 · jantar 19h às 23h",
-  spa: "9h às 21h · massagens com hora marcada",
-  lookout: "Aberto das 17h às 20h, para o pôr do sol",
-  dune: "Para 2 pessoas · café da manhã incluído",
-  tide: "Para 2 pessoas + 1 criança · banheiro com vista",
-  terrace: "Para 2 pessoas · terraço privativo",
-  facade: "Acesso à praia a qualquer hora",
-  wing: "Onde ficam as suítes Maré e Terraço",
-  plan: "Tudo no térreo, sem degraus entre as áreas",
-  model: "A maquete fica exposta no lobby",
-};

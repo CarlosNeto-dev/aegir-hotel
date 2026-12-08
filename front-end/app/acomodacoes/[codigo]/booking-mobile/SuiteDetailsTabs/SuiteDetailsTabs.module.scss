@@ -1,0 +1,98 @@
+@use "tools/mixins" as *;
+
+// Mora dentro do painel "Detalhes" (DetailsPanel), que já é o cartão de
+// vidro. Coluna: as abas ficam paradas e o conteúdo encolhe e rola quando
+// o painel chega ao limite (logo abaixo do título).
+.root {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tabs {
+  position: relative;
+  display: flex;
+  flex: none;
+  border-bottom: 0.8px solid var(--color-line);
+}
+
+.tab {
+  flex: 1;
+  height: 5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+  font: 500 1rem/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+
+  @include motion-ok {
+    transition: color calc(0.3s * var(--pace)) var(--ease);
+  }
+
+  &[aria-selected="true"] {
+    color: var(--color-ink);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+// O fio aceso: um só, que desliza de uma aba para a outra.
+.fio {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: var(--fio-w, 0);
+  height: 1.5px;
+  background: var(--color-ink);
+  box-shadow: 0 0 1rem color-mix(in srgb, var(--color-ink) 60%, transparent);
+  translate: var(--fio-x, 0) 0;
+
+  @include motion-ok {
+    transition:
+      translate calc(0.4s * var(--pace)) var(--ease),
+      width calc(0.4s * var(--pace)) var(--ease);
+  }
+}
+
+// A altura anda até a do conteúdo novo (o valor vem do componente). No
+// limite do painel, a caixa encolhe (min-height 0) e rola por dentro.
+.frame {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  @include motion-ok {
+    transition: height calc(0.35s * var(--pace)) var(--ease);
+  }
+}
+
+.panel {
+  padding: 2rem;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include motion-ok {
+    animation: panel-in calc(0.25s * var(--pace)) linear both;
+  }
+
+  // O conteúdo das gavetas traz a própria linha de cima; aqui a aba já separa.
+  > dl:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+  }
+}

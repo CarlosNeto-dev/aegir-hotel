@@ -35,6 +35,18 @@ describe("matchPreset", () => {
   });
 });
 
+describe("o peso das fotos em cada preset", () => {
+  it("Leve, Médio e Pesado levam as fotos do mesmo nível", () => {
+    expect(PRESETS.light.photoQuality).toBe("light");
+    expect(PRESETS.medium.photoQuality).toBe("medium");
+    expect(PRESETS.heavy.photoQuality).toBe("heavy");
+  });
+
+  it("o padrão é o Médio", () => {
+    expect(DEFAULT_SETTINGS.photoQuality).toBe("medium");
+  });
+});
+
 describe("os valores usam opções que existem", () => {
   it("nos presets", () => {
     Object.values(PRESETS).forEach((preset) => {

@@ -1,0 +1,101 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+// No monitor grande a página inteira cresce com zoom (AccountDataMain): o
+// que os mixins crescem sozinhos ali volta ao tamanho do computador.
+.error {
+  @include form-error;
+
+  @include wide-not-tv {
+    @include form-error-desktop;
+  }
+
+  @include on-tv {
+    font-size: 2.4rem;
+  }
+}
+
+// O salvar cheio e o Cancelar em contorno, lado a lado. No celular, um
+// embaixo do outro: o salvar na largura toda e o Cancelar como link de 44px.
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.6rem;
+
+  // O FeedbackButton traz um respiro em cima (dos formulários do painel) e
+  // uma linha de status vazia; aqui a linha de botões já dá o espaço.
+  > div {
+    margin-top: 0;
+  }
+
+  button[type="submit"] {
+    padding: 0 2.2rem;
+  }
+
+  // O check do FeedbackButton é o último svg do botão.
+  @include wide-not-tv {
+    button[type="submit"] {
+      min-height: 4.8rem;
+      font-size: 1.2rem;
+
+      > svg:last-child {
+        width: 2.2rem;
+        height: 2.2rem;
+        margin: -1.1rem 0 0 -1.1rem;
+      }
+    }
+  }
+
+  @include below-tablet {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+
+  @include on-tv {
+    flex-direction: row;
+    align-items: center;
+
+    button[type="submit"] {
+      min-height: 7.2rem;
+      padding: 0 3.6rem;
+      font-size: 2.4rem;
+      letter-spacing: 0.12em;
+    }
+  }
+}
+
+.cancel {
+  @include pill-button(outline);
+  width: auto;
+  padding: 0 2.2rem;
+
+  &[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.6;
+  }
+
+  @include wide-not-tv {
+    min-height: 4.8rem;
+    font-size: 1.2rem;
+  }
+
+  @include below-tablet {
+    align-self: center;
+    min-height: 4.4rem;
+    box-shadow: none;
+    text-decoration: underline;
+    text-decoration-color: var(--color-grey-light);
+    text-underline-offset: 0.35em;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 1.4rem;
+  }
+}

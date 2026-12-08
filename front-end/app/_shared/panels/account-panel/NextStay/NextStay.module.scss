@@ -1,0 +1,180 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+// O texto fica sempre claro: a foto é escurecida no alto e embaixo nos dois
+// temas, como o título da página da suíte.
+$light: #f6f2ec;
+
+/*
+ * A faixa abre de 0 até a altura dela (grid 0fr → 1fr). O espaço até os
+ * cards mora no .space, dentro do recorte, para fechar junto: no .clip (o
+ * item da grade) o padding não deixava a linha passar de 12px, e os cards
+ * pulavam antes de deslizar. Com menos movimento, só aparece. A margem de
+ * cima devolve o respiro que o .space dá ao anel de foco.
+ */
+.root {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -0.4rem;
+  opacity: 0;
+
+  @include motion-ok {
+    transition:
+      grid-template-rows calc(0.5s * var(--pace, 1)) var(--ease),
+      opacity calc(0.4s * var(--pace, 1)) linear;
+  }
+
+  &[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+.clip {
+  min-height: 0;
+  overflow: hidden;
+  margin-inline: -0.4rem;
+}
+
+// Espaço para o foco e o "afundar" do clique não serem cortados, e o
+// intervalo até os cards (o mesmo gap dos cards).
+.space {
+  padding: 0.4rem 0.4rem 1.2rem;
+
+  @include wide-or-tv {
+    padding-bottom: 2rem;
+  }
+}
+
+.strip {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 15rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 2rem;
+  background: #1a1815;
+  color: $light;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform 0.25s var(--ease),
+    scale 0.15s var(--ease);
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  // Afunda um pouco ao ser apertada, como os cards.
+  &:active {
+    scale: 0.97;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include wide-or-tv {
+    height: 24rem;
+    border-radius: 3.2rem;
+  }
+}
+
+.photo {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity calc(0.4s * var(--pace, 1)) linear;
+
+  &[data-loaded] {
+    opacity: 1;
+  }
+}
+
+// Escuro no alto ("Em 13 dias" sobre o céu claro) e embaixo (nome e datas).
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 9, 8, 0.55) 0%,
+    rgba(10, 9, 8, 0) 34%,
+    rgba(10, 9, 8, 0.1) 50%,
+    rgba(10, 9, 8, 0.8) 100%
+  );
+}
+
+.open {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: rgba(10, 9, 8, 0.45);
+  @include backdrop(blur(8px));
+
+  svg {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  @include wide-or-tv {
+    top: 2rem;
+    right: 2rem;
+    width: 5.2rem;
+    height: 5.2rem;
+
+    svg {
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+  }
+}
+
+.text {
+  position: absolute;
+  inset: 1.4rem 1.6rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-shadow: 0 0.2rem 1.6rem rgba(0, 0, 0, 0.35);
+
+  @include wide-or-tv {
+    inset: 2.4rem 2.8rem;
+  }
+}
+
+.when {
+  font: 500 1.1rem/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+
+  @include wide-or-tv {
+    font-size: 1.8rem;
+  }
+}
+
+.title {
+  margin-top: auto;
+  font: 400 2.6rem/1.1 var(--font-title);
+
+  @include wide-or-tv {
+    font-size: 4.2rem;
+  }
+}
+
+.detail {
+  margin-top: 0.5rem;
+  font: 400 1.4rem/1.35 var(--font-body);
+  color: rgba(246, 242, 236, 0.88);
+
+  @include wide-or-tv {
+    font-size: 2.2rem;
+  }
+}

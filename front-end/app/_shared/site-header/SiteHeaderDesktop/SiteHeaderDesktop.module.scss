@@ -8,22 +8,40 @@
     clamp(1.8rem, 1.4rem + 0.6vw, 2.2rem);
   gap: clamp(0.6rem, 0.2rem + 0.5vw, 1rem);
 
-  @include from-tablet {
+  @media (min-width: $header-desktop) {
     @include row-center;
   }
 
-  @media (min-width: $tablet) and (max-width: 1023px) {
+  /*
+   * Com texto Grande ou Maior, a pílula não cabe até 1023px: fica o header do
+   * celular.
+   */
+  @media (min-width: $header-desktop) and (max-width: 1023px) {
     :global(:root[data-text-size="large"]) &,
     :global(:root[data-text-size="larger"]) & {
       display: none;
     }
   }
 
+  /*
+   * Na TV, a landing tem o header da TV. As páginas da conta não têm versão
+   * de TV: usam esta pílula, com o tamanho do monitor largo.
+   */
   @include on-tv {
     display: none;
+
+    &[data-version="account"] {
+      @include row-center;
+      zoom: 1.5;
+    }
   }
 
-  /* No monitor largo, o mesmo header fica 1,5x maior, como a cápsula, para combinar com o resto da página. É zoom, e não transform: o zoom muda o espaço ocupado, então a pílula do SiteHeaderLayout cresce junto e o header-bottom.ts mede a altura certa. */
+  /*
+   * No monitor largo, o mesmo header fica 1,5x maior, como a cápsula, para
+   * combinar com o resto da página. É zoom, e não transform: o zoom muda o
+   * espaço ocupado, então a pílula do SiteHeaderLayout cresce junto e o
+   * header-bottom.ts mede a altura certa.
+   */
   @include from-wide {
     zoom: 1.5;
   }

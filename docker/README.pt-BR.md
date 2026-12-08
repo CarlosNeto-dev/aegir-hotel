@@ -1,4 +1,4 @@
-# 🐳 `docker/` — referência dos containers
+# `docker/` — referência dos containers
 
 <p>
   <img alt="Imagem base" src="https://img.shields.io/badge/base-node%3A24--bookworm--slim-339933?logo=node.js&logoColor=white">
@@ -6,7 +6,7 @@
   <img alt="Compose" src="https://img.shields.io/badge/Compose-v2-2496ED?logo=docker&logoColor=white">
 </p>
 
-**🌐 Idioma:** [English](README.md) · **Português**
+**Idioma:** [English](README.md) · **Português**
 
 Definições de containers do projeto — **só front-end** por enquanto.
 
@@ -28,7 +28,7 @@ ou passe `-f docker/docker-compose.yml`.
 
 ---
 
-## 🧱 A imagem multi-stage
+## A imagem multi-stage
 
 ```bash
 docker build -f docker/Dockerfile.frontend --target debugger  -t aegir-web:dev  .   # da raiz do repo
@@ -40,7 +40,7 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 | `base` | `node:24-bookworm-slim` | o runtime do Node + `pnpm` via Corepack + `WORKDIR /app` — o único lugar onde a versão do Node é definida | não |
 | `debugger` | `base` | `base` + `git`, `curl`, `procps` | dev |
 | `build` | `base` | `pnpm install` + `pnpm run build` → `/app/.next` (saída standalone) | não |
-| `production` | `node:24-bookworm-slim` | **só** o servidor standalone do Next.js (`server.js`) + `.next/static` + `public/`, rodando como `node` na porta `3000` | ✅ |
+| `production` | `node:24-bookworm-slim` | **só** o servidor standalone do Next.js (`server.js`) + `.next/static` + `public/`, rodando como `node` na porta `3000` | OK |
 
 - **`debugger`** é o que o Compose e o dev-container usam. É tudo de que o Compose
   precisa no dia a dia.
@@ -57,7 +57,7 @@ docker build -f docker/Dockerfile.frontend --target production -t aegir-web:prod
 
 ---
 
-## ⚙️ Como o serviço é montado
+## Como o serviço é montado
 
 A configuração compartilhada é definida uma vez como âncoras YAML
 (`x-frontend-build`, `x-frontend-service`, `x-frontend-healthcheck`) e mesclada com
@@ -75,6 +75,7 @@ o quebram.
 | portas | `5173` |
 | healthcheck | `fetch` no servidor de dev (qualquer resposta HTTP = no ar; 120 s para subir) |
 | restart | `unless-stopped` |
+| backend (dev) | `API_URL` = `${API_URL:-http://host.docker.internal:8000}`: para onde `/api/*` é encaminhado (o backend roda na máquina, pelo repositório dele; `localhost` aqui seria o próprio contêiner). O `extra_hosts` mapeia o `host.docker.internal`, que o Docker Engine do Linux não define sozinho |
 
 - **`pnpm install` no comando.** As dependências são instaladas no `front-end/`
   montado a cada início. Nenhum lock é commitado (`front-end/pnpm-lock.yaml` é
@@ -93,11 +94,11 @@ o quebram.
 
 ---
 
-## 🔥 Fluxo de hot-reload (verificado de ponta a ponta)
+## Fluxo de hot-reload (verificado de ponta a ponta)
 
 ```bash
 cd docker && docker compose -f docker-compose.yml up -d --build
-docker compose logs -f website        # espere por "✓ Ready in …"
+docker compose logs -f website        # espere por "Ready in …"
 ```
 
 | Edição | Resultado (verificado em 2026-11-13) |
@@ -120,7 +121,7 @@ docker compose down
 
 ---
 
-## 🎮 Override de GPU (opcional)
+## Override de GPU (opcional)
 
 O `docker-compose.override.yml` é um arquivo **local, ignorado pelo git**. Ele dá ao
 `website` acesso à GPU NVIDIA, para o trabalho futuro com WebGL / react-three-fiber
@@ -143,7 +144,7 @@ Confira dentro do container com `nvidia-smi`. Numa máquina sem isso, use
 
 ---
 
-## 🩺 Solução de problemas
+## Solução de problemas
 
 | Sintoma | Causa / correção |
 |---------|------------------|
@@ -152,15 +153,16 @@ Confira dentro do container com `nvidia-smi`. Numa máquina sem isso, use
 | `ERR_PNPM_IGNORED_BUILDS` | uma dependência tem um script de build sem decisão — `pnpm approve-builds <pkg>` (ou `!<pkg>` para negar) grava isso em `front-end/pnpm-workspace.yaml` |
 | `node_modules` desatualizado depois de mudar dependências | `docker compose run --rm website rm -rf node_modules`, depois `up` (ele reinstala) |
 | O `docker/.env` fala de Vite ou de `TEST_UI_PORT` | o `.env` local é mais velho que o `.env.example` — rode `cp .env.example .env` de novo |
+| `/api/*` responde 500 (`ECONNREFUSED`) | o backend não está rodando na porta `8000` da máquina — suba ele primeiro (pelo repositório dele). No Linux, o backend também precisa escutar além de `127.0.0.1` para ser alcançado pelo `host-gateway` (não verificado) |
 | `could not select device driver "nvidia"` | o override de GPU está sendo mesclado numa máquina sem o toolkit da NVIDIA — use `docker compose -f docker-compose.yml up` |
 
 ---
 
-## 🧭 Documentação relacionada
+## Documentação relacionada
 
-[🏠 Visão geral](../README.pt-BR.md) ·
-[🤝 Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
-[🎨 app/](../front-end/README.pt-BR.md) ·
-[🧩 .devcontainer/](../.devcontainer/README.pt-BR.md) ·
-[🤖 CLAUDE.md](CLAUDE.md)
+[Visão geral](../README.pt-BR.md) ·
+[Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
+[app/](../front-end/README.pt-BR.md) ·
+[.devcontainer/](../.devcontainer/README.pt-BR.md) ·
+[CLAUDE.md](CLAUDE.md)
 &nbsp;&nbsp;|&nbsp;&nbsp; 🇬🇧 [English](README.md)

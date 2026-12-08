@@ -1,9 +1,26 @@
+import {
+  AIRPORT_DRIVE_MIN,
+  CHECK_IN,
+  CHECK_OUT,
+  POOL_LENGTH_M,
+  PORT_DRIVE_MIN,
+  SPA_ROOMS,
+} from "./hotel-info";
+import { capitalize, numberWords } from "./number-words";
+import { SUITE_DETAILS, type SuiteCode, type SuiteDetails } from "./suite-details";
+
+export { photoSrc, thumbSrc } from "./photo-paths";
+
+/* Uma linha de fato: rótulo e valor ("Área", "60 m²"). */
 export type Fact = readonly [label: string, value: string];
 
+/* O recorte de uma foto: os pontos do polígono, em % da largura e da altura. */
 export type Shard = readonly (readonly [x: number, y: number])[];
 
+/* De que lista o lugar vem: o percurso, uma acomodação ou os outros lugares. */
 export type PlaceGroup = "journey" | "suite" | "extra";
 
+/* Um lugar do hotel: a foto, o recorte e os textos dele. */
 export type Place = {
   id: string;
   slug: string;
@@ -17,63 +34,75 @@ export type Place = {
   highlights: readonly string[];
   facts: readonly Fact[];
   shard: Shard;
-  price?: number;
 };
 
-export const PLACES = [
+/* As formas de recorte das fotos (clip-path, em %). Vários lugares repetem a mesma. */
+const SHARDS = {
+  hotel: [[6, 4], [62, 0], [100, 14], [92, 72], [70, 100], [16, 93], [0, 56]],
+  entrance: [[0, 18], [42, 0], [100, 8], [93, 60], [100, 100], [34, 91], [8, 100]],
+  lobby: [[14, 0], [100, 6], [88, 44], [100, 92], [50, 100], [0, 84], [7, 36]],
+  pool: [[0, 8], [70, 0], [100, 30], [95, 100], [30, 93], [0, 100], [5, 50]],
+  restaurant: [[10, 0], [86, 10], [100, 58], [80, 100], [20, 95], [0, 66], [5, 20]],
+  spa: [[0, 12], [30, 0], [100, 4], [100, 70], [74, 100], [8, 92], [2, 46]],
+  lookout: [[18, 0], [100, 0], [92, 40], [100, 86], [40, 100], [0, 90], [8, 30]],
+  model: [[0, 6], [44, 0], [100, 10], [100, 70], [70, 100], [10, 92], [3, 50]],
+} as const satisfies Record<string, Shard>;
+
+/* O hotel inteiro: o primeiro lugar de PLACES e do anel (RING_PLACES). */
+const HOTEL_PLACE = {
+  id: "hotel",
+  slug: "hotel",
+  photo: "aerial-sunset",
+  group: "journey",
+  title: "O hotel",
+  kicker: "Exterior",
+  headline: ["Todo dia termina ", "no mar."],
+  summary:
+    "Volumes baixos de cal descem a falésia em terraços, do pavilhão de chegada até uma enseada de areia clara, na costa sudoeste de Milos.",
+  description: `O Aegir fica numa falésia voltada para o oeste, na costa sudoeste de Milos. No alto está o pavilhão de chegada; abaixo dele, o edifício principal, com o lobby aberto, os restaurantes e o Spa Termal encaixado na rocha. As suítes e vilas descem em terraços, e a cobertura de cada uma é o terraço de quem está acima. Lá embaixo, a enseada tem o Beach Club e o píer. Um funicular liga o topo à praia. O hotel abre o ano todo.`,
+  highlights: [
+    "Suítes e vilas em terraços sobre a enseada",
+    "Enseada com Beach Club e píer",
+    "Spa Termal encaixado na rocha",
+    "Funicular do alto da falésia até a praia",
+    "Fachada voltada para o oeste: o sol se põe no mar",
+  ],
+  facts: [
+    ["Onde", "costa sudoeste de Milos"],
+    ["Arquitetura", "moderno-cicládica"],
+    ["Fachada", "voltada para o oeste"],
+  ],
+  shard: SHARDS.hotel,
+} as const satisfies Place;
+
+/* Os seis lugares do percurso, na ordem em que um hóspede passa por eles. */
+const JOURNEY = [
   {
-    id: "hotel",
-    slug: "hotel",
-    photo: "aerial-sunset",
+    id: "arrival",
+    slug: "chegada",
+    photo: "arrival-pavilion",
     group: "journey",
-    title: "O hotel",
-    kicker: "Exterior",
-    headline: ["Um U aberto ", "para o mar."],
+    title: "A chegada",
+    kicker: "Alto da falésia",
+    headline: ["Primeiro o pátio, ", "depois o mar."],
     summary:
-      "Um U aberto para o mar: o bloco de oito andares nos fundos e duas alas que descem em degraus até a praia, com a piscina no meio.",
+      "Um pátio de cascalho entre oliveiras, um pavilhão baixo de cal e, no vão do meio, a primeira faixa de mar.",
     description:
-      "O Aegir tem a forma de um U aberto para o mar. Nos fundos, virado para a rua, fica o bloco de oito andares: o lobby de pé-direito duplo no térreo, os quartos com varanda de cobogó em cima e o mirante na cobertura. Dele saem duas alas que descem em degraus (cinco, três, dois e um andar) até a praia, e o telhado de cada degrau vira o terraço de uma suíte. No meio do U fica o pátio com a piscina de borda infinita; na frente, o calçadão de ondas pretas e brancas.",
+      "O carro sobe pela costa e para num pátio de cascalho claro, entre oliveiras antigas e canteiros baixos. O pavilhão é de cal, com pilares de bronze escovado e um muro de pedra vulcânica. Pelo vão do meio já se vê uma faixa de mar; o resto aparece aos poucos, enquanto você atravessa. Não há balcão: um anfitrião recebe você aqui, e o check-in é feito na própria suíte. A bagagem desce pelo funicular.",
     highlights: [
-      "Bloco dos fundos com lobby, quartos e mirante",
-      "Duas alas em degraus com as suítes Maré e Terraço",
-      "Pátio com piscina de borda infinita",
-      "Restaurante no térreo da ala, de frente para a praia",
-      "Entrada pela rua, debaixo de uma marquise de madeira",
+      "Pátio de cascalho entre oliveiras",
+      "Pavilhão de cal com pilares de bronze",
+      "Anfitrião na chegada, sem balcão",
+      "Funicular do topo até a praia",
+      "Heliponto e píer para quem chega pelo ar ou pelo mar",
     ],
     facts: [
-      ["Frente", "82 m para a praia"],
-      ["Bloco", "54 × 14 m, 8 andares"],
-      ["Alas", "14 × 46 m, de 5 a 1 andar"],
-      ["Altura", "27 m até o mirante"],
+      ["Aeroporto de Milos", `${AIRPORT_DRIVE_MIN} min de carro`],
+      ["De Atenas", "voo de cerca de 40 min"],
+      ["Helicóptero", "cerca de 50 min de Atenas"],
+      ["Pelo mar", `ferry até Adamas, a ${PORT_DRIVE_MIN} min de carro`],
     ],
-    shard: [[6, 4], [62, 0], [100, 14], [92, 72], [70, 100], [16, 93], [0, 56]],
-  },
-  {
-    id: "entrance",
-    slug: "entrada",
-    photo: "street-entrance",
-    group: "journey",
-    title: "A entrada",
-    kicker: "Rua",
-    headline: ["A chegada é ", "debaixo da madeira."],
-    summary:
-      "Uma marquise de madeira de 18 metros, um retorno de pedra com um canteiro de coqueiros e o lobby de vidro logo atrás.",
-    description:
-      "Quem chega de carro entra num retorno de paralelepípedo claro e para debaixo de uma marquise de madeira de 18 metros, apoiada em apenas dois pilares escuros. No meio do retorno, um canteiro redondo com coqueiros e plantas de restinga faz a rotatória. A fachada da rua é de concreto, com rasgos verticais de vidro e ripas de madeira; no térreo, o vidro do lobby já deixa ver os sofás lá dentro, e uma porta de vidro leva direto para a recepção.",
-    highlights: [
-      "Retorno para carros e táxis",
-      "Marquise de madeira sobre o desembarque",
-      "Canteiro redondo com coqueiros",
-      "Banco de madeira no jardim da calçada",
-      "Porta de vidro direto para o lobby",
-    ],
-    facts: [
-      ["Marquise", "18 × 8 m, de madeira"],
-      ["Canteiro", "9,2 m de diâmetro"],
-      ["Retorno", "94 × 16 m de paralelepípedo"],
-      ["Fachada", "54 m de concreto e ripas"],
-    ],
-    shard: [[0, 18], [42, 0], [100, 8], [93, 60], [100, 100], [34, 91], [8, 100]],
+    shard: SHARDS.entrance,
   },
   {
     id: "lobby",
@@ -81,107 +110,105 @@ export const PLACES = [
     photo: "lobby",
     group: "journey",
     title: "Lobby",
-    kicker: "Térreo",
-    headline: ["Pé-direito de ", "7,7 metros."],
+    kicker: "Edifício principal",
+    headline: ["Um salão aberto ", "para o horizonte."],
     summary:
-      "Uma parede de cobogó de furo redondo, um balcão de travertino com luminárias de palhinha e o vidro inteiro abrindo para o pátio e o mar.",
+      "Pé-direito duplo, um bloco de pedra bruta para os anfitriões, sofás de linho e um vão inteiro aberto para o espelho d’água e o mar.",
     description:
-      "Um salão de 20 por 14 metros com pé-direito duplo de 7,7 m e piso de travertino. Do lado esquerdo, uma parede inteira de cobogó de furo redondo filtra o sol em bolinhas de luz, com uma floreira baixa de plantas ao pé. No fundo ficam o balcão de recepção de travertino sobre madeira ripada, com três luminárias de palhinha, os dois elevadores de bronze e a porta para a rua. Na frente, um pano de vidro de 20 metros abre para o pátio e a piscina.",
+      "O lobby é um salão de pé-direito duplo, de cal e pedra clara, sem porta entre o dentro e o fora: o vão do fundo abre para um espelho d’água e, depois dele, o Egeu. De um lado, um bloco de pedra bruta serve de apoio aos anfitriões; do outro, sofás de linho em volta de mesas baixas e uma tela grande em tons de azul. Oliveiras em vasos de cerâmica marcam o caminho até o terraço. Daqui saem o funicular e os caminhos para os restaurantes e o Spa Termal.",
     highlights: [
-      "Balcão de travertino com 3 luminárias de palhinha",
-      "Duas salas de estar com sofás de linho e poltronas",
-      "Quatro colunas redondas de 7,7 m",
-      "Dois elevadores para as suítes e o mirante",
-      "Parede de ripas de madeira com a porta da rua",
+      "Vão aberto para o espelho d’água e o mar",
+      "Bloco de pedra bruta dos anfitriões",
+      "Estar com sofás de linho e mesas baixas",
+      "Pintura de grande formato na parede",
+      "Acesso ao funicular, aos restaurantes e ao spa",
     ],
     facts: [
-      ["Salão", "20 × 14 m"],
-      ["Pé-direito", "7,7 m"],
-      ["Cobogó", "13,6 × 7,6 m"],
-      ["Vidro", "20 m, do chão ao teto"],
+      ["Anfitriões", "24 horas"],
+      ["Check-in", `na suíte, a partir das ${CHECK_IN}`],
+      ["Check-out", `até as ${CHECK_OUT}`],
+      ["Antes ou depois", "lounge e vestiário"],
     ],
-    shard: [[14, 0], [100, 6], [88, 44], [100, 92], [50, 100], [0, 84], [7, 36]],
+    shard: SHARDS.lobby,
   },
   {
     id: "pool",
     slug: "piscina",
-    photo: "pool-courtyard",
+    photo: "main-pool",
     group: "journey",
-    title: "Pátio e piscina",
-    kicker: "Pátio",
+    title: "Piscina principal",
+    kicker: "Terraço da piscina",
     headline: ["A água termina ", "onde começa o mar."],
     summary:
-      "Entre as duas alas de cobogó, uma piscina de borda infinita aponta para a praia, com espreguiçadeiras, guarda-sóis e coqueiros dos dois lados.",
+      "Uma borda infinita voltada para o oeste, espreguiçadeiras de madeira com toalhas enroladas e oliveiras iluminadas quando o sol desce.",
     description:
-      "O pátio fica no meio do U: 54 por 32 metros entre as duas alas, que descem em degraus até a praia. A piscina de 16 por 24 metros corre no sentido do mar e termina numa borda infinita, então a água parece continuar na areia. Em volta, um deck de travertino com espreguiçadeiras de almofada branca, cabanas de sombra e coqueiros dos dois lados. As fachadas das alas são de cobogó, com varandas e floreiras. Depois da borda vem o calçadão de ondas pretas e brancas.",
+      "A piscina principal corre ao longo da falésia e termina numa borda infinita, de frente para o poente: no fim da tarde, a água fica da cor do céu. No deck de pedra, espreguiçadeiras de madeira com almofadas claras, toalhas enroladas e mesinhas de pedra. Atrás, oliveiras e os volumes brancos das suítes subindo a encosta. Além dela, o hotel tem uma piscina só para adultos e uma piscina infantil sombreada.",
     highlights: [
-      "Borda infinita virada para o mar",
-      "Espreguiçadeiras e cabanas de sombra",
-      "Coqueiros dos dois lados da piscina",
-      "Fachadas de cobogó com varandas",
-      "Acesso ao lobby, ao restaurante e ao spa",
+      "Borda infinita voltada para o poente",
+      "Espreguiçadeiras com toalhas no deck",
+      "Piscina só para adultos, em outro terraço",
+      "Piscina infantil sombreada",
+      "Ao lado do Restaurante do dia",
     ],
     facts: [
-      ["Pátio", "54 × 32 m"],
-      ["Piscina", "16 × 24 m"],
-      ["Profundidade", "1,2 m"],
-      ["Borda", "infinita, virada para a praia"],
+      ["Comprimento", `${POOL_LENGTH_M} m`],
+      ["Borda", "infinita, voltada para o oeste"],
+      ["Horário", "7h às 21h"],
+      ["Outras piscinas", "adultos e infantil"],
     ],
-    shard: [[0, 8], [70, 0], [100, 30], [95, 100], [30, 93], [0, 100], [5, 50]],
+    shard: SHARDS.pool,
   },
   {
     id: "restaurant",
     slug: "restaurante",
-    photo: "beach-restaurant",
+    photo: "signature-restaurant",
     group: "journey",
-    title: "Restaurante Sal",
-    kicker: "Pé na areia",
+    title: "Restaurante de assinatura",
+    kicker: "Jantar",
     headline: ["Jantar ", "com o mar do lado."],
     summary:
-      "No térreo da ala, de frente para a praia: mesas com toalha branca, poltronas de vime e luminárias de palhinha debaixo da marquise.",
+      "Mesas redondas com toalha de linho, velas e uma oliveira iluminada, num terraço coberto sobre a enseada. Cozinha egeia contemporânea, só no jantar.",
     description:
-      "No térreo da ala, de frente para a praia. O salão de 14 por 9 metros tem piso de travertino e, no fundo, um bar de madeira escura com tampo de travertino e três prateleiras de garrafas. A laje de cima avança 4,2 metros sobre a varanda de deck, com forro de madeira e quatro colunas redondas, e faz a sombra das mesas de fora. São 13 mesas redondas com toalha branca, cada uma com duas poltronas de vime, e luminárias de palhinha penduradas. Uma floreira de restinga separa a varanda da areia.",
+      "O restaurante de assinatura fica num terraço coberto, com um muro baixo de pedra entre as mesas e a falésia. São 45 lugares, em mesas redondas com toalha de linho e velas. A cozinha é egeia e contemporânea, feita pelo chef residente com o peixe do dia e os produtos das Cíclades. O jantar começa com o céu ainda aceso sobre o mar e termina com as luzes dos terraços lá embaixo. Os vinhos vêm da Adega, escavada na rocha.",
     highlights: [
-      "Bar de madeira com adega aberta",
-      "Mesas no salão e na varanda coberta",
-      "Luminárias de palhinha acesas à noite",
-      "Floreira de restinga entre o deck e a praia",
-      "Porta para o pátio e a piscina",
+      "Cozinha egeia contemporânea, com chef residente",
+      "Terraço coberto sobre a enseada",
+      "Peixe do dia e produtos das Cíclades",
+      "Carta de vinhos gregos da Adega",
+      "Reserva recomendada",
     ],
     facts: [
-      ["Salão", "14 × 9 m"],
-      ["Varanda", "14 × 5,6 m de deck"],
-      ["Lugares", "26, em 13 mesas"],
-      ["Bar", "8 m, com adega"],
+      ["Cozinha", "egeia contemporânea"],
+      ["Lugares", "45"],
+      ["Jantar", "19h às 23h"],
+      ["Reserva", "recomendada"],
     ],
-    shard: [[10, 0], [86, 10], [100, 58], [80, 100], [20, 95], [0, 66], [5, 20]],
+    shard: SHARDS.restaurant,
   },
   {
     id: "spa",
     slug: "spa",
-    photo: "garden-spa",
+    photo: "thermal-spa",
     group: "journey",
-    title: "Spa Água",
+    title: "Spa Termal",
     kicker: "Bem-estar",
-    headline: ["Água parada, ", "jardim em volta."],
-    summary:
-      "Um espelho d’água escuro com pisantes de pedra, uma cabana de voal para massagem ao ar livre e a sala de cobogó com duas macas.",
-    description:
-      "Um jardim fechado com um espelho d’água escuro de 12 por 6,5 metros. Seis pisantes de travertino atravessam a água até uma cabana de madeira com cortinas de voal, onde fica uma maca para massagem ao ar livre. Na borda, duas espreguiçadeiras e uma mesinha de tronco; em volta, jardim tropical denso e três coqueiros. No fundo, a sala de massagem tem duas macas, uma bacia de pedra com água, velas e uma parede inteira de cobogó que deixa o jardim aparecer pelos furos.",
+    headline: ["Água morna, ", "rocha em volta."],
+    summary: "Uma piscina termal dentro da rocha, com o vapor subindo da água e uma abertura inteira para o mar.",
+    description: `O Spa Termal foi encaixado na falésia: as paredes da piscina termal são a própria rocha, e a água morna segue até uma abertura voltada para o mar. Em volta dela ficam a sauna, o hammam, a piscina fria e a sala de sal. São ${numberWords(SPA_ROOMS, true)} salas de tratamento, três para casal e duas ao ar livre, em pátios murados com oliveiras. O spa tem ainda uma academia e um pavilhão de yoga sobre o mar, e monta programas de sono.`,
     highlights: [
-      "Cabana de voal sobre um deck dentro d’água",
-      "Pisantes de travertino sobre o espelho d’água",
-      "Sala com duas macas e parede de cobogó",
-      "Bacia de pedra com água e velas",
-      "Jardim tropical com três coqueiros",
+      "Piscina termal dentro da rocha",
+      "Sauna, hammam, piscina fria e sala de sal",
+      `${capitalize(numberWords(SPA_ROOMS, true))} salas de tratamento, três para casal`,
+      "Academia e pavilhão de yoga sobre o mar",
+      "Programas de sono",
     ],
     facts: [
-      ["Espelho d’água", "12 × 6,5 m"],
-      ["Cabana", "3,2 × 3,2 m"],
-      ["Sala", "9 × 7 m, pé-direito 3,2 m"],
-      ["Macas", "3 (2 na sala, 1 na cabana)"],
+      ["Área", "cerca de 2.000 m²"],
+      ["Salas", `${SPA_ROOMS}, três para casal`],
+      ["Circuito", "termal, sauna, hammam e sal"],
+      ["Horário", "9h às 21h"],
     ],
-    shard: [[0, 12], [30, 0], [100, 4], [100, 70], [74, 100], [8, 92], [2, 46]],
+    shard: SHARDS.spa,
   },
   {
     id: "lookout",
@@ -189,246 +216,244 @@ export const PLACES = [
     photo: "pergola-lookout",
     group: "journey",
     title: "Mirante",
-    kicker: "Cobertura",
-    headline: ["A cobertura ", "inteira é sua."],
-    summary:
-      "Uma pérgola de madeira de 37 metros, bar de travertino, três salas ao ar livre e o pôr do sol do lado do mar.",
+    kicker: "Bar do Pôr do Sol",
+    headline: ["O sol desce ", "na sua frente."],
+    summary: "No ponto mais alto do hotel, um bar de pedra debaixo de uma pérgola, sofás baixos e o sol entrando no mar.",
     description:
-      "A cobertura inteira do bloco dos fundos, a 27 metros de altura. Uma pérgola de madeira de 37 por 9,4 metros cobre o deck e faz sombra em ripas. Debaixo dela ficam o bar de travertino com seis banquetas e uma prateleira de garrafas, e três salas ao ar livre, cada uma com sofá em L, mesa de pedra, pufe e uma luminária de palhinha. Nas pontas, espreguiçadeiras viradas para o mar; na frente, uma floreira com plantas pendentes e um guarda-corpo de vidro. O elevador chega numa casinha ao lado.",
+      "O Mirante é o ponto mais alto do hotel. Debaixo de uma pérgola escura fica o Bar do Pôr do Sol, com balcão de pedra iluminado por baixo e banquetas de madeira; em volta, sofás baixos, mesas redondas e velas. A fachada inteira olha para o oeste, então o sol desce no mar bem na sua frente, enquanto os terraços das suítes acendem na encosta. O bar abre às 17h e vai até a 1h.",
     highlights: [
-      "Pérgola de madeira sobre todo o deck",
-      "Bar de travertino com seis banquetas",
-      "Três salas com sofá em L e mesa de pedra",
-      "Espreguiçadeiras nas pontas, viradas para o mar",
-      "Guarda-corpo de vidro e floreira pendente",
+      "Bar do Pôr do Sol, das 17h à 1h",
+      "Pérgola sobre o balcão de pedra",
+      "Sofás baixos e mesas com velas",
+      "Vista dos terraços e da enseada",
+      "Voltado para o oeste, de frente para o poente",
     ],
     facts: [
-      ["Cobertura", "54 × 14 m"],
-      ["Pérgola", "37 × 9,4 m"],
-      ["Bar", "7 m de travertino"],
-      ["Altura", "27 m"],
+      ["Bar", "das 17h à 1h"],
+      ["Vista", "oeste, sobre a enseada"],
+      ["Poente", "no mar"],
+      ["Acesso", "pelo funicular ou pelos terraços"],
     ],
-    shard: [[18, 0], [100, 0], [92, 40], [100, 86], [40, 100], [0, 90], [8, 30]],
-  },
-  {
-    id: "dune",
-    slug: "suite-duna",
-    photo: "suite-dune",
-    group: "suite",
-    title: "Suíte Duna",
-    kicker: "Bloco central",
-    summary:
-      "O quarto de casal clássico: cabeceira ripada de cumaru, linho cru, cortina de voal e uma varanda com guarda-corpo de cobogó.",
-    description:
-      "O quarto de casal clássico, no bloco central. Atrás da cama king, uma cabeceira de 35 ripas de cumaru; dos lados, criados-mudos com abajur de cerâmica. O banheiro fica num canto, com bancada de travertino, cuba de cerâmica e box de vidro. Há um armário de três portas, uma escrivaninha com cadeira de couro e uma poltrona de bouclé. A porta de vidro, com cortina de linho e voal, abre para uma varanda com duas cadeiras de rattan e guarda-corpo de cobogó.",
-    highlights: [
-      "Cabeceira ripada de cumaru",
-      "Banheiro com bancada de travertino e box de vidro",
-      "Escrivaninha e poltrona de bouclé",
-      "Varanda com duas cadeiras de rattan",
-      "Guarda-corpo de cobogó e brise de madeira",
-    ],
-    facts: [
-      ["Área", "22 m² + varanda 6 m²"],
-      ["Hóspedes", "2"],
-      ["Cama", "king, 180 × 200 cm"],
-      ["Banheiro", "chuveiro, cuba de cerâmica"],
-    ],
-    shard: [[0, 4], [68, 0], [100, 30], [94, 100], [22, 95], [3, 62], [8, 30]],
-    price: 1280,
-  },
-  {
-    id: "tide",
-    slug: "suite-mare",
-    photo: "suite-tide",
-    group: "suite",
-    title: "Suíte Maré",
-    kicker: "Alas",
-    summary:
-      "Luz em bolinhas pela tela de cobogó, armário de palhinha, banheira de imersão e um banheiro de travertino com duas cubas de pedra.",
-    description:
-      "A suíte grande das alas. A cama king fica de frente para a varanda, com uma parede de ripas atrás; por trás dela está o banheiro, com bancada dupla, dois espelhos redondos e um chuveiro separado por cobogó. Ao lado da janela, uma banheira de imersão recebe a luz em bolinhas da tela de cobogó. A sala tem sofá de linho, duas poltronas, mesa redonda e um aparador-bar de travertino. O armário tem portas de palhinha. Na varanda, uma cama de dossel com voal e duas cadeiras.",
-    highlights: [
-      "Banheira de imersão junto da tela de cobogó",
-      "Banheiro com bancada dupla e chuveiro de cobogó",
-      "Sala com sofá, poltronas e aparador-bar",
-      "Armário com portas de palhinha",
-      "Varanda com cama de dossel de voal",
-    ],
-    facts: [
-      ["Área", "41 m² + varanda 15 m²"],
-      ["Hóspedes", "2 + 1 criança"],
-      ["Cama", "king, 190 × 205 cm"],
-      ["Banheiro", "banheira e duas cubas"],
-    ],
-    shard: [[8, 0], [100, 10], [90, 62], [100, 100], [38, 93], [0, 80], [6, 30]],
-    price: 2150,
-  },
-  {
-    id: "terrace",
-    slug: "suite-terraco",
-    photo: "suite-terrace",
-    group: "suite",
-    title: "Suíte Terraço",
-    kicker: "Degraus das alas",
-    summary:
-      "No telhado de um degrau da ala: o quarto abre para um terraço com piscina privativa, pérgola, espreguiçadeiras e o pôr do sol.",
-    description:
-      "Fica no telhado de um dos degraus da ala, então o quarto tem um terraço só seu. Dentro, um painel ripado de madeira atrás da cama king, dois criados-mudos com pendentes, uma poltrona de vime e um vidro de 7 metros com voal. Lá fora, 55 m² de deck com uma piscina privativa de pedra escura, uma pérgola de madeira sobre duas espreguiçadeiras e floreiras com plantas pendentes nos três lados. É a suíte do pôr do sol.",
-    highlights: [
-      "Piscina privativa de 2,6 × 5 m",
-      "Pérgola de madeira com duas espreguiçadeiras",
-      "Floreiras com plantas pendentes em volta",
-      "Vidro de 7 m do quarto para o terraço",
-      "Painel ripado atrás da cama",
-    ],
-    facts: [
-      ["Área", "42 m² + terraço 55 m²"],
-      ["Hóspedes", "2"],
-      ["Cama", "king, 200 × 210 cm"],
-      ["Lá fora", "piscina privativa e pérgola"],
-    ],
-    shard: [[4, 10], [62, 0], [100, 18], [100, 86], [58, 100], [10, 96], [0, 50]],
-    price: 3600,
-  },
-  {
-    id: "facade",
-    slug: "fachada",
-    photo: "front-facade",
-    group: "extra",
-    title: "Fachada e praia",
-    kicker: "Exterior · praia",
-    summary:
-      "A frente do hotel vista da areia: as alas em degraus, o bloco de vidro no fundo, o calçadão de ondas, o quiosque e o mar.",
-    description:
-      "É o que você vê chegando pela praia. Na frente, o mar e a faixa de areia com guarda-sóis de lona, pares de espreguiçadeiras e um quiosque de madeira com telhado de quatro águas e três banquetas. Três passarelas de deck atravessam a restinga até o calçadão de ondas pretas e brancas, que tem postes de luz e bancos de madeira a cada 12 metros. Atrás dele começa o hotel: as duas alas descem em degraus dos lados, com floreiras e plantas pendentes em cada andar, e no meio a borda infinita da piscina aponta para você. No fundo, o bloco de oito andares mostra as varandas de vidro e as ripas de madeira.",
-    highlights: [
-      "Faixa de areia com guarda-sóis e espreguiçadeiras",
-      "Quiosque de madeira com balcão de travertino",
-      "Três passarelas de deck sobre a restinga",
-      "Calçadão de ondas com postes e bancos",
-      "As fachadas das alas e do bloco viradas para o mar",
-    ],
-    facts: [
-      ["Frente", "82 m de praia"],
-      ["Calçadão", "6,5 m de largura"],
-      ["Quiosque", "3,6 × 3 m"],
-      ["Postes", "a cada 12 m"],
-    ],
-    shard: [[0, 10], [56, 0], [100, 6], [96, 64], [100, 100], [30, 94], [4, 100]],
-  },
-  {
-    id: "wing",
-    slug: "ala",
-    photo: "side-steps",
-    group: "extra",
-    title: "A ala em degraus",
-    kicker: "Exterior · lateral",
-    summary:
-      "Uma ala sozinha, vista de lado: cinco andares no fundo descendo até um na praia, com um terraço-jardim em cada degrau.",
-    description:
-      "Só a ala do leste, separada do resto do hotel. Ela tem 14 metros de largura e 46 de comprimento e desce em quatro degraus: cinco andares junto do bloco dos fundos, depois três, dois e um, já de frente para a areia. O telhado de cada degrau vira o terraço de uma suíte, com deck de madeira, floreiras com plantas pendentes e, nos degraus do meio, duas piscinas privativas de pedra. A fachada de fora é de pedra clara com rasgos verticais de vidro e ripas de madeira. Do lado de fora corre um caminho de paralelepípedo entre coqueiros e restinga, e na frente ficam a areia e o mar.",
-    highlights: [
-      "Quatro degraus: 5, 3, 2 e 1 andar",
-      "Terraço-jardim no telhado de cada degrau",
-      "Piscinas privativas nos terraços do meio",
-      "Fachada de pedra com rasgos de vidro e ripas",
-      "Caminho de paralelepípedo entre coqueiros",
-    ],
-    facts: [
-      ["Ala", "14 × 46 m"],
-      ["Degraus", "5, 3, 2 e 1 andar"],
-      ["Andar tipo", "3,2 m"],
-      ["Altura", "20,5 m no ponto mais alto"],
-    ],
-    shard: [[8, 0], [100, 12], [92, 56], [100, 96], [44, 100], [0, 88], [6, 40]],
-  },
-  {
-    id: "plan",
-    slug: "planta",
-    photo: "aerial-view",
-    group: "extra",
-    title: "A planta do térreo",
-    kicker: "Exterior · de cima",
-    summary:
-      "O hotel inteiro visto de cima e cortado a 2,9 m do chão, como uma planta de arquitetura: dá para ver o que tem dentro.",
-    description:
-      "A vista de cima, só que com o telhado tirado: o hotel foi cortado a 2,9 metros do chão e as paredes cortadas ficam brancas, como numa maquete de planta. Assim aparece o térreo inteiro. No bloco dos fundos, o lobby com o balcão de travertino, os elevadores e quatro salas de estar com sofás, poltronas e tapetes. Na ala do leste, de frente para a praia, o restaurante com dez mesas de toalha e o bar com banquetas; atrás dele, uma sala de leitura e a academia. Na ala do oeste, o bar da piscina, o spa com três macas e uma bacia de pedra, e a outra academia. No meio do U, o pátio com a piscina e as copas das palmeiras desenhadas como círculos verdes.",
-    highlights: [
-      "Lobby com balcão, elevadores e quatro salas de estar",
-      "Restaurante com dez mesas e bar com banquetas",
-      "Spa com três macas e uma bacia de pedra",
-      "Duas academias e uma sala de leitura",
-      "Pátio com a piscina e as copas das palmeiras",
-    ],
-    facts: [
-      ["Corte", "a 2,9 m do chão"],
-      ["Térreo", "82 × 46 m"],
-      ["Lobby", "54 × 14 m"],
-      ["Pátio", "54 × 32 m"],
-    ],
-    shard: [[4, 0], [60, 6], [100, 0], [94, 58], [100, 100], [20, 96], [0, 60]],
-  },
-  {
-    id: "model",
-    slug: "maquete",
-    photo: "white-model",
-    group: "extra",
-    title: "A maquete",
-    kicker: "Ateliê · escala 1:100",
-    summary:
-      "O hotel inteiro em escala 1:100, de papel branco e balsa, em cima da mesa de um ateliê de arquitetura.",
-    description:
-      "Antes de existir, um hotel vira maquete. Aqui ele está em escala 1:100: cada metro de verdade é um centímetro, então o hotel inteiro cabe numa placa de 1,1 por 0,8 metro. As paredes são de papel branco, os decks e as ripas de madeira balsa, a água da piscina é azul e as palmeiras são de serragem verde. A maquete está numa mesa grande de madeira, junto de um tapete de corte verde com régua de metal e lápis, uma pilha de folhas, livros de arquitetura, uma caneca e uma luminária articulada. Atrás, uma estante com maquetes de estudo e dois quadros na parede.",
-    highlights: [
-      "Maquete do hotel inteiro em escala 1:100",
-      "Papel branco, balsa, água azul e árvores de serragem",
-      "Tapete de corte, régua de metal e lápis",
-      "Livros, caneca e luminária articulada",
-      "Estante com maquetes de estudo",
-    ],
-    facts: [
-      ["Escala", "1:100"],
-      ["Base", "1,1 × 0,8 m"],
-      ["Mesa", "2,8 × 1,7 m"],
-      ["Hotel na maquete", "82 × 53 cm"],
-    ],
-    shard: [[0, 6], [44, 0], [100, 10], [100, 70], [70, 100], [10, 92], [3, 50]],
+    shard: SHARDS.lookout,
   },
 ] as const satisfies readonly Place[];
 
-export type PlaceId = (typeof PLACES)[number]["id"];
+/* Os outros lugares do hotel: aparecem na galeria e na faixa do rodapé. */
+const EXTRAS = [
+  {
+    id: "beach-club",
+    slug: "beach-club",
+    photo: "beach-club",
+    group: "extra",
+    title: "Beach Club da Enseada",
+    kicker: "Enseada · almoço",
+    summary:
+      "Na areia da enseada: espreguiçadeiras debaixo de guarda-sóis de lona, uma pérgola de madeira para o almoço e a água clara a poucos passos.",
+    description:
+      "O Beach Club fica na areia da enseada, encostado na falésia branca. De manhã, as espreguiçadeiras de madeira já estão montadas debaixo dos guarda-sóis de lona, com serviço de praia. Ao meio-dia a grelha acende, e o peixe do dia é servido em 60 lugares debaixo de uma pérgola de madeira. Do píer saem os caiaques, as pranchas de SUP, o snorkel, o mergulho, a vela e o barco elétrico do hotel.",
+    highlights: [
+      "Espreguiçadeiras e guarda-sóis com serviço de praia",
+      "Almoço de peixe do dia e grelha",
+      "Caiaque, SUP, snorkel, mergulho e vela",
+      "Píer do barco elétrico do hotel",
+      "Funicular até o alto da falésia",
+    ],
+    facts: [
+      ["Lugares", "60, debaixo da pérgola"],
+      ["Almoço", "12h às 17h"],
+      ["Praia", "serviço das 9h às 19h"],
+      ["Mar", "caiaque, SUP, snorkel, mergulho e vela"],
+    ],
+    shard: SHARDS.model,
+  },
+  {
+    id: "all-day",
+    slug: "restaurante-do-dia",
+    photo: "all-day-terrace",
+    group: "extra",
+    title: "Restaurante do dia",
+    kicker: "Terraço · da manhã à noite",
+    summary:
+      "Café da manhã debaixo de uma pérgola de junco: pão, figos, tomates e iogurte sobre um balcão de pedra, com a enseada ao fundo.",
+    description:
+      "É onde o dia começa. O Restaurante do dia tem um salão e um terraço coberto por uma pérgola de junco, com mesas de carvalho e vista para a enseada e a rocha branca. O café da manhã, incluído em todas as categorias, é servido num balcão de pedra: pão da casa, figos, tomates, azeitonas, iogurte e mel. Depois vêm o almoço e um jantar leve. São 90 lugares, entre o salão e o terraço.",
+    highlights: [
+      "Café da manhã incluído em todas as categorias",
+      "Terraço coberto com vista para a enseada",
+      "Almoço e jantar leve",
+      "Produtos das Cíclades no balcão",
+      "90 lugares, entre o salão e o terraço",
+    ],
+    facts: [
+      ["Café da manhã", "7h às 11h"],
+      ["Almoço", "12h30 às 16h"],
+      ["Jantar leve", "19h às 22h30"],
+      ["Lugares", "90"],
+    ],
+    shard: SHARDS.restaurant,
+  },
+  {
+    id: "cellar",
+    slug: "adega",
+    photo: "wine-cellar",
+    group: "extra",
+    title: "Adega",
+    kicker: "Na rocha · jantar privativo",
+    summary: "Uma sala escavada na rocha, com estantes de bronze cheias de vinhos gregos e uma única mesa de carvalho.",
+    description:
+      "A Adega foi escavada na rocha, e uma escada de pedra desce até ela. As paredes são a própria pedra, as estantes são de bronze e a luz vem de pendentes baixos e de velas. No centro, uma única mesa de carvalho para doze pessoas, usada em degustações e jantares privativos. A carta é só de vinhos gregos, das ilhas e do continente.",
+    highlights: [
+      "Sala escavada na rocha",
+      "Uma mesa de carvalho para doze pessoas",
+      "Carta só de vinhos gregos",
+      "Degustações com hora marcada",
+      "Jantar privativo sob reserva",
+    ],
+    facts: [
+      ["Mesa", "única, para 12 pessoas"],
+      ["Vinhos", "gregos, das ilhas e do continente"],
+      ["Degustação", "às 18h, com hora marcada"],
+      ["Jantar", "privativo, sob reserva"],
+    ],
+    shard: SHARDS.spa,
+  },
+  {
+    id: "casa-do-mar",
+    slug: "casa-do-mar",
+    photo: "casa-do-mar",
+    group: "extra",
+    title: "Casa do Mar",
+    kicker: "Ciência do mar",
+    summary:
+      "Uma sala com uma janela debaixo d’água: do outro lado do vidro, a pradaria de posidônia da enseada e os cardumes passando.",
+    description:
+      "A Casa do Mar é um pequeno centro de ciência oceânica dentro do hotel. A sala de observação tem uma janela comprida abaixo da linha d’água, e do outro lado do vidro está o fundo da enseada: a pradaria de posidônia, as pedras e os cardumes. A bióloga marinha do hotel explica o que se vê, mostra amostras no microscópio e conduz o programa de restauração da posidônia. Daqui saem também os mergulhos guiados.",
+    highlights: [
+      "Sala de observação do fundo da enseada",
+      "Bióloga marinha residente",
+      "Restauração das pradarias de posidônia",
+      "Microscópios e coleção de amostras",
+      "Mergulhos guiados a partir do píer",
+    ],
+    facts: [
+      ["Aberta", "10h às 18h"],
+      ["Visita guiada", "todos os dias, às 17h"],
+      ["Para", "adultos e crianças"],
+      ["Mergulho", "guiado, com hora marcada"],
+    ],
+    shard: SHARDS.lobby,
+  },
+  {
+    id: "terraces",
+    slug: "terracos",
+    photo: "cliff-terraces",
+    group: "extra",
+    title: "Os terraços",
+    kicker: "Exterior · do mar",
+    summary:
+      "O hotel visto da água: os volumes de cal subindo a falésia em degraus e, na areia, os guarda-sóis do Beach Club.",
+    description:
+      "Do mar, o desenho do hotel fica claro. Os volumes são baixos e cúbicos, de cal em branco-osso e areia, e sobem a falésia em degraus: a cobertura de cada um é o terraço de quem está acima. Muros de pedra vulcânica, oliveiras e buganvílias separam uma suíte da outra, e as piscinas são desencontradas para ninguém ver a do vizinho. Lá embaixo, na areia, ficam o Beach Club e as espreguiçadeiras.",
+    highlights: [
+      "Volumes baixos de cal, em degraus",
+      "Muros de pedra vulcânica de Milos",
+      "Oliveiras, alecrim e buganvílias entre as unidades",
+      "Piscinas desencontradas",
+      "Beach Club na areia",
+    ],
+    facts: [
+      ["Arquitetura", "moderno-cicládica"],
+      ["Materiais", "cal, pedra vulcânica, carvalho e bronze"],
+      ["Jardim", "oliveiras, alecrim, tamargueiras e buganvílias"],
+      ["Fachada", "voltada para o oeste"],
+    ],
+    shard: SHARDS.pool,
+  },
+  {
+    id: "aerial",
+    slug: "enseada-de-cima",
+    photo: "aerial-view",
+    group: "extra",
+    title: "A enseada de cima",
+    kicker: "Exterior · de cima",
+    summary:
+      "De cima: a piscina principal no alto, as vilas com as suas piscinas, o funicular descendo a falésia e a enseada de água clara.",
+    description:
+      "A vista do alto mostra como tudo se encaixa. No topo, a piscina principal, com o terraço do restaurante ao lado. Abaixo dela, as vilas, cada uma com a sua piscina e o seu jardim murado. À direita, o trilho do funicular desce a falésia até a estação da praia. E no fim, a enseada: uma faixa de areia clara entre rochas, com a água transparente sobre as manchas escuras de posidônia.",
+    highlights: [
+      `Piscina principal de ${POOL_LENGTH_M} metros`,
+      "Vilas com piscina e jardim murado",
+      "Funicular do topo até a praia",
+      "Enseada de areia clara entre rochas",
+      "Pradarias de posidônia no fundo",
+    ],
+    facts: [
+      ["Funicular", "do topo à praia, sem degraus"],
+      ["Enseada", "areia clara, entre rochas"],
+      ["Energia", "solar, com baterias"],
+      ["Água", "dessalinizada com energia solar"],
+    ],
+    shard: SHARDS.entrance,
+  },
+] as const satisfies readonly Place[];
 
-const PLACES_LIST: readonly Place[] = PLACES;
+/*
+ * Cada tipo de acomodação com detalhes vira um lugar (tela de carregamento e
+ * rodapé), que aparece antes de a API responder. O nome é da API: aqui o
+ * título é só a legenda da primeira foto, o texto alternativo de reserva,
+ * e o rodapé troca pelo nome quando o catálogo chega.
+ */
+function suitePlace(suite: SuiteDetails & { code: SuiteCode }): Place & { id: SuiteCode } {
+  const { code, slug, kicker, summary, highlights, facts, shard, photos } = suite;
+  const [first] = photos;
+  return {
+    id: code,
+    slug,
+    photo: first.img,
+    group: "suite",
+    title: first.caption,
+    kicker,
+    summary,
+    description: summary,
+    highlights,
+    facts,
+    shard,
+  };
+}
 
-export const HOTEL = PLACES[0];
+/* Os ids de todos os lugares, tirados das próprias listas. */
+export type PlaceId =
+  | typeof HOTEL_PLACE.id
+  | (typeof JOURNEY)[number]["id"]
+  | SuiteCode
+  | (typeof EXTRAS)[number]["id"];
 
-export const JOURNEY_PLACES = PLACES_LIST.filter(
-  (place) => place.group === "journey" && place.id !== "hotel",
-);
+/* Todos os lugares: o hotel, o percurso, as acomodações e os outros, nessa ordem. */
+export const PLACES: readonly (Place & { id: PlaceId })[] = [
+  HOTEL_PLACE,
+  ...JOURNEY,
+  ...SUITE_DETAILS.map(suitePlace),
+  ...EXTRAS,
+];
 
-export const RING_PLACES = PLACES_LIST.filter(
-  (place) => place.group === "journey",
-);
+export const HOTEL = HOTEL_PLACE;
 
-export const SUITES = PLACES_LIST.filter((place) => place.group === "suite");
+export const JOURNEY_PLACES: readonly Place[] = JOURNEY;
 
+/* O hotel e os seis lugares do percurso: o anel da abertura (OpeningSection). */
+export const RING_PLACES: readonly Place[] = [HOTEL_PLACE, ...JOURNEY];
+
+/* O lugar de um id; sem lugar com esse id, o hotel. */
 export function getPlace(id: PlaceId): Place {
-  return PLACES_LIST.find((place) => place.id === id) ?? HOTEL;
+  return PLACES.find((place) => place.id === id) ?? HOTEL;
 }
 
-export function photoSrc(photo: string) {
-  return `/photos/${photo}.webp`;
-}
-
-export function thumbSrc(photo: string) {
-  return `/photos/thumbs/${photo}.webp`;
-}
-
-export function shardPath(shard: Shard) {
+/* O recorte no formato que o polygon() do clip-path lê (a variável --shard). */
+export function shardPath(shard: Shard): string {
   return shard.map(([x, y]) => `${x}% ${y}%`).join(", ");
 }
 
-export function formatPrice(value: number) {
+/* Um valor em reais, com a separação de milhar do pt-BR: "R$ 4.800". */
+export function formatPrice(value: number): string {
   return `R$ ${value.toLocaleString("pt-BR")}`;
 }

@@ -12,15 +12,51 @@ runs entirely through Docker.
 These are future and not present yet: react-three-fiber / three.js, Blender assets,
 a database, and **Python** pipeline tooling. The stack list *documents* Python as
 future, but it is **not** in the containers. Do not add a backend or Python service
-unless asked.
+unless asked. The real backend is a separate repo (FastAPI). In development only,
+Next forwards `/api/*` to it (`API_URL`); it is not a service here.
 
-Current state (checked 2026-11-24):
+Current state (checked 2026-12-07):
 
 - The **landing page (`/`) is built**. It has the header, main and footer, plus the
   Settings and Account panels.
 - On a TV, or with `#tv` at the end of the URL, the long page is replaced by a
-  curved coverflow (`(landing)/landing-tv/`).
-- `/pagamentos` and `/redefinir-senha` are placeholders.
+  curved coverflow (`(landing)/landing-tv/`). Booking on the TV happens
+  inside it (#179): OK on a suite of "Onde dormir" opens the booking mode
+  (a "Sua reserva" panel with the calendar inside, and the hold-to-book pill
+  in the centre).
+- `/acomodacoes` is the catalogue from the API: one suite in focus and a rail
+  of photos to pick from. "Ver a suíte" opens `/acomodacoes/<codigo>`, the
+  suite page on one screen: the photo with arrows, the details and the stay
+  (dates, guests). When the stay is valid, a tab rises to hold and book
+  (`POST /api/reservas`) (#173, #175). It has two versions: desktop
+  (drawers and a capsule with one "Datas" field) and phone (a cover with a
+  "Detalhes" panel and a stay bar). On a TV both pages hand over to the
+  landing's booking mode.
+- `/minhas-reservas` lists the signed-in guest's bookings from the API (#154):
+  the next stay as a cover, then "A pagar", "Próximas", "Já passaram" and the
+  cancelled ones, each a ticket that can be cancelled in place by holding a
+  button, up to 72 h before the check-in (only the 3 most recent cancelled
+  show; the others open under "Ver as outras N"). On a
+  TV they are postcards on a table. A pending booking is paid there with PIX
+  (#170): a QR code under the ticket, "Já paguei" checks the API.
+- `/dados-da-conta` lets the signed-in guest change the name, the e-mail
+  and the password through the API (#214, #215). It shows the cards
+  "01 Nome", "02 E-mail" and "03 Senha", one open at a time. The e-mail
+  changes only when the guest opens the link the API sends to the new
+  address, which lands on `/confirmar-email`. Set apart in the error
+  colour, "04 Excluir conta" (#216) deletes the account: the current
+  password and a button held for 2 s (`POST /api/conta/excluir`), then
+  the site goes to `/` signed out.
+- `/redefinir-senha` resets the password through the API (#60).
+- `/confirmar-email` confirms the new e-mail through the API (#215),
+  without sign-in (the token in `#token=` is the credential).
+- `/pix` is the page the PIX link opens: it confirms the payment through
+  the API, without sign-in (the token is the credential). The old
+  `/pagamentos` placeholder is gone.
+- The header follows the route (#37): the landing's sections, the booking
+  steps on `/acomodacoes` and `/acomodacoes/<codigo>`, the account tabs on
+  `/minhas-reservas` and `/dados-da-conta`, and only the brand on
+  `/redefinir-senha`, `/pix` and `/confirmar-email`.
 - `/ambientes-3d` has no `page.tsx`. It stays switched off until the 3D exists.
 
 `front-end/CLAUDE.md` is the source of truth for `front-end/`.
@@ -54,7 +90,7 @@ Current state (checked 2026-11-24):
   (Portuguese, a full mirror). Edit **both** in the same change. `.github/` is the
   exception: its two docs are `CONTRIBUTING.md` and `CONTRIBUTING.pt-BR.md`.
 - Every folder also has a `CLAUDE.md` (English, agent-facing, this format).
-- Every folder README ends with a **🧭 Related docs** nav. It links the siblings
+- Every folder README ends with a **Related docs** nav. It links the siblings
   and the other language. Keep it present and correct.
 - **Never create `.github/README.md`.** GitHub's README precedence is `.github/` →
   root → `docs/`, so a `.github/README.md` silently replaces the root README as the
@@ -96,6 +132,10 @@ docker compose down
 - Port (from `docker/.env`): `5173` is the Next dev server, the only one published.
   `4173` (preview, nothing listened) and `9229` (Node inspector, open to the network
   with nothing listening) were removed in INFRA 01.4.
+- Backend (optional): start it on `:8000` of the host first (its own repo), then
+  the website. Compose sets `API_URL=${API_URL:-http://host.docker.internal:8000}`
+  and maps `host.docker.internal` (`extra_hosts`, needed on Linux). The backend's
+  `AUTH_ORIGIN` must be `http://localhost:5173`.
 - A bare `docker compose up` also merges `docker-compose.override.yml` when that
   local file exists. It needs an NVIDIA GPU and the NVIDIA Container Toolkit. On
   other machines, use `docker compose -f docker-compose.yml up`.
@@ -145,6 +185,11 @@ docker compose down
 - **The `build` / `production` image targets** ship the Next.js **standalone**
   server (`front-end/next.config.ts` has `output: "standalone"`). There is no nginx
   and no static `dist/`. See `docker/CLAUDE.md`.
+- **`/api` is proxied only in development.** `next.config.ts` rewrites
+  `/api/:path*` to `${API_URL}/api/:path*` when `NODE_ENV` is `"development"`
+  (default `http://localhost:8000`); `next build` emits no rewrites. The backend has
+  no CORS, so the front end always calls the relative `/api/...`. Without the
+  backend running, `/api/*` answers 500 (`ECONNREFUSED`).
 - **`docker/.env` is never refreshed automatically.** After `.env.example`
   changes, copy it again. A `.env` that still mentions Vite or `TEST_UI_PORT` is
   stale.

@@ -1,0 +1,134 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+@use "tools/variables" as *;
+
+/*
+ * As etapas são uma lista em ordem (<ol>), mas sem números do navegador:
+ * a ordem já se lê pelo "›" entre elas.
+ */
+.list {
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  /* No celular cabe só a etapa atual ao lado da marca. */
+  @include below-header-desktop {
+    > li:not([data-current]) {
+      display: none;
+    }
+
+    /*
+     * Na página da suíte, o nome já é o título: no lugar dele fica o voltar,
+     * um "‹" redondo (o link de Acomodações, com o texto só para o leitor de
+     * tela). O mesmo círculo de vidro da conta (4,6rem), sobre a foto.
+     */
+    &[data-step="suite"] {
+      > li[data-current] {
+        display: none;
+      }
+
+      > li:first-child {
+        display: block;
+
+        > a {
+          display: grid;
+          place-items: center;
+          width: 4.6rem;
+          height: 4.6rem;
+          padding: 0;
+          border: 1px solid var(--color-glass-edge);
+          border-radius: 50%;
+          background: var(--color-glass);
+          color: var(--color-ink);
+          box-shadow: 0 1rem 3rem -2.2rem var(--color-shadow);
+          @include backdrop(blur($blur) saturate(1.2));
+        }
+      }
+
+      .backText {
+        @include visually-hidden;
+      }
+    }
+  }
+}
+
+/* O chevron do voltar só existe no celular, na página da suíte. */
+.back {
+  display: none;
+
+  @include below-header-desktop {
+    display: block;
+    width: 0.9rem;
+    height: 0.9rem;
+    border-bottom: 1.5px solid currentcolor;
+    border-left: 1.5px solid currentcolor;
+    rotate: 45deg;
+    translate: 0.15rem 0;
+  }
+}
+
+/*
+ * A bolinha que desliza não tem o que marcar quando só o voltar aparece.
+ * O :has fica por fora do mixin, que põe o :root na frente de tudo.
+ */
+.indicator {
+  div:has(> .list[data-step="suite"]) > & {
+    @include below-header-desktop {
+      display: none;
+    }
+  }
+}
+
+/*
+ * O "›" fica no meio do que se vê: da borda da bolinha (a etapa atual) até o
+ * texto da outra etapa. O link sem bolinha tem um respiro invisível
+ * (--link-pad), então desse lado a margem desconta esse respiro.
+ */
+.separator {
+  --gap: 0.8rem;
+  margin: 0 calc(var(--gap) - var(--link-pad)) 0 var(--gap);
+  color: var(--color-grey-light);
+  pointer-events: none;
+  font-family: var(--font-body);
+  font-size: clamp(1.15rem, 0.8643rem + 0.372vw, 1.4rem);
+  line-height: 1;
+  user-select: none;
+
+  [data-step="suite"] > & {
+    margin: 0 var(--gap) 0 calc(var(--gap) - var(--link-pad));
+  }
+}
+
+/*
+ * A etapa da suíte: a largura vem do BookingSteps (a do texto, em px) e anda
+ * no mesmo passo da bolinha (0.55s, a mesma curva), então a pílula cresce ou
+ * encolhe junto com ela. Enquanto cresce, o texto novo aparece por inteiro só
+ * no fim (o resto fica cortado, nunca vaza da pílula). Com menos movimento,
+ * a largura muda de uma vez.
+ */
+.step {
+  overflow: clip;
+  overflow-clip-margin: 0.4rem;
+  transition: width 0.55s var(--ease);
+
+  /*
+   * O rótulo é bloco (vem do link da landing) e, num bloco, a largura é a do
+   * pai: medir dava a largura antiga da etapa, e o nome novo ficava cortado.
+   * Com max-content ele tem a largura do próprio texto, a medida certa.
+   */
+  > * {
+    width: max-content;
+  }
+
+  @include less-motion {
+    transition: none;
+  }
+}
+
+/* "Sua suíte" antes da escolha: apagada, sem hover nem clique. */
+.pending {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}

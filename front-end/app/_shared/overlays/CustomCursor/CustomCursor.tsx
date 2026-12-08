@@ -5,40 +5,56 @@ import { useMediaQuery } from "@/app/_shared/lib/device/useMediaQuery";
 import { useSettings } from "../../panels/settings-panel/SettingsProvider/SettingsProvider";
 import styles from "./CustomCursor.module.scss";
 
+/* Um ponto na tela, em px. */
+type Point = { x: number; y: number };
+
+/* Só um mouse de verdade ganha o cursor desenhado; no toque e na TV não há o que seguir. */
 const FINE_POINTER = "(hover: hover) and (pointer: fine)";
+
+/* Quantos pontos tem o rastro (a forma "trail"). */
 const TRAIL_LENGTH = 10;
+
+/* Quanto do caminho o anel que segue anda por quadro: ele chega atrasado, de propósito. */
 const EASE = 0.22;
+
+/* Sobre estes elementos o cursor ganha data-hover. */
 const INTERACTIVE =
   "a, button, label, input, select, textarea, summary, [role='button']";
 
-type Point = { x: number; y: number };
-
+/* Põe a peça no ponto pelo transform, sem mexer no layout. */
 function place(element: HTMLElement | null, point: Point) {
   if (element) {
     element.style.transform = `translate3d(${point.x}px, ${point.y}px, 0)`;
   }
 }
 
+/*
+ * O cursor desenhado dos Ajustes: o ponto no lugar exato, um anel que segue
+ * atrasado e, na forma "trail", um rastro. Só existe com mouse e quando a
+ * forma não é "system". O cursor do sistema só some (pelo _settings.scss)
+ * quando o desenhado começa, com a marca data-cursor-drawn no <html>.
+ */
 export default function CustomCursor() {
   const { settings } = useSettings();
-  const shape = settings.cursor;
   const finePointer = useMediaQuery(FINE_POINTER);
   const rootRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLSpanElement>(null);
   const pointerRef = useRef<HTMLSpanElement>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
+  const shape = settings.cursor;
   const active = finePointer && shape !== "system";
 
   useEffect(() => {
     const root = rootRef.current;
     if (!active || !root) return;
 
-    const target: Point = { x: -100, y: -100 };
-    const follow: Point = { ...target };
-    const history: Point[] = Array.from({ length: TRAIL_LENGTH }, () => ({
+    const target = { x: -100, y: -100 };
+    const follow = { ...target };
+    const history = Array.from({ length: TRAIL_LENGTH }, () => ({
       ...target,
     }));
+    const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
 
     const handleMove = (event: PointerEvent) => {
@@ -68,8 +84,7 @@ export default function CustomCursor() {
     };
 
     const tick = () => {
-      const still = document.documentElement.hasAttribute("data-reduce-motion");
-      const ease = still ? 1 : EASE;
+      const ease = lessMotion.matches ? 1 : EASE;
       follow.x += (target.x - follow.x) * ease;
       follow.y += (target.y - follow.y) * ease;
       history.pop();
@@ -90,7 +105,6 @@ export default function CustomCursor() {
     window.addEventListener("blur", hide);
     document.documentElement.addEventListener("mouseleave", hide);
     frame = requestAnimationFrame(tick);
-    // Só agora o _settings.scss esconde o cursor do sistema.
     document.documentElement.setAttribute("data-cursor-drawn", "");
 
     return () => {

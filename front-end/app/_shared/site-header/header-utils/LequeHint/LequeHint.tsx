@@ -3,6 +3,11 @@ import styles from "./LequeHint.module.scss";
 
 type LequeHintProps = { onDone: () => void };
 
+/*
+ * A dica do gesto no leque: uma mão que arrasta para o lado, duas vezes.
+ * Avisa o menu (onDone) quando a animação da raiz acaba; o animationend das
+ * peças de dentro também sobe até aqui, por isso o teste do alvo.
+ */
 export default function LequeHint({ onDone }: LequeHintProps) {
   function handleAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget) onDone();

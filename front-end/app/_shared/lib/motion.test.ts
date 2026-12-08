@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { prefersLessMotion, savedPace, scrollPace } from "./motion";
+import { prefersLessMotion, savedPace, sceneRun, scrollPace } from "./motion";
 
 /*
  * Simula a preferência "reduzir movimento" do sistema. O unstubGlobals do
@@ -13,27 +13,24 @@ function fakeSystemMotion(reduce: boolean): void {
   }));
 }
 
+/* Fixa o tamanho da janela; o jsdom não deixa trocar pelo stub de globais. */
+function screenOf(width: number, height: number): void {
+  Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
+  Object.defineProperty(window, "innerHeight", { value: height, configurable: true });
+}
+
 afterEach(() => {
-  const root = document.documentElement;
-  root.removeAttribute("data-reduce-motion");
-  delete root.dataset.speed;
+  delete document.documentElement.dataset.speed;
 });
 
 describe("prefersLessMotion", () => {
-  it("vale quando os Ajustes ligam o reduzir movimento", () => {
-    fakeSystemMotion(false);
-    document.documentElement.setAttribute("data-reduce-motion", "");
-
-    expect(prefersLessMotion()).toBe(true);
-  });
-
   it("vale quando o sistema pede menos movimento", () => {
     fakeSystemMotion(true);
 
     expect(prefersLessMotion()).toBe(true);
   });
 
-  it("não vale sem nenhum dos dois", () => {
+  it("não vale quando o sistema não pede", () => {
     fakeSystemMotion(false);
 
     expect(prefersLessMotion()).toBe(false);
@@ -63,5 +60,28 @@ describe("savedPace", () => {
     document.documentElement.dataset.speed = "turbo";
 
     expect(savedPace(1)).toBe(1);
+  });
+});
+
+describe("sceneRun", () => {
+  it("pede 1,8 tela por passo na velocidade Normal", () => {
+    screenOf(1440, 1000);
+
+    expect(sceneRun(5)).toBe(9000);
+  });
+
+  it("segue a velocidade salva nos Ajustes", () => {
+    screenOf(1440, 1000);
+    document.documentElement.dataset.speed = "slow";
+    expect(sceneRun(5)).toBe(12600);
+
+    document.documentElement.dataset.speed = "fast";
+    expect(sceneRun(5)).toBe(5850);
+  });
+
+  it("encolhe o passo no celular", () => {
+    screenOf(390, 800);
+
+    expect(sceneRun(5)).toBe(5760);
   });
 });

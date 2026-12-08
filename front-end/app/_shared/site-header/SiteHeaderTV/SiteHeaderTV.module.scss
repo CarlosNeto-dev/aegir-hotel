@@ -33,9 +33,11 @@ $marker-height: 3.2rem;
     grid-template-areas: "nav-left brand nav-right";
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    // Nunca mais larga que a tela menos o espaço da conta e do Reservar dos
-    // lados (44rem, que cresce junto com o Tamanho do texto). Sem esse teto,
-    // o texto "Maior" numa TV de 1920 empurrava o Reservar para fora da tela.
+    /*
+     * Nunca mais larga que a tela menos o espaço da conta e do Reservar dos
+     * lados (44rem, que cresce junto com o Tamanho do texto). Sem esse teto,
+     * o texto "Maior" numa TV de 1920 empurrava o Reservar para fora da tela.
+     */
     width: min(clamp(150rem, 66vw, 220rem), calc(100vw - 44rem));
     height: $face-height;
     padding: 0 2.4rem;

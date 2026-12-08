@@ -1,11 +1,12 @@
 "use client";
 
 import type { AccountView } from "../../account-utils/account-views";
-import AccountShowcase from "../../AccountShowcase/AccountShowcase";
+import AccountPerks from "../../AccountPerks/AccountPerks";
 import styles from "./EmailSent.module.scss";
 
 type ViewProps = { onNavigate: (view: AccountView) => void };
 
+/* O envelope no topo da mensagem. Decorativo: o texto ao lado já diz tudo. */
 function IconMail() {
   return (
     <svg
@@ -21,6 +22,10 @@ function IconMail() {
   );
 }
 
+/*
+ * Depois do "Esqueci a senha". A frase não confirma que a conta existe,
+ * como a API, que responde igual para qualquer e-mail.
+ */
 export default function EmailSent({ onNavigate }: ViewProps) {
   return (
     <div className={styles.root}>
@@ -52,10 +57,13 @@ export default function EmailSent({ onNavigate }: ViewProps) {
         </button>
       </div>
 
-      <AccountShowcase
-        photo="pool-courtyard"
-        eyebrow="Quase lá"
-        title="Com a senha nova, é só entrar."
+      <AccountPerks
+        kicker="Quase lá"
+        items={[
+          { icon: "clock", text: "O link vale por 30 minutos" },
+          { icon: "key", text: "Com a senha nova, é só entrar" },
+          { icon: "calendar", text: "Suas reservas continuam guardadas" },
+        ]}
       />
     </div>
   );

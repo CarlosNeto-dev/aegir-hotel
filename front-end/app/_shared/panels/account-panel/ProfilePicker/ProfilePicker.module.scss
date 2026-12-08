@@ -1,0 +1,349 @@
+@use "tools/breakpoints" as *;
+@use "tools/mixins" as *;
+
+/*
+ * Simétrica de propósito: grades de 4 colunas (12 ícones = 4x3, 8 do céu =
+ * 4x2, 8 capas = 4x2) e, em cima, "Iniciais" e "Enviar sua foto" do mesmo
+ * tamanho (lado a lado se couberem, senão uma embaixo da outra). Os blocos
+ * têm folga igual entre si (--gap-block).
+ */
+.root {
+  --gap-block: 2.8rem;
+  --gap-grid: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-block);
+  padding: 1.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 2.4rem;
+  background: var(--color-white);
+
+  @include from-tablet {
+    padding: 2.4rem;
+  }
+
+  @include wide-or-tv {
+    --gap-block: 4.8rem;
+    --gap-grid: 2rem;
+    padding: 4rem;
+    border-radius: 4rem;
+  }
+
+  .head {
+    @include row-center;
+    justify-content: space-between;
+    gap: 1.6rem;
+  }
+
+  .title {
+    min-width: 0;
+    font: 400 2.2rem/1.1 var(--font-title);
+
+    &:focus-visible {
+      @include focus-ring;
+      border-radius: 0.6rem;
+    }
+
+    @include wide-or-tv {
+      font-size: 3.8rem;
+    }
+  }
+
+  // O pill-button ocupa a linha toda (width: 100%); aqui ele divide a linha com o título.
+  .done {
+    @include pill-button(outline);
+    flex: none;
+    width: auto;
+  }
+
+  .group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .legend {
+    margin-bottom: 1.4rem;
+    padding: 0;
+    color: var(--color-grey);
+    font: 500 1rem/1 var(--font-mono);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+
+    @include wide-or-tv {
+      margin-bottom: 2.4rem;
+      font-size: 1.7rem;
+    }
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--gap-grid);
+  }
+
+  /*
+   * "Iniciais" e "Enviar sua foto" ficam lado a lado só quando cada uma
+   * tem 19rem (o texto e a dica sem quebrar palavra por palavra); num
+   * celular ou no painel estreito, uma embaixo da outra, da mesma largura.
+   */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--gap-grid);
+
+    @include wide-or-tv {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+    }
+  }
+
+  .radio {
+    @include visually-hidden;
+  }
+
+  .option {
+    position: relative;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform 0.2s var(--ease);
+
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+      }
+    }
+
+    &:has(.radio:checked) {
+      box-shadow:
+        0 0 0 2px var(--color-white),
+        0 0 0 3.5px var(--color-ink);
+    }
+
+    &:has(.radio:focus-visible) {
+      @include focus-ring;
+    }
+
+    &[data-shape="circle"] {
+      aspect-ratio: 1;
+      border-radius: 50%;
+    }
+
+    &[data-family="line"] {
+      background: color-mix(in srgb, var(--color-ink) 9%, var(--color-paper));
+      color: var(--color-ink);
+    }
+
+    &[data-family="sky"] {
+      background: var(--sky, #12110f);
+      color: #f1ece4;
+      box-shadow: inset 0 0 0 1px rgba(241, 236, 228, 0.14);
+
+      &:has(.radio:checked) {
+        box-shadow:
+          inset 0 0 0 1px rgba(241, 236, 228, 0.14),
+          0 0 0 2px var(--color-white),
+          0 0 0 3.5px var(--color-ink);
+      }
+    }
+
+    &[data-shape="photo"] {
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border-radius: 1.2rem;
+      background: var(--color-line);
+
+      @include wide-or-tv {
+        border-radius: 2rem;
+      }
+    }
+
+    &[data-shape="row"] {
+      display: flex;
+      gap: 1.2rem;
+      justify-content: flex-start;
+      padding: 1.2rem;
+      border: 1px solid var(--color-line);
+      border-radius: 1.6rem;
+      background: var(--color-paper);
+
+      @include wide-or-tv {
+        gap: 2rem;
+        padding: 2rem;
+        border-radius: 2.4rem;
+      }
+    }
+  }
+
+  :global(:root[data-theme="dark"]) & .option[data-family="sky"] {
+    --sky: #070706;
+  }
+
+  .icon {
+    width: 76%;
+    height: 76%;
+  }
+
+  .thumb {
+    object-fit: cover;
+  }
+
+  // A capa automática mostra as duas fotos cortadas na diagonal: o dia e a noite.
+  .auto {
+    position: absolute;
+    inset: 0;
+
+    img {
+      object-fit: cover;
+    }
+
+    img + img {
+      clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    }
+  }
+
+  .badge {
+    position: absolute;
+    bottom: 0.6rem;
+    left: 50%;
+    translate: -50% 0;
+    color: #fff;
+    font: 500 0.9rem/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+    text-transform: uppercase;
+
+    @include wide-or-tv {
+      bottom: 1rem;
+      font-size: 1.5rem;
+    }
+  }
+
+  .initials,
+  .uploadIcon,
+  .uploadPreview {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 50%;
+
+    @include wide-or-tv {
+      width: 7.2rem;
+      height: 7.2rem;
+    }
+  }
+
+  .initials {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font: 400 1.6rem/1 var(--font-title);
+
+    @include wide-or-tv {
+      font-size: 2.6rem;
+    }
+  }
+
+  .optionText {
+    font: 400 1.4rem/1.2 var(--font-body);
+
+    @include wide-or-tv {
+      font-size: 2.3rem;
+    }
+  }
+
+  .upload {
+    @include row-center;
+    gap: 1.2rem;
+    padding: 1.2rem;
+    border: 1px dashed var(--color-line-strong);
+    border-radius: 1.6rem;
+    cursor: pointer;
+    transition: transform 0.2s var(--ease);
+
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+      }
+    }
+
+    &[data-selected] {
+      border-style: solid;
+      box-shadow:
+        0 0 0 2px var(--color-white),
+        0 0 0 3.5px var(--color-ink);
+    }
+
+    &:has(input:focus-visible) {
+      @include focus-ring;
+    }
+
+    @include wide-or-tv {
+      gap: 2rem;
+      padding: 2rem;
+      border-radius: 2.4rem;
+    }
+  }
+
+  .uploadIcon {
+    background: var(--color-paper);
+    color: var(--color-ink);
+
+    svg {
+      width: 45%;
+      height: 45%;
+    }
+  }
+
+  .uploadPreview {
+    object-fit: cover;
+
+    &[data-shape="cover"] {
+      width: 6.4rem;
+      border-radius: 0.8rem;
+
+      @include wide-or-tv {
+        width: 10.4rem;
+        border-radius: 1.2rem;
+      }
+    }
+  }
+
+  .uploadText {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    font: 400 1.4rem/1.2 var(--font-body);
+
+    small {
+      color: var(--color-grey);
+      font-size: 1.1rem;
+    }
+
+    @include wide-or-tv {
+      gap: 0.6rem;
+      font-size: 2.3rem;
+
+      small {
+        font-size: 1.8rem;
+      }
+    }
+  }
+
+  // Só para leitor de tela: "Preparando a foto…" enquanto ela é reduzida.
+  .status {
+    @include visually-hidden;
+  }
+
+  .error {
+    color: var(--color-error);
+    font: 500 1.3rem/1.4 var(--font-body);
+
+    @include wide-or-tv {
+      font-size: 2.2rem;
+    }
+  }
+}

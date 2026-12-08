@@ -6,10 +6,13 @@ import styles from "./DemoVideo.module.scss";
 
 /*
  * A demonstração de um ajuste em vídeo. Ela toca sozinha quando aparece na
- * tela. Quando o aparelho não deixa tocar sozinho (modo de economia de
- * bateria, "remover animações" ligado, menos movimento), o vídeo ficava
- * parado no primeiro quadro e parecia uma foto comum. Agora ele mostra um
- * botão ▶ e uma barrinha de progresso: dá para ver que é um vídeo e tocar.
+ * tela e pausa quando sai. Com menos movimento pedido, nada toca sozinho: a
+ * pessoa aperta o ▶.
+ *
+ * Quando o aparelho não deixa tocar sozinho (modo de economia de bateria,
+ * "remover animações" ligado, menos movimento), o vídeo fica parado no
+ * primeiro quadro e pareceria uma foto comum. Por isso há um botão ▶ e uma
+ * barrinha de progresso: dá para ver que é um vídeo e tocar.
  */
 export default function DemoVideo({ src }: { src: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -45,7 +48,6 @@ export default function DemoVideo({ src }: { src: string }) {
           video.pause();
           return;
         }
-        // Com menos movimento, nada toca sozinho: a pessoa aperta o ▶.
         if (prefersLessMotion()) return;
         video.play().catch(() => setPlaying(false));
       },

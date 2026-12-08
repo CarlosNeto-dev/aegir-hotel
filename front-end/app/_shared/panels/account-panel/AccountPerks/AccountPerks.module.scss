@@ -1,0 +1,77 @@
+@use "tools/breakpoints" as *;
+
+// A lista curta da conta (protótipo v4): um fio em cima, o título em mono e
+// cada item com o ícone num círculo de fio.
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  padding-top: 2.4rem;
+  border-top: 1px solid var(--color-line);
+
+  @include wide-or-tv {
+    gap: 2.8rem;
+    padding-top: 4rem;
+  }
+}
+
+.kicker {
+  color: var(--color-grey);
+  font: 500 1.1rem/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+
+  @include wide-or-tv {
+    font-size: 1.9rem;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+
+  @include wide-or-tv {
+    gap: 2rem;
+  }
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  color: var(--color-grey);
+  font: 400 1.3rem/1.4 var(--font-body);
+
+  @include wide-or-tv {
+    gap: 2rem;
+    font-size: 2.2rem;
+  }
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  color: var(--color-ink);
+
+  svg {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  @include wide-or-tv {
+    width: 5.6rem;
+    height: 5.6rem;
+
+    svg {
+      width: 2.8rem;
+      height: 2.8rem;
+    }
+  }
+}
