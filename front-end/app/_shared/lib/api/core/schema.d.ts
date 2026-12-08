@@ -324,6 +324,26 @@ export interface paths {
         patch: operations["alterar_preferencias"];
         trace?: never;
     };
+    "/api/conta/excluir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Excluir conta
+         * @description Exclui a conta do usuário da sessão, a partir da senha atual, e remove os cookies da sessão. A conta excluída não autentica nem renova a sessão. As reservas pendentes são canceladas, com a cobrança e o PIX. A aparência e as preferências são apagadas. O nome, o e-mail e o histórico das reservas ficam com o hotel. O mesmo e-mail pode fazer um novo cadastro. Uma reserva confirmada com check-in de hoje em diante, no fuso do hotel, bloqueia a exclusão com `409`. O e-mail da conta recebe a despedida, com as reservas canceladas. A resposta não tem corpo.
+         */
+        post: operations["excluir_conta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalogo/tipos-acomodacao": {
         parameters: {
             query?: never;
@@ -733,6 +753,20 @@ export interface components {
         ErrorResponse: {
             /** Detail */
             detail: string;
+        };
+        /**
+         * ExclusaoConta
+         * @example {
+         *       "senha_atual": "senha-de-exemplo"
+         *     }
+         */
+        ExclusaoConta: {
+            /**
+             * Senha Atual
+             * Format: password
+             * @description Senha atual do usuário, de 1 a 128 caracteres.
+             */
+            senha_atual: string;
         };
         /** HealthOk */
         HealthOk: {
@@ -2127,6 +2161,73 @@ export interface operations {
             };
             /** @description Autenticação inválida. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description O corpo deve usar application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    excluir_conta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExclusaoConta"];
+            };
+        };
+        responses: {
+            /** @description Conta excluída e cookies removidos. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação inválida. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Senha atual incorreta. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Há reservas pagas por vir. A mensagem cita a mais próxima e diz como liberar a exclusão. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

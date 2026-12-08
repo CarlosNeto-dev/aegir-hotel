@@ -2,9 +2,9 @@ import { MONTH_NAMES } from "@/app/_shared/lib/dates";
 
 /*
  * Os cartões da página, na ordem da tela, numerados em sequência: 01 Nome,
- * 02 E-mail e 03 Senha. "Excluir conta" (#216) vem por último.
+ * 02 E-mail, 03 Senha e 04 Excluir conta (#216), por último.
  */
-export type CardId = "name" | "email" | "password";
+export type CardId = "name" | "email" | "password" | "delete";
 
 /*
  * O estado de um cartão vem da página, que deixa um aberto por vez. hidden

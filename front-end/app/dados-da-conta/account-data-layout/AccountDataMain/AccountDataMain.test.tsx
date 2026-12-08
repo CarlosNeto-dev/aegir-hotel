@@ -30,8 +30,16 @@ vi.mock("@/app/_shared/auth/GuestAvatar/GuestAvatar", async () => {
   const { createElement } = await import("react");
   return { default: () => createElement("span", { "data-testid": "avatar" }) };
 });
-vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({ changePassword: vi.fn(), requestEmailChange: vi.fn() }));
+vi.mock("@/app/_shared/lib/api/endpoints/auth", () => ({
+  changePassword: vi.fn(),
+  requestEmailChange: vi.fn(),
+  deleteAccount: vi.fn(),
+}));
+/* O cartão 04 conta as reservas não pagas da lista; aqui ela vem vazia. */
+vi.mock("@/app/_shared/lib/api/hooks/useBookings", () => ({ useBookings: () => ({ data: [] }) }));
 
+import { deleteAccount } from "@/app/_shared/lib/api/endpoints/auth";
+import { HOLD_MS } from "../delete-hold";
 import AccountDataMain from "./AccountDataMain";
 
 const ANA = { name: "Ana Lima", email: "ana@exemplo.com", createdAt: "2025-03-10T12:00:00Z" };
@@ -113,12 +121,12 @@ describe("AccountDataMain sem login", () => {
 });
 
 describe("AccountDataMain logado", () => {
-  it("mostra os cartões 01 Nome, 02 E-mail e 03 Senha, o avatar e Hóspede desde", () => {
+  it("mostra os cartões 01 Nome, 02 E-mail, 03 Senha e, por último, 04 Excluir conta, o avatar e Hóspede desde", () => {
     render(<AccountDataMain />);
 
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual(["01 · Nome", "02 · E-mail", "03 · Senha"]);
-    expect(screen.queryByText(/Excluir/)).toBeNull();
+    expect(headings).toEqual(["01 · Nome", "02 · E-mail", "03 · Senha", "04 · Excluir conta"]);
+    expect(toggle("Excluir a conta").closest("li")?.getAttribute("data-tone")).toBe("danger");
     expect(screen.getByTestId("avatar")).toBeTruthy();
     expect(screen.getByText("Hóspede desde março de 2025")).toBeTruthy();
   });
@@ -176,9 +184,46 @@ describe("AccountDataMain na TV", () => {
     press("ArrowDown");
     expect(document.activeElement).toBe(toggle("Alterar a senha"));
     press("ArrowDown");
-    expect(document.activeElement).toBe(toggle("Alterar a senha"));
+    expect(document.activeElement).toBe(toggle("Excluir a conta"));
+    press("ArrowDown");
+    expect(document.activeElement).toBe(toggle("Excluir a conta"));
     press("ArrowUp");
-    expect(document.activeElement).toBe(toggle("Alterar o e-mail"));
+    expect(document.activeElement).toBe(toggle("Alterar a senha"));
+  });
+
+  it("no 04 aberto, ▼ vai da senha à pílula de segurar, que fala do OK", () => {
+    render(<AccountDataMain />);
+    fireEvent.click(toggle("Excluir a conta"));
+
+    expect(document.activeElement).toBe(screen.getByLabelText("Senha atual"));
+    press("ArrowDown");
+    expect(document.activeElement?.textContent).toContain("Segure OK para excluir");
+  });
+
+  it("com a recusa do 409, as setas alcançam o Ir para Minhas reservas", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    try {
+      vi.mocked(deleteAccount).mockResolvedValue({
+        ok: false,
+        sessionEnded: false,
+        blocked: true,
+        errors: { form: "Você tem 1 reserva paga por vir." },
+      });
+      render(<AccountDataMain />);
+      fireEvent.click(toggle("Excluir a conta"));
+      fireEvent.change(screen.getByLabelText("Senha atual"), { target: { value: "Antiga#1" } });
+      press("ArrowDown");
+      fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+      await act(async () => {
+        vi.advanceTimersByTime(HOLD_MS);
+      });
+
+      screen.getByLabelText("Senha atual").focus();
+      press("ArrowDown");
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Ir para Minhas reservas" }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("▲ no primeiro cartão sobe para a aba da página no header; ◀ ▶ andam na barra; ▼ volta", () => {

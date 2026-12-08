@@ -26,13 +26,14 @@ function outOfReach(element: HTMLElement): boolean {
 
 /*
  * As paradas das setas: com tudo fechado, o "Alterar" de cada cartão (a
- * linha inteira acende); com um aberto, os campos e o botão de salvar dele.
+ * linha inteira acende); com um aberto, os campos, os links (o "Ir para
+ * Minhas reservas" da recusa do 04) e os botões dele, na ordem da tela.
  * Ficam de fora os escondidos (os outros cartões somem na TV).
  */
 function stops(list: HTMLElement): HTMLElement[] {
   const open = list.querySelector<HTMLElement>("[data-open]");
   const found = open
-    ? open.querySelectorAll<HTMLElement>("[data-card-body] input, [data-card-body] button")
+    ? open.querySelectorAll<HTMLElement>("[data-card-body] input, [data-card-body] a[href], [data-card-body] button")
     : list.querySelectorAll<HTMLElement>("[data-card-toggle]");
 
   return Array.from(found).filter((element) => !outOfReach(element));

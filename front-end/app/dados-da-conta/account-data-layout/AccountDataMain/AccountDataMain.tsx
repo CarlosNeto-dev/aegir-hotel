@@ -9,6 +9,7 @@ import { useIdleHint } from "@/app/_shared/lib/device/useIdleHint";
 import { useTvMode } from "@/app/_shared/lib/device/useTvMode";
 import { usePanels } from "@/app/_shared/panels/PanelProvider/PanelProvider";
 import { TV_HINTS, guestSince, type CardId, type CardProps } from "../account-data-utils";
+import DeleteCard from "../DeleteCard/DeleteCard";
 import EmailCard from "../EmailCard/EmailCard";
 import NameCard from "../NameCard/NameCard";
 import PasswordCard from "../PasswordCard/PasswordCard";
@@ -46,7 +47,7 @@ function TvHint({ open }: { open: boolean }) {
  * Dados da conta (opção A, "Canhotos"). À esquerda, fixa no computador, a
  * apresentação: o título, o que cada dado faz, o avatar e "Hóspede desde".
  * À direita, os cartões numerados que abrem no lugar, um por vez: 01 Nome,
- * 02 E-mail e 03 Senha; "Excluir conta" (#216) vem por último. Sem ninguém
+ * 02 E-mail, 03 Senha e, separado e na cor de erro, 04 Excluir conta. Sem ninguém
  * logado, a página convida a entrar pelo painel da conta, como Minhas
  * reservas; ao entrar, os cartões aparecem sem recarregar.
  *
@@ -113,6 +114,7 @@ export default function AccountDataMain() {
             <NameCard {...cardProps("name")} />
             <EmailCard {...cardProps("email")} />
             <PasswordCard {...cardProps("password")} />
+            <DeleteCard {...cardProps("delete")} />
           </ul>
         )}
       </div>

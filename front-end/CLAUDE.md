@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1169 tests in 133 files) and `next build` pass)
+## State (checked 2026-12-07: `tsc --noEmit`, `vitest run` (1199 tests in 136 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -444,12 +444,6 @@ before claiming the production image is green.
       and a grid of tickets; an empty group renders nothing), and the
       "Canceladas" list at the end, always open (`CancelledList`, one grey
       line per booking);
-    - in that list only the 3 most recent show; the others fold under them
-      behind "Ver as outras N" ("Ver a outra" for one), animated with the
-      same 0fr → 1fr fold (instant with reduced motion), and open the same
-      button reads "Mostrar só as 3 recentes". "Recent" is the API order
-      (`GET /api/reservas` answers newest booking first; there is no
-      cancellation date). Up to 3, no button;
     - phone and tablet: every booking is a ticket (the cover too), and the
       cancelled ones fold into a "N canceladas" button (APG disclosure,
       animated);
@@ -552,11 +546,12 @@ before claiming the production image is green.
     e-mail are for, `GuestAvatar` and "Hóspede desde <mês> de <ano>"
     (`guestSince`, from `criado_em` in `Europe/Athens`; the line hides when
     the date does not parse). Right, a list of cards (`DataCard`): "01 ·
-    Nome", "02 · E-mail" and "03 · Senha". The numbers run in sequence;
-    "Excluir conta" (#216) comes last. Each shows the label, the value (the
-    name; the e-mail; dots for the password, which the API never returns) and "Alterar"; open, the
-    button's accessible name is just "Fechar". One card open at a time
-    (`AccountDataMain` owns `open`).
+    Nome", "02 · E-mail", "03 · Senha" and, last and set apart, "04 ·
+    Excluir conta" (#216). Each shows the label, the value (the name; the
+    e-mail; dots for the password, which the API never returns; "Encerrar a
+    conta e o acesso a ela.") and "Alterar" ("Excluir" on 04: `DataCard`
+    `action`); open, the button's accessible name is just "Fechar". One
+    card open at a time (`AccountDataMain` owns `open`).
   - The disclosure animates like the site's other drawers: the body grows
     from `grid-template-rows: 0fr` to `1fr` (with `data-expanded` one frame
     after opening) and the value collapses the same way; `visibility` turns
@@ -619,6 +614,35 @@ before claiming the production image is green.
     session, as in Senha. The note "Vamos mandar um link para o novo
     endereço. Até você abrir esse link, o e-mail atual continua sendo o seu
     acesso." sits under the form.
+  - Excluir conta (`DeleteCard`, #216): `DataCard` with `tone="danger"`
+    (2.4rem above it, the border, label and toggle in `--color-error`; no
+    wood). Open: three facts in this order ("Você perde o acesso e sai de
+    todos os aparelhos.", "Apagamos a senha, a foto, a capa, a frase e os
+    Ajustes.", "O hotel mantém seu nome, e-mail e o histórico das suas
+    reservas."), then, when the first page of `useBookings` has PENDENTE
+    bookings, "Você tem N reservas não pagas; elas serão canceladas."
+    (`pendingNotice`), Senha atual ("Mostrar") and `DeleteHoldButton`.
+    - `DeleteHoldButton` is a clone of the booking `HoldButton` (that one
+      is untouched), in the error colour: outline and text at rest, the
+      `--color-error-fill` layer grows from the circle. "Sem volta ·
+      Segure para excluir" ("Segure OK para excluir" on TV); 2 s
+      (`HOLD_MS` in `delete-hold.ts`, the same table as `hold-machine.ts`).
+      Pointer, Enter or Space hold; releasing early goes back. The gesture
+      is the `aria-describedby` hint; a `role="status"` says "Segurando…
+      Solte para desistir.", "Excluindo a conta…", "Conta excluída.". The
+      label shrinks with the pill (`min(2.3rem, …)`), so it fits at 360px.
+    - An empty password says "Informe a senha atual." and focuses the
+      field (no request). Sending locks the card (no closing).
+      `POST /api/conta/excluir` with `{ senha_atual }` (`deleteAccount`):
+      204 shows "Até logo · Conta excluída", then after 1.4 s
+      `router.replace` to `/` (keeps `#tv`) and `useAuth().forgetSession()`
+      (drops the guest and the session hint without calling logout; the
+      API already ended the session). 403 marks Senha atual and selects
+      it; 409 shows the API `detail` as it came plus "Ir para Minhas
+      reservas"; 401 says "Sua sessão terminou. Entre de novo para excluir
+      a conta."; anything else "Não foi possível excluir a conta agora.
+      Tente de novo.". The pill shows "Não excluída · Veja o aviso" for
+      2.6 s, then rests.
   - Feedback: field errors and form errors are `role="alert"`; the
     "salvo" line is a `role="status"` in the card head and stays after it
     closes. One submit at a time (`FeedbackButton` busy, Cancelar
@@ -628,7 +652,9 @@ before claiming the production image is green.
     line.
   - TV (`useCardKeys`, keydown in the capture phase on `window`, off while
     a side panel is open): ▲ ▼ move between the cards' "Alterar", or between
-    the open card's fields and button; OK opens; Back (`isBackKey`) closes
+    the open card's fields, links and buttons (on 04: the field, "Ir para
+    Minhas reservas" after a 409, and the pill, centred, held with OK); OK
+    opens; Back (`isBackKey`) closes
     without saving, and with every card closed goes to `/` (`tvHomeHref`,
     keeps `#tv`). ▲ on the first "Alterar" (all closed) goes up to the bar:
     the header (`data-site-header` on `SiteHeaderLayout`) and the settings
@@ -845,8 +871,9 @@ minhas-reservas/              /minhas-reservas       (my-bookings-layout/MyBooki
 dados-da-conta/               /dados-da-conta        (account-data-layout/AccountDataMain/
                                                       DataCard/ DataField/ NameCard/
                                                       EmailCard/ PasswordCard/ PasswordRules/
+                                                      DeleteCard/ DeleteHoldButton/
                                                       CardActions/ useCardKeys.ts
-                                                      + account-data-utils.ts)
+                                                      + account-data-utils.ts delete-hold.ts)
 pix/                          /pix                   (pix-layout/PixMain/)
 confirmar-email/              /confirmar-email       (confirm-email-layout/ConfirmEmailMain/)
 redefinir-senha/              /redefinir-senha       (reset-password-layout/ResetPasswordMain/)
@@ -908,7 +935,8 @@ _shared/
                                    endpoints/ accommodations.ts (catalogue) auth (login, register,
                                               password reset, me, logout,
                                               changeName, changePassword, requestEmailChange,
-                                              confirmEmailChange, refreshSession) appearance (profile)
+                                              confirmEmailChange, deleteAccount,
+                                              refreshSession) appearance (profile)
                                               preferences.ts (GET/PATCH /api/preferencias)
                                               bookings (the guest's, by cursor; the next stay; createBooking, cancel)
                                               chat payments (empty)

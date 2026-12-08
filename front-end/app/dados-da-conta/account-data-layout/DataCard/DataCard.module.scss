@@ -31,6 +31,26 @@ $swing: calc(0.45s * var(--pace, 1));
   @include on-tv {
     border-radius: 2.8rem;
   }
+
+  // O cartão 04 (Excluir conta): longe dos outros e na cor de erro. A cor
+  // nunca vem sozinha: o rótulo e o botão dizem "Excluir".
+  &[data-tone="danger"] {
+    margin-top: 2.4rem;
+    border-color: color-mix(in srgb, var(--color-error) 45%, transparent);
+
+    .label,
+    .toggle {
+      color: var(--color-error);
+    }
+
+    &[data-open] {
+      border-color: var(--color-error);
+    }
+
+    @include on-tv {
+      margin-top: 2.8rem;
+    }
+  }
 }
 
 .head {
@@ -52,8 +72,9 @@ $swing: calc(0.45s * var(--pace, 1));
     }
   }
 
+  // 25rem: o rótulo mais longo, "04 · Excluir conta", cabe numa linha.
   @include on-tv {
-    grid-template-columns: 22rem minmax(0, 1fr) auto;
+    grid-template-columns: 25rem minmax(0, 1fr) auto;
     gap: 1.6rem 3.2rem;
     padding: 4rem 4.4rem;
   }

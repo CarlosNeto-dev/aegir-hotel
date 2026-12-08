@@ -10,6 +10,7 @@ import {
   changeName,
   changePassword,
   confirmEmailChange,
+  deleteAccount,
   fetchSessionUser,
   login,
   logout,
@@ -536,6 +537,92 @@ describe("confirmEmailChange", () => {
       ok: false,
       reason: "failed",
       message: "Sem conexão com o servidor. Tente de novo.",
+    });
+  });
+});
+
+describe("deleteAccount", () => {
+  it("envia a senha atual como foi digitada; 204 dá certo", async () => {
+    post.mockResolvedValue({ response: { status: 204 } });
+
+    expect(await deleteAccount(" Antiga#1")).toEqual({ ok: true });
+    expect(post).toHaveBeenCalledWith("/api/conta/excluir", { body: { senha_atual: " Antiga#1" } });
+  });
+
+  it("o 403 é a senha atual errada, no campo dela", async () => {
+    post.mockResolvedValue({ response: { status: 403 }, error: { detail: "Senha atual incorreta." } });
+
+    expect(await deleteAccount("errada")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      blocked: false,
+      errors: { currentPassword: "Senha atual incorreta." },
+    });
+  });
+
+  it("o 409 é a reserva paga por vir: a frase da API vem como veio", async () => {
+    const detail = "Você tem 1 reserva paga por vir: Suíte Falésia. Cancele-a antes de excluir a conta.";
+    post.mockResolvedValue({ response: { status: 409 }, error: { detail } });
+
+    expect(await deleteAccount("Antiga#1")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      blocked: true,
+      errors: { form: detail },
+    });
+  });
+
+  it("o 409 sem frase ainda diz por que não excluiu", async () => {
+    post.mockResolvedValue({ response: { status: 409 }, error: {} });
+
+    expect(await deleteAccount("Antiga#1")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      blocked: true,
+      errors: { form: "Há uma reserva paga por vir. Cancele-a antes de excluir a conta." },
+    });
+  });
+
+  it("o 401 é a sessão encerrada", async () => {
+    post.mockResolvedValue({ response: { status: 401 }, error: { detail: "Autenticação inválida." } });
+
+    expect(await deleteAccount("Antiga#1")).toEqual({
+      ok: false,
+      sessionEnded: true,
+      blocked: false,
+      errors: { form: "Sua sessão terminou. Entre de novo para excluir a conta." },
+    });
+  });
+
+  it("põe a msg do 422 no campo da senha", async () => {
+    post.mockResolvedValue({
+      response: { status: 422 },
+      error: { detail: [{ loc: ["body", "senha_atual"], type: "string_too_short", msg: "Informe a senha atual." }] },
+    });
+
+    expect(await deleteAccount("")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      blocked: false,
+      errors: { currentPassword: "Informe a senha atual." },
+    });
+  });
+
+  it("usa uma frase própria em outros erros e quando a rede falha", async () => {
+    post.mockResolvedValue({ response: { status: 500 }, error: { detail: "Erro interno." } });
+    expect(await deleteAccount("Antiga#1")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      blocked: false,
+      errors: { form: "Não foi possível excluir a conta agora. Tente de novo." },
+    });
+
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await deleteAccount("Antiga#1")).toEqual({
+      ok: false,
+      sessionEnded: false,
+      blocked: false,
+      errors: { form: "Sem conexão com o servidor. Tente de novo." },
     });
   });
 });

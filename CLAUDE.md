@@ -42,7 +42,10 @@ Current state (checked 2026-12-07):
   and the password through the API (#214, #215). It shows the cards
   "01 Nome", "02 E-mail" and "03 Senha", one open at a time. The e-mail
   changes only when the guest opens the link the API sends to the new
-  address, which lands on `/confirmar-email`.
+  address, which lands on `/confirmar-email`. Set apart in the error
+  colour, "04 Excluir conta" (#216) deletes the account: the current
+  password and a button held for 2 s (`POST /api/conta/excluir`), then
+  the site goes to `/` signed out.
 - `/redefinir-senha` resets the password through the API (#60).
 - `/confirmar-email` confirms the new e-mail through the API (#215),
   without sign-in (the token in `#token=` is the credential).
