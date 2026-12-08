@@ -119,10 +119,20 @@ const MINI_SAFETY = 1.08;
 
 /*
  * A foto do hotel no celular: HERO_GAP é a folga em cima e embaixo dela, e
- * HERO_MIN o espaço abaixo do qual o texto encurta antes de a foto encolher.
+ * HERO_FLOOR a altura mínima dela com o texto inteiro. O texto ganha da foto:
+ * ela encolhe até o piso, e só abaixo dele o texto encurta (data-tight).
  */
 const HERO_GAP = 16;
-const HERO_MIN = 140;
+export const HERO_FLOOR = 100;
+
+/*
+ * A altura da foto do hotel no espaço `room` (px), até `maxHeight`; null se
+ * nem o piso cabe e o texto precisa encurtar.
+ */
+export function heroImageHeight(room: number, maxHeight: number): number | null {
+  if (room < HERO_FLOOR) return null;
+  return Math.min(room, maxHeight);
+}
 
 /* O tamanho da roda pequena quando a foto fica em cima do texto (MINI_SCALE nos outros casos). */
 const STACKED_MINI = 0.3;
@@ -148,8 +158,8 @@ export function photoOnLeft(index: number): boolean {
 
 /*
  * No celular, a foto do hotel entra num espaço vazio no meio do texto inicial
- * ([data-hero-slot]). Se o espaço fica menor que HERO_MIN, o texto encurta em
- * níveis (data-tight) antes de a foto encolher. Devolve o topo e a altura da
+ * ([data-hero-slot]). A foto encolhe primeiro; se nem o piso (HERO_FLOOR)
+ * cabe, o texto encurta em níveis (data-tight). Devolve o topo e a altura da
  * foto, em px do palco.
  */
 function placeCompactHero(
@@ -168,15 +178,18 @@ function placeCompactHero(
     return height - CAPSULE_ROOM - slotTop - rest - HERO_GAP * 2;
   };
 
+  const maxHeight = maxWidth * HERO_RATIO;
   delete heroText.dataset.tight;
   let room = fit();
+  let fitted = heroImageHeight(room, maxHeight);
   for (const level of ["lead", "discover"]) {
-    if (room >= HERO_MIN) break;
+    if (fitted !== null) break;
     heroText.dataset.tight = level;
     room = fit();
+    fitted = heroImageHeight(room, maxHeight);
   }
 
-  const imageH = clamp(room, 70, maxWidth * HERO_RATIO);
+  const imageH = fitted ?? clamp(room, 70, maxHeight);
   slot.style.height = `${imageH + HERO_GAP * 2}px`;
   const top = slot.getBoundingClientRect().top - stageTop + HERO_GAP;
   return { top, height: imageH };

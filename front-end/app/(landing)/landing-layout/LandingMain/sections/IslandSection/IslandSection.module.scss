@@ -2,11 +2,13 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
-// A ilha: o mapa de relevo de Milos. Dois modos (data-mode):
+// A ilha: o mapa de relevo de Milos. Três modos (data-mode):
 // - pin (com movimento): a cena presa ocupa a tela inteira, por baixo do
 //   header flutuante, e a rolagem leva uma câmera de lugar em lugar. A cena é
 //   sticky (não o pin do GSAP); o ::after da seção é o percurso (--il-run).
 // - static (menos movimento): o mapa inteiro parado e os cartões em lista.
+// - cards (celular): sem o mapa. O índice troca o cartão do lugar, e o
+//   cartão "De volta ao hotel" fica embaixo (island-mode.ts).
 // Sem JS, só a lista: o mapa precisa do motor para pôr os números.
 .root {
   // O mar aberto da imagem (as bordas dela se fundem nele) e o halo dos nomes.
@@ -1038,6 +1040,64 @@
       max-height: 20svh;
       aspect-ratio: 5 / 2;
     }
+  }
+}
+
+// ---- o celular, sem o mapa ------------------------------------------------
+
+// O mapa espremia entre o header e o índice, e o índice cobria a parte de
+// baixo dele. No celular ficam só o índice e os cartões: o do lugar da vez
+// (todos na mesma célula, um visível por vez) e, embaixo, o do fim. A
+// visão geral sai: ela apresenta o mapa ("Escolha um no mapa").
+.root[data-mode="cards"] {
+  .stage {
+    display: none;
+  }
+
+  .index {
+    display: flex;
+  }
+
+  .skip {
+    display: none;
+  }
+
+  // A altura da caixa é a do cartão da vez mais a do fim (fitPanel, em
+  // island-scene.ts); na troca ela anda junto com o cartão.
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+
+  .card:first-child {
+    display: none;
+  }
+
+  .spot {
+    grid-area: 1 / 1;
+    align-self: start;
+    visibility: hidden;
+
+    &[data-shown] {
+      visibility: visible;
+    }
+
+    // Escondido, nunca deslocado (o mesmo cuidado da cena presa).
+    &:not([data-shown]) {
+      transform: none !important;
+    }
+  }
+
+  .card:last-child {
+    position: relative;
+    z-index: 1;
+    grid-area: 2 / 1;
+  }
+
+  // O crédito dos dados do mapa (os tempos vêm das estradas do OpenStreetMap).
+  .cta + .cardCredit {
+    display: block;
   }
 }
 
