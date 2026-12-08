@@ -1,13 +1,14 @@
 "use client";
 
 import { useId } from "react";
+import DangerHoldButton from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import { nextStayText } from "@/app/_shared/panels/account-panel/account-utils/next-stay";
 import { formatDay, plural, stayDays } from "../my-bookings-utils";
 import PixPanel from "../PixPanel/PixPanel";
-import { useCancelFlow } from "../useCancelFlow";
+import { CANCEL_LABELS, useCancelFlow } from "../useCancelFlow";
 import { usePixFlow, type PaymentCheck } from "../usePixFlow";
 import styles from "./BookingTicket.module.scss";
 
@@ -28,10 +29,6 @@ const TEXT = {
   pending: "Aguardando pagamento",
   checkIn: "Chegada",
   checkOut: "Saída",
-  cancel: "Cancelar reserva",
-  confirm: "Confirmar cancelamento",
-  canceling: "Cancelando…",
-  back: "Voltar",
   pay: "Pagar com PIX",
   requesting: "Gerando o QR code…",
 } as const;
@@ -43,10 +40,14 @@ const TEXT = {
  * cartão menor nos grupos; no celular tudo é bilhete. Quem decide a forma é
  * o CSS. A contagem ("Em 11 dias") só aparece numa confirmada que ainda não
  * começou: na pendente o que importa é o pagamento, e no passado não há o
- * que contar. A pendente oferece "Pagar com PIX" (#170): um disclosure que
- * abre o QR code no canhoto, crescendo de altura 0 quando o QR já chegou,
- * para nunca abrir vazio. Enquanto a pergunta do cancelamento está aberta,
- * o PIX sai de cena: uma decisão de cada vez.
+ * que contar. Na capa, nem o "Confirmada" nem a contagem: a capa já é a
+ * próxima estadia, e a foto fica limpa; o "Aguardando pagamento" fica,
+ * porque pede uma ação. A pendente oferece "Pagar com PIX" (#170): um
+ * disclosure que abre o QR code no canhoto, crescendo de altura 0 quando o
+ * QR já chegou, para nunca abrir vazio. Cancelar é segurar a pílula até o
+ * fim (a mesma de excluir a conta), com a frase do que acontece embaixo;
+ * depois do prazo, a frase de quando ele terminou fica no lugar dela.
+ * Enquanto o cancelamento está indo, o PIX sai de cena.
  */
 export default function BookingTicket({
   booking,
@@ -56,13 +57,15 @@ export default function BookingTicket({
   onCheckPayment,
 }: BookingTicketProps) {
   const headingId = useId();
-  const flow = useCancelFlow(booking, onCancel);
+  const noteId = useId();
+  const flow = useCancelFlow(booking, onCancel, onCancelled);
   const pix = usePixFlow(booking, onCheckPayment);
 
   const today = todayInAthens();
   const days = stayDays(booking);
   const pending = booking.status === "PENDENTE";
-  const counting = booking.status === "CONFIRMADA" && booking.checkIn >= today;
+  const chip = pending || !cover;
+  const counting = !cover && booking.status === "CONFIRMADA" && booking.checkIn >= today;
   const Heading = cover ? "h2" : "h3";
   const context = [
     booking.accommodation.name,
@@ -70,17 +73,13 @@ export default function BookingTicket({
     `check-out ${formatDay(booking.checkOut)}`,
   ].join(", ");
 
-  async function handleConfirm(): Promise<void> {
-    if (await flow.confirm()) onCancelled?.();
-  }
-
   return (
     <article
       className={styles.root}
       aria-labelledby={headingId}
       data-cover={cover || undefined}
       data-status={booking.status}
-      aria-busy={flow.cancelling || pix.requesting || undefined}
+      aria-busy={flow.busy || pix.requesting || undefined}
     >
       <div className={styles.photo}>
         <img src={booking.accommodation.photoUrl} alt="" loading={cover ? "eager" : "lazy"} decoding="async" />
@@ -94,13 +93,15 @@ export default function BookingTicket({
       </div>
 
       <div className={styles.body}>
-        <div className={styles.meta}>
-          <p className={styles.status} data-pending={pending || undefined}>
-            {pending ? TEXT.pending : TEXT.confirmed}
-          </p>
-          {counting && <p className={styles.countdown}>{nextStayText(booking, today).when}</p>}
-          {pending && <p className={styles.metaTotal}>{formatPrice(booking.total)}</p>}
-        </div>
+        {chip && (
+          <div className={styles.meta}>
+            <p className={styles.status} data-pending={pending || undefined}>
+              {pending ? TEXT.pending : TEXT.confirmed}
+            </p>
+            {counting && <p className={styles.countdown}>{nextStayText(booking, today).when}</p>}
+            {pending && <p className={styles.metaTotal}>{formatPrice(booking.total)}</p>}
+          </div>
+        )}
 
         <div className={styles.days}>
           <p className={styles.day}>
@@ -124,61 +125,41 @@ export default function BookingTicket({
 
         {flow.canCancel && (
           <div className={styles.cancel}>
-            {flow.confirming ? (
-              <>
-                <p ref={flow.refs.prompt} id={flow.promptId} className={styles.prompt} tabIndex={-1}>
-                  {flow.prompt}
-                </p>
-                <div className={styles.actions}>
-                  <button
-                    type="button"
-                    className={styles.confirm}
-                    onClick={handleConfirm}
-                    aria-label={`${flow.cancelling ? TEXT.canceling : TEXT.confirm}: ${context}`}
-                    aria-describedby={flow.promptId}
-                    aria-disabled={flow.cancelling || undefined}
-                  >
-                    {flow.cancelling ? TEXT.canceling : TEXT.confirm}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.action}
-                    onClick={flow.back}
-                    aria-describedby={flow.promptId}
-                    aria-disabled={flow.cancelling || undefined}
-                  >
-                    {TEXT.back}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className={styles.actions}>
-                {pix.canPay && (
-                  <button
-                    type="button"
-                    className={styles.confirm}
-                    aria-label={`${pix.requesting ? TEXT.requesting : TEXT.pay}: ${context}`}
-                    aria-expanded={pix.open}
-                    aria-controls={pix.payment ? pix.panelId : undefined}
-                    aria-disabled={pix.requesting || undefined}
-                    onClick={() => void pix.toggle()}
-                  >
-                    {pix.requesting ? TEXT.requesting : TEXT.pay}
-                  </button>
-                )}
-                <button
-                  ref={flow.refs.cancel}
-                  type="button"
-                  className={styles.action}
-                  aria-label={`${TEXT.cancel}: ${context}`}
-                  onClick={flow.open}
-                >
-                  {TEXT.cancel}
-                </button>
-              </div>
+            {pix.canPay && (
+              <button
+                type="button"
+                className={styles.pay}
+                aria-label={`${pix.requesting ? TEXT.requesting : TEXT.pay}: ${context}`}
+                aria-expanded={pix.open}
+                aria-controls={pix.payment ? pix.panelId : undefined}
+                aria-disabled={pix.requesting || flow.busy || undefined}
+                onClick={() => {
+                  if (!flow.busy) void pix.toggle();
+                }}
+              >
+                {pix.requesting ? TEXT.requesting : TEXT.pay}
+              </button>
             )}
+
+            <div className={styles.hold}>
+              <DangerHoldButton
+                state={flow.state}
+                dispatch={flow.dispatch}
+                tv={false}
+                labels={CANCEL_LABELS}
+                canStart={flow.start}
+                onFilled={() => void flow.send()}
+                context={context}
+                describedBy={noteId}
+              />
+              <p id={noteId} className={styles.note}>
+                {flow.note}
+              </p>
+            </div>
           </div>
         )}
+
+        {flow.closed && <p className={styles.closed}>{flow.closed}</p>}
 
         {flow.error && (
           <p className={styles.error} role="alert">
@@ -196,8 +177,8 @@ export default function BookingTicket({
           <div
             id={pix.panelId}
             className={styles.pix}
-            data-open={(pix.open && !flow.confirming) || undefined}
-            inert={!pix.open || flow.confirming}
+            data-open={(pix.open && !flow.busy) || undefined}
+            inert={!pix.open || flow.busy}
           >
             <div className={styles.pixInner}>
               <PixPanel flow={pix} canCheck={!!onCheckPayment} withTotal={false} />

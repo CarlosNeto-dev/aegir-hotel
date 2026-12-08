@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOLD_MS } from "@/app/_shared/hold/danger-hold";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
-import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
 
 const { auth, panels, bookings, nextStay, screenMode, payments } = vi.hoisted(() => ({
   payments: { request: vi.fn() },
@@ -80,13 +80,17 @@ const CANCELLED = [
   booking("c2", "Villa Enseada", { status: "CANCELADA" }),
 ];
 
-const CONFIRMED_PROMPT = (name: string) =>
-  `Cancelar a reserva: ${name}? Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`;
-
 function show(list: Booking[], next: Booking | null = null) {
   bookings.data = list;
   nextStay.value = next;
   return render(<MyBookingsMain />);
+}
+
+/* A frase da página (o aviso), não as regiões de status de cada pílula de cancelar. */
+function pageStatus(): HTMLElement {
+  const status = document.querySelector<HTMLElement>("main > [role='status']");
+  if (!status) throw new Error("A região status da página não está no HTML.");
+  return status;
 }
 
 function sectionTitles(): string[] {
@@ -151,7 +155,7 @@ describe("MyBookingsMain estados", () => {
   it("a região status fica sempre no HTML", () => {
     show([NEXT], NEXT);
 
-    expect(screen.getByRole("status")).toBeTruthy();
+    expect(pageStatus()).toBeTruthy();
   });
 
   it("Carregar mais pede a próxima página e mostra o erro dela", () => {
@@ -204,15 +208,30 @@ describe("MyBookingsMain grupos", () => {
 });
 
 describe("MyBookingsMain cancelamento", () => {
-  it("o nome da suíte nas duas perguntas, e o reembolso só na confirmada", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["Date", "setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
+    });
+    vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
+  });
+
+  /* Segura Enter na pílula da suíte até o fim e deixa a resposta da API chegar. */
+  async function holdToCancel(name: string) {
+    const pill = screen.getByRole("button", { name: new RegExp(`^Segure para cancelar: ${name}`) });
+    fireEvent.keyDown(pill, { key: "Enter" });
+    await act(async () => {
+      vi.advanceTimersByTime(HOLD_MS);
+    });
+  }
+
+  it("cada pílula diz de qual suíte é, e o reembolso só na confirmada", () => {
     show([NEXT, TO_PAY], NEXT);
 
-    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Villa Enseada/ }));
-    expect(screen.getByText("Cancelar a reserva: Villa Enseada?")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Suíte Falésia/ }));
-    expect(screen.getByText(CONFIRMED_PROMPT("Suíte Falésia"))).toBeTruthy();
-    expect(screen.getAllByText(/reembols/i)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^Segure para cancelar: Villa Enseada/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Segure para cancelar: Suíte Falésia/ })).toBeTruthy();
+    expect(screen.getByText("Ainda não foi paga: não há valor a reembolsar.")).toBeTruthy();
+    expect(screen.getByText("Cancelando até 17 de dezembro, às 15h, o valor total é reembolsado.")).toBeTruthy();
+    expect(screen.getAllByText(/é reembolsado/)).toHaveLength(1);
   });
 
   it("cancelar a capa pede a próxima estadia de novo", async () => {
@@ -223,12 +242,10 @@ describe("MyBookingsMain cancelamento", () => {
       return Promise.resolve({ ok: true, booking: cancelled });
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Suíte Falésia/ }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /^Confirmar cancelamento: Suíte Falésia/ }));
-    });
+    await holdToCancel("Suíte Falésia");
     view.rerender(<MyBookingsMain />);
 
+    expect(bookings.cancelBooking).toHaveBeenCalledTimes(1);
     expect(nextStay.calls.at(-1)).toEqual([true, 1]);
   });
 
@@ -240,15 +257,12 @@ describe("MyBookingsMain cancelamento", () => {
       return Promise.resolve({ ok: true, booking: cancelled });
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Pavilhão da Praia/ }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /^Confirmar cancelamento: Pavilhão da Praia/ }));
-    });
+    await holdToCancel("Pavilhão da Praia");
     view.rerender(<MyBookingsMain />);
 
-    const status = screen.getByRole("status");
+    const status = pageStatus();
     expect(status.textContent).toBe("Reserva cancelada: Pavilhão da Praia.");
-    await waitFor(() => expect(document.activeElement).toBe(status));
+    expect(document.activeElement).toBe(status);
     expect(screen.queryByRole("heading", { name: "Próximas" })).toBeNull();
   });
 
@@ -256,12 +270,18 @@ describe("MyBookingsMain cancelamento", () => {
     show([NEXT, UPCOMING], NEXT);
     bookings.cancelBooking.mockResolvedValue({ ok: false, status: 409, message: "A reserva já foi cancelada." });
 
-    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Suíte Falésia/ }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /^Confirmar cancelamento: Suíte Falésia/ }));
-    });
+    await holdToCancel("Suíte Falésia");
 
     expect(nextStay.calls.at(-1)).toEqual([true, 1]);
+  });
+
+  it("uma confirmada depois do prazo não oferece a pílula: diz quando ele terminou", () => {
+    const late = booking("falesia", "Suíte Falésia", { checkIn: "2026-12-09", checkOut: "2026-12-12" });
+    show([late], late);
+
+    expect(screen.queryByRole("button", { name: /Segure para cancelar/ })).toBeNull();
+    expect(screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.")).toBeTruthy();
+    expect(bookings.cancelBooking).not.toHaveBeenCalled();
   });
 
   it("o aviso do cancelamento não passa para outra conta", async () => {
@@ -271,10 +291,7 @@ describe("MyBookingsMain cancelamento", () => {
       bookings.data = [NEXT, cancelled];
       return Promise.resolve({ ok: true, booking: cancelled });
     });
-    fireEvent.click(screen.getByRole("button", { name: /^Cancelar reserva: Pavilhão da Praia/ }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /^Confirmar cancelamento: Pavilhão da Praia/ }));
-    });
+    await holdToCancel("Pavilhão da Praia");
     view.rerender(<MyBookingsMain />);
 
     auth.guest = { email: "bia@exemplo.com" };
@@ -282,7 +299,7 @@ describe("MyBookingsMain cancelamento", () => {
     nextStay.value = null;
     view.rerender(<MyBookingsMain />);
 
-    expect(screen.getByRole("status").textContent).toBe("");
+    expect(pageStatus().textContent).toBe("");
     expect(nextStay.calls.at(-1)).toEqual([true, 0]);
   });
 });

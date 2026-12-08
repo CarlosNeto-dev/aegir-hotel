@@ -1,122 +1,102 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { FAILED_MS, dangerHoldReducer, type DangerHoldEvent, type DangerHoldState } from "@/app/_shared/hold/danger-hold";
+import type { DangerHoldLabels } from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
-import { CANCEL_HOURS } from "@/app/_shared/lib/data/hotel-info";
 import { todayInAthens } from "@/app/_shared/lib/dates";
+import { cancelNote, closedNote, deadlinePassed } from "./cancel-deadline";
+
+/* As palavras da pílula de cancelar (a mesma pílula de excluir a conta). */
+export const CANCEL_LABELS: DangerHoldLabels = {
+  verb: "cancelar",
+  keeps: "Soltar antes não cancela.",
+  sending: "Cancelando…",
+  failed: "Não cancelada",
+  doneTop: "Feito",
+  done: "Reserva cancelada",
+  spokenSending: "Cancelando a reserva…",
+  spokenDone: "Reserva cancelada.",
+};
 
 /* Tudo o que a capa, o bilhete e o postal precisam para cancelar. */
 export type CancelFlow = {
+  /* A pílula aparece: pendente ou confirmada, antes de começar e dentro do prazo. */
   canCancel: boolean;
-  confirming: boolean;
-  cancelling: boolean;
+  /* O prazo já passou (só a confirmada): a frase que fica no lugar da pílula. */
+  closed: string | null;
+  /* O que acontece ao cancelar, embaixo da pílula. */
+  note: string;
+  state: DangerHoldState;
+  dispatch: (event: DangerHoldEvent) => void;
+  /* Enviando, ou já cancelada: nada de Voltar nem de outra ação no meio. */
+  busy: boolean;
   error: string | null;
-  prompt: string;
-  promptId: string;
-  open: () => void;
-  back: () => void;
-  confirm: () => Promise<boolean>;
-  refs: {
-    prompt: RefObject<HTMLParagraphElement | null>;
-    cancel: RefObject<HTMLButtonElement | null>;
-  };
+  start: () => boolean;
+  send: () => Promise<void>;
 };
 
 /*
- * A pergunta da confirmação, com o nome da suíte: quando ela abre, o foco
- * vai para este parágrafo, e um leitor de tela ouve só ele. Na confirmada
- * entra o prazo do reembolso (decisão do Neto na revisão do #178). O nome
- * vem depois de dois-pontos, sem artigo: "da" quebraria com "Pavilhão da
- * Praia", e a API não diz o gênero de cada tipo.
- */
-function cancelPrompt(booking: Booking): string {
-  const question = `Cancelar a reserva: ${booking.accommodation.name}?`;
-  if (booking.status !== "CONFIRMADA") return question;
-  return `${question} Até ${CANCEL_HOURS} horas antes do check-in, o valor total é reembolsado.`;
-}
-
-/*
  * O cancelamento de uma reserva, fora de qualquer desenho: a capa, o
- * bilhete e o postal da TV usam o mesmo. Só uma estadia que ainda não
- * começou oferece cancelar; o prazo de verdade quem decide é a API.
- * `inFlight` barra o segundo clique que chega antes de o React desenhar o
- * botão ocupado. Depois de um cancelamento que deu certo, o foco não volta
- * para cá: o cartão sai da tela (vai para as canceladas), e quem decide
- * para onde o foco vai é a página.
+ * bilhete e o postal da TV usam o mesmo. Segurar a pílula até o fim é a
+ * confirmação (sem a pergunta de antes). Só uma estadia que ainda não
+ * começou oferece cancelar, e a confirmada só até o prazo (a mesma conta da
+ * API, em cancel-deadline.ts): depois dele a página diz quando terminou, em
+ * vez de oferecer uma ação que a API recusaria. Se a API recusar mesmo
+ * assim (o prazo passou com a página aberta, 409), o motivo aparece e a
+ * pílula volta ao repouso. Depois de um cancelamento que deu certo, quem
+ * decide para onde o foco vai é a página: o cartão sai da tela.
  */
 export function useCancelFlow(
   booking: Booking,
   cancelBooking: (id: string) => Promise<CancelBookingResult>,
+  onCancelled?: () => void,
 ): CancelFlow {
-  const [confirming, setConfirming] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
+  const [state, dispatch] = useReducer(dangerHoldReducer, "idle");
   const [error, setError] = useState<string | null>(null);
-  const promptId = useId();
   const inFlight = useRef(false);
-  const wasOpen = useRef(false);
-  const succeeded = useRef(false);
-  const promptRef = useRef<HTMLParagraphElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const started = booking.checkIn < todayInAthens();
-  const canCancel =
-    !started && (booking.status === "PENDENTE" || booking.status === "CONFIRMADA");
+  const open = !started && (booking.status === "PENDENTE" || booking.status === "CONFIRMADA");
+  const passed = open && deadlinePassed(booking);
 
-  useEffect(() => {
-    if (confirming) {
-      wasOpen.current = true;
-      promptRef.current?.focus();
-      return;
-    }
-
-    if (!wasOpen.current) return;
-
-    wasOpen.current = false;
-    if (succeeded.current) return;
-    cancelRef.current?.focus();
-  }, [confirming]);
-
-  function open(): void {
-    if (inFlight.current) return;
+  /* Segurar de novo apaga o motivo da recusa anterior. */
+  function start(): boolean {
     setError(null);
-    setConfirming(true);
+    return true;
   }
 
-  function back(): void {
+  async function send(): Promise<void> {
     if (inFlight.current) return;
-    setConfirming(false);
-  }
-
-  async function confirm(): Promise<boolean> {
-    if (inFlight.current) return false;
-
     inFlight.current = true;
-    succeeded.current = false;
-    setCancelling(true);
-    setError(null);
 
     try {
       const result = await cancelBooking(booking.id);
-      if (result.ok) succeeded.current = true;
-      else setError(result.message);
-      setConfirming(false);
-      return result.ok;
+      if (result.ok) {
+        dispatch("accepted");
+        onCancelled?.();
+        return;
+      }
+      dispatch("refused");
+      setError(result.message);
+      timer.current = setTimeout(() => dispatch("reset"), FAILED_MS);
     } finally {
       inFlight.current = false;
-      setCancelling(false);
     }
   }
 
   return {
-    canCancel,
-    confirming,
-    cancelling,
+    canCancel: open && !passed,
+    closed: passed ? closedNote(booking) : null,
+    note: cancelNote(booking),
+    state,
+    dispatch,
+    busy: state === "sending" || state === "done",
     error,
-    prompt: cancelPrompt(booking),
-    promptId,
-    open,
-    back,
-    confirm,
-    refs: { prompt: promptRef, cancel: cancelRef },
+    start,
+    send,
   };
 }

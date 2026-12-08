@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import DangerHoldButton from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { formatPrice } from "@/app/_shared/lib/data/places";
 import { todayInAthens } from "@/app/_shared/lib/dates";
 import { isBackKey } from "@/app/_shared/lib/keyboard";
 import { formatDay, plural, postcardWhen, stayDays } from "../my-bookings-utils";
 import PixPanel from "../PixPanel/PixPanel";
-import { useCancelFlow } from "../useCancelFlow";
+import { CANCEL_LABELS, useCancelFlow } from "../useCancelFlow";
 import { usePixFlow, type PaymentCheck } from "../usePixFlow";
 import styles from "./TvPostcard.module.scss";
 
@@ -37,11 +38,7 @@ const TEXT = {
   total: "Total",
   imprint: "Aegir · Milos, Cíclades",
   flip: "Virar o cartão",
-  cancel: "Cancelar reserva",
-  confirm: "Confirmar cancelamento",
-  canceling: "Cancelando…",
-  back: "Voltar",
-  pay: "Pagar com PIX",
+  pay:"Pagar com PIX",
   requesting: "Gerando o QR code…",
   paid: "Já paguei",
   checking: "Conferindo…",
@@ -67,9 +64,12 @@ function focusSibling(container: HTMLElement, step: -1 | 1): void {
  * e a frase) e o endereço à direita (o selo, o carimbo de Milos com a data
  * da chegada e os dados). OK vira para a foto grande. As ações ficam embaixo,
  * fora do cartão: ▼ desce a elas, ▲ ou Voltar sobem. Voltar fecha antes o que
- * estiver aberto (a pergunta, as ações, a foto) e só então sai da página.
- * A mesa monta um postal novo a cada troca (key), então a foto virada e a
- * confirmação nunca passam de uma reserva para outra.
+ * estiver aberto (as ações, a foto) e só então sai da página. Cancelar é
+ * segurar OK na pílula até o fim, com a frase do que acontece embaixo; sair
+ * da pílula (setas, Voltar) solta sem cancelar. Depois do prazo, a frase de
+ * quando ele terminou fica no lugar da pílula. A mesa monta um postal novo a
+ * cada troca (key), então a foto virada e a pílula nunca passam de uma
+ * reserva para outra.
  *
  * Na pendente, "Pagar com PIX" vira o cartão para o QR code, grande, para o
  * celular ler da TV (sem o link: a TV não tem onde abrir). "Já paguei" fica
@@ -90,7 +90,9 @@ export default function TvPostcard({
   const actionsRef = useRef<HTMLDivElement>(null);
   const flipRef = useRef<HTMLButtonElement>(null);
   const payRef = useRef<HTMLButtonElement>(null);
-  const flow = useCancelFlow(booking, onCancel);
+  const holdRef = useRef<HTMLButtonElement>(null);
+  const holdNoteId = useId();
+  const flow = useCancelFlow(booking, onCancel, onCancelled);
   const pix = usePixFlow(booking, onCheckPayment);
 
   const today = todayInAthens();
@@ -120,9 +122,8 @@ export default function TvPostcard({
 
       if (isBackKey(event)) {
         event.preventDefault();
-        if (flow.cancelling) return;
-        if (flow.confirming) flow.back();
-        else if (inActions) card.focus({ preventScroll: true });
+        if (flow.busy) return;
+        if (inActions) card.focus({ preventScroll: true });
         else if (showPix) void pix.toggle();
         else if (flipped) setFlipped(false);
         else onExit?.();
@@ -139,8 +140,8 @@ export default function TvPostcard({
 
       if (event.key === "ArrowDown" && !inActions) {
         event.preventDefault();
-        (payRef.current ?? flow.refs.cancel.current ?? flipRef.current)?.focus();
-      } else if (event.key === "ArrowUp" && inActions && !flow.confirming) {
+        (payRef.current ?? holdRef.current ?? flipRef.current)?.focus();
+      } else if (event.key === "ArrowUp" && inActions) {
         event.preventDefault();
         card.focus({ preventScroll: true });
       } else if (event.key === "Enter" && !inActions) {
@@ -153,17 +154,13 @@ export default function TvPostcard({
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [paused, flipped, flow, pix, showPix, onMove, onExit]);
 
-  async function handleConfirm(): Promise<void> {
-    if (await flow.confirm()) onCancelled?.();
-  }
-
   return (
     <article
       ref={cardRef}
       className={styles.root}
       aria-labelledby={nameId}
       aria-current="true"
-      aria-busy={flow.cancelling || pix.requesting || undefined}
+      aria-busy={flow.busy || pix.requesting || undefined}
       tabIndex={-1}
     >
       <div
@@ -236,75 +233,60 @@ export default function TvPostcard({
       </div>
 
       <div ref={actionsRef} className={styles.actions}>
-        {flow.confirming ? (
-          <>
-            <p ref={flow.refs.prompt} id={flow.promptId} className={styles.prompt} tabIndex={-1}>
-              {flow.prompt}
-            </p>
-            <button
-              type="button"
-              className={styles.danger}
-              onClick={handleConfirm}
-              aria-label={`${flow.cancelling ? TEXT.canceling : TEXT.confirm}: ${context}`}
-              aria-describedby={flow.promptId}
-              aria-disabled={flow.cancelling || undefined}
-            >
-              {flow.cancelling ? TEXT.canceling : TEXT.confirm}
-            </button>
-            <button
-              type="button"
-              className={styles.action}
-              onClick={flow.back}
-              aria-describedby={flow.promptId}
-              aria-disabled={flow.cancelling || undefined}
-            >
-              {TEXT.back}
-            </button>
-          </>
-        ) : (
-          <>
-            {!showPix && (
-              <button ref={flipRef} type="button" className={styles.action} onClick={() => setFlipped((value) => !value)}>
-                {TEXT.flip}
-              </button>
-            )}
-            {pix.canPay && (
-              <button
-                ref={payRef}
-                type="button"
-                className={styles.action}
-                aria-label={`${pix.requesting ? TEXT.requesting : TEXT.pay}: ${context}`}
-                aria-expanded={pix.open}
-                aria-controls={pix.panelId}
-                aria-disabled={pix.requesting || undefined}
-                onClick={() => void pix.toggle()}
-              >
-                {pix.requesting ? TEXT.requesting : TEXT.pay}
-              </button>
-            )}
-            {showPix && onCheckPayment && (
-              <button
-                type="button"
-                className={styles.action}
-                aria-disabled={pix.checking || undefined}
-                onClick={() => void pix.check()}
-              >
-                {pix.checking ? TEXT.checking : TEXT.paid}
-              </button>
-            )}
-            {flow.canCancel && (
-              <button
-                ref={flow.refs.cancel}
-                type="button"
-                className={styles.action}
-                aria-label={`${TEXT.cancel}: ${context}`}
-                onClick={flow.open}
-              >
-                {TEXT.cancel}
-              </button>
-            )}
-          </>
+        {!showPix && (
+          <button ref={flipRef} type="button" className={styles.action} onClick={() => setFlipped((value) => !value)}>
+            {TEXT.flip}
+          </button>
         )}
+        {pix.canPay && (
+          <button
+            ref={payRef}
+            type="button"
+            className={styles.action}
+            aria-label={`${pix.requesting ? TEXT.requesting : TEXT.pay}: ${context}`}
+            aria-expanded={pix.open}
+            aria-controls={pix.panelId}
+            aria-disabled={pix.requesting || flow.busy || undefined}
+            onClick={() => {
+              if (!flow.busy) void pix.toggle();
+            }}
+          >
+            {pix.requesting ? TEXT.requesting : TEXT.pay}
+          </button>
+        )}
+        {showPix && onCheckPayment && (
+          <button
+            type="button"
+            className={styles.action}
+            aria-disabled={pix.checking || undefined}
+            onClick={() => void pix.check()}
+          >
+            {pix.checking ? TEXT.checking : TEXT.paid}
+          </button>
+        )}
+        {flow.canCancel && (
+          <div className={styles.hold}>
+            <DangerHoldButton
+              state={flow.state}
+              dispatch={flow.dispatch}
+              tv
+              labels={CANCEL_LABELS}
+              canStart={flow.start}
+              onFilled={() => void flow.send()}
+              context={context}
+              describedBy={holdNoteId}
+              pillRef={holdRef}
+            />
+          </div>
+        )}
+
+        {flow.canCancel && (
+          <p id={holdNoteId} className={styles.holdNote}>
+            {flow.note}
+          </p>
+        )}
+
+        {flow.closed && <p className={styles.closed}>{flow.closed}</p>}
 
         {flow.error && (
           <p className={styles.error} role="alert">

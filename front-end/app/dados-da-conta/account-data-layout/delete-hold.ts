@@ -1,36 +1,25 @@
-/*
- * Os estados do "segure para excluir" (cartão 04). Uma cópia da máquina do
- * "segure para reservar" (acomodacoes/[codigo]/booking-utils/hold-machine),
- * de propósito separada: a ação destrutiva não fica presa ao fluxo de
- * reservar (#216). Segurar enche a pílula; só a pílula cheia envia, e só
- * uma vez. A conta excluída (done) não tem saída.
- */
-export type DeleteHoldState = "idle" | "holding" | "sending" | "done" | "failed";
-
-export type DeleteHoldEvent = "press" | "release" | "filled" | "accepted" | "refused" | "reset";
+import type { DangerHoldLabels } from "@/app/_shared/hold/DangerHoldButton/DangerHoldButton";
 
 /*
- * Quanto segurar (mais que os 1,2 s de reservar: aqui não há volta); quanto
- * a pílula leva para esvaziar; quanto a recusa fica na pílula; e quanto o
- * "Conta excluída" fica na tela antes de ir para o início.
+ * O "segure para excluir" do cartão 04 (#216). A máquina e a pílula são as
+ * das ações sem volta (_shared/hold), as mesmas do cancelamento de uma
+ * reserva; aqui ficam só as palavras e o tempo da despedida.
  */
-export const HOLD_MS = 2000;
-export const RELEASE_MS = 300;
-export const FAILED_MS = 2600;
+export { FAILED_MS, HOLD_MS } from "@/app/_shared/hold/danger-hold";
+
+/* Quanto o "Conta excluída" fica na tela antes de ir para o início. */
 export const FAREWELL_MS = 1400;
 
-const NEXT: Record<DeleteHoldState, Partial<Record<DeleteHoldEvent, DeleteHoldState>>> = {
-  idle: { press: "holding" },
-  holding: { release: "idle", filled: "sending" },
-  sending: { accepted: "done", refused: "failed", reset: "idle" },
-  done: {},
-  failed: { reset: "idle" },
+export const DELETE_LABELS: DangerHoldLabels = {
+  verb: "excluir",
+  keeps: "Soltar antes não exclui.",
+  sending: "Excluindo…",
+  failed: "Não excluída",
+  doneTop: "Até logo",
+  done: "Conta excluída",
+  spokenSending: "Excluindo a conta…",
+  spokenDone: "Conta excluída.",
 };
-
-/* O reducer da pílula: um evento fora da tabela não muda nada. */
-export function deleteHoldReducer(state: DeleteHoldState, event: DeleteHoldEvent): DeleteHoldState {
-  return NEXT[state][event] ?? state;
-}
 
 /*
  * O aviso das reservas não pagas, que a API cancela junto com a conta. A

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOLD_MS } from "@/app/_shared/hold/danger-hold";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import type { BookingGroups } from "../my-bookings-utils";
 
@@ -160,11 +161,12 @@ describe("MyBookingsTv", () => {
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
-  it("▼ desce a Cancelar reserva, e Voltar sobe de novo ao postal", () => {
+  it("▼ desce à pílula de cancelar, e Voltar sobe de novo ao postal", () => {
     render(<MyBookingsTv next={NEXT} groups={groups()} onCancel={vi.fn()} />);
 
     press("ArrowDown");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Cancelar reserva/ }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Segure OK para cancelar: Suíte Falésia/ }));
+    expect(screen.getByText("Cancelando até 15 de dezembro, às 15h, o valor total é reembolsado.")).toBeTruthy();
 
     press("Escape");
     expect(document.activeElement).toBe(activeCard());
@@ -180,34 +182,71 @@ describe("MyBookingsTv", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Suíte Falésia" })).toBeTruthy();
   });
 
-  it("cancela pela confirmação no postal; Voltar fecha a pergunta primeiro", async () => {
-    const onCancel = vi
-      .fn<(id: string) => Promise<CancelBookingResult>>()
-      .mockResolvedValue({ ok: true, booking: { ...NEXT, status: "CANCELADA" } });
-    const onCancelled = vi.fn();
-    render(<MyBookingsTv next={NEXT} groups={groups()} onCancel={onCancel} onCancelled={onCancelled} />);
-
-    press("ArrowDown");
-    fireEvent.click(screen.getByRole("button", { name: /Cancelar reserva/ }));
-    expect(document.activeElement).toBe(screen.getByText(/^Cancelar a reserva: Suíte Falésia\?/));
-
-    press("Escape");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Cancelar reserva/ }));
-
-    fireEvent.click(screen.getByRole("button", { name: /Cancelar reserva/ }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Confirmar cancelamento/ }));
+  describe("segurando OK", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: ["Date", "setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
+      });
+      vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
     });
 
-    expect(onCancel).toHaveBeenCalledWith("falesia");
-    expect(onCancelled).toHaveBeenCalledTimes(1);
+    function pill(): HTMLButtonElement {
+      return document.querySelector<HTMLButtonElement>("button[data-state]")!;
+    }
+
+    it("segurar OK na pílula até o fim cancela, uma vez", async () => {
+      const onCancel = vi
+        .fn<(id: string) => Promise<CancelBookingResult>>()
+        .mockResolvedValue({ ok: true, booking: { ...NEXT, status: "CANCELADA" } });
+      const onCancelled = vi.fn();
+      render(<MyBookingsTv next={NEXT} groups={groups()} onCancel={onCancel} onCancelled={onCancelled} />);
+
+      press("ArrowDown");
+      press("Enter");
+      await act(async () => {
+        vi.advanceTimersByTime(HOLD_MS);
+      });
+
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(onCancel).toHaveBeenCalledWith("falesia");
+      expect(onCancelled).toHaveBeenCalledTimes(1);
+      expect(pill().getAttribute("data-state")).toBe("done");
+    });
+
+    it("Voltar no meio solta a pílula e sobe ao postal, sem cancelar", async () => {
+      const onCancel = vi.fn();
+      render(<MyBookingsTv next={NEXT} groups={groups()} onCancel={onCancel} />);
+
+      press("ArrowDown");
+      press("Enter");
+      await act(async () => {
+        vi.advanceTimersByTime(HOLD_MS / 2);
+      });
+      press("Escape");
+      await act(async () => {
+        vi.advanceTimersByTime(HOLD_MS);
+      });
+
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(activeCard());
+      expect(pill().getAttribute("data-state")).toBe("idle");
+    });
+  });
+
+  it("uma confirmada depois do prazo diz quando ele terminou, sem a pílula", () => {
+    const late = booking("falesia", "Suíte Falésia", { checkIn: "2026-12-09", checkOut: "2026-12-12" });
+    render(<MyBookingsTv next={late} groups={groups()} onCancel={vi.fn()} />);
+
+    expect(screen.queryByRole("button", { name: /Segure OK para cancelar/ })).toBeNull();
+    expect(screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.")).toBeTruthy();
   });
 
   it("uma estadia que já passou não oferece cancelar", () => {
     render(<MyBookingsTv next={null} groups={groups({ toPay: [] })} onCancel={vi.fn()} />);
 
     expect(screen.getByRole("heading", { level: 2, name: "Pavilhão da Praia" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Cancelar reserva/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /cancelar/i })).toBeNull();
+    expect(screen.queryByText(/prazo para cancelar/)).toBeNull();
   });
 
   it("as canceladas ficam numa pilha à parte, com o carimbo e a contagem", () => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FAILED_MS, HOLD_MS } from "@/app/_shared/hold/danger-hold";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 
 const { requestPixPayment } = vi.hoisted(() => ({ requestPixPayment: vi.fn() }));
@@ -42,13 +43,11 @@ afterEach(() => {
 });
 
 describe("BookingTicket", () => {
-  it("a capa mostra a próxima estadia com a contagem, os dias e o total", () => {
+  it("a capa mostra a próxima estadia com os dias e o total", () => {
     render(<BookingTicket booking={booking()} onCancel={vi.fn()} cover />);
 
     expect(screen.getByRole("heading", { level: 2, name: "Suíte Falésia" })).toBeTruthy();
     expect(screen.getByText("Próxima estadia")).toBeTruthy();
-    expect(screen.getByText("Confirmada")).toBeTruthy();
-    expect(screen.getByText("Em 11 dias")).toBeTruthy();
     expect(screen.getByText("18 dez")).toBeTruthy();
     expect(screen.getByText("Sex")).toBeTruthy();
     expect(screen.getByText("24 dez")).toBeTruthy();
@@ -57,11 +56,13 @@ describe("BookingTicket", () => {
     expect(screen.getByText("2 hóspedes · R$ 52.200")).toBeTruthy();
   });
 
-  it("fora da capa o nome é um h3 e não há o rótulo de próxima estadia", () => {
+  it("fora da capa o nome é um h3, sem o rótulo de próxima estadia, com o status e a contagem", () => {
     render(<BookingTicket booking={booking()} onCancel={vi.fn()} />);
 
     expect(screen.getByRole("heading", { level: 3, name: "Suíte Falésia" })).toBeTruthy();
     expect(screen.queryByText("Próxima estadia")).toBeNull();
+    expect(screen.getByText("Confirmada")).toBeTruthy();
+    expect(screen.getByText("Em 11 dias")).toBeTruthy();
   });
 
   it("a pendente diz que aguarda pagamento, sem contagem, e oferece pagar com PIX", () => {
@@ -71,7 +72,8 @@ describe("BookingTicket", () => {
     expect(screen.queryByText(/^Em \d+ dias$/)).toBeNull();
     const pay = screen.getByRole("button", { name: /^Pagar com PIX: Suíte Falésia/ });
     expect(pay.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("button", { name: /Cancelar reserva/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Segure para cancelar: Suíte Falésia/ })).toBeTruthy();
+    expect(screen.getByText("Ainda não foi paga: não há valor a reembolsar.")).toBeTruthy();
   });
 
   it("a confirmada não oferece PIX", () => {
@@ -121,49 +123,109 @@ describe("BookingTicket", () => {
     const past = booking({ checkIn: "2026-11-02", checkOut: "2026-11-05" });
     render(<BookingTicket booking={past} onCancel={vi.fn()} />);
 
-    expect(screen.queryByRole("button", { name: /Cancelar reserva/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Segure para cancelar/ })).toBeNull();
+    expect(screen.queryByText(/prazo para cancelar/)).toBeNull();
     expect(screen.queryByText(/^Em \d+ dias$/)).toBeNull();
   });
 
-  it("cancela pela confirmação no próprio bilhete e avisa a página uma vez", async () => {
-    const onCancel = vi
-      .fn<(id: string) => Promise<CancelBookingResult>>()
-      .mockResolvedValue({ ok: true, booking: booking({ status: "CANCELADA" }) });
-    const onCancelled = vi.fn();
-    render(<BookingTicket booking={booking()} onCancel={onCancel} onCancelled={onCancelled} cover />);
+  it("na capa, nem o 'Confirmada' nem a contagem: a foto fica limpa", () => {
+    render(<BookingTicket booking={booking()} onCancel={vi.fn()} cover />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Cancelar reserva/ }));
-    const prompt = screen.getByText(/^Cancelar a reserva: Suíte Falésia\?/);
-    expect(document.activeElement).toBe(prompt);
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Confirmar cancelamento/ }));
-    });
-
-    expect(onCancel).toHaveBeenCalledWith("r1");
-    expect(onCancelled).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Confirmada")).toBeNull();
+    expect(screen.queryByText("Em 11 dias")).toBeNull();
   });
 
-  it("Voltar fecha a confirmação e devolve o foco ao botão", () => {
-    render(<BookingTicket booking={booking()} onCancel={vi.fn()} />);
+  it("na capa, a pendente ainda diz que aguarda pagamento: é uma ação a fazer", () => {
+    render(<BookingTicket booking={booking({ status: "PENDENTE" })} onCancel={vi.fn()} cover />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Cancelar reserva/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Cancelar reserva/ }));
+    expect(screen.getByText("Aguardando pagamento")).toBeTruthy();
   });
 
-  it("uma recusa da API aparece como alerta no bilhete", async () => {
-    const onCancel = vi
-      .fn<(id: string) => Promise<CancelBookingResult>>()
-      .mockResolvedValue({ ok: false, message: "Prazo encerrado.", status: 409 });
-    render(<BookingTicket booking={booking()} onCancel={onCancel} />);
+  it("cancelar é segurar a pílula, com o prazo do reembolso embaixo", () => {
+    render(<BookingTicket booking={booking()} onCancel={vi.fn()} cover />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Cancelar reserva/ }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Confirmar cancelamento/ }));
+    const pill = screen.getByRole("button", { name: /^Segure para cancelar: Suíte Falésia/ });
+    const note = screen.getByText("Cancelando até 15 de dezembro, às 15h, o valor total é reembolsado.");
+    expect(pill.getAttribute("aria-describedby")?.split(" ")).toContain(note.id);
+    expect(screen.queryByRole("button", { name: /Confirmar cancelamento/ })).toBeNull();
+  });
+
+  it("depois do prazo, a frase de quando ele terminou fica no lugar da pílula", () => {
+    const late = booking({ checkIn: "2026-12-09", checkOut: "2026-12-12" });
+    render(<BookingTicket booking={late} onCancel={vi.fn()} cover />);
+
+    expect(screen.queryByRole("button", { name: /Segure para cancelar/ })).toBeNull();
+    expect(screen.getByText("O prazo para cancelar terminou em 6 de dezembro, às 15h.")).toBeTruthy();
+  });
+
+  describe("segurando", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: ["Date", "setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
+      });
+      vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
     });
 
-    expect(screen.getByRole("alert").textContent).toBe("Prazo encerrado.");
+    /* A pílula: o nome dela muda com o estado ("Segure…", "Reserva cancelada"). */
+    function pill() {
+      return document.querySelector<HTMLButtonElement>("button[data-state]")!;
+    }
+
+    async function holdToCancel() {
+      fireEvent.keyDown(pill(), { key: "Enter" });
+      await act(async () => {
+        vi.advanceTimersByTime(HOLD_MS);
+      });
+    }
+
+    it("segurar até o fim cancela no próprio bilhete e avisa a página uma vez", async () => {
+      const onCancel = vi
+        .fn<(id: string) => Promise<CancelBookingResult>>()
+        .mockResolvedValue({ ok: true, booking: booking({ status: "CANCELADA" }) });
+      const onCancelled = vi.fn();
+      render(<BookingTicket booking={booking()} onCancel={onCancel} onCancelled={onCancelled} cover />);
+
+      await holdToCancel();
+
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(onCancel).toHaveBeenCalledWith("r1");
+      expect(onCancelled).toHaveBeenCalledTimes(1);
+      expect(pill().getAttribute("data-state")).toBe("done");
+      expect(pill().getAttribute("aria-label")).toMatch(/^Reserva cancelada: Suíte Falésia/);
+    });
+
+    it("soltar antes do fim não cancela", async () => {
+      const onCancel = vi.fn();
+      render(<BookingTicket booking={booking()} onCancel={onCancel} />);
+
+      fireEvent.keyDown(pill(), { key: "Enter" });
+      await act(async () => {
+        vi.advanceTimersByTime(HOLD_MS / 2);
+      });
+      fireEvent.keyUp(pill(), { key: "Enter" });
+      await act(async () => {
+        vi.advanceTimersByTime(HOLD_MS);
+      });
+
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(pill().getAttribute("data-state")).toBe("idle");
+    });
+
+    it("uma recusa da API (409) aparece como alerta e a pílula volta ao repouso", async () => {
+      const onCancel = vi
+        .fn<(id: string) => Promise<CancelBookingResult>>()
+        .mockResolvedValue({ ok: false, message: "Prazo de cancelamento encerrado.", status: 409 });
+      render(<BookingTicket booking={booking()} onCancel={onCancel} />);
+
+      await holdToCancel();
+
+      expect(screen.getByRole("alert").textContent).toBe("Prazo de cancelamento encerrado.");
+      expect(pill().getAttribute("data-state")).toBe("failed");
+
+      act(() => {
+        vi.advanceTimersByTime(FAILED_MS);
+      });
+      expect(pill().getAttribute("data-state")).toBe("idle");
+    });
   });
 });

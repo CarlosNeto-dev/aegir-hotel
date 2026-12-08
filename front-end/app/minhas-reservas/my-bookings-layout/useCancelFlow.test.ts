@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FAILED_MS } from "@/app/_shared/hold/danger-hold";
 import type { Booking, CancelBookingResult } from "@/app/_shared/lib/api/endpoints/bookings";
 import { useCancelFlow } from "./useCancelFlow";
 
@@ -28,8 +29,19 @@ function deferred<Value>() {
   return { promise, resolve };
 }
 
+/* A pílula cheia: o que o DangerHoldButton faz no fim de HOLD_MS. */
+async function fill(flow: { current: ReturnType<typeof useCancelFlow> }) {
+  act(() => {
+    flow.current.dispatch("press");
+  });
+  await act(async () => {
+    flow.current.dispatch("filled");
+    await flow.current.send();
+  });
+}
+
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
   vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
 });
 
@@ -52,111 +64,114 @@ describe("useCancelFlow", () => {
     const { result } = renderHook(() => useCancelFlow(booking({ status: "CANCELADA" }), vi.fn()));
 
     expect(result.current.canCancel).toBe(false);
+    expect(result.current.closed).toBeNull();
   });
 
   it("não oferece cancelar uma estadia que já começou", () => {
     const started = booking({ checkIn: "2026-12-05", checkOut: "2026-12-09" });
+    const { result } = renderHook(() => useCancelFlow(started, vi.fn()));
 
-    expect(renderHook(() => useCancelFlow(started, vi.fn())).result.current.canCancel).toBe(false);
+    expect(result.current.canCancel).toBe(false);
+    expect(result.current.closed).toBeNull();
   });
 
-  it("pergunta com o nome da suíte na pendente", () => {
-    const { result } = renderHook(() => useCancelFlow(booking({ status: "PENDENTE" }), vi.fn()));
+  it("confirmada depois do prazo: não oferece a pílula e diz quando ele terminou", () => {
+    // Chegada dia 9: o prazo terminou dia 6 às 15h de Atenas.
+    const late = booking({ checkIn: "2026-12-09", checkOut: "2026-12-12" });
+    const { result } = renderHook(() => useCancelFlow(late, vi.fn()));
 
-    expect(result.current.prompt).toBe("Cancelar a reserva: Suíte Falésia?");
+    expect(result.current.canCancel).toBe(false);
+    expect(result.current.closed).toBe("O prazo para cancelar terminou em 6 de dezembro, às 15h.");
   });
 
-  it("na confirmada, lembra o prazo do reembolso", () => {
-    const { result } = renderHook(() => useCancelFlow(booking(), vi.fn()));
+  it("pendente perto da chegada ainda cancela: a pendente não tem prazo", () => {
+    const late = booking({ status: "PENDENTE", checkIn: "2026-12-09", checkOut: "2026-12-12" });
+    const { result } = renderHook(() => useCancelFlow(late, vi.fn()));
 
-    expect(result.current.prompt).toBe(
-      "Cancelar a reserva: Suíte Falésia? Até 72 horas antes do check-in, o valor total é reembolsado.",
+    expect(result.current.canCancel).toBe(true);
+    expect(result.current.closed).toBeNull();
+  });
+
+  it("diz o que acontece: o prazo do reembolso na confirmada, nada a devolver na pendente", () => {
+    expect(renderHook(() => useCancelFlow(booking(), vi.fn())).result.current.note).toBe(
+      "Cancelando até 15 de dezembro, às 15h, o valor total é reembolsado.",
+    );
+    expect(renderHook(() => useCancelFlow(booking({ status: "PENDENTE" }), vi.fn())).result.current.note).toBe(
+      "Ainda não foi paga: não há valor a reembolsar.",
     );
   });
 
-  it("abre e volta da confirmação", () => {
-    const { result } = renderHook(() => useCancelFlow(booking(), vi.fn()));
-
-    act(() => result.current.open());
-    expect(result.current.confirming).toBe(true);
-
-    act(() => result.current.back());
-    expect(result.current.confirming).toBe(false);
-  });
-
-  it("confirmar cancela a reserva e devolve true", async () => {
+  it("a pílula cheia cancela a reserva uma vez e avisa a página", async () => {
     const cancel = vi.fn<(id: string) => Promise<CancelBookingResult>>().mockResolvedValue({
       ok: true,
       booking: booking({ status: "CANCELADA" }),
     });
-    const { result } = renderHook(() => useCancelFlow(booking(), cancel));
-    act(() => result.current.open());
+    const onCancelled = vi.fn();
+    const { result } = renderHook(() => useCancelFlow(booking(), cancel, onCancelled));
 
-    let done = false;
-    await act(async () => {
-      done = await result.current.confirm();
-    });
+    await fill(result);
 
-    expect(done).toBe(true);
+    expect(cancel).toHaveBeenCalledTimes(1);
     expect(cancel).toHaveBeenCalledWith("r1");
-    expect(result.current.confirming).toBe(false);
-    expect(result.current.cancelling).toBe(false);
+    expect(onCancelled).toHaveBeenCalledTimes(1);
+    expect(result.current.state).toBe("done");
+    expect(result.current.busy).toBe(true);
   });
 
-  it("uma recusa da API mostra o motivo e devolve false", async () => {
+  it("uma recusa da API (409) mostra o motivo e a pílula volta ao repouso", async () => {
     const cancel = vi.fn<(id: string) => Promise<CancelBookingResult>>().mockResolvedValue({
       ok: false,
       message: "Prazo de cancelamento encerrado.",
       status: 409,
     });
-    const { result } = renderHook(() => useCancelFlow(booking(), cancel));
-    act(() => result.current.open());
+    const onCancelled = vi.fn();
+    const { result } = renderHook(() => useCancelFlow(booking(), cancel, onCancelled));
 
-    let done = true;
-    await act(async () => {
-      done = await result.current.confirm();
-    });
+    await fill(result);
 
-    expect(done).toBe(false);
+    expect(onCancelled).not.toHaveBeenCalled();
     expect(result.current.error).toBe("Prazo de cancelamento encerrado.");
-    expect(result.current.confirming).toBe(false);
+    expect(result.current.state).toBe("failed");
+
+    act(() => {
+      vi.advanceTimersByTime(FAILED_MS);
+    });
+    expect(result.current.state).toBe("idle");
+    expect(result.current.busy).toBe(false);
   });
 
-  it("abrir de novo apaga o motivo da recusa anterior", async () => {
+  it("segurar de novo apaga o motivo da recusa anterior", async () => {
     const cancel = vi.fn<(id: string) => Promise<CancelBookingResult>>().mockResolvedValue({
       ok: false,
-      message: "Prazo de cancelamento encerrado.",
-      status: 409,
+      message: "Não foi possível cancelar agora.",
     });
     const { result } = renderHook(() => useCancelFlow(booking(), cancel));
-    act(() => result.current.open());
-    await act(async () => {
-      await result.current.confirm();
-    });
+    await fill(result);
 
-    act(() => result.current.open());
+    act(() => {
+      expect(result.current.start()).toBe(true);
+    });
 
     expect(result.current.error).toBeNull();
   });
 
-  it("um segundo clique enquanto cancela não pede de novo, e Voltar espera", async () => {
+  it("um segundo envio enquanto cancela não pede de novo", async () => {
     const answer = deferred<CancelBookingResult>();
     const cancel = vi.fn<(id: string) => Promise<CancelBookingResult>>().mockReturnValue(answer.promise);
     const { result } = renderHook(() => useCancelFlow(booking(), cancel));
-    act(() => result.current.open());
 
-    let first: Promise<boolean> = Promise.resolve(false);
+    let first: Promise<void> = Promise.resolve();
     act(() => {
-      first = result.current.confirm();
+      result.current.dispatch("press");
+      result.current.dispatch("filled");
     });
     act(() => {
-      void result.current.confirm();
-      result.current.back();
+      first = result.current.send();
+      void result.current.send();
     });
 
     expect(cancel).toHaveBeenCalledTimes(1);
-    expect(result.current.cancelling).toBe(true);
-    expect(result.current.confirming).toBe(true);
+    expect(result.current.busy).toBe(true);
 
     await act(async () => {
       answer.resolve({ ok: true, booking: booking({ status: "CANCELADA" }) });

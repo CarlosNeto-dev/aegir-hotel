@@ -1,29 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { HOLD_MS, deleteHoldReducer, pendingNotice } from "./delete-hold";
+import { DELETE_LABELS, pendingNotice } from "./delete-hold";
 
-describe("deleteHoldReducer", () => {
-  it("apertar começa a segurar; soltar antes volta ao repouso, sem excluir", () => {
-    expect(deleteHoldReducer("idle", "press")).toBe("holding");
-    expect(deleteHoldReducer("holding", "release")).toBe("idle");
-  });
-
-  it("só envia quando encheu segurando, e uma vez só", () => {
-    expect(deleteHoldReducer("holding", "filled")).toBe("sending");
-    expect(deleteHoldReducer("idle", "filled")).toBe("idle");
-    expect(deleteHoldReducer("sending", "press")).toBe("sending");
-    expect(deleteHoldReducer("sending", "filled")).toBe("sending");
-  });
-
-  it("a recusa volta ao repouso; a conta excluída não tem volta", () => {
-    expect(deleteHoldReducer("sending", "refused")).toBe("failed");
-    expect(deleteHoldReducer("failed", "reset")).toBe("idle");
-    expect(deleteHoldReducer("sending", "accepted")).toBe("done");
-    expect(deleteHoldReducer("done", "reset")).toBe("done");
-    expect(deleteHoldReducer("done", "press")).toBe("done");
-  });
-
-  it("segurar para excluir leva mais que segurar para reservar", () => {
-    expect(HOLD_MS).toBe(2000);
+describe("DELETE_LABELS", () => {
+  it("fala de excluir a conta, sem volta", () => {
+    expect(DELETE_LABELS.verb).toBe("excluir");
+    expect(DELETE_LABELS.keeps).toBe("Soltar antes não exclui.");
+    expect(DELETE_LABELS.done).toBe("Conta excluída");
   });
 });
 
