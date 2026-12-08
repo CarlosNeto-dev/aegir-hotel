@@ -80,7 +80,8 @@
   translate: 0 -0.3rem;
   transition: rotate 0.3s ease;
 
-  .root[data-open] & {
+  .root[data-open] .toggle &,
+  .rest[data-more-open] & {
     rotate: 225deg;
     translate: 0 0.2rem;
   }
@@ -137,6 +138,105 @@
 
     .root[data-open] & {
       transition: none;
+    }
+  }
+}
+
+.items,
+.restList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * As canceladas além das 3 recentes: a mesma dobra 0fr → 1fr da lista, com
+ * `visibility` para sair do leitor de tela e do Tab enquanto fechada, e a
+ * opacidade mais rápida que a altura (o mesmo motivo de `.list`).
+ */
+.restFold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.4s ease,
+    visibility 0s linear 0.4s;
+
+  .rest[data-more-open] & {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.4s ease,
+      visibility 0s;
+  }
+
+  @include less-motion {
+    transition: none;
+
+    .rest[data-more-open] & {
+      transition: none;
+    }
+  }
+}
+
+.restList {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  .rest[data-more-open] & {
+    opacity: 1;
+    transition: opacity 0.3s ease 0.1s;
+  }
+
+  @include less-motion {
+    transition: none;
+
+    .rest[data-more-open] & {
+      transition: none;
+    }
+  }
+}
+
+// "Ver as outras N": discreto como a própria lista, com a seta da dobra.
+.more {
+  @include row-center;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.4rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-align: start;
+  @include fluid(font-size, 1.2rem, 1.3rem, 1.9rem);
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  .chevron {
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+
+  @include wide-or-tv {
+    gap: 1.4rem;
+    padding: 2rem 0;
+
+    .chevron {
+      width: 1rem;
+      height: 1rem;
     }
   }
 }

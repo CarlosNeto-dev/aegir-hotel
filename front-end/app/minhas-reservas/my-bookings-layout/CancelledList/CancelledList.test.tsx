@@ -58,7 +58,72 @@ describe("CancelledList", () => {
     render(<CancelledList bookings={[FALESIA]} />);
 
     const toggle = screen.getByRole("button", { name: "1 cancelada" });
-    const list = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
-    expect(list?.tagName).toBe("UL");
+    const region = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(region?.querySelector("ul")).toBeTruthy();
+  });
+
+  it("até 3 canceladas, todas aparecem e não há botão de ver as outras", () => {
+    render(<CancelledList bookings={many(3)} />);
+
+    expect(names()).toEqual(["Reserva 1", "Reserva 2", "Reserva 3"]);
+    expect(screen.queryByRole("button", { name: /^Ver a/ })).toBeNull();
+  });
+
+  it("com mais de 3, as 3 primeiras (as mais recentes, na ordem da API) vêm abertas e as outras dobradas", () => {
+    render(<CancelledList bookings={many(9)} />);
+
+    const more = screen.getByRole("button", { name: "Ver as outras 6" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    const recent = screen.getAllByRole("list")[0];
+    expect(Array.from(recent.querySelectorAll("li p:first-of-type"), (node) => node.textContent)).toEqual([
+      "Reserva 1",
+      "Reserva 2",
+      "Reserva 3",
+    ]);
+    const rest = document.getElementById(more.getAttribute("aria-controls") ?? "");
+    expect(rest?.closest("[data-more-open]")).toBeNull();
+    expect(Array.from(rest?.querySelectorAll("li p:first-of-type") ?? [], (node) => node.textContent)).toEqual([
+      "Reserva 4",
+      "Reserva 5",
+      "Reserva 6",
+      "Reserva 7",
+      "Reserva 8",
+      "Reserva 9",
+    ]);
+  });
+
+  it("ver as outras abre o resto, e o mesmo botão volta a mostrar só as 3", () => {
+    render(<CancelledList bookings={many(5)} />);
+
+    const more = screen.getByRole("button", { name: "Ver as outras 2" });
+    fireEvent.click(more);
+
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(more.textContent).toBe("Mostrar só as 3 recentes");
+    const rest = document.getElementById(more.getAttribute("aria-controls") ?? "");
+    expect(rest?.closest("[data-more-open]")).toBeTruthy();
+    expect(document.activeElement === more || document.activeElement === document.body).toBe(true);
+
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(more.textContent).toBe("Ver as outras 2");
+  });
+
+  it("uma só a mais fica no singular", () => {
+    render(<CancelledList bookings={many(4)} />);
+
+    expect(screen.getByRole("button", { name: "Ver a outra" })).toBeTruthy();
   });
 });
+
+/* n canceladas, da mais recente (Reserva 1) para a mais antiga. */
+function many(n: number): Booking[] {
+  return Array.from({ length: n }, (_, index) =>
+    cancelled(`r${index + 1}`, `Reserva ${index + 1}`, "2026-12-16", "2026-12-24"),
+  );
+}
+
+/* Os nomes visíveis na lista, em ordem. */
+function names(): string[] {
+  return Array.from(document.querySelectorAll("li p:first-of-type"), (node) => node.textContent ?? "");
+}
