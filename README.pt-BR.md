@@ -140,7 +140,7 @@ Abra <http://localhost:5173>.
 
 ---
 
-## Documentos relacionados
+## Documentação relacionada
 
 [front-end/](front-end/README.pt-BR.md) ·
 [Fluxo de contribuição](.github/CONTRIBUTING.pt-BR.md) ·
