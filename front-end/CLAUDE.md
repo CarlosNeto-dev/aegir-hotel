@@ -5,7 +5,7 @@ Agent notes for the web client. Root guidance: [`../CLAUDE.md`](../CLAUDE.md).
 > The stack is **Next.js 15 (App Router) + pnpm**. This file is the source of truth
 > for `front-end/`.
 
-## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1244 tests in 141 files) and `next build` pass)
+## State (checked 2026-12-08: `tsc --noEmit`, `vitest run` (1246 tests in 141 files) and `next build` pass)
 
 The standalone `node server.js` was last checked on 2026-11-14. Run it again
 before claiming the production image is green.
@@ -1233,21 +1233,30 @@ Import with the alias and the full path to the component file, e.g.
   scroll closely. Each spot card has
   its photo (`spot-*.webp`, `photo` + `photoAlt` in `island.ts`, through
   `PhotoFragment`); the site never says a photo is missing.
-  - Three modes (`data-mode`, chosen by `pickIslandMode` in `island-mode.ts`,
-    tested): `pin` (a sticky scene; the `::after` of the section is the run,
-    `--il-run`; a scrubbed ScrollTrigger moves a camera from spot to spot,
-    with a hold at each step), `static` (reduced motion: the still map, the
-    cards as a list; a pin draws its route and focuses its card) and `cards`
-    (phones, below 768px, `ISLAND_PHONE`, with or without motion: no map, no
-    camera, no ScrollTrigger; the index swaps the spot card with the usual
-    animated swap, instant with reduced motion, and "De volta ao hotel"
-    stays below it; "Pular o mapa" and the overview card are hidden). On a
-    phone the map was squeezed between the header and the index, which
-    covered its bottom. No JS: the stage is hidden and the cards are the
+  - Two modes (`data-mode`, chosen by `pickIslandMode` in `island-mode.ts`,
+    tested): `pin` (a sticky scene, on every width; the `::after` of the
+    section is the run, `--il-run`; a scrubbed ScrollTrigger moves a camera
+    from spot to spot, with a hold at each step) and `static` (reduced
+    motion: the still map, the cards as a list; a pin draws its route and
+    focuses its card). No JS: the stage is hidden and the cards are the
     list. The scene is keyed by mode, so a mode change remounts it clean.
+  - On phones (below 768px, `ISLAND_PHONE`; `foldsCards`, tested) the `pin`
+    card is folded (`data-fold` on the section): only the number, the trip
+    ("De carro · 10 min", `.trip`, in place of the type and coast) and the
+    name. "Detalhes" (`data-il-more`, an `aria-expanded` button top right of
+    the panel; below 400px only its arrow shows) or a tap on the strip opens
+    it (`data-open` on the card) like a drawer: the card is pinned to the
+    panel top, so the title rises with the edge and the rest shows below
+    it; closing, the panel goes down first and the rest leaves at the end.
+    The next spot enters folded again; the leaving card stays open while it
+    fades. The whole card used to take half the screen, and the map was
+    squeezed between the header and the index (Neto's option B,
+    2026-12-08). Open, the photo is a 5:2 band under the title (beside it,
+    it would sit under the button). The map credit stays on the map there
+    (folded cards hide the `cardFoot`).
   - The two map images are not in the server HTML: they mount only after the
-    client picks the mode, and never in `cards`, so a phone downloads
-    neither (the HTML parser would start both before the width is known).
+    client picks the mode (the HTML parser would start both before the
+    page decides).
   - The math is pure and tested: `island-map.ts` (projection, routes,
     `openPath`), `island-camera.ts` (cameras, scroll flight, van Wijk
     `zoomPath`), `island-labels.ts` (numbers that never overlap, name sides,
@@ -1260,17 +1269,17 @@ Import with the alias and the full path to the component file, e.g.
     `data-clamp`: its text keeps the lines that fit (`--il-lines`, with an
     ellipsis), and `data-clamp="all"` also cuts the "De lá" answers to two
     lines. The cards panel never scrolls inside (`overflow: hidden`), so a
-    swipe always moves the scene. On the phone the photo is a small square
-    beside the title.
+    swipe always moves the scene. On a tablet in portrait the photo is a
+    small square beside the title. On a phone the fit is measured with
+    every card open (folded, they always fit).
   - On the phone the cards share one grid cell, so the panel would always be
     as tall as the tallest card. `fitPanel` (`island-scene.ts`) gives it the
-    height of the card shown (in `cards`, plus the gap and "De volta ao
-    hotel"), tweened with the swap (instant on a jump), so the index sits
-    right above the card. `measure()` clears that height
-    first: the map, the index and the name blockers are measured at the
-    tallest card, and the fit asks each card's height (a taller hidden card
-    overflows upward, which `scrollHeight` does not count). Wide screens
-    keep the natural height.
+    height of the card shown (folded or open on a phone), tweened with the
+    swap (instant on a jump), so the index sits right above the card.
+    `measure()` clears that height first: the map, the index and the name
+    blockers are measured at the tallest card (folded, on a phone), and the
+    fit asks each card's height (a taller hidden card overflows, which
+    `scrollHeight` does not count). Wide screens keep the natural height.
   - A click on a number or the index flies there (van Wijk) and moves the
     page with it, frame by frame (`scrollNow` in `section-nav.ts`); wheel,
     touch or a scroll key hands control back to the scroll in 600 ms.

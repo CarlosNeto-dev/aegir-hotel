@@ -10,7 +10,7 @@ import { shardFor } from "@/app/_shared/catalog/catalog-shards";
 import PhotoFragment from "../../main-utils/PhotoFragment/PhotoFragment";
 import SectionHeading from "../../main-utils/SectionHeading/SectionHeading";
 import IslandRose from "./IslandRose/IslandRose";
-import { ISLAND_PHONE, pickIslandMode, type IslandMode } from "./island-mode";
+import { pickIslandMode, type IslandMode } from "./island-mode";
 import { startIsland } from "./island-scene";
 import styles from "./IslandSection.module.scss";
 
@@ -18,7 +18,7 @@ const TEXT = {
   map: "Mapa de relevo de Milos, com o hotel e os lugares indicados",
   list: "Lugares de Milos",
   index: "Lugares no mapa",
-  indexCards: "Lugares",
+  more: "Detalhes",
   skip: "Pular o mapa",
   end: "Fim do mapa da ilha.",
   fact: "Bom saber",
@@ -67,8 +67,8 @@ function placeText(place: (typeof ISLAND_PLACES)[number]): string {
  * A ilha: Milos num mapa de relevo, com os lugares que os anfitriões indicam.
  * Com movimento, a cena fica presa e a rolagem leva uma câmera de lugar em
  * lugar (o cartão de cada um ao lado). Com menos movimento, o mapa fica
- * parado e os cartões viram uma lista; sem JS, só a lista. No celular, sem o
- * mapa: o índice troca o cartão do lugar (island-mode.ts).
+ * parado e os cartões viram uma lista; sem JS, só a lista. No celular, o
+ * cartão fica recolhido e "Detalhes" o abre (island-mode.ts).
  */
 export default function IslandSection() {
   const [mode, setMode] = useState<IslandMode>("static");
@@ -78,20 +78,15 @@ export default function IslandSection() {
   const sayTimer = useRef(0);
   const pinned = mode === "pin";
 
-  // O modo certo antes da primeira pintura; muda com a preferência de movimento e com a largura (celular).
+  // O modo certo antes da primeira pintura; muda com a preferência de movimento.
   useLayoutEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const phone = window.matchMedia(ISLAND_PHONE);
-    const update = () => setMode(pickIslandMode({ phone: phone.matches, lessMotion: prefersLessMotion() }));
+    const update = () => setMode(pickIslandMode({ lessMotion: prefersLessMotion() }));
 
     update();
     setDecided(true);
     motion.addEventListener("change", update);
-    phone.addEventListener("change", update);
-    return () => {
-      motion.removeEventListener("change", update);
-      phone.removeEventListener("change", update);
-    };
+    return () => motion.removeEventListener("change", update);
   }, []);
 
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
@@ -135,10 +130,10 @@ export default function IslandSection() {
             >
               {/*
                 O mapa vai no tamanho nativo (3600 px), sem next/image: a câmera só muda o transform.
-                Ele só entra depois que o cliente escolhe o modo, e nunca no celular ("cards"): no HTML
-                do servidor, o navegador já começaria a baixar os 2 mapas antes de saber a largura.
+                Ele só entra depois que o cliente escolhe o modo: no HTML do servidor, o navegador já
+                começaria a baixar os 2 mapas antes de a página decidir.
               */}
-              {decided && mode !== "cards" && (
+              {decided && (
                 <>
                   <img className={styles.map} data-il-img="light" src={photoSrc(ISLAND.map.light)} alt="" draggable={false} />
                   <img className={`${styles.map} ${styles.dark}`} data-il-img="dark" src={photoSrc(ISLAND.map.dark)} alt="" draggable={false} />
@@ -233,7 +228,7 @@ export default function IslandSection() {
 
         <div className={styles.hud}>
           <div className={styles.free} aria-hidden="true" data-il-free="" />
-          <nav className={styles.index} aria-label={mode === "cards" ? TEXT.indexCards : TEXT.index} data-il-index="">
+          <nav className={styles.index} aria-label={TEXT.index} data-il-index="">
             <ol className={styles.indexList} data-il-index-list="">
               {SPOTS.map((spot, index) => (
                 <li key={spot.id}>
@@ -256,6 +251,13 @@ export default function IslandSection() {
           </nav>
 
           <div className={styles.panel}>
+            {/* No celular, o cartão recolhido abre por aqui (island-scene.ts); fora dele, some. */}
+            <button type="button" className={styles.more} aria-expanded="false" data-il-more="">
+              <span>{TEXT.more}</span>
+              <svg className={styles.chevron} viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                <path d="M2.5 7.5 6 4l3.5 3.5" />
+              </svg>
+            </button>
             <div className={styles.cards} aria-hidden={pinned || undefined} data-il-cards="">
               <article className={styles.card} tabIndex={-1} data-il-card="">
                 <div className={styles.cardHead}>
@@ -288,7 +290,8 @@ export default function IslandSection() {
                   <div className={styles.cardHead}>
                     <p className={styles.meta}>
                       <span className={styles.num}>{pad(index + 1)}</span>
-                      <span>{`${kindOf(spot)} · ${coastOf(spot)}`}</span>
+                      <span className={styles.kind}>{`${kindOf(spot)} · ${coastOf(spot)}`}</span>
+                      <span className={styles.trip}>{`${ISLAND.modes[spot.mode]} · ${tripTime(spot.minutes)}`}</span>
                     </p>
                     <h3 className={styles.cardTitle}>{spot.name}</h3>
                   </div>

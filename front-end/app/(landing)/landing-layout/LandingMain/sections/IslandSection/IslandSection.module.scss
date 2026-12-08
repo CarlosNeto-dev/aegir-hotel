@@ -2,13 +2,12 @@
 @use "tools/variables" as *;
 @use "tools/mixins" as *;
 
-// A ilha: o mapa de relevo de Milos. Três modos (data-mode):
+// A ilha: o mapa de relevo de Milos. Dois modos (data-mode):
 // - pin (com movimento): a cena presa ocupa a tela inteira, por baixo do
 //   header flutuante, e a rolagem leva uma câmera de lugar em lugar. A cena é
 //   sticky (não o pin do GSAP); o ::after da seção é o percurso (--il-run).
+//   No celular, o cartão fica recolhido (data-fold) e "Detalhes" o abre.
 // - static (menos movimento): o mapa inteiro parado e os cartões em lista.
-// - cards (celular): sem o mapa. O índice troca o cartão do lugar, e o
-//   cartão "De volta ao hotel" fica embaixo (island-mode.ts).
 // Sem JS, só a lista: o mapa precisa do motor para pôr os números.
 .root {
   // O mar aberto da imagem (as bordas dela se fundem nele) e o halo dos nomes.
@@ -969,7 +968,9 @@
     }
   }
 
-  &[data-narrow] {
+  // Na tela estreita o crédito vai para os cartões; no celular, com o cartão
+  // recolhido, ele fica no mapa (a atribuição do OSM tem de estar à vista).
+  &[data-narrow]:not([data-fold]) {
     .cardCredit {
       display: block;
     }
@@ -1043,61 +1044,118 @@
   }
 }
 
-// ---- o celular, sem o mapa ------------------------------------------------
+// ---- o celular: o cartão recolhido ----------------------------------------
 
-// O mapa espremia entre o header e o índice, e o índice cobria a parte de
-// baixo dele. No celular ficam só o índice e os cartões: o do lugar da vez
-// (todos na mesma célula, um visível por vez) e, embaixo, o do fim. A
-// visão geral sai: ela apresenta o mapa ("Escolha um no mapa").
-.root[data-mode="cards"] {
-  .stage {
-    display: none;
+// O cartão inteiro tomava metade da tela, e o mapa ficava espremido entre o
+// header e o índice. No celular (data-fold, island-scene.ts) o cartão mostra
+// só o número, o tempo e o nome; "Detalhes" (ou um toque na faixa) o abre
+// para cima, como uma gaveta, e o lugar seguinte entra recolhido de novo.
+.more,
+.trip {
+  display: none;
+}
+
+.root[data-mode="pin"][data-fold] {
+  // A largura do botão, reservada à direita do título (nada passa por baixo dele).
+  --il-more-w: 12.4rem;
+
+  @media (max-width: 399px) {
+    --il-more-w: 4.4rem;
   }
 
-  .index {
-    display: flex;
-  }
-
-  .skip {
-    display: none;
-  }
-
-  // A altura da caixa é a do cartão da vez mais a do fim (fitPanel, em
-  // island-scene.ts); na troca ela anda junto com o cartão.
-  .cards {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    overflow: hidden;
-  }
-
-  .card:first-child {
-    display: none;
-  }
-
-  .spot {
-    grid-area: 1 / 1;
-    align-self: start;
-    visibility: hidden;
-
-    &[data-shown] {
-      visibility: visible;
-    }
-
-    // Escondido, nunca deslocado (o mesmo cuidado da cena presa).
-    &:not([data-shown]) {
-      transform: none !important;
-    }
-  }
-
-  .card:last-child {
+  .panel {
     position: relative;
-    z-index: 1;
-    grid-area: 2 / 1;
   }
 
-  // O crédito dos dados do mapa (os tempos vêm das estradas do OpenStreetMap).
-  .cta + .cardCredit {
-    display: block;
+  .more {
+    position: absolute;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: var(--il-more-w);
+    min-height: 4.4rem;
+    padding: 0 1.2rem;
+    border: 1px solid var(--color-line);
+    border-radius: $pill;
+    background: none;
+    color: var(--color-ink);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: var(--il-label);
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    @include fluid(top, 1.8rem, 2.6rem, 4.6rem);
+    @include fluid(right, 1.8rem, 2.6rem, 4.6rem);
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    // Abaixo de 400px a palavra sai (o nome do lugar precisa da largura); fica a seta.
+    @media (max-width: 399px) {
+      span {
+        @include visually-hidden;
+      }
+    }
+  }
+
+  .chevron {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .more[aria-expanded="true"] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .cardHead {
+    padding-right: calc(var(--il-more-w) + 1.2rem);
+  }
+
+  // O alto do cartão fica preso ao alto do painel: abrindo, o título sobe com
+  // a borda e o resto aparece embaixo dele (alinhado embaixo, ele pulava).
+  .card {
+    align-self: start;
+  }
+
+  // Aberto, a foto vira uma faixa embaixo do título (ao lado, ela ficaria
+  // debaixo do botão).
+  .spot {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "media" "text" "facts";
+  }
+
+  .media {
+    width: 100%;
+    aspect-ratio: 5 / 2;
+  }
+
+  // Recolhido: só o cabeçalho, e no lugar do tipo e da costa, o tempo de lá.
+  .card:not([data-open]) {
+    // Uma linha só: as linhas vazias da grade ainda somariam os vãos.
+    grid-template-areas: "head";
+
+    > :not(.cardHead) {
+      display: none;
+    }
+
+    .kind {
+      display: none;
+    }
+
+    .trip {
+      display: inline;
+    }
   }
 }
 
