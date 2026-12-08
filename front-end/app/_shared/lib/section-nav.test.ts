@@ -407,6 +407,75 @@ describe("followWithCurtain", () => {
   });
 });
 
+describe("a prévia da TV (#tv) na troca de página", () => {
+  function click() {
+    return { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, preventDefault: vi.fn() };
+  }
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    delete document.documentElement.dataset.siteLoader;
+  });
+
+  it("a ida à landing atrás da cortina leva o #tv junto", async () => {
+    fakeWindow();
+    const { curtainTo, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    window.history.replaceState(null, "", "/minhas-reservas#tv");
+    const navigate = vi.fn();
+
+    curtainTo("/", "O hotel", navigate);
+    const [, jump] = curtain.mock.calls[0] as [string, () => void];
+    jump();
+
+    expect(navigate).toHaveBeenCalledWith("/#tv");
+  });
+
+  it("um link para outra página leva o #tv junto", async () => {
+    fakeWindow();
+    const { followWithCurtain, setCurtain } = await freshModule();
+    const curtain = vi.fn();
+    setCurtain(curtain);
+    window.history.replaceState(null, "", "/minhas-reservas#tv");
+    const push = vi.fn();
+
+    followWithCurtain(click(), "/dados-da-conta", "Dados da conta", push);
+    const [, jump] = curtain.mock.calls[0] as [string, () => void];
+    jump();
+
+    expect(push).toHaveBeenCalledWith("/dados-da-conta#tv");
+  });
+
+  it("com menos movimento (sem cortina), o link também leva o #tv junto", async () => {
+    fakeWindow(true);
+    const { followWithCurtain, setCurtain } = await freshModule();
+    setCurtain(vi.fn());
+    window.history.replaceState(null, "", "/minhas-reservas#tv");
+    const push = vi.fn();
+    const event = click();
+
+    followWithCurtain(event, "/dados-da-conta", "Dados da conta", push);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith("/dados-da-conta#tv");
+  });
+
+  it("sem a prévia, o link segue com o endereço de sempre", async () => {
+    fakeWindow(true);
+    const { followWithCurtain, setCurtain } = await freshModule();
+    setCurtain(vi.fn());
+    window.history.replaceState(null, "", "/minhas-reservas");
+    const push = vi.fn();
+    const event = click();
+
+    followWithCurtain(event, "/dados-da-conta", "Dados da conta", push);
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
 describe("curtainTo", () => {
   it("uma ida a / (com ou sem #seção) é a da landing: marca a tela de carregamento como feita", async () => {
     fakeWindow();

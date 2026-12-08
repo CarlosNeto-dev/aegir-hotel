@@ -30,3 +30,13 @@ export function takeTvBookingRequest(): TvBookingRequest | null {
 export function tvHomeHref(hash: string): string {
   return hash === PREVIEW_HASH ? `/${PREVIEW_HASH}` : "/";
 }
+
+/*
+ * Um link do site, mantendo a prévia da TV (#tv) na próxima página. O #seção
+ * do link sai: na prévia a landing é o coverflow, sem as seções da página
+ * longa. Sem a prévia, o endereço fica como veio.
+ */
+export function keepTvPreview(href: string, hash: string): string {
+  if (hash !== PREVIEW_HASH) return href;
+  return `${href.split("#")[0]}${PREVIEW_HASH}`;
+}
