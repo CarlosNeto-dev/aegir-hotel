@@ -267,8 +267,9 @@ lives next to the file it tests (`foo.ts` + `foo.test.ts`).
 The API types (`schema.d.ts`) are generated from the backend's OpenAPI and committed.
 After the backend contract changes, start both servers and run
 `docker compose exec website pnpm api:types` (or `pnpm api:types` in `front-end/`
-without Docker), then commit the file. How to call the API: `front-end/CLAUDE.md`,
-section "API client".
+without Docker), then commit the file. To call the API, use the typed `client` in
+`app/_shared/lib/api/core/client.ts` through the wrappers in `app/_shared/lib/api/endpoints/`
+and the hooks in `app/_shared/lib/api/hooks/`, never a direct `fetch`.
 
 There is no `lint` script. ESLint is not installed, and `next lint` is
 deprecated in Next 15.5.
@@ -315,9 +316,10 @@ ESLint, Prettier, Stylelint.
 - **Photos:** always go through `photoSrc()` / `thumbSrc()` from `places.ts`, never
   a hand-written path. The one exception is the API's `foto_url` (on `/acomodacoes`,
   the landing and the TV), which is used as it comes.
-- **Readability:** the order inside a file, the types, the comments (Portuguese,
-  one `/* */` block above each function) and the blank lines follow the
-  checklist in [`CLAUDE.md`](CLAUDE.md).
+- **Readability:** inside a file: imports, types, constants, helpers, the main export last.
+  Explicit return types on top-level functions in `.ts` files. Comments in Portuguese, one
+  `/* */` block above each function, saying why. A readability pass and a behaviour change
+  never share a commit.
 
 ---
 
@@ -327,5 +329,4 @@ ESLint, Prettier, Stylelint.
 [Contribution workflow](../.github/CONTRIBUTING.md) ·
 [docker/](../docker/README.md) ·
 [.devcontainer/](../.devcontainer/README.md) ·
-[CLAUDE.md](CLAUDE.md) ·
 [Português](README.pt-BR.md)

@@ -52,6 +52,12 @@ pnpm-debug.log*
 #  Each machine keeps its own (user scope: ~/.claude). Nothing here is shared.
 .claude/
 
+# ---- Personal agent files (local only, never shared) ----
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+AGENTS.md
+
 # ---- 3D source files (ship exported .glb/.gltf only) -----------------
 *.blend
 *.blend[0-9]

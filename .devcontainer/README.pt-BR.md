@@ -93,5 +93,4 @@ seletor no "Reopen in Container".
 [front-end/](../front-end/README.pt-BR.md) ·
 [Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
 [docker/](../docker/README.pt-BR.md) ·
-[CLAUDE.md](CLAUDE.md) ·
 [English](README.md)

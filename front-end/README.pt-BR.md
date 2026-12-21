@@ -266,8 +266,9 @@ lado do arquivo que ele testa (`foo.ts` + `foo.test.ts`).
 Os tipos da API (`schema.d.ts`) são gerados do OpenAPI do backend e ficam no
 git. Quando o contrato do backend mudar, suba os dois servidores e rode
 `docker compose exec website pnpm api:types` (ou `pnpm api:types` em `front-end/`
-sem Docker), e faça commit do arquivo. Como chamar a API: `front-end/CLAUDE.md`,
-seção "API client".
+sem Docker), e faça commit do arquivo. Para chamar a API, use o `client` tipado de
+`app/_shared/lib/api/core/client.ts` pelos wrappers em `app/_shared/lib/api/endpoints/`
+e pelos hooks em `app/_shared/lib/api/hooks/`, nunca um `fetch` direto.
 
 Não há script de `lint`. O ESLint não está instalado, e o `next lint` está
 obsoleto no Next 15.5.
@@ -315,9 +316,10 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 - **Fotos:** sempre passam por `photoSrc()` / `thumbSrc()` de `places.ts`, nunca por
   um caminho escrito à mão. A única exceção é o `foto_url` da API (em `/acomodacoes`,
   na landing e na TV), que é usado como vem.
-- **Legibilidade:** a ordem dentro do arquivo, os tipos, os comentários (em
-  português, um bloco `/* */` acima de cada função) e as linhas em branco seguem
-  o checklist do [`CLAUDE.md`](CLAUDE.md).
+- **Legibilidade:** dentro do arquivo: imports, tipos, constantes, helpers e o export principal
+  por último. Tipos de retorno explícitos nas funções de topo dos arquivos `.ts`. Comentários em
+  português, um bloco `/* */` acima de cada função, dizendo o porquê. Uma passada de legibilidade
+  e uma mudança de comportamento nunca dividem um commit.
 
 ---
 
@@ -327,5 +329,4 @@ react-three-fiber / three / drei, ESLint, Prettier, Stylelint.
 [Fluxo de contribuição](../.github/CONTRIBUTING.pt-BR.md) ·
 [docker/](../docker/README.pt-BR.md) ·
 [.devcontainer/](../.devcontainer/README.pt-BR.md) ·
-[CLAUDE.md](CLAUDE.md) ·
 [English](README.md)
