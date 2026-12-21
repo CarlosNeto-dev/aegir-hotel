@@ -175,5 +175,4 @@ Check it inside the container with `nvidia-smi`. On a machine without these, use
 [front-end/](../front-end/README.md) ·
 [Contribution workflow](../.github/CONTRIBUTING.md) ·
 [.devcontainer/](../.devcontainer/README.md) ·
-[CLAUDE.md](CLAUDE.md) ·
 [Português](README.pt-BR.md)

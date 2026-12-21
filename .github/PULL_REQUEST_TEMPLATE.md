@@ -33,7 +33,7 @@ Closes #
 - [ ] `pnpm typecheck` passes
 - [ ] `pnpm test` passes
 - [ ] `pnpm build` passes
-- [ ] Docs updated (`README.md` / folder `README.md` / `CLAUDE.md`) — both EN and PT
+- [ ] Docs updated (root and folder `README.md` + `README.pt-BR.md`)
 - [ ] No secrets, `.env`, `node_modules/` or `.next/` committed
 - [ ] Self-reviewed the diff
 

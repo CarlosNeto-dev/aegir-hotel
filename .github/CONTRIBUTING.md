@@ -149,7 +149,7 @@ git push -u origin feature/1234-lobby-scene
 
 **Commit messages** — [Conventional Commits](https://www.conventionalcommits.org):
 `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`, `ci:` … Add `!` for a
-breaking change.
+breaking change. Never add a `Co-Authored-By` (or any similar) trailer for an AI tool to a commit message or PR.
 
 ---
 
@@ -197,5 +197,4 @@ built for the CI runner, so photos break on Windows, macOS or ARM.
 [front-end/](../front-end/README.md) ·
 [docker/](../docker/README.md) ·
 [.devcontainer/](../.devcontainer/README.md) ·
-[CLAUDE.md](../CLAUDE.md) ·
 [Português](CONTRIBUTING.pt-BR.md)

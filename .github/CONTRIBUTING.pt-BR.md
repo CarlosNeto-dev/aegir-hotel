@@ -149,7 +149,7 @@ git push -u origin feature/1234-cena-lobby
 
 **Mensagens de commit** — [Conventional Commits](https://www.conventionalcommits.org):
 `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`, `ci:` … Use `!` para
-mudança que quebra compatibilidade.
+mudança que quebra compatibilidade. Nunca adicione um trailer `Co-Authored-By` (ou parecido) de ferramenta de IA em mensagem de commit ou PR.
 
 ---
 
@@ -197,5 +197,4 @@ compilada para o runner da CI, então as fotos quebram em Windows, macOS ou ARM.
 [front-end/](../front-end/README.pt-BR.md) ·
 [docker/](../docker/README.pt-BR.md) ·
 [.devcontainer/](../.devcontainer/README.pt-BR.md) ·
-[CLAUDE.md](../CLAUDE.md) ·
 [English](CONTRIBUTING.md)

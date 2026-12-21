@@ -147,5 +147,4 @@ Open <http://localhost:5173>.
 [Contribution workflow](.github/CONTRIBUTING.md) ·
 [docker/](docker/README.md) ·
 [.devcontainer/](.devcontainer/README.md) ·
-[CLAUDE.md](CLAUDE.md) ·
 [Português](README.pt-BR.md)
