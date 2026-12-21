@@ -146,5 +146,4 @@ Abra <http://localhost:5173>.
 [Fluxo de contribuição](.github/CONTRIBUTING.pt-BR.md) ·
 [docker/](docker/README.pt-BR.md) ·
 [.devcontainer/](.devcontainer/README.pt-BR.md) ·
-[CLAUDE.md](CLAUDE.md) ·
 [English](README.md)

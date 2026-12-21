@@ -93,5 +93,4 @@ container, it gets a sibling folder and the editor shows a picker on
 [front-end/](../front-end/README.md) ·
 [Contribution workflow](../.github/CONTRIBUTING.md) ·
 [docker/](../docker/README.md) ·
-[CLAUDE.md](CLAUDE.md) ·
 [Português](README.pt-BR.md)
